@@ -1,0 +1,80 @@
+Gateway Asia CRM update - 2026-10-06
+Project: C:\wamp\www\gatewayasia
+
+Updated and added files:
+header.php
+booking/checklist.php
+booking/reservation_list.php
+booking/booking_list_final.php
+booking/check_in.php (new)
+contract/contract_list.php
+contract/edit_contract.php
+contract/grouped_invoice_helpers.php (new)
+contract/grouped_auto_invoice.php (new)
+assets/css/grouped-auto-invoice.css (new)
+assets/js/grouped-auto-invoice.js (new)
+invoice/auto_and_auto_bill_invoice_cron_job.php
+tools/gateway_crm_invoice_groups.sql (new)
+
+Behavior:
+Rental and Sales Deals have separate menu links and total counts. Lead-row buttons carry lead_id and type filters and show corresponding counts. CRM Clients links are hidden.
+Contract listing columns match the booking contract listing.
+Auto Invoice uses invoice groups with multiple item rows, separate invoice/item dates and due dates, Add/Delete controls, computed totals and the supplied blue/light-blue visual style.
+Contract edits preserve all future invoice groups. Generated details retain individual descriptions and due dates. Invoice totals sum all items. The cron job uses the actual current date and copies individual item due dates and quoted descriptions.
+Status filter uses All; selecting All clears status and returns the complete reservation set within the other selected filters.
+Add to Check In requires a generated, open contract and appropriate Contract edit permission. Server also checks session token and complex scope. Completion atomically marks the unit Unavailable (availability_status=2) and contract In House (inhouse_status=1), displaying Hand Over Complete.
+
+Database migration:
+Applied ONLY to local WAMP database epenhasiaco_gatewayasia, after a full backup.
+Adds contract_invoice_items and item due dates to invoice_details/cron_invoice_details.
+Converts contract_invoice, contract_invoice_total, cron_invoice, and cron_invoice_details from MyISAM to InnoDB so grouped schedule transactions can roll back.
+For deployment, back up the target database and apply tools/gateway_crm_invoice_groups.sql with these code files. Production has not been changed.
+
+Verification:
+PHP 5.6 syntax checks passed for all changed PHP files; node --check passed for the editor JS.
+Isolated QA database: gatewayasia_crm_qa_20261006. QA copy and session setup are outside the project, in the Codex work folder.
+Browser: rental/sales counts and filtering; hidden Clients; six contract list columns; Completed filter then All restoring reservations; editable grouped invoice items, preview, save and reload; successful check-in persisted as Hand Over Complete.
+Database: two groups (230 and 50), all three item rows and separate dates/descriptions persisted; future invoice headers correctly totaled 230 and 50.
+Cron QA: generated one invoice totaling 230 with both detail rows, individual due dates and apostrophes in descriptions preserved; another future group remained queued.
+Same-day QA: two invoices totaling 280; resaving kept exactly two invoices (no duplicates). Total Invoice=280 and Outstanding=0.
+Server: invalid check-in token rejected; ungenerated contract rejected; repeated check-in idempotent. Invalid dates and zero units rejected; disabled blank invoice row allowed.
+Functional QA data mutations were confined to the isolated QA database. Original local contract 318 remains inhouse_status=0.
+
+Backup location:
+C:\Users\Kiran RS\Documents\Codex\2026-10-02\c-wamp-www-therootswellness\work\gatewayasia-backup-20261006
+Includes the original changed files and database.sql.
+Additional verification: invoice group Add/Delete and item Add/Delete controls restored the expected row counts. A role with Contract edit=2 was rejected by the check-in endpoint (403).
+
+Listing layout follow-up (2026-10-06):
+Updated booking/checklist.php and contract/contract_list.php; added utility/contract_listing_cells.php. Deploy all three files together.
+Both listings now have Contract No / Type / Days to Expire, Master or Sub, Client Name, Contact No, Unit Details, and Action. Contract details and relationship badges follow booking/booking_list_final.php. Existing action controls and routes are retained.
+Verified in isolated QA: Sales and Rentals listings, default Leads listing, client search, contract search, six cells per row, reference/type/expiry/badges/location, and existing action URLs. PHP syntax checks passed.
+No additional SQL migration is required for this follow-up. Production has not been changed.
+Backup: C:\Users\Kiran RS\Documents\Codex\2026-10-02\c-wamp-www-therootswellness\work\gatewayasia-listing-backup-20261006
+
+2026-10-06 - Contract action dropdown follow-up
+Updated booking/booking_list_final.php: Edit Contract, Delete Contract, User Log, Switch Type and Edit Deal now appear only in the Actions dropdown. Existing destinations, handlers and disabled states are preserved. Other actions stay visible.
+Verified PHP 5.6 syntax, browser open/close behavior, action destinations and disabled Delete/Switch state using isolated QA data. QA contract status restored. No additional SQL changes. Live deployment pending.
+
+2026-10-06 - Rental contract 500 follow-up
+Changed contract/contract_list.php to include its guarded listing formatter directly, removing the required utility file dependency. Missing utility reproduced HTTP 500 immediately after the sidebar in isolated QA. Corrected rental/deal pages returned HTTP 200 and rendered populated tables with the utility absent. PHP 5.6 lint and browser rental listing passed. Test contract type restored in QA; original/live DB unchanged. Upload corrected contract/contract_list.php; no SQL required. Exact live cause remains unconfirmed without server logs.
+
+2026-10-06 - Checklist 500 follow-up
+Changed booking/checklist.php to include the same guarded listing formatter directly. Removed its required utility/contract_listing_cells.php dependency. Reproduced HTTP 500 with helper absent for srh_show_type=Deal and lead_id=907. Fixed lead-specific Deals, Sales, Rentals and default Leads all returned HTTP 200 with complete table/footer markup while helper was absent. PHP 5.6 lint passed. Browser verification unavailable this turn. No database changes or SQL required; live upload/verification pending. Backup: work/gatewayasia-checklist-500-backup-20261006/checklist.php in Codex workspace.
+
+2026-10-06 - Deals history/count mismatch follow-up
+Updated booking/checklist.php. Resolve latest history once and use the same history for joins, displayed unit/contract and actions. Prefer direct deal history; support legacy parent-lead history only for a single matching child deal/type/user. Corrected contract-to-checklist join to use checklist_forin_id; removed requirement for an existing contract bill to resolve an Active contract. Avoid duplicate deal rows caused by joining every history.
+Verified local HTTP/HTML: lead 441 shows one row with SCON/2026-340 and RETAIL-02-13; lead 387 resolves parent history; lead 392 retains direct history. Temporarily added second linked QA child to confirm ambiguous parent history is not attributed; restored QA mapping. PHP 5.6 syntax passed. No SQL migration or production DB changes. Live upload/verification pending. Backup: work/gatewayasia-deal-history-backup-20261006/checklist.php in Codex workspace.
+
+2026-10-06 - History fix upload copy
+Found project checklist.php had reverted to previous history query; restored exact tested QA file after comparing differences and backing up current file. Created separate ready-to-upload work/gatewayasia-upload-history-fix/booking/checklist.php in Codex workspace. PHP 5.6 lint passed; project/QA/upload SHA256 match. Live version still unverified.
+
+2026-10-06 - Fresh live export verification
+Restored Downloads/epenhasiaco_gatewayasia (2).sql to separate gatewayasia_live_qa_20261006 database (root/root); import exit 0. Pointed isolated QA app to this database. No production/original local database overwritten. Against this exact export, lead 441 renders SCON/2026-340, history 381, unit RETAIL-02-13 and working View Contracts link. Leads 387/392 also passed. Browser confirmed populated table; screenshot saved in work/gatewayasia-live-export-verified.png.
+Added HTML-only version marker gateway-checklist-history-v2-20261006; project and upload copy updated. Open user live tab at http://210.247.205.19 still blank after reload. Server document root/code version remains to be confirmed; no live changes made.
+
+Path clarification: local workspace and Windows server use the same C:/wamp/www/gatewayasia path on separate machines. Local Apache has no Gateway root vhost; its default root is C:/wamp/www. It is not serving the open IP page /booking/checklist.php. Corrected local and upload files are ready; server copy/cache must be verified separately.
+
+2026-10-06 - Remote Windows server deployment verified
+Using the user-opened RDP session to 210.247.205.19, inspected user-run hash results: old server checklist SHA256 5FA7E528ABC3C70A3E29CA9C66D110C29B445DE36B086DF8327A3D914A32ACE8 and no version/history query matches. Through Explorer, copied original to booking/checklist - Copy.php as backup; transferred verified checklist.php using RDP file clipboard and replaced original. No terminal UI commands executed.
+Reloaded actual server page: version marker present, SCON/2026-340, Chen Cheng Ku, GATE WAY SHARED SPACES / RETAIL-02-13 / RETAIL-02-13, View Contracts. Actual remote fix verified; no server database changes or service restarts. Screenshot: work/gatewayasia-server-history-fixed.png in Codex workspace.

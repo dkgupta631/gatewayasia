@@ -1,0 +1,167 @@
+	<section class="content contractnewclass gj_pay_div_sec" style="float:none;">
+					<div class="row">
+				  		<div class="col-md-12 insidecolstyle">
+				    		
+				    		<h4 class="box-title">
+				    			<?php echo 'Contract - Meter Reading';?>
+				    			<!--<button type="button" class="pull-right" id="create_meter">ADD</button>-->
+				    			<!--<button type="button" class="pull-right" id="delete-rowpayment">Delete</button>-->
+				    			<!-- <button type="button" class="pull-right" id="gj_clone_rowpayment">Clone</button> -->
+				    		</h4>
+							<div class="box box-info">
+								<div class="insiderows" id="insiderowspaymentinsertdivs">
+
+									<!--<div class="gj_payment_tits">-->
+
+									<!-- <div class="gj_col_div form-group">-->
+						            		
+						   <!--     		</div>-->
+						        	
+
+						   <!--     		 <div class="gj_col_div form-group">-->
+						   <!--         		Meter Type-->
+						   <!--     		</div>-->
+
+						   <!--     		 <div class="gj_col_div form-group">-->
+						   <!--             	Reading at start-->
+						   <!--     		</div>-->
+
+						   <!--     		<div class="gj_col_div form-group">-->
+						   <!--         		Due Date-->
+						   <!--     		</div> -->
+
+						   <!--     		<div class="gj_col_div form-group">-->
+						   <!--         		Meter Rate-->
+						   <!--     		</div>-->
+
+						   <!--     		<div class="gj_col_div form-group">-->
+						   <!--         		Billing Type-->
+						   <!--     		</div>-->
+						   <!--     		<div class="gj_col_div form-group">-->
+						   <!--         		Billing Option-->
+						   <!--     		</div>-->
+
+					    <!--    		</div>	-->
+									
+					        	
+
+                                    <?php
+                                
+                                    
+                                    $complex = $orows['name'];  
+                                    $devison = $orows['floor_no'];  
+                                    $unit = $orows['unit_no'];
+                                    
+                                    $query = mysql_query("SELECT * FROM meter_setting WHERE complex = '$complex' and sub_divsion = '$devison' and unit_number = '$unit'  ");
+                                     //die(json_encode(mysqli_fetch_all($query)));
+                                              while($row = mysql_fetch_array($query)){
+                                                 // die(json_encode($row));
+                                                  $meter_no =  $row['meter_no'];
+                                                  $id =  $row['id'];
+                                                  $meter_type = $row['meter_type'];
+                                              
+                                    
+                                    
+                                    
+                                    
+                                    ?>
+									<div class="rowsformeter">
+										<!---<input type="checkbox" name="record[]">-->
+										<div class="col-xs-2 form-group">
+										    <!--<input id="one_tap" type="text" placeholder="Enter Meter no" name="meter_no[]" class="meter_no" value="">	-->
+										      <!--<input  type="text" placeholder="Enter Meter no" name="meter_no[]" class="meter_no" value="<?php echo $meter_no; ?>">	-->
+										      	<span class="floatinputcheck">
+												<!--<input type="checkbox" name="paymentcheck[]">-->
+											 <input  type="text" placeholder="Enter Meter no" name="meter_no[]" class="meter_no" value="<?php echo $meter_no; ?>">	
+												
+											</span>
+						        		</div>
+						        		
+						        		<div class="gj_col_div form-group">
+										    <a class="btn btn-primary"> + </a>
+						        		</div>
+									 
+						        		     
+                                       
+						        	 <div class="gj_col_div form-group">
+						            		<input type="text" placeholder="Meter Type" name="meter_type[]" class="meter_type" value="<?php echo $meter_type; ?>">
+						        		</div>
+
+						        		 <div class="gj_col_div form-group">
+
+						            		<input type="text" placeholder="Reading Starting at" name="reading_at[]" class="reading_at" value="">
+						        		</div>
+
+						        		<!--<div class="gj_col_div form-group">-->
+						          <!--  		<input type="date" name="payment_duedate[]" placeholder="Due Date" class="payment_duedate" value="<?php echo $paymentlist['due_date']; ?>">-->
+						        		<!--</div> -->
+
+						        		<div class="gj_col_div form-group">
+						            		<input type="text" name="reading_rate[]" placeholder="$ Reading rate" class="reading_rate" value="">
+						        		</div>
+
+						        		<div class="gj_col_div form-group">
+						            		<select name="billing_type[]" class="billing_type">
+						            			<option value="">
+						            			 Billing Types
+						            			</option>
+						            			<option value="daily">
+						            				Daily
+						            			</option>
+						            			<option value="weekly">
+						            		    	Weekly
+						            			</option>
+
+						            			<option value="monthly">
+						            				Monthly
+						            			</option>
+
+						            		</select>
+
+						        		</div>
+
+						        		<div class="gj_col_div form-group">
+                                             <select name="framework[]" multiple class="form-control">
+                                                
+                                                <optgroup label="Weeks">     
+                                                <option value="monday">Monday </option>
+                                                <option value="tueday">Tuesday </option>
+                                                <option value="wednesday">Wednesday </option>
+                                                <option value="thursday">Thursday </option>
+                                                <option value="friday">Firday </option>
+                                                <option value="saturday">Saturday </option>
+                                                <option value="sunday">Sunday </option>
+                                                </optgroup>
+                                                
+                                                <optgroup label="Days">
+                                                <?php for ($x = 1; $x <= 30; $x++) { ?>
+                                                <option value="<?php echo $x;  ?>"><?php echo $x;  ?></option>
+                                                <?php } ?>
+                                                </optgroup>  
+                                                
+                                                      
+                                                      
+                                                      
+                                                 
+                                       
+                                                 
+                                             </select>
+                                            
+						        		</div>
+						        		
+						        		
+						        		
+						        		
+					        		</div>
+
+		
+<?php } ?>
+
+				        		</div>
+
+
+
+							</div>
+						</div>
+					</div>
+				</section>

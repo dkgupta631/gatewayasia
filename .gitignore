@@ -1,0 +1,61 @@
+# Local configuration and service credentials
+/.env
+/.env.*
+!/.env.example
+/config.php
+/configlive.php
+/configp.php
+/configpfdf.php
+/api/config_secret.php
+/app_api/config/database.php
+/enterprise/mail.local.php
+*firebase-adminsdk*.json
+google-service-account.json
+*service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Customer files, operational exports and local tooling
+/uploads/
+/img/upload/
+/backups/
+/.codex-backups/
+/.bug-hunter/
+/logs/
+/test/
+/cgi-bin/
+/install/ams_final.sql
+/generate_master_db.php
+/tools/*.php
+error_log
+*.log
+
+# Archives, editor copies and generated files
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+*.bak
+*.bak.*
+*.tmp
+*.swp
+*.db
+*.sqlite*
+* - Copy.*
+*_bkp*.php
+*_bkp*.js
+*7219bkp.php
+/login_bk.php
+/old_22_06_21_header.php
+/rent/08-05-2018/
+/rent_contract/08-05-2018/
+Thumbs.db
+.DS_Store
+/site_keys.local.php
+
+# Tenant billing seed and upstream test credentials
+/install/20261201_gateway_biller_templates.sql
+/vendor/firebase-php-0.10.2/tests/secrets.tar.enc

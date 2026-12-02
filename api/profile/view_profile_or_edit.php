@@ -1,0 +1,72 @@
+<?php 
+include("../status.php");
+include("../../config.php");
+header("Access-Control-Allow-Origin: *");
+header("Content-Type: application/json; charset=UTF-8");
+header("Access-Control-Allow-Methods: POST");
+header("Access-Control-Max-Age: 3600");
+header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$data = json_decode(file_get_contents("php://input"));
+$user_id = $data->user_id;
+$edit = $data->is_editable;
+
+$result=[];
+
+ if(empty($user_id)){
+    $msg = "Userid is requiered ";
+    echo api_json($result,$msg);
+    die();
+ }
+if($edit == true){
+    
+    $name = $data->name;
+    $email = $data->email;
+    $pass = $data->password;
+    
+     $update = "UPDATE `tbl_call_checklist` set checklist_password = '$pass', checklist_name = '$name', checklist__email = '$email'  where  call_checklist_id= '".$user_id."'";  
+     $query= mysql_query($update, $link);
+     mysql_close($link); 
+     if($query){
+       echo api_json($query,"Profile update successfully");
+       die();  
+     }else{
+         echo api_json([],"Update fail please try again");  
+     }
+    
+    
+}
+
+ 
+ $sql=mysql_query("SELECT * FROM tbl_call_checklist WHERE call_checklist_id = '".$user_id."'",$link);
+ $row = mysql_fetch_array($sql);
+ 
+  //echo api_json($row);
+ if($row){
+     $result = [
+         'user_id' => $row['call_checklist_id'],
+         'name' =>  $row['checklist_name'],
+         'email' =>  $row['checklist__email'],
+         'password' => $row['checklist_password'],
+         'contact' => $row['checklist_contact_no'],
+         'address' => $row['lead_address'],
+         'national_id' => $row['lead_id_no'],
+         'country' => $row['lead_country'],
+         ];
+     $msg = "Fetch Profile Details Successfully";
+      echo api_json($result,$msg);
+      die();
+   
+ }else{
+      $msg = "User not found";
+       echo api_json($result,$msg);
+     die();
+    
+ }
+}else{
+     $msg = "Invalid request method.";
+      echo api_json($result,$msg);
+     die();
+}
+

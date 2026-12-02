@@ -1,0 +1,259 @@
+	<div class="col-md-12 alignmentinside2 anhhjdjddz">
+				    		<div class="contractnewclass minhightright fitheightzzz">
+				    			<h4 class="box-title insidecolstyle">
+				    				Billing Cycle 	
+				    				
+				    				<button type="button" class="pull-right createrowutil" id="gj_createrow_billingcyc">ADD</button>
+				    				<!-- <button type="button" class="pull-right delete-row" id="gj_deleterow_billingcyc">Delete</button> -->
+				    			</h4>
+								<div class="box box-info leadbox anqwerwerty">
+									<div class="row">
+										<div class="col-md-12">
+											<div class="gj_mul_bill_cyc_sec">
+												<div class="gj_mul_bill_cyc_div row">
+			        								<div class="gj_mul_bill_del_chk col-md-1">
+			        									<label>#</label>
+						        						<input type="checkbox" name="billcyclecheck[]" class="gj_billcyclecheck">
+						        						<input type="hidden" name="billing_id[]" value="" >
+					        						</div>
+
+					        						<div class="gj_mul_bill_daily_rate_chk col-md-1">
+			        									<label>Daily Rate</label>
+						        						<input type="checkbox" name="hdn_daily_rate[]" <?php if($row['daily_rate'] == 1) { echo "checked"; } ?> class="gj_hdn_daily_rate">
+						        						<input type="hidden" name="billing_daily_rate[]" value="<?php echo $row['daily_rate']; ?>" class="gj_billing_daily_rate">
+					        						</div>
+
+					        						<div class="gj_mul_billing_unit_no_div col-md-2">
+					        							<label>Unit No</label>
+								           				<input class="gj_billing_unit_no"  type="text" name="billing_unit_no[]" readonly value="<?php echo $unit_details; ?>">
+					        						</div>
+
+					        						<div class="gj_mul_billing_from_div col-md-2">
+					        							<label>From</label>
+								           				<input class="gj_billing_from"  type="date" name="billing_from[]" value="<?php echo $row['contract_checkin']; ?>" min="<?php echo $row['contract_checkin']; ?>">
+					        						</div>
+
+					        						<div class="gj_mul_billing_to_div col-md-2">
+					        							<label>To</label>
+								           				<input class="gj_billing_to"  type="date" name="billing_to[]" value="<?php echo $row['contract_check_out']; ?>">
+					        						</div>
+
+					        						<div class="gj_mul_billing_mcr_div col-md-2">
+					        							<label class="gj_rent_dm_label"><?php if($row['daily_rate'] == 1) { echo "Rent Per Days"; } else { echo "Rent Per Month"; } ?></label>
+								           				<input class="gj_billing_mcr"  type="text" name="billing_monthly_contract_rent[]" value="<?php echo $row['monthly_contract_rent']; ?>">
+					        						</div>
+
+					        						<div class="gj_mul_billing_remark_div col-md-2">
+					        							<label>Remarks</label>
+								           				<input class="gj_billing_remark"  type="text" name="billing_remark[]" value="<?php echo $row['remarks']; ?>">
+					        						</div>
+
+					        						<div class="gj_mul_billing_active_div col-md-2">
+					        							<label>Set as Active</label>
+					        							<input type="checkbox" name="billing_active[]" class="gj_billing_active" checked>
+
+								           				<input type="hidden" name="is_active[]" class="gj_b_active" value="1">
+					        						</div>
+
+					        						<div class="gj_mul_billing_status_div col-md-2">
+					        							<label>Status</label>
+
+								           				<input type="text" readonly name="bill_sts[]" class="gj_bill_sts" value="<?php echo $row['contract_bill_sts']; ?>">
+					        						</div>
+			        							</div>
+
+												<?php $sel_bill_cycle=mysql_query("SELECT * FROM contract_billing WHERE contract_id='".$row['contract_id']."' AND is_active<>1",$link); 
+
+				        						while($row_bill_cycle = mysql_fetch_array($sel_bill_cycle)){ ?>
+				        							<div class="gj_mul_bill_cyc_div row">
+				        								<div class="gj_mul_bill_del_chk  col-md-1">
+				        									<label>#</label>
+							        						<input type="checkbox" name="billcyclecheck[]" class="gj_billcyclecheck" disabled>
+							        						<input type="hidden" name="billing_id[]" value="<?php echo $row_bill_cycle['billing_id']; ?>" >
+						        						</div>
+
+						        						<div class="gj_mul_bill_daily_rate_chk col-md-1">
+				        									<label>Daily Rate</label>
+							        						<input type="checkbox" name="hdn_daily_rate[]" <?php if($row_bill_cycle['billing_daily_rate'] == 1) { echo "checked"; } ?> class="gj_hdn_daily_rate" disabled>
+							        						<input type="hidden" name="billing_daily_rate[]" value="<?php echo $row_bill_cycle['billing_daily_rate']; ?>" class="gj_billing_daily_rate">
+						        						</div>
+
+						        						<div class="gj_mul_billing_unit_no_div col-md-2">
+						        							<label>Unit No</label>
+									           				<input class="gj_billing_unit_no"  type="text" name="billing_unit_no[]" readonly value="<?php echo $row_bill_cycle['billing_unit_no']; ?>">
+						        						</div>
+
+						        						<div class="gj_mul_billing_from_div  col-md-2">
+						        							<label>From</label>
+									           				<input class="gj_billing_from"  type="text" readonly name="billing_from[]" value="<?php echo $row_bill_cycle['billing_from']; ?>" min="<?php echo $row_bill_cycle['billing_from']; ?>">
+						        						</div>
+
+						        						<div class="gj_mul_billing_to_div  col-md-2">
+						        							<label>To</label>
+									           				<input class="gj_billing_to"  type="text" readonly name="billing_to[]" value="<?php echo $row_bill_cycle['billing_to']; ?>">
+						        						</div>
+
+						        						<div class="gj_mul_billing_mcr_div  col-md-2">
+						        							<label class="gj_rent_dm_label"><?php if($row_bill_cycle['billing_daily_rate'] == 1) { echo "Rent Per Days"; } else { echo "Rent Per Month"; } ?></label>
+						        							<!-- <label>Rent Per Month</label> -->
+									           				<input class="gj_billing_mcr"  type="text" readonly name="billing_monthly_contract_rent[]" value="<?php echo $row_bill_cycle['billing_monthly_contract_rent']; ?>">
+						        						</div>
+
+						        						<div class="gj_mul_billing_remark_div col-md-2">
+						        							<label>Remarks</label>
+									           				<input class="gj_billing_remark"  type="text" readonly name="billing_remark[]" value="<?php echo $row_bill_cycle['billing_remark']; ?>">
+						        						</div>
+
+						        						<div class="gj_mul_billing_active_div  col-md-2">
+						        							<label>Set as Active</label>
+									           				<input disabled type="checkbox" name="billing_active[]" class="gj_billing_active">
+
+									           				<input type="hidden" name="is_active[]" class="gj_b_active" value="2">
+						        						</div>
+
+						        						<div class="gj_mul_billing_status_div col-md-2">
+						        							<label>Status</label>
+
+									           				<input type="text" readonly name="bill_sts[]" class="gj_bill_sts" value="<?php echo $row_bill_cycle['bill_sts']; ?>">
+						        						</div>
+				        							</div>
+			        							<?php } ?>
+											</div>
+										</div>
+									</div>
+
+									<div class="insiderows">
+
+										
+										<!--<div id="existingcontactnewcontainer">
+										
+								            <?php if($row['history_type']=='rental'){ ?>		
+												<input name="customer_type" type="hidden" value="4">
+											<?php }else if($row['history_type']=='deal'){ ?>
+												<input name="customer_type" type="hidden" value="2">
+											<?php } ?>
+								           			
+								        <div class="col-xs-6 form-group">
+								            		<label>
+								            			<?php if($row['history_type']=='rental'){ ?>Renter : 
+								            		<?php }else if($row['history_type']=='deal'){ ?>
+								            		
+								            			Owner :
+
+								            		<?php } ?>	
+								            		</label>
+								           			<select name="owner_or_renter" required="">
+								           				<option value="">
+								           					Select
+								           				</option>
+
+								           			<?php if($row['history_type']=='rental'){ 
+
+								           				$renter = mysql_query("SELECT tbl_add_rent.rid AS customerid,tbl_add_rent.r_full_name AS customername FROM tbl_add_rent",$link); ?>
+
+								           				<?php while($row12=mysql_fetch_object($renter))
+																	{ ?>
+																	  <option value="<?php echo $row12->customerid;?>"><?php echo $row12->customername;?></option>
+																	<?php }	?>
+
+
+
+								            		<?php }else if($row['history_type']=='deal'){ 
+								            		
+
+								            			$ownerss = mysql_query("SELECT tbl_add_owner.ownid AS customerid,tbl_add_owner.o_name AS customername FROM tbl_add_owner",$link);
+
+								            			 while($row13=mysql_fetch_object($ownerss))
+																{ ?>
+																  <option value="<?php echo $row13->customerid;?>"><?php echo $row13->customername;?></option>
+																<?php }
+
+								            			
+								            			?>
+								            		<?php } ?>	
+								           				
+								           			</select>
+								        </div>
+
+								    </div>-->
+
+								        <div <?php if($row['daily_rate'] == 1) { echo 'style="display:none;"'; } ?> class="gj_billcycle_div_sec">
+									        <div class="col-xs-4 form-group sale" >
+							            		<label>28 days Rent Value</label>
+							           			<input type="number" value="<?php echo $row['rent_value_28']; ?>" name="rent_value_28"  class="gj_rent_value_28" readonly>
+									        </div>
+
+									        <div class="col-xs-4 form-group sale" >
+							            		<label>29 days Rent Value</label>
+							           			<input type="number" value="<?php echo $row['rent_value_29']; ?>" name="rent_value_29"  class="gj_rent_value_29" readonly>
+									        </div>
+
+									        <div class="col-xs-4 form-group sale" >
+							            		<label>30 days Rent Value</label>
+							           			<input type="number" value="<?php echo $row['rent_value_30']; ?>" name="rent_value_30"  class="gj_rent_value_30" readonly>
+									        </div>
+
+									        <div class="col-xs-4 form-group sale" >
+							            		<label>31 days Rent Value</label>
+							           			<input type="number" value="<?php echo $row['rent_value_31']; ?>" name="rent_value_31"  class="gj_rent_value_31" readonly>
+									        </div>
+								        </div>
+
+								        <div class="col-xs-4 form-group sale" >
+						            		<label>Billing Cycle</label>
+						           			<select class="inputrequired gj_billing_cycle_select"  name="billing_cycle">
+						           				<option value="">
+						           					Select
+						           				</option>
+						           				<?php 
+						           					$billingcycle = mysql_query("SELECT tbl_billing_cycle.* FROM tbl_billing_cycle",$link);
+						           				 						           				
+						           				while($billingcrow=mysql_fetch_object($billingcycle))
+													{ ?>
+														<option value="<?php echo $billingcrow->tbl_billing_id;?>" <?php if($row['contract_billing_cycle']==$billingcrow->tbl_billing_id){ echo 'selected'; } ?>><?php echo $billingcrow->tbl_billing_name;?></option>
+												<?php }  ?>
+						           				
+						           			</select>
+
+						           			<input class="inputrequired gj_contract_bill_sts"  type="hidden" name="contract_bill_sts" value="<?php echo $row['contract_bill_sts']; ?>">
+
+						           			<input class="inputrequired gj_contract_unit_no"  type="hidden" name="contract_unit_no" value="<?php echo $unit_details; ?>">
+
+						           			<input class="inputrequired gj_contract_checkin"  type="hidden" name="checkin" value="<?php echo $row['contract_checkin']; ?>">
+
+						           			<input class="inputrequired gj_contract_check_out" type="hidden" name="checkout" value="<?php echo $row['contract_check_out']; ?>">
+
+						           			<input class="gj_monthly_contract_rent" type="hidden" value="<?php echo $row['monthly_contract_rent']; ?>" name="monthly_contract_rent">
+
+						           			<input class="gj_con_remark" type="hidden" value="<?php echo $row['remarks']; ?>" name="remarks">
+
+						           			<input type="hidden" name="sale_or_rent_amount" required="" value="<?php echo $row['contract_sale_amount_or_rent_per']; ?>">
+
+						           			<input type="hidden" name="daily_rate" value="<?php echo $row['daily_rate']; ?>" class="gj_daily_rate">
+						        		</div>
+
+						        		<div class="col-xs-4 form-group" >
+						            		<label>Available Credit Limit</label>
+
+						           			<input type="text" value="<?php echo $row['available_credit_limit']; ?>" name="available_credit_limit"  class="gj_available_credit_limit">
+						        		</div>
+
+								        <!-- <div class="col-xs-4 form-group">
+						            		<label>
+
+						            			<?php if($row['history_type']=='rental'){ ?>Rent Per Period : 
+						            		<?php }else if($row['history_type']=='deal'){ ?>
+						            		
+						            			Sale Amount :
+
+						            		<?php } ?>	
+
+						            		</label>
+								        </div> -->
+
+									</div>
+								</div>
+							</div>
+						</div>
+
+					</div>

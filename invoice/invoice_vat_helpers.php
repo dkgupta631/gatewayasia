@@ -1,0 +1,281 @@
+<?php
+
+require_once __DIR__.'/invoice_layouts.php';
+
+function gateway_invoice_tax_totals($amount, $tax_rate, $inclusive) {
+    $amount = round((float)$amount, 2);
+    $tax_rate = (float)$tax_rate;
+    if ($inclusive && $tax_rate > 0) {
+        $subtotal = round($amount / (1 + $tax_rate / 100), 2);
+        return array('invoice_sub_total' => $subtotal, 'invoice_tax' => round($amount - $subtotal, 2),
+            'invoice_net_total' => $amount);
+    }
+
+    $tax = round($amount * $tax_rate / 100, 2);
+    return array('invoice_sub_total' => $amount, 'invoice_tax' => $tax,
+        'invoice_net_total' => round($amount + $tax, 2));
+}
+
+function gateway_invoice_totals_include_vat($stored_subtotal, $stored_tax, $stored_total, $item_sum) {
+    $subtotal = round((float)$stored_subtotal, 2);
+    $tax = round((float)$stored_tax, 2);
+    $total = round((float)$stored_total, 2);
+    return $item_sum !== null && $tax != 0 && $total != $subtotal
+        && round($subtotal + $tax, 2) === $total && round((float)$item_sum, 2) === $total;
+}
+
+function gateway_invoice_pfm_vat($biller, $link) {
+    if (gateway_biller_invoice_layout($biller) !== 'pfm_ot_tax') return false;
+    $tax_id = isset($biller['tax_id']) ? (int)$biller['tax_id'] : 0;
+    // This template specifies 10% VAT. Prefer its configured master tax.
+    $query = mysql_query(
+        "SELECT id, tax_name, tax_rate FROM taxes WHERE tax_rate=10
+         AND UPPER(TRIM(tax_name)) LIKE 'VAT%'
+         ORDER BY (id=$tax_id) DESC, id LIMIT 1", $link
+    );
+    return $query ? mysql_fetch_assoc($query) : false;
+}
+
+function gateway_invoice_apply_pfm_vat(&$post, $biller, $link) {
+    if (gateway_biller_invoice_layout($biller) !== 'pfm_ot_tax') return;
+    $vat = gateway_invoice_pfm_vat($biller, $link);
+    if (!$vat) throw new RuntimeException('Configure the 10% VAT master tax before saving this biller’s invoice.');
+
+    $amount = 0;
+    $billable_lines = 0;
+    $item_types = isset($post['invoice_item_type']) && is_array($post['invoice_item_type'])
+        ? $post['invoice_item_type'] : array();
+    foreach ($item_types as $index => $item_type) {
+        if ($item_type === '') continue;
+        if (!isset($post['invoice_item_total'][$index]) || !is_numeric($post['invoice_item_total'][$index])) {
+            throw new InvalidArgumentException('Enter a valid amount for every invoice item.');
+        }
+        $line_amount = round((float)$post['invoice_item_total'][$index], 2);
+        $post['invoice_item_total'][$index] = number_format($line_amount, 2, '.', '');
+        $amount += $line_amount;
+        $billable_lines++;
+    }
+    if (!$billable_lines) throw new InvalidArgumentException('Add at least one item to the invoice.');
+
+    $totals = gateway_invoice_tax_totals($amount, $vat['tax_rate'], true);
+    $post['tax_id'] = (int)$vat['id'];
+    $post['invoice_vat'] = $vat['tax_name'];
+    $post['invoice_tax_percentage'] = (float)$vat['tax_rate'];
+    foreach ($totals as $field => $value) $post[$field] = $value;
+    $post['receipt_amount'] = 0;
+    $post['balance_amount'] = $totals['invoice_net_total'];
+}
+
+function gateway_invoice_save_query($sql, $link, $check) {
+    $result = mysql_query($sql, $link);
+    if ($check && !$result) {
+        error_log('Invoice operation failed: '.mysql_error($link));
+        throw new RuntimeException('The invoice could not be saved.');
+    }
+    return $result;
+}
+
+function gateway_invoice_payment_total($invoice_id, $link, $exclude_receipt_id = 0) {
+    $invoice_id = (int)$invoice_id;
+    $exclude_receipt_id = (int)$exclude_receipt_id;
+    $result = gateway_invoice_save_query("SELECT COALESCE(SUM(d.amount_paid),0) AS paid
+        FROM receipt_details d JOIN receipt r ON r.receipt_id=d.receipt_id
+        WHERE d.invoice_id=$invoice_id AND d.receipt_id<>$exclude_receipt_id
+            AND COALESCE(d.is_delete,0)<>1 AND COALESCE(r.is_delete,0)<>1", $link, true);
+    $row = mysql_fetch_assoc($result);
+    return round((float)$row['paid'], 2);
+}
+
+function gateway_invoice_refresh_receipt_statuses($invoice_id, $link) {
+    $invoice_id = (int)$invoice_id;
+    $result = gateway_invoice_save_query("SELECT DISTINCT receipt_id FROM receipt_details
+        WHERE invoice_id=$invoice_id AND COALESCE(is_delete,0)<>1 ORDER BY receipt_id", $link, true);
+    while ($row = mysql_fetch_assoc($result)) {
+        $receipt_id = (int)$row['receipt_id'];
+        $locked = gateway_invoice_save_query("SELECT receipt_id FROM receipt
+            WHERE receipt_id=$receipt_id AND COALESCE(is_delete,0)<>1 FOR UPDATE", $link, true);
+        if (!mysql_num_rows($locked)) continue;
+        $unsettled = gateway_invoice_save_query("SELECT 1 FROM receipt_details d JOIN invoice i ON i.invoice_id=d.invoice_id
+            WHERE d.receipt_id=$receipt_id AND COALESCE(d.is_delete,0)<>1 AND i.invoice_net_total >
+            COALESCE((SELECT SUM(p.amount_paid) FROM receipt_details p JOIN receipt r ON r.receipt_id=p.receipt_id
+                WHERE p.invoice_id=i.invoice_id AND COALESCE(p.is_delete,0)<>1 AND COALESCE(r.is_delete,0)<>1),0)
+            LIMIT 1", $link, true);
+        $status = mysql_num_rows($unsettled) ? 1 : 2;
+        gateway_invoice_save_query("UPDATE receipt SET status=$status WHERE receipt_id=$receipt_id", $link, true);
+    }
+}
+
+function gateway_invoice_editor_details($invoice_id, $link) {
+    $invoice_id = (int)$invoice_id;
+    $result = gateway_invoice_save_query("SELECT * FROM invoice_details WHERE invoice_id=$invoice_id
+        AND COALESCE(is_delete,0)<>1 ORDER BY invoice_detail_id", $link, true);
+    $rows = array();
+    while ($row = mysql_fetch_assoc($result)) $rows[(int)$row['invoice_detail_id']] = $row;
+    return $rows;
+}
+
+function gateway_invoice_editor_basis($invoice, $items) {
+    $line_total = round(array_sum(array_column($items, 'invoice_item_total')), 2);
+    $subtotal = round((float)$invoice['invoice_sub_total'], 2);
+    $net = round((float)$invoice['invoice_net_total'], 2);
+    $tax = is_numeric($invoice['invoice_tax']) ? round((float)$invoice['invoice_tax'], 2) : round($net - $subtotal, 2);
+    $included = gateway_invoice_totals_include_vat($subtotal, $tax, $net, $line_total);
+    if ($tax !== 0.0 && $subtotal === $net && $line_total === $net) $included = true;
+    $rate = is_numeric($invoice['invoice_tax_percentage']) ? (float)$invoice['invoice_tax_percentage'] : 0;
+    $untaxed = $included ? $net - $tax : $subtotal;
+    if ($tax != 0 && $rate <= 0 && $untaxed != 0) $rate = $tax / $untaxed * 100;
+    return array('itemsTotal'=>$line_total, 'subtotal'=>$subtotal, 'net'=>$net, 'tax'=>$tax, 'rate'=>$rate,
+        'includesVat'=>$included, 'balance'=>(float)$invoice['balance_amount']);
+}
+
+function gateway_invoice_editor_line($item) {
+    return array(
+        'invoice_item_date'=>empty($item['invoice_item_date']) ? null : (string)$item['invoice_item_date'],
+        'invoice_item_type'=>(string)$item['invoice_item_type'], 'invoice_item'=>(int)$item['invoice_item'],
+        'invoice_item_desc'=>str_replace(array("\r\n","\r"), "\n", (string)$item['invoice_item_desc']),
+        'invoice_item_unit'=>(float)$item['invoice_item_unit'], 'invoice_item_rate'=>round((float)$item['invoice_item_rate'], 2),
+        'invoice_item_total'=>round((float)$item['invoice_item_total'], 2)
+    );
+}
+
+function gateway_invoice_edit_assignments($fields, $link) {
+    $assignments = array();
+    foreach ($fields as $field=>$value) {
+        $assignments[] = $field.'='.($value === null ? 'NULL' : "'".mysql_real_escape_string((string)$value, $link)."'");
+    }
+    return implode(',', $assignments);
+}
+
+function gateway_invoice_submitted_lines($post, $stored, $invoice_date) {
+    $has_line_ids = isset($post['invoice_detail_id']) && is_array($post['invoice_detail_id']);
+    $fallback_ids = array_keys($stored);
+    $types = isset($post['invoice_item_type']) && is_array($post['invoice_item_type']) ? $post['invoice_item_type'] : array();
+    $lines = array();
+    $submitted_ids = array();
+    $fields = array('invoice_item_date','invoice_item_type','invoice_item','invoice_item_desc','invoice_item_unit',
+        'invoice_item_rate','invoice_item_total');
+    foreach ($types as $key=>$type) {
+        $id = $has_line_ids ? (isset($post['invoice_detail_id'][$key]) ? (int)$post['invoice_detail_id'][$key] : 0)
+            : (isset($fallback_ids[$key]) ? $fallback_ids[$key] : 0);
+        $original = $id && isset($stored[$id]) ? $stored[$id] : null;
+        if ($id && (!$original || isset($submitted_ids[$id]))) throw new InvalidArgumentException('The invoice items changed. Reload the invoice and try again.');
+        if ($type === '' && !$original) continue;
+        if ($id) $submitted_ids[$id] = true;
+        $values = array();
+        foreach ($fields as $field) {
+            $values[$field] = isset($post[$field][$key]) ? $post[$field][$key] : ($original ? $original[$field] : null);
+        }
+        if ($original && $values['invoice_item'] === '' && $type === $original['invoice_item_type']) {
+            $values['invoice_item'] = $original['invoice_item'];
+        }
+        $date = $values['invoice_item_date'];
+        if ($date && $date !== '0000-00-00') {
+            $timestamp = strtotime($date);
+            if ($timestamp === false) throw new InvalidArgumentException('Enter a valid date for each invoice item.');
+            $values['invoice_item_date'] = date('Y-m-d', $timestamp);
+        } elseif (!$original) {
+            $values['invoice_item_date'] = $invoice_date;
+        } elseif ($date === '') {
+            $values['invoice_item_date'] = $original['invoice_item_date'];
+        }
+        foreach (array('invoice_item_unit','invoice_item_rate','invoice_item_total') as $field) {
+            if (!is_numeric($values[$field]) || !is_finite((float)$values[$field])) {
+                if ($original && ($values[$field] === '' || $values[$field] === null) && $original[$field] === null) continue;
+                throw new InvalidArgumentException('Enter a valid amount, rate and quantity for each invoice item.');
+            }
+        }
+        $lines[] = array('id'=>$id, 'values'=>gateway_invoice_editor_line($values));
+    }
+    if (!$lines && $stored) throw new InvalidArgumentException('Keep at least one invoice item.');
+    return array($lines, array_diff_key($stored, $submitted_ids));
+}
+
+function gateway_invoice_edit_existing($post, $user_type, $user_id, $link) {
+    $id = filter_var($post['invoice_id'], FILTER_VALIDATE_INT, array('options'=>array('min_range'=>1)));
+    if ($id === false) throw new InvalidArgumentException('The invoice could not be found.');
+    $invoice = mysql_fetch_assoc(gateway_invoice_save_query("SELECT * FROM invoice WHERE invoice_id=$id FOR UPDATE", $link, true));
+    if (!$invoice) throw new InvalidArgumentException('The invoice could not be found.');
+    $role = (int)$_SESSION['login_type'];
+    $scope = get_complex_query('b');
+    if (($role === 1 && empty($_SESSION['building_ids'])) || ($role > 5 && empty($_SESSION['building_id']))) $scope = '1=0';
+    $allowed = gateway_invoice_save_query("SELECT i.invoice_id FROM invoice i
+        LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
+        LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(i.invoice_complex,0),u.building_id)
+        WHERE i.invoice_id=$id AND ($scope)", $link, true);
+    if (!mysql_num_rows($allowed)) throw new InvalidArgumentException('The invoice could not be found.');
+
+    // Keep the original issuer and tax snapshot. Only an intentional line-amount edit recalculates totals.
+    $stored = gateway_invoice_editor_details($id, $link);
+    if (isset($post['invoice_lines_version']) && $post['invoice_lines_version'] !== hash('sha256', serialize($stored))) {
+        throw new InvalidArgumentException('The invoice items changed. Reload the invoice and try again.');
+    }
+    $header = array();
+    foreach (array('invoice_date','invoice_due_date','invoice_contact_no','invoice_billing_period_start',
+        'invoice_billing_period_end','invoice_payment_method','invoice_notes') as $field) {
+        if (isset($post[$field])) $header[$field] = $post[$field];
+    }
+    $amount_changed = false;
+    if (isset($post['invoice_item_type']) || !empty($post['invoice_lines_version'])) {
+        list($lines, $removed) = gateway_invoice_submitted_lines($post, $stored, $invoice['invoice_date']);
+        $new_total = 0;
+        foreach ($lines as $line) $new_total += $line['values']['invoice_item_total'];
+        $new_total = round($new_total, 2);
+        $basis = gateway_invoice_editor_basis($invoice, $stored);
+        $amount_changed = $new_total !== $basis['itemsTotal'];
+        if ($amount_changed) {
+            if ((int)$invoice['is_delete'] === 1 || (int)$invoice['status'] === 5) {
+                throw new InvalidArgumentException('Line amounts cannot be changed on a void invoice.');
+            }
+            if ($stored && !$basis['includesVat'] && ($basis['itemsTotal'] !== $basis['subtotal']
+                || round($basis['subtotal'] + $basis['tax'], 2) !== $basis['net'])) {
+                throw new InvalidArgumentException('The recorded invoice totals need an explicit correction before the line amounts can change.');
+            }
+            $totals = gateway_invoice_tax_totals($new_total, $basis['rate'], $basis['includesVat']);
+            $paid = gateway_invoice_payment_total($id, $link);
+            if ($paid > 0 && $totals['invoice_net_total'] < $paid) {
+                throw new InvalidArgumentException('The invoice total is below payments already recorded for this invoice.');
+            }
+            $header += $totals;
+            $header['receipt_amount'] = $paid;
+            $header['balance_amount'] = round(max(0, $totals['invoice_net_total'] - $paid), 2);
+            if (in_array((int)$invoice['status'], array(1,2,3), true)) {
+                $header['status'] = $header['balance_amount'] <= 0 ? 2 : ($paid > 0 ? 3 : 1);
+                if ($paid > 0) $header['invoice_complete'] = $header['status'] === 2 ? 1 : 2;
+            }
+        }
+        $user_type = (int)$user_type;
+        $user_id = (int)$user_id;
+        foreach ($lines as $line) {
+            $detail_id = $line['id'];
+            $values = $line['values'];
+            if ($detail_id && gateway_invoice_editor_line($stored[$detail_id]) === $values) continue;
+            $assignments = gateway_invoice_edit_assignments($values, $link);
+            if ($detail_id) {
+                gateway_invoice_save_query("UPDATE invoice_details SET $assignments WHERE invoice_detail_id=$detail_id AND invoice_id=$id", $link, true);
+                continue;
+            }
+            gateway_invoice_save_query("INSERT INTO invoice_details SET invoice_id=$id,$assignments", $link, true);
+            $detail_id = mysql_insert_id($link);
+            gateway_invoice_save_query("INSERT INTO invoice_user_stamp (invoice_id,invoice_detail_id,created_user_type,created_user,module)
+                VALUES ($id,$detail_id,$user_type,$user_id,'Add')", $link, true);
+        }
+        if ($removed) {
+            $ids = implode(',', array_keys($removed));
+            gateway_invoice_save_query("DELETE FROM invoice_details WHERE invoice_id=$id AND invoice_detail_id IN ($ids)", $link, true);
+        }
+    }
+    if (isset($post['status'], $post['invoice_status_original']) && (int)$post['status'] !== (int)$post['invoice_status_original']
+        && in_array((int)$post['status'], array(1,2,3,4,5), true)) {
+        $header['status'] = (int)$post['status'];
+    }
+    if (!isset($header['invoice_complete']) && (float)$invoice['receipt_amount'] <= 0
+        && isset($post['invoice_complete']) && in_array((int)$post['invoice_complete'], array(1,2), true)) {
+        $header['invoice_complete'] = (int)$post['invoice_complete'];
+    }
+    if ($header) {
+        $assignments = gateway_invoice_edit_assignments($header, $link);
+        gateway_invoice_save_query("UPDATE invoice SET $assignments WHERE invoice_id=$id", $link, true);
+    }
+    if ($amount_changed) gateway_invoice_refresh_receipt_statuses($id, $link);
+    return $invoice;
+}

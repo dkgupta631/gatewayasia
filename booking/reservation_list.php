@@ -1,0 +1,720 @@
+<?php 
+include('../header.php');
+require_once __DIR__.'/record_deletion.php';
+if(empty($_SESSION['gateway_record_delete_token']))$_SESSION['gateway_record_delete_token']=bin2hex(openssl_random_pseudo_bytes(32));
+if(isset($_SESSION['gateway_record_delete_message'])){echo '<div class="alert alert-info">'.htmlspecialchars($_SESSION['gateway_record_delete_message'],ENT_QUOTES,'UTF-8').'</div>';unset($_SESSION['gateway_record_delete_message']);}
+
+if(!isset($_SESSION['objLogin'])){
+  header("Location: " . WEB_URL . "logout.php");
+  die();
+}
+
+$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division Settings'",$link);
+if($_SESSION['login_type'] != 5) {
+  if($accs_row = mysql_fetch_array($accs_qry)){
+    // print_r($accs_row);die();
+    if($accs_row['list'] == 1) {      
+    } else {
+      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
+    }
+  } else {
+    header("Location: " . WEB_URL . "dashboard.php?ad=acd");
+  }
+}
+
+?>
+<?php
+include(ROOT_PATH.'language/'.$lang_code_global.'/lang_floor_list.php');
+$delinfo = 'none';
+$addinfo = 'none';
+$msg = "";
+if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+  if($_SESSION['login_type'] != 5) {
+    $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division Settings'",$link);
+    if($accs_row = mysql_fetch_array($accs_qry)){
+      // print_r($accs_row);die();
+      if($accs_row['delete'] == 1) {      
+      } else {
+        header("Location: " . WEB_URL . "dashboard.php?ad=acd");
+      }
+    } else {
+      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
+    }
+  }
+
+}
+if(isset($_GET['m']) && $_GET['m'] == 'add'){
+  $addinfo = 'block';
+  $msg = $_data['add_msg'];
+}
+if(isset($_GET['m']) && $_GET['m'] == 'up'){
+  $addinfo = 'block';
+  $msg = $_data['update_msg'];
+}
+if(isset($_GET['m']) && $_GET['m'] == 'cancel'){
+  $addinfo = 'block';
+  $msg = 'Reservation cancelled successfully.';
+}
+if(isset($_GET['m']) && $_GET['m'] == 'locked'){
+  $delinfo = 'block';
+  $msg = 'This reservation is expired, completed, or cancelled and can no longer be edited or converted.';
+}
+if(isset($_GET['m']) && $_GET['m'] == 'cancel_error'){
+  $delinfo = 'block';
+  $msg = 'Reservation cancellation could not be completed. It may already be closed or converted.';
+}
+
+$reservation_filter_value = '';
+$reservation_status_options = array('active' => 'Active', 'expired' => 'Expired', 'completed' => 'Completed', 'cancel' => 'Cancel');
+$reservation_status_filter = isset($_GET['reservation_status']) && is_string($_GET['reservation_status'])
+    ? strtolower(trim($_GET['reservation_status'])) : '';
+if (!isset($reservation_status_options[$reservation_status_filter])) {
+    $reservation_status_filter = '';
+}
+if (isset($_GET['reservation_type'])) {
+    $reservation_type_value = strtolower(trim($_GET['reservation_type']));
+    if (in_array($reservation_type_value, ['rent', 'rental'])) {
+        $reservation_filter_value = 'Rental';
+    } elseif (in_array($reservation_type_value, ['sale', 'sales', 'deal'])) {
+        $reservation_filter_value = 'Sales';
+    }
+}
+?>
+<!-- Content Header (Page header) -->
+<style type="text/css">
+        .top-buffer {
+            margin-top: 100px;
+        }
+        .bottom-buffer {
+            margin-bottom: 50px;
+        }
+
+        .button {
+            display: block;
+            width: 85px;
+            height: 20px;
+            background: #4E9CAF;
+            padding: 10px;
+            text-align: center;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+        }
+
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 18px;
+    }
+
+    .switch input { 
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      -webkit-transition: .4s;
+      transition: .4s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 15px;
+      width: 15px;
+      left: 4px;
+      bottom: 2px;
+      background-color: white;
+      -webkit-transition: .4s;
+      transition: .4s;
+    }
+
+    input:checked + .slider {
+      background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+      box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+      -webkit-transform: translateX(26px);
+      -ms-transform: translateX(26px);
+      transform: translateX(26px);
+    }
+
+    /* Rounded sliders */
+    .slider.round {
+      border-radius: 34px;
+    }
+
+    .slider.round:before {
+      border-radius: 50%;
+    }
+
+    .sr_head_item{
+      margin-top: 50px;
+    }
+    .dashboard-back-btn-bx{
+    width: 70px;
+    height: 40px;
+    padding:2px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+}
+.dashboard-back-btn-bx a{
+    width: 55%;
+    height: 100% !important;
+    border-radius: 50%;
+    background-color: #cb4d4d;
+    color: #fff;
+    text-decoration: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+}
+
+.dash-inp-bx input{
+    border-radius: unset !important;
+}
+.dash-inp-bx label{
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #222;
+}
+.dash-inp-bx span{
+    background:#ff !important;
+}
+.dash-upload-img-bx{
+    height: 210px;
+    width: 170px;
+    background: #fff;
+    padding: 5px;
+}
+.dash-upload-img-bx img{
+    width: 100%;
+    height: 80%;
+    object-fit: cover;
+}
+#file-input {
+    display: none;
+  }
+
+  #file-input-label {
+    background:#375d6e;
+  border-radius: 6px;
+  border: none;
+  box-sizing: border-box;
+  color: #fff;
+  cursor: pointer;
+  font-size: 100%;
+  height: 37px;
+  line-height: 1.15;
+  margin: 8px 0 0;
+  outline: none;
+  overflow: hidden;
+  padding: 0 25px;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  }
+  .dash-upload-btn-bx{
+    /* width: 200px; */
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .dash-upload-btn-bx-btn{
+    border: none !important;
+    outline: none !important;
+    padding:8px 15px !important;
+    background: rgb(62 97 140) !important;
+    color: #fff !important;
+    border-radius: 2px !important;
+    font-weight: 600 !important;
+  } 
+ .anemayanz span.gj_sel_reps_span  {
+    width: 32%;
+    display: inline-block;
+    padding: 12px 20px 0px 0px;
+    background: #fff !important;
+    margin: 0px 10px 15px 0px;
+    border: 1px solid #d2d6de;
+    font-size:13px ;
+    color:#222;
+    font-weight:500;
+    border-radius:5px;
+}
+
+  .rw-dsh-upld{
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap:wrap;
+      gap:10px;
+      padding:20px;
+  }
+  .sub-btn{
+       border: none;
+    outline: none;
+    padding: 7px 15px;
+    background-color: #cb4d4d !important;
+    color: #fff !important;
+    font-weight: 600;
+    border-radius: 5px !important;
+  }
+  .tble-cstm tr th{
+    background-color: rgb(62 97 140) ;
+    color: #fff;
+  }
+  .table-header{
+    width: 100%;
+    height: 100px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 2px solid rgb(62 97 140);
+    background-color: rgb(62 97 140));
+    margin-bottom: 10px;
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .table-btn-grp button{
+    border: none;
+    outline: none;
+    padding: 7px 15px;
+    background-color: #fff;
+    color: rgb(50, 85, 128);
+    font-weight: 600;
+    border-radius: 5px;
+    margin-left: 10px;
+  }
+  .table-search{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    
+  }
+  .table-search input{
+    border-radius: 20px;
+  }
+  .table-search label{
+    font-size: 13px ;
+    font-weight: 700;
+    margin-right:10px;
+    color: #fff;
+  }
+  .gj_str_ins_para{
+      color:#ccc !important;
+      
+  }
+  .dwnld-btn{
+      padding:7px 20px;
+      border-radius:10px;
+      color:blue;
+      background:#fff;
+      text-decoration:none;
+  }
+  div.dt-buttons {
+    position: relative;
+    float: left;
+    /*margin: 20px 0;*/
+    margin-top:20px;
+}
+.dataTables_wrapper .dataTables_filter {
+    /* z-index: 99999; */
+    position: relative;
+    margin: 10px 0;
+    /*margin-top:50px;*/
+}
+.dt-none button.dt-button{
+    background:#cb4d4d ;
+}
+
+.dt-none .dataTables_wrapper .dataTables_filter {
+    margin:10px 0 !important;
+}
+
+.dt-none .dataTables_info{
+   color:#222 !important;
+}
+.dt-none .dataTables_paginate .paginate_button:hover{
+  background:unset !important;
+  background-color:unset !important;
+  
+}
+.dt-none .dataTables_paginate .paginate_button{
+ border:1px solid #ccc !important;
+ padding:0 !important;
+ margin-right:13px;
+}
+.dt-none .pagination li a{
+background: transparent !important;
+ color:#222 !important;
+ border-color: #2222226b !important;
+}
+  button.dt-button{
+      background:#cb4d4d;
+  }
+  .dataTables_wrapper .dataTables_paginate .paginate_button.current{
+      background:transparent;
+  }
+  .dataTables_wrapper .dataTables_paginate .paginate_button {
+    padding: 0.5em 0.7em;
+}
+@media screen and (max-width:998px){
+    .dt-none .dataTables_wrapper{
+    overflow: auto !important;
+    overflow-x: auto !important;
+}
+}
+    </style>
+
+
+<section class="content-header">
+  <h1 style="margin-left:30px;">Reservation List</h1>
+  <ol class="breadcrumb">
+    <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i><?php echo $_data['home_breadcam']; ?></a></li>
+  <li class="active">Reservation</li>
+    <li class="active">Reservation List</li>
+  </ol>
+   <div class="topbackplusadd"> 
+        <!--<a class="btn btn-primary" data-toggle="tooltip" href="/booking/checklist.php" data-original-title="Add Reservation"><i class="fa fa-plus"></i></a> -->
+        <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL; ?>dashboard.php" data-original-title="<?php echo $_data['home_breadcam'];?>"><i class="fa fa-dashboard"></i>
+        </a> 
+    </div>
+  
+  
+</section>
+<!-- Main content -->
+<section class="content">
+<!-- Full Width boxes (Stat box) -->
+<div class="row">
+  <div class="col-xs-12">
+    <div id="me" class="alert alert-danger alert-dismissable" style="display:<?php echo $delinfo; ?>">
+      <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
+      <h4><i class="icon fa fa-ban"></i><?php echo $_data['delete_text'];?> !</h4>
+      <?php echo $_data['delete_floor_information']; ?> </div>
+      <div id="you" class="alert alert-success alert-dismissable" style="display:<?php echo $addinfo; ?>">
+      <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
+      <h4><i class="icon fa fa-check"></i> <?php echo $_data['success'];?> !</h4>
+      <?php echo $msg; ?> </div>
+
+    <div class="box box-info margin-top-50">
+        <div class="row" style="margin:0 0 15px;">
+            <div class="form-group" style="width:24%; min-width: 220px; margin-right:10px; margin-bottom:0;">
+                <label for="buildingDropdown">Select Building</label>
+                <select name="buildingDropdown" id="buildingDropdown" class="form-control" onchange="applyReservationFilters()">
+                    <option value="">-- All Buildings --</option>
+                    <?php
+                    if (isset($_SESSION['building_ids']) && !empty($_SESSION['building_ids'])) {
+                        $building_ids = $_SESSION['building_ids'];
+                        $buildings = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
+                                                  WHERE b.bldid IN (" . implode(',', array_unique($building_ids)) . ") 
+                                                  ORDER BY b.bldid ASC", $link);
+                        while ($building = mysql_fetch_array($buildings)) { ?>
+                            <option value="<?php echo $building['bldid']; ?>" 
+                                    <?php echo (isset($_GET['building_id']) && $_GET['building_id'] == $building['bldid']) ? 'selected' : ''; ?>>
+                                <?php echo $building['name']; ?>
+                            </option>
+                        <?php } 
+                    } else {
+                        echo '<option value="">No buildings available</option>';
+                    }
+                    ?>
+                </select>
+            </div>
+
+            <div class="form-group" style="width:24%; min-width: 220px; margin-bottom:0;">
+                <label for="reservationTypeFilter">Filter by Type</label>
+                <select name="reservationTypeFilter" id="reservationTypeFilter" class="form-control" onchange="applyReservationFilters()">
+                    <option value="">-- All Types --</option>
+                    <option value="Rental" <?php echo ($reservation_filter_value === 'Rental') ? 'selected' : ''; ?>>Rental</option>
+                    <option value="Sales" <?php echo ($reservation_filter_value === 'Sales') ? 'selected' : ''; ?>>Sales</option>
+                </select>
+            </div>
+            <div class="form-group" style="width:24%; min-width:220px; margin-bottom:0;">
+                <label for="reservationStatusFilter">Filter by Status</label>
+                <select id="reservationStatusFilter" name="reservationStatusFilter" class="form-control" onchange="applyReservationFilters()">
+                    <option value="">All</option>
+                    <?php foreach ($reservation_status_options as $status_value => $status_label) { ?>
+                        <option value="<?php echo $status_value; ?>" <?php echo $reservation_status_filter === $status_value ? 'selected' : ''; ?>><?php echo $status_label; ?></option>
+                    <?php } ?>
+                </select>
+            </div>
+        </div>
+
+      <div class="box-header">
+        <h3 class="box-title">Reservation List</h3>
+      </div>
+      <!-- /.box-header -->
+      <div class="box-body bdr-0 input-main bdr-table dt-none  ">
+<table class="table sakotable table-bordered table-striped" style="border:0 !important;border:1px solid #cccccc2e !important;">
+    <thead>
+        <tr>
+            <th>Reservation No</th>
+            <th>Lead ID</th>
+            <th>Name</th>
+            <th>Company</th>
+            <th>Added On</th>
+            <th>From Date</th>
+            <th>To Date</th>
+            <th>Status</th>
+            <th>Remarks</th>
+            <th class="all">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php
+$user_id = $_SESSION['objLogin']['user_id'];
+$reservation_type_filter = '';
+$has_reservation_type_filter = false;
+if (isset($_GET['reservation_type'])) {
+    $reservation_type = strtolower(trim($_GET['reservation_type']));
+    if (in_array($reservation_type, array('rent', 'rental'), true)) {
+        $reservation_type_filter = "rental";
+        $has_reservation_type_filter = true;
+    } elseif (in_array($reservation_type, array('sale', 'sales', 'deal'), true)) {
+        $reservation_type_filter = "deal";
+        $has_reservation_type_filter = true;
+    }
+}
+
+$reservation_query = "
+    SELECT * 
+    FROM reservation 
+    WHERE user_id = " . $user_id;
+
+if (isset($_GET['lid']) && is_numeric($_GET['lid'])) {
+    $lid = intval($_GET['lid']); 
+    $reservation_query .= " AND lead_id = " . $lid;
+}
+if (isset($_GET['building_id']) && is_numeric($_GET['building_id'])) {
+    $building_id = intval($_GET['building_id']);
+    $reservation_query .= " AND complex = " . $building_id;
+}
+if ($has_reservation_type_filter) {
+    $reservation_query .= " AND reservation_type IN ('" . $reservation_type_filter . "','" . ($reservation_type_filter === 'rental' ? 'rent' : 'sale') . "')";
+}
+$reservation_query .= " ORDER BY reserve_id DESC";
+
+$result = mysql_query($reservation_query, $link);        
+while ($row = mysql_fetch_array($result)) {
+            $reserve_id = $row['reserve_id'];
+            $lead_id = $row['lead_id'];
+
+            $deal_link = '';
+            $link_text = '';
+            $deal_exists = false;
+
+            $query_checklist = "SELECT call_checklist_id, added_date, direct_lead FROM tbl_call_checklist WHERE reservation_id = $reserve_id";
+            $result_checklist = mysql_query($query_checklist);
+            if ($row_checklist = mysql_fetch_array($result_checklist)) {
+                $deal_exists = true;
+                $deal_id = $row_checklist['call_checklist_id'];
+                $year = date('Y', strtotime($row_checklist['added_date']));
+                $prefix = ($row_checklist['direct_lead'] == 1) ? 'DL' : 'LD';
+                $modified_id = $prefix . $year . '/' . $deal_id;
+                $deal_link = WEB_URL . 'booking/checklist.php?srh_show_type=Deal&dlid=' . $deal_id;
+                $link_text = 'View Deal (' . $modified_id . ')';
+            } else {
+                $deal_link = WEB_URL . 'booking/add_deal.php?reserve_no=' . $reserve_id . '&lead_id=' . $lead_id;
+                $link_text = 'Convert to Deal';
+            }
+
+            // The legacy table stores only active/cancelled.  Expired and
+            // completed are lifecycle states derived from the end date and
+            // converted deal, so historical records do not need rewriting.
+            $today = date('Y-m-d');
+            $is_cancelled = strtolower((string)$row['status']) === 'cancelled';
+            $is_expired = !$is_cancelled && !$deal_exists && !empty($row['history_to_date']) && $row['history_to_date'] < $today;
+            $is_completed = !$is_cancelled && $deal_exists;
+            $can_edit_or_convert = !$is_cancelled && !$is_completed && !$is_expired;
+            if ($is_cancelled) {
+                $display_status = 'Cancel';
+            } elseif ($is_completed) {
+                $display_status = 'Completed';
+            } elseif ($is_expired) {
+                $display_status = 'Expired';
+            } else {
+                $display_status = 'Active';
+            }
+            if ($reservation_status_filter !== '' && strtolower($display_status) !== $reservation_status_filter) {
+                continue;
+            }
+            $status_class = $is_expired || $is_cancelled ? 'label-danger' : ($is_completed ? 'label-primary' : 'label-success');
+            $days_to_expire = null;
+            if ($can_edit_or_convert && !empty($row['history_to_date']) && $row['history_to_date'] !== '0000-00-00' && strtotime($row['history_to_date']) !== false) {
+                $expiry_date = new DateTime($row['history_to_date']);
+                $days_to_expire = max(0, (int)(new DateTime($today))->diff($expiry_date)->format('%r%a'));
+            }
+            ?>
+            <tr>
+                <td><?php echo $row['reservation_no']; ?></td>
+                <td><?php
+
+
+$year = date('Y', strtotime($row['historydate']));
+$prefix = ($row['direct_lead'] == 1) ? 'DL' : 'LD';
+
+$modified_leadID = $prefix . $year . '/' . $row['lead_id'];
+
+echo $modified_leadID; 
+?></td>
+                <td><?php echo $row['txtchecklistname']; ?></td>
+                <td><?php echo $row['txtchecklisthistory_company']; ?></td>
+                <td><?php echo $row['added_on']; ?></td>
+                <td><?php echo $row['historydate']; ?></td>
+                <td><?php echo $row['history_to_date']; ?></td>
+                <td>
+                    <span class="label <?php echo $status_class; ?>"><?php echo $display_status; ?></span>
+                    <?php if ($days_to_expire !== null) { ?>
+                        <br><small><b>Days to Expire:</b> <?php echo $days_to_expire; ?></small>
+                    <?php } ?>
+                </td>
+                <td><?php echo htmlspecialchars((string)$row['remarkhistory'], ENT_QUOTES, 'UTF-8'); ?></td>
+                <td >
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;">
+<?php echo gateway_delete_button('reservation',$row['reserve_id'],$_SESSION,$link); ?>
+                        <?php if ($can_edit_or_convert) { ?>
+                            <a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL . 'booking/add_reservation.php?reserve_no=' . $row['reserve_id'] . '&lead_id=' . $row['lead_id']; ?>" data-original-title="Edit Reservation">Edit</a>
+                        <?php } else { ?>
+                            <button type="button" class="btn btn-success disabled" disabled="disabled" title="Expired, completed, or cancelled reservations cannot be edited">Edit</button>
+                        <?php } ?>
+
+                        <?php if (!$is_cancelled && !$is_completed) { ?>
+                            <button type="button" class="btn btn-danger" onclick="cancelReservation(<?php echo (int)$row['reserve_id']; ?>);" data-toggle="tooltip" data-original-title="Cancel Reservation">Cancel</button>
+                        <?php } ?>
+
+                        <?php if ($deal_exists) { ?>
+                            <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo $deal_link; ?>" data-original-title="<?php echo $link_text; ?>"><?php echo $link_text; ?></a>
+                        <?php } elseif ($can_edit_or_convert) { ?>
+                            <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo $deal_link; ?>" data-original-title="Convert to Deal">Convert to Deal</a>
+                        <?php } else { ?>
+                            <button type="button" class="btn btn-warning disabled" disabled="disabled" title="Expired, completed, or cancelled reservations cannot be converted">Convert to Deal</button>
+                        <?php } ?>
+                    </div>
+                   
+                </td>
+            </tr>
+            <?php
+        }
+        ?>
+    </tbody>
+</table>
+                      </div>
+                    </div>
+                  </div>
+          
+                </div>
+                <!-- /.modal-content -->
+              </div>
+            </div>
+            </td>
+            </tr>
+            <?php  mysql_close($link); ?>
+          </tbody>
+         
+        </table>
+      </div>
+      <!-- /.box-body -->
+    </div>
+    <!-- /.box -->
+  </div>
+  <!-- /.col -->
+</div>
+<!-- /.row -->
+<script type="text/javascript">
+
+function cancelReservation(reservationId) {
+    var reason = window.prompt('Enter the cancellation reason:');
+    if (reason === null) {
+        return;
+    }
+    reason = reason.replace(/^\s+|\s+$/g, '');
+    if (!reason) {
+        alert('A cancellation reason is required.');
+        return;
+    }
+
+    var form = document.createElement('form');
+    form.method = 'post';
+    form.action = '<?php echo WEB_URL; ?>booking/cancel_reservation.php';
+    [['reserve_id', reservationId], ['reason', reason]].forEach(function(field) {
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = field[0];
+        input.value = field[1];
+        form.appendChild(input);
+    });
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function deleteUnitType(Id){
+    var iAnswer = confirm("Are you sure you want to delete this Unit Type ?");
+  if(iAnswer){
+    window.location = '<?php echo WEB_URL; ?>unit_types/unittypelist.php?id=' + Id;
+  }
+  }
+  
+  $( document ).ready(function() {
+  setTimeout(function() {
+      $("#me").hide(300);
+      $("#you").hide(300);
+  }, 3000);
+});
+</script>
+<script type="text/javascript">
+    function applyReservationFilters() {
+        var buildingId = document.getElementById('buildingDropdown').value;
+        var reservationType = document.getElementById('reservationTypeFilter').value;
+        var reservationStatus = document.getElementById('reservationStatusFilter').value;
+        var targetUrl = new URL(window.location.origin + window.location.pathname);
+        var query = new URLSearchParams(window.location.search);
+
+        if (buildingId) {
+            query.set('building_id', buildingId);
+        } else {
+            query.delete('building_id');
+        }
+
+        if (reservationType) {
+            query.set('reservation_type', reservationType);
+        } else {
+            query.delete('reservation_type');
+        }
+
+        if (reservationStatus) {
+            query.set('reservation_status', reservationStatus);
+        } else {
+            query.delete('reservation_status');
+            query.delete('status');
+            query.delete('reservationStatusFilter');
+            query.delete('reservation_id');
+            query.delete('id');
+            query.delete('page');
+        }
+
+        targetUrl.search = query.toString();
+        window.location.href = targetUrl.toString();
+    }
+</script>
+
+<?php include('../footer.php'); ?>

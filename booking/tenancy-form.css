@@ -1,0 +1,523 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Khmer:wght@400;500;600;700&display=swap');
+
+@font-face {
+    font-family: 'khmer';
+    src: url('../font/Khmer/Khmer\ OS\ Siemreap\ Regular.ttf');}
+
+@page {
+    size: A4;
+    margin: 0;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: #edf1f5;
+}
+
+.content .gateway-tenancy-document,
+.content .gateway-tenancy-document * {
+    font-family: 'Noto Serif Khmer', Georgia, serif;
+}
+
+.gateway-tenancy-document {
+       width: min(100%, 980px);
+    margin: 0 auto 32px;
+    background: #fff;
+    border: 1px solid #d9e1e8;
+    border-radius: 10px;
+    box-shadow: 0 10px 32px rgba(22, 45, 71, .12);
+    overflow: hidden;
+    margin-right: auto;
+    margin-left: unset;
+}
+
+.gateway-tenancy-page {
+    position: relative;
+    width: 100% ;
+    padding: 40px;
+    background: #fff;
+    page-break-after: always;
+    overflow: hidden;
+}
+
+.gateway-tenancy-page:last-child {
+    page-break-after: auto;
+}
+
+
+/* =========================================================
+           HEADER
+        ========================================================= */
+
+.gateway-tenancy-header {
+    width: 100%;
+    margin-bottom: 24px;
+    padding: 0 0 18px;
+    border-bottom: 3px solid #173b63;
+}
+
+.gateway-tenancy-title {
+    color: #173b63;
+    font-family: Georgia, serif;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: .4px;
+    margin: 0 0 14px;
+}
+
+.gateway-tenancy-meta {
+    width: 100%;
+    color: #536273;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    margin-bottom: 0;
+}
+
+.gateway-tenancy-meta-row {
+    display: table;
+    width: 100%;
+}
+
+.gateway-tenancy-meta-left {
+    display: table-cell;
+    width: 50%;
+    text-align: left;
+    font-weight: 600;
+}
+
+.gateway-tenancy-meta-right {
+    display: table-cell;
+    width: 50%;
+    text-align: right;
+    font-weight: 600;
+    color: #173b63;
+    font-size: 15px;
+}
+
+
+/* =========================================================
+           SECTION TITLES
+        ========================================================= */
+
+.gateway-tenancy-section-title {
+    color: #173b63;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 30px 0 12px;
+    padding: 8px 12px;
+    background: #eef4fa;
+    border-left: 4px solid #2b6ca3;
+}
+
+
+/* =========================================================
+           TABLE
+        ========================================================= */
+
+.gateway-tenancy-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    color: #263545;
+    font-size: 13px;
+}
+
+.gateway-tenancy-table th,
+.gateway-tenancy-table td {
+    border: 1px solid #000;
+    padding: 6px 7px;
+    vertical-align: middle;
+    line-height: 1.45;
+}
+/* .gateway-tenancy-table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 13px;
+
+    border-collapse: collapse;
+    position: relative;
+
+    border: 1px solid #000;
+}
+
+.gateway-tenancy-table::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border: 1px solid #000;
+    pointer-events: none;
+}
+
+.gateway-tenancy-table th,
+.gateway-tenancy-table td {
+    border: 1px solid #000;
+    padding: 6px 7px;
+    vertical-align: middle;
+    line-height: 1.45;
+} */
+
+.gateway-tenancy-table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 13px;
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+.gateway-tenancy-table th,
+.gateway-tenancy-table td {
+    border: 1px solid #cbd6e0;
+    padding: 10px 12px;
+    vertical-align: middle;
+    line-height: 1.45;
+    box-sizing: border-box;
+}
+
+
+.gateway-tenancy-table td{
+    font-size: 13px;
+    font-weight: 400 !important;
+}
+.gateway-tenancy-table th {
+    color: #173b63;
+    background: #f2f6fa;
+    text-align: center;
+    font-weight: bold;
+}
+
+.gateway-tenancy-item-column {
+    width: 30%;
+}
+
+.gateway-tenancy-landlord-column {
+    width: 35%;
+}
+
+.gateway-tenancy-tenant-column {
+    width: 35%;
+}
+
+.gateway-tenancy-details-label {
+    font-weight: 400 !important;
+    margin-bottom: 2px;
+}
+
+.gateway-tenancy-english {
+    font-family: "Times New Roman", serif;
+}
+
+.gateway-tenancy-chinese {
+    font-family: "SimSun",
+        "Songti SC",
+        serif;
+}
+
+
+/* =========================================================
+           YELLOW HIGHLIGHT
+           Use this for editable/highlighted fields
+        ========================================================= */
+
+.gateway-tenancy-highlight-inline {
+    color: #163e66;
+    background: #e8f3ff;
+    border-radius: 3px;
+    padding: 2px 5px;
+    width: fit-content;
+}
+.t-center > *,.t-center{
+    text-align: center;
+}
+
+.gateway-tenancy-highlight-block {
+    display: block;
+    background: #e8f3ff;
+    min-height: 22px;
+    padding: 2px 4px;
+}
+
+.gateway-tenancy-highlight-input {
+    display: inline-block;
+    min-width: 100px;
+    background: #e8f3ff;
+    padding: 1px 5px;
+}
+
+
+/* =========================================================
+           TEXT
+        ========================================================= */
+
+.gateway-tenancy-text {
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.gateway-tenancy-paragraph {
+    margin: 5px 0;
+}
+
+.gateway-tenancy-numbered-item {
+    color: #354454;
+    margin: 10px 0;
+    line-height: 1.7;
+    text-align: left;
+}
+
+
+/* =========================================================
+           CHECKBOX
+        ========================================================= */
+
+.gateway-tenancy-checkbox {
+    font-size: 15px;
+    margin-right: 3px;
+}
+
+
+/* =========================================================
+           SIGNATURE
+        ========================================================= */
+
+.gateway-tenancy-signature-wrapper {
+    margin-top: 25px;
+}
+
+.gateway-tenancy-signature-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.gateway-tenancy-signature-table td {
+    width: 50%;
+    padding: 8px 15px;
+    vertical-align: top;
+    font-size: 13px;
+}
+
+.gateway-tenancy-signature-line {
+    margin-top: 25px;
+    margin-bottom: 10px;
+    height: 30px;
+    border-bottom: 1px solid #000;
+}
+
+.gateway-tenancy-signature-label {
+    line-height: 1.7;
+}
+
+
+/* =========================================================
+           REMARKS
+        ========================================================= */
+
+.gateway-tenancy-remarks {
+    margin-top: 24px;
+    padding: 16px 18px;
+    background: #f7f9fb;
+    border: 1px solid #d9e1e8;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.gateway-tenancy-remarks-title {
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+.gateway-tenancy-remark-item {
+    margin: 5px 0;
+    line-height: 1.55;
+}
+
+
+/* =========================================================
+           PAGE 5
+        ========================================================= */
+
+.gateway-tenancy-layout-title {
+    text-align: left;
+    font-size: 17px;
+    font-weight: 600 !important;
+    margin-bottom: 15px;
+    font-family: "Times New Roman", Times, serif;
+}
+
+.gateway-tenancy-layout-box {
+    width: 100%;
+    min-height: 90px;
+    border: 1px dashed #aebdcb;
+    background: #f8fafc;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+     font-family: "Times New Roman", Times, serif;
+    margin-bottom: 20px;
+}
+
+.gateway-tenancy-document-title {
+    text-align: left;
+    font-size: 17px;
+    font-weight: 600 !important;
+    margin-bottom: 15px;
+    font-family: "Times New Roman", Times, serif;
+}
+
+.gateway-tenancy-photo-grid {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.gateway-tenancy-photo-cell {
+    display: table-cell;
+    width: 50%;
+    padding: 5px;
+}
+
+.gateway-tenancy-photo-box {
+    min-height: 190px;
+    border: 1px dashed #aebdcb;
+    background: #f8fafc;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+}
+
+
+/* =========================================================
+           PRINT
+        ========================================================= */
+
+@media print {
+
+    html,
+    body {
+        background: #fff;
+    }
+
+    .gateway-tenancy-document {
+        width: 210mm;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .gateway-tenancy-page {
+        margin: 0;
+        box-shadow: none;
+    }
+
+}
+
+.pt-0-page{
+    padding-top: 0;
+}
+
+.hlite{
+     background: #e8f3ff;
+}
+.item-span .count{
+    /*margin-left: -20px;*/
+    margin-right: 7px;
+}
+.item-span .gateway-tenancy-english{
+    
+    display: flex;
+}
+.gateway-tenancy-table-cs tr td ,.gateway-tenancy-table-cs tr th{
+    border: 1px solid #cbd6e0 !important;
+    padding: 14px;
+}
+.gateway-tenancy-table-cs tr td{
+    min-height: 78px;
+    padding: 18px 14px;
+}
+
+.tenancy-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 5px;
+    width: min(100%, 980px);
+    
+    margin-left:unset;
+    margin-right:auto;
+    padding-bottom:10px;
+}
+
+
+.tenancy-actions a{
+        padding: 0px ! Important;
+    font-size: 18px ! Important;
+    background: linear-gradient(135deg, #0a2540, #1e3a8a) !important;
+    color: #fff !important;
+    height: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 6px !important;
+    width: 90px;
+    transition: 0.5s;
+    font-size: 16px !important;
+    transition:0.5s;
+}
+
+.tenancy-actions button{
+      padding: 0px ! Important;
+    font-size: 18px ! Important;
+    background: #b23939 !important;
+    color: #fff !important;
+    height: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 6px !important;
+    width: 90px;
+    transition: 0.5s;
+    font-size: 16px !important;
+    transition:0.5s;
+}
+.tenancy-actions button:hover{
+    border-radius:40px !important;
+    background: #b23939 !important;
+    color: #fff !important;
+}
+.tenancy-actions a:hover{
+    border-radius:40px !important;
+}
+
+
+
+
+
+
+
+
+
+
+.gateway-tenancy-highlight {
+    color: #173b63;
+    background: #f3f8fc;
+    font-weight: 600 !important;
+}
+
+@media screen and (max-width: 767px) {
+    .gateway-tenancy-page { padding: 28px 20px; }
+    .gateway-tenancy-title { font-size: 22px; }
+    .gateway-tenancy-photo-grid { flex-direction: column; }
+    .gateway-tenancy-photo-cell { width: 100%; }
+    .tenancy-actions { justify-content: stretch; padding: 0 4px; }
+    .tenancy-actions .btn { flex: 1; }
+}

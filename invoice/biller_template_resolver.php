@@ -1,0 +1,132 @@
+<?php
+function gateway_invoice_transaction_type($type) {
+    $type = strtolower(trim((string)$type));
+    if (in_array($type, array('sale', 'sales', 'deal', 'scon', 'owner'), true)) return 'Sale';
+    if (in_array($type, array('rent', 'rental', 'lease', 'rcon'), true)) return 'Rent';
+    return '';
+}
+
+function gateway_new_invoice_transaction_type($post, $link) {
+    $deal_id = isset($post['deal_id']) ? (int)$post['deal_id'] : 0;
+    $lead_id = isset($post['lead_id']) ? (int)$post['lead_id'] : 0;
+    $unit_id = isset($post['invoice_unit']) ? (int)$post['invoice_unit'] : 0;
+    if ($unit_id > 0 && ($lead_id > 0 || $deal_id > 0)) {
+        // Contract pages store the booking ID in lead_id and may repeat it in deal_id.
+        // The general invoice form stores the customer lead first and the booking second.
+        if ($deal_id > 0) {
+            $history_match = "(checlist_his_id=$lead_id AND (checklist_forin_id=$deal_id OR checlist_his_id=$deal_id))
+                OR (checlist_his_id=$deal_id AND (checklist_forin_id=$lead_id OR $lead_id=0))";
+        } else {
+            $history_match = "checlist_his_id=$lead_id OR checklist_forin_id=$lead_id";
+        }
+        $result = mysql_query("SELECT history_type FROM tbl_checklist_history
+            WHERE history_unit=$unit_id AND ($history_match)
+            ORDER BY CASE WHEN checlist_his_id=$lead_id THEN 0 ELSE 1 END, checlist_his_id DESC LIMIT 1", $link);
+        if ($result && ($history = mysql_fetch_assoc($result))) {
+            $type = gateway_invoice_transaction_type($history['history_type']);
+            if ($type !== '') return $type;
+        }
+    }
+
+    return gateway_invoice_transaction_type(isset($post['invoice_sale_type']) ? $post['invoice_sale_type'] : '') ?: 'Rent';
+}
+
+function gateway_unit_biller_profile($unit_id, $transaction_type, $link) {
+    $unit_id = (int)$unit_id;
+    if ($unit_id <= 0) return false;
+
+    $unit_result = mysql_query("SELECT biller_profile_id, owner_biller_profile_id, tenant_biller_profile_id
+                               FROM tbl_add_unit WHERE uid=$unit_id LIMIT 1", $link);
+    $unit = $unit_result ? mysql_fetch_assoc($unit_result) : false;
+    if (!$unit) return false;
+
+    $type = gateway_invoice_transaction_type($transaction_type);
+    if ($type === '') return false;
+    $is_sale = $type === 'Sale';
+
+    $profile_id = $is_sale ? (int)$unit['owner_biller_profile_id'] : (int)$unit['tenant_biller_profile_id'];
+    $party_type = $is_sale ? 'Owner' : 'Tenant';
+    if ($profile_id <= 0) $profile_id = (int)$unit['biller_profile_id'];
+    if ($profile_id <= 0) return false;
+
+    $profile_result = mysql_query("SELECT * FROM biller_profiles WHERE biller_profile_id=$profile_id
+                                  AND party_type='$party_type' LIMIT 1", $link);
+    return $profile_result ? mysql_fetch_assoc($profile_result) : false;
+}
+
+function gateway_saved_invoice_biller($biller_id, $unit_id, $transaction_type, $link) {
+    $biller_id = (int)$biller_id;
+    if ($biller_id > 0) {
+        $result = mysql_query("SELECT * from biller_profiles where biller_profile_id = '$biller_id' LIMIT 1", $link);
+        if ($result && ($biller = mysql_fetch_assoc($result))) return $biller;
+    }
+    return gateway_unit_biller_profile($unit_id, $transaction_type, $link);
+}
+
+function gateway_unit_biller_profiles_for_developer($unit_id, $developer_id, $link) {
+    $unit_id = (int)$unit_id;
+    $developer_id = (int)$developer_id;
+    if ($unit_id <= 0) return array();
+
+    $unit_result = mysql_query(
+        "SELECT biller_profile_id, owner_biller_profile_id, tenant_biller_profile_id
+         FROM tbl_add_unit WHERE uid='" . $unit_id . "' LIMIT 1",
+        $link
+    );
+    $unit = mysql_fetch_array($unit_result);
+    if (!$unit) return array();
+
+    $profile_ids = array_unique(array_filter(array(
+        (int)$unit['owner_biller_profile_id'],
+        (int)$unit['tenant_biller_profile_id'],
+        (int)$unit['biller_profile_id']
+    )));
+
+    $profiles = array();
+    if (count($profile_ids) > 0) {
+        $profile_id_sql = implode(',', array_map('intval', $profile_ids));
+        // First check if profile matches unit profiles and developer if developer_id > 0
+        $dev_cond = ($developer_id > 0) ? " AND (developer_id='" . $developer_id . "' OR developer_id=0 OR developer_id IS NULL)" : "";
+        $profile_result = mysql_query(
+            "SELECT *
+             FROM biller_profiles
+             WHERE biller_profile_id IN (" . $profile_id_sql . ")" . $dev_cond . "
+             ORDER BY FIELD(biller_profile_id, " . $profile_id_sql . ")",
+            $link
+        );
+        while ($profile_result && ($profile = mysql_fetch_array($profile_result))) {
+            $profiles[] = $profile;
+        }
+
+        // If no match with dev condition, fetch all profiles assigned to the unit
+        if (empty($profiles)) {
+            $profile_result = mysql_query(
+                "SELECT *
+                 FROM biller_profiles
+                 WHERE biller_profile_id IN (" . $profile_id_sql . ")
+                 ORDER BY FIELD(biller_profile_id, " . $profile_id_sql . ")",
+                $link
+            );
+            while ($profile_result && ($profile = mysql_fetch_array($profile_result))) {
+                $profiles[] = $profile;
+            }
+        }
+    }
+
+    // If still empty and developer_id is valid, fetch profiles of developer
+    if (empty($profiles) && $developer_id > 0) {
+        $profile_result = mysql_query(
+            "SELECT *
+             FROM biller_profiles
+             WHERE developer_id='" . $developer_id . "'
+             ORDER BY company_name ASC",
+            $link
+        );
+        while ($profile_result && ($profile = mysql_fetch_array($profile_result))) {
+            $profiles[] = $profile;
+        }
+    }
+
+    return $profiles;
+}
+?>

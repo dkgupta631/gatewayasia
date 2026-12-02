@@ -1,0 +1,17 @@
+.sr_calculator{
+    width:100%;
+    background-color: black;
+    border-radius: 50px;
+    color: white;
+    padding-left: auto;
+    margin-top: 20px;
+    text-align: center;
+    padding-bottom: 10px;
+
+}
+          
+input {
+    padding: 5px;
+    width: 70%;
+    margin-top: 5px;
+}

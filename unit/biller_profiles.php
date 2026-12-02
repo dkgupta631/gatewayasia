@@ -1,0 +1,1172 @@
+<?php
+require_once __DIR__.'/../invoice/biller_document_fields.php'; 
+include('../header.php');
+require_once __DIR__.'/../invoice/invoice_layouts.php';
+require_once __DIR__.'/../invoice/document_access.php';
+require_once __DIR__.'/../invoice/receipt_signature.php';
+if(!isset($_SESSION['objLogin'])){
+  header("Location: " . WEB_URL . "logout.php");
+  die();
+}
+
+$profile_type_options = array(
+  'owner' => 'Owner',
+  'tenant' => 'Tenant'
+);
+$profile_type_key = isset($_GET['profile_type']) && is_string($_GET['profile_type']) ? strtolower(trim($_GET['profile_type'])) : 'owner';
+if (!isset($profile_type_options[$profile_type_key])) {
+  header("Location: " . WEB_URL . "unit/biller_profiles.php?profile_type=owner");
+  die();
+}
+$profile_type = $profile_type_options[$profile_type_key];
+$profile_type_url = 'profile_type=' . $profile_type_key;
+$profile_category_options = array('Retail', 'Office', 'Residential', 'Shared Office');
+$profile_category = 'Retail';
+$is_super_admin = (int)$_SESSION['login_type'] === 5;
+$logged_developer_id = $is_super_admin ? 0 : gateway_biller_profile_developer_id($link);
+$profile_privileges = gateway_document_module_privileges('Biller Profiles', $link);
+$can_add_profile = gateway_document_has_permission($profile_privileges, 'add');
+$can_edit_profile = gateway_document_has_permission($profile_privileges, 'edit');
+$can_delete_profile = gateway_document_has_permission($profile_privileges, 'delete');
+if (!gateway_document_has_permission($profile_privileges, 'list') || (!$is_super_admin && $logged_developer_id <= 0)) {
+  http_response_code(403);
+  exit('Biller profile access denied.');
+}
+
+$profile_scope = "party_type='$profile_type'";
+if (!$is_super_admin) $profile_scope .= " AND developer_id=$logged_developer_id";
+$request_method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
+$is_profile_post = $request_method === 'POST';
+if ((!$is_profile_post && $request_method !== 'GET') || (!$is_profile_post && isset($_GET['delid']))) {
+  header('Allow: GET, POST');
+  http_response_code(405);
+  exit('Use the biller profile form to make changes.');
+}
+
+$profile_list_url = WEB_URL . 'unit/biller_profiles.php?' . $profile_type_url;
+$biller_profile_csrf = isset($_SESSION['biller_profile_csrf']) && is_string($_SESSION['biller_profile_csrf'])
+  ? $_SESSION['biller_profile_csrf'] : '';
+if ($is_profile_post) {
+  $submitted_token = isset($_POST['biller_profile_csrf']) ? $_POST['biller_profile_csrf'] : null;
+  if ($biller_profile_csrf === '' || !is_string($submitted_token) || !hash_equals($biller_profile_csrf, $submitted_token)) {
+    http_response_code(403);
+    exit('Invalid biller profile request token.');
+  }
+
+  $profile_action = isset($_POST['profile_action']) ? $_POST['profile_action'] : 'save';
+  if (!in_array($profile_action, array('save', 'delete'), true)) {
+    http_response_code(400);
+    exit('Invalid biller profile action.');
+  }
+  if ($profile_action === 'delete') {
+    if (!$can_delete_profile) {
+      http_response_code(403);
+      exit('Biller profile access denied.');
+    }
+    $delete_profile_id = filter_var(isset($_POST['profile_id']) ? $_POST['profile_id'] : null,
+      FILTER_VALIDATE_INT, array('options'=>array('min_range'=>1)));
+    if (!$delete_profile_id) {
+      http_response_code(400);
+      exit('Invalid biller profile.');
+    }
+    if (!mysql_query("DELETE FROM biller_profiles WHERE biller_profile_id=$delete_profile_id AND $profile_scope LIMIT 1", $link)) {
+      http_response_code(500);
+      exit('The biller profile could not be deleted.');
+    }
+    if (mysql_affected_rows($link) !== 1) {
+      http_response_code(404);
+      exit('Biller profile not found.');
+    }
+    $_SESSION['biller_profile_deleted'] = $profile_type_key;
+    redirectTo($profile_list_url);
+    exit;
+  }
+} elseif ($biller_profile_csrf === '') {
+  $strong_random = false;
+  $random = openssl_random_pseudo_bytes(32, $strong_random);
+  if (!$strong_random || !is_string($random) || strlen($random) !== 32) {
+    http_response_code(500);
+    exit('The biller profile form could not be opened.');
+  }
+  $biller_profile_csrf = $_SESSION['biller_profile_csrf'] = bin2hex($random);
+}
+
+$profile_id_input = $is_profile_post ? (isset($_POST['hdnSpid']) ? $_POST['hdnSpid'] : null)
+    : (isset($_GET['spid']) ? $_GET['spid'] : '0');
+$profile_id = filter_var($profile_id_input, FILTER_VALIDATE_INT, array('options'=>array('min_range'=>0)));
+if ($profile_id === false) {
+  http_response_code(400);
+  exit('Invalid biller profile.');
+}
+if (($profile_id > 0 && !$can_edit_profile) || ($is_profile_post && $profile_id === 0 && !$can_add_profile)) {
+  http_response_code(403);
+  exit('Biller profile access denied.');
+}
+
+$previous_profile = array();
+if ($profile_id > 0) {
+  $previous_result = mysql_query("SELECT * FROM biller_profiles
+    WHERE biller_profile_id=$profile_id AND $profile_scope LIMIT 1", $link);
+  $previous_profile = $previous_result ? mysql_fetch_assoc($previous_result) : false;
+  if (!$previous_profile) {
+    http_response_code(404);
+    exit('Biller profile not found.');
+  }
+}
+
+$delinfo = 'none';
+if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION['biller_profile_deleted'] === $profile_type_key) {
+  $delinfo = 'block';
+  unset($_SESSION['biller_profile_deleted']);
+}
+
+  $developer_id = $is_super_admin ? '' : $logged_developer_id;
+  $complex ='';
+  $sub_division ='';
+  $unit ='';
+  $company_name = '';
+  $address = '';
+  $street = '';
+  $city = '';
+  $mob_code = '';
+  $contact_no='';
+  $email='';
+  $web='';
+  $logo='';
+  $template_documents = array(
+    'invoice' => 'Invoice',
+    'receipt' => 'Receipt',
+    'deposit_payment' => 'Deposit Payment'
+  );
+  $invoice_layout_options = gateway_invoice_layout_options();
+  $template_values = array('invoice_layout' => 'standard', 'invoice_payment_details' => '');
+  $document_fields = gateway_biller_document_fields();
+  foreach ($template_documents as $template_key => $template_label) {
+    $template_values[$template_key . '_header'] = '';
+    $template_values[$template_key . '_header_logo'] = '';
+    $template_values[$template_key . '_footer'] = '';
+    $template_values[$template_key . '_footer_logo'] = '';
+    $template_values[$template_key . '_terms'] = '';
+  }
+  $tax_id = 0;
+  $party_type = $profile_type; $reg_no = ''; $full_name = ''; $nationality = ''; $phone_no = ''; $company_reg_no = ''; $vat_tin_no = '';
+  $button_text = "Save Information";
+  $form_url = WEB_URL . "unit/biller_profiles.php?" . $profile_type_url;
+  $image_emp = WEB_URL . 'img/no_image.jpg';
+  $hval = 0;
+  $save_error = '';
+  if ($is_profile_post) {
+
+    $profile_category = isset($_POST['profile_category']) && is_string($_POST['profile_category']) ? trim($_POST['profile_category']) : '';
+    if (!in_array($profile_category, $profile_category_options, true)) {
+      $profile_category = 'Retail';
+    }
+
+    $developer_id = $is_super_admin
+      ? (isset($_POST['developer_id']) ? filter_var($_POST['developer_id'], FILTER_VALIDATE_INT, array('options'=>array('min_range'=>1))) : false)
+      : $logged_developer_id;
+    if (!$developer_id) {
+      http_response_code(422);
+      exit('Choose a developer for this biller profile.');
+    }
+    $profile_sql = array();
+    foreach (array('company_name', 'reg_no', 'full_name', 'nationality', 'address', 'street', 'city',
+        'mob_code', 'contact_no', 'phone_no', 'company_reg_no', 'vat_tin_no', 'email', 'web') as $field) {
+      $value = isset($_POST[$field]) && is_scalar($_POST[$field]) ? (string)$_POST[$field] : '';
+      $profile_sql[$field] = mysql_real_escape_string($value, $link);
+    }
+    $template_sql_values = array();
+    foreach ($template_values as $template_field => $template_default) {
+      if (substr($template_field, -5) === '_logo') {
+        $template_sql_values[$template_field] = isset($previous_profile[$template_field]) ? $previous_profile[$template_field] : '';
+      } else {
+        $template_sql_values[$template_field] = isset($_POST[$template_field]) && is_string($_POST[$template_field])
+          ? $_POST[$template_field] : '';
+      }
+    }
+    $template_sql_values['invoice_layout'] = gateway_invoice_layout_key($template_sql_values['invoice_layout']);
+    if (isset($_POST['invoice_header_khmer'])) {
+      if (!is_string($_POST['invoice_header_khmer'])) {
+        http_response_code(422);
+        exit('Enter a valid Khmer company name.');
+      }
+      $khmer_name = trim($_POST['invoice_header_khmer']);
+      $english_name = trim($template_sql_values['invoice_header']);
+      $previous_header = isset($previous_profile['invoice_header']) ? $previous_profile['invoice_header'] : '';
+      $previous_names = gateway_biller_invoice_header_names($previous_header);
+      if ($khmer_name === implode(' ', $previous_names['khmer']) && $english_name === implode(' ', $previous_names['english'])) {
+        $template_sql_values['invoice_header'] = $previous_header;
+      } else {
+        $header = implode("\n", array_filter(array($khmer_name, $english_name), 'strlen'));
+        if (strlen($header) > 65535 || !preg_match('//u', $header)) {
+          http_response_code(422);
+          exit('Enter valid company names that fit in the invoice header.');
+        }
+        $template_sql_values['invoice_header'] = $header;
+      }
+    }
+    if (isset($_POST['document_fields']) && is_array($_POST['document_fields'])) {
+      $address_inputs = array('address_house'=>'address', 'address_street'=>'street', 'address_city'=>'city');
+      $posted_document_fields = $_POST['document_fields'];
+      foreach ($address_inputs as $key => $name) {
+        if (isset($_POST[$name])) $posted_document_fields[$key] = $_POST[$name];
+      }
+      $existing_fields = gateway_biller_document_fields($previous_profile);
+      foreach (gateway_biller_document_field_groups() as $group) {
+        foreach ($group as $key => $label) {
+          if (!isset($posted_document_fields[$key]) || !is_string($posted_document_fields[$key])) continue;
+          $value = trim($posted_document_fields[$key]);
+          if ($value !== $existing_fields[$key] && preg_match_all('/./us', $value) > 255) {
+            http_response_code(422);
+            exit($label.' must contain 255 characters or fewer.');
+          }
+        }
+      }
+      $encoded_fields = gateway_biller_encode_document_fields($posted_document_fields, $previous_profile);
+      if ($encoded_fields === false) {
+        http_response_code(422);
+        exit('The biller document fields contain invalid text.');
+      }
+      if (strlen($encoded_fields) > 65535) {
+        http_response_code(422);
+        exit('The biller document details are too long to save.');
+      }
+      $template_sql_values['invoice_payment_details'] = $encoded_fields;
+      $document_fields = gateway_biller_document_fields(array('invoice_payment_details'=>$encoded_fields));
+      $profile_sql['address'] = mysql_real_escape_string(gateway_biller_document_address($document_fields), $link);
+      $profile_sql['street'] = mysql_real_escape_string($document_fields['address_street'], $link);
+      $profile_sql['city'] = mysql_real_escape_string($document_fields['address_city'], $link);
+    } elseif (isset($previous_profile['invoice_payment_details'])) {
+      $template_sql_values['invoice_payment_details'] = $previous_profile['invoice_payment_details'];
+    }
+    try {
+      $signature = gateway_receipt_signature_change(
+        isset($_FILES['receipt_issuer_signature']) ? $_FILES['receipt_issuer_signature'] : null,
+        isset($_POST['remove_receipt_issuer_signature']),
+        $profile_id > 0
+      );
+    } catch (DomainException $exception) {
+      $save_error = $exception->getMessage();
+    }
+    if ($save_error === '') {
+      foreach ($template_sql_values as $template_field => $template_value) {
+        if (substr($template_field, -5) === '_logo' && !empty($_FILES[$template_field])
+          && $_FILES[$template_field]['error'] === UPLOAD_ERR_OK) {
+          $uploaded_logo = uploadBillerTemplateImage($template_field);
+          if ($uploaded_logo !== '') $template_sql_values[$template_field] = $uploaded_logo;
+        }
+      }
+      $template_insert_columns = implode(',', array_keys($template_sql_values));
+      $template_insert_values = array();
+      $template_update_values = array();
+      foreach ($template_sql_values as $template_field => $template_value) {
+        $template_value = mysql_real_escape_string($template_value, $link);
+        $template_insert_values[] = "'" . $template_value . "'";
+        $template_update_values[] = "`" . $template_field . "`='" . $template_value . "'";
+      }
+      if ($signature !== null) {
+        $signature_sql = $signature === '' ? 'NULL' : "UNHEX('".bin2hex($signature)."')";
+        $template_insert_columns .= ',receipt_issuer_signature';
+        $template_insert_values[] = $signature_sql;
+        $template_update_values[] = 'receipt_issuer_signature='.$signature_sql;
+      }
+      if ($profile_id === 0) {
+        $image_url = mysql_real_escape_string(uploadImage(), $link);
+        $user_id = (int)$_SESSION['objLogin']['user_id'];
+        $sql="INSERT INTO `biller_profiles`(`developer_id`,`party_type`,`profile_category`,`complex`,`sub_division`,`unit`,`user_id`,`company_name`,`reg_no`,`full_name`,`nationality`,`address`,`street`,`city`,`mob_code`,`contact_no`,`phone_no`,`company_reg_no`,`vat_tin_no`,`email`,`web`,`logo`,`tax_id`," . $template_insert_columns . ") VALUES ('$developer_id','$profile_type','" . mysql_real_escape_string($profile_category, $link) . "','0','0','0','$user_id','{$profile_sql['company_name']}','{$profile_sql['reg_no']}','{$profile_sql['full_name']}','{$profile_sql['nationality']}','{$profile_sql['address']}','{$profile_sql['street']}','{$profile_sql['city']}','{$profile_sql['mob_code']}','{$profile_sql['contact_no']}','{$profile_sql['phone_no']}','{$profile_sql['company_reg_no']}','{$profile_sql['vat_tin_no']}','{$profile_sql['email']}','{$profile_sql['web']}','$image_url','".(int)$_POST['tax_id']."'," . implode(',', $template_insert_values) . ")"; 
+        if (mysql_query($sql, $link)) {
+          redirectTo(WEB_URL . 'unit/biller_profiles.php?' . $profile_type_url . '&m=add');
+          exit;
+        }
+        $save_error = billerProfileSaveError($link);
+      } else {
+        $image_url = isset($previous_profile['logo']) ? $previous_profile['logo'] : '';
+        if (!empty($_FILES['uploaded_file']) && $_FILES['uploaded_file']['error'] === UPLOAD_ERR_OK) {
+          $uploaded_logo = uploadImage();
+          if ($uploaded_logo !== '') $image_url = $uploaded_logo;
+        }
+        $image_url = mysql_real_escape_string($image_url, $link);
+    //  $branch = implode(',',$_POST['ddlBranch']);
+         // '".$image_url."'
+        $sql_update="UPDATE `biller_profiles` set developer_id='$developer_id',party_type='$profile_type',profile_category='" . mysql_real_escape_string($profile_category, $link) . "',company_name='{$profile_sql['company_name']}',reg_no='{$profile_sql['reg_no']}',full_name='{$profile_sql['full_name']}',nationality='{$profile_sql['nationality']}',address='{$profile_sql['address']}',street='{$profile_sql['street']}',city='{$profile_sql['city']}',mob_code='{$profile_sql['mob_code']}',contact_no='{$profile_sql['contact_no']}',phone_no='{$profile_sql['phone_no']}',company_reg_no='{$profile_sql['company_reg_no']}',vat_tin_no='{$profile_sql['vat_tin_no']}',email='{$profile_sql['email']}',web='{$profile_sql['web']}',logo='$image_url',tax_id='".(int)$_POST['tax_id']."'," . implode(',', $template_update_values) . " WHERE biller_profile_id=$profile_id AND $profile_scope LIMIT 1";
+        if (mysql_query($sql_update, $link)) {
+          redirectTo(WEB_URL . 'unit/biller_profiles.php?' . $profile_type_url . '&m=up');
+          exit;
+        }
+        $save_error = billerProfileSaveError($link);
+      }
+    }
+  }
+
+  if ($previous_profile) {
+      $row = $previous_profile;
+      $developer_id = $row['developer_id'];
+      $complex = $row['complex'];
+      $sub_division = $row['sub_division'];
+      $unit = $row['unit'];
+      $company_name = $row['company_name'];
+      $address = $row['address'];
+      $street = $row['street'];
+      $city=$row['city'];
+      $mob_code=$row['mob_code'];
+      $contact_no=$row['contact_no'];
+      $email=$row['email'];
+      $web=$row['web'];
+      $logo=$row['logo'];
+      $tax_id=$row['tax_id'];
+      $profile_category = isset($row['profile_category']) && in_array($row['profile_category'], $profile_category_options, true) ? $row['profile_category'] : 'Retail';
+      $party_type = $profile_type; $reg_no = $row['reg_no']; $full_name = $row['full_name']; $nationality = $row['nationality']; $phone_no = $row['phone_no']; $company_reg_no = $row['company_reg_no']; $vat_tin_no = $row['vat_tin_no'];
+      foreach ($template_values as $template_field => $template_default) {
+        $template_values[$template_field] = isset($row[$template_field]) ? $row[$template_field] : '';
+      }
+      
+      $template_values['invoice_layout'] = gateway_invoice_layout_key($template_values['invoice_layout']);
+      if ($save_error === '') $document_fields = gateway_biller_document_fields($row);
+
+      if($row['logo'] != ''){
+        $image_emp = gateway_biller_document_logo($row['logo']) ?: $image_emp;
+        $img_track = $row['logo'];
+      }
+      //$exbranch = explode(',',$row['bid']);
+      
+      
+      
+      //$bname = $row['branch_name'];
+      $button_text = "Update Information";
+      $form_url = WEB_URL . "unit/biller_profiles.php?" . $profile_type_url . "&spid=" . $profile_id;
+      $hval = $row['biller_profile_id'];
+  }
+  function billerProfileSaveError($link) {
+    $error_code = (int)mysql_errno($link);
+    if ($error_code === 1054) {
+      $schema_error = mysql_error($link);
+      $required_columns = array('profile_category', 'invoice_layout', 'invoice_payment_details');
+      if (strpos($schema_error, 'receipt_issuer_signature') !== false) $required_columns[] = 'receipt_issuer_signature';
+      $result = mysql_query("SHOW COLUMNS FROM biller_profiles", $link);
+      if ($result) {
+        $present_columns = array();
+        while ($column = mysql_fetch_assoc($result)) $present_columns[] = $column['Field'];
+        $missing_columns = array_diff($required_columns, $present_columns);
+        if ($missing_columns) {
+          $missing = implode(', ', $missing_columns);
+          error_log('Biller profile save failed. Missing database columns: '.$missing);
+          return 'The biller profile could not be saved. Missing database columns: '.$missing
+            .'. Run the biller profile migration on this installation’s database.';
+        }
+      }
+      error_log('Biller profile save failed: '.$schema_error);
+      return 'The biller profile could not be saved because the database schema is incomplete.';
+    }
+    error_log('Biller profile save failed (database error '.$error_code.').');
+    return 'The biller profile could not be saved. Please check the details and try again.';
+  }
+
+  function NewGuid() { 
+    $s = strtoupper(md5(uniqid(rand(),true))); 
+    $guidText = 
+        substr($s,0,8) . '-' . 
+        substr($s,8,4) . '-' . 
+        substr($s,12,4). '-' . 
+        substr($s,16,4). '-' . 
+        substr($s,20); 
+    return $guidText;
+}
+//for image upload
+function uploadImage(){
+  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    $filename = basename($_FILES['uploaded_file']['name']);
+    $ext = substr($filename, strrpos($filename, '.') + 1);
+    if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
+      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .end($temp);
+    move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
+    return $newfilename;
+    }
+    else{
+      return '';
+    }
+  }
+  return '';
+}
+
+function uploadBillerTemplateImage($field_name){
+  if((!empty($_FILES[$field_name])) && ($_FILES[$field_name]['error'] == 0)) {
+    $filename = basename($_FILES[$field_name]['name']);
+    $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+    $allowed_types = array('jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif');
+    if(isset($allowed_types[$ext]) && $_FILES[$field_name]['type'] === $allowed_types[$ext]) {
+      $newfilename = NewGuid() . '.' . $ext;
+      if(move_uploaded_file($_FILES[$field_name]['tmp_name'], ROOT_PATH . '/img/upload/' . $newfilename)) {
+        return $newfilename;
+      }
+    }
+  }
+  return '';
+}
+function gateway_biller_profile_escape($value) {
+  return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+function gateway_biller_profile_logo_preview($url, $message) {
+  if ($url !== '') { ?>
+    <div class="biller-logo-preview">
+      <a href="<?php echo gateway_biller_profile_escape($url); ?>" target="_blank" rel="noopener">
+        <img src="<?php echo gateway_biller_profile_escape($url); ?>" alt="<?php echo gateway_biller_profile_escape($message); ?>">
+      </a>
+      <span><?php echo gateway_biller_profile_escape($message); ?></span>
+    </div>
+  <?php } else { ?>
+    <p class="help-block"><?php echo gateway_biller_profile_escape($message); ?></p>
+  <?php }
+}
+$profile_form_open = $profile_id > 0 || $is_profile_post;
+?>
+<style>
+  #biller-profile-form .biller-template-panel .panel-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+  #biller-profile-form .biller-template-panel .panel-body::before,
+  #biller-profile-form .biller-template-panel .panel-body::after {
+    display: none;
+  }
+  #biller-profile-form .biller-template-wide { grid-column: 1 / -1; }
+  #biller-profile-form .biller-profile-fields .form-group,
+  #biller-profile-form .biller-template-panel .form-group {
+    float: none;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+  }
+  #biller-profile-form .biller-profile-fields .form-group { margin-bottom: 15px; }
+  #biller-profile-form .biller-template-company-fields {
+    display: grid;
+    gap: 12px;
+  }
+  #biller-profile-form .biller-template-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+  #biller-profile-form .biller-template-group h5 {
+    margin: 0 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5e7eb;
+    font-weight: 600;
+  }
+  #biller-profile-form .biller-logo-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  #biller-profile-form .biller-logo-preview img,
+  #biller-profile-form #output {
+    width: 100px;
+    height: 64px;
+    object-fit: contain;
+  }
+  @media (max-width: 991px) {
+    #biller-profile-form .biller-template-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    #biller-profile-form .biller-template-panel .panel-body,
+    #biller-profile-form .biller-template-fields { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+<!-- Content Header (Page header) -->
+
+<section class="content-header">
+  <h1> Biller Profiles Settings </h1>
+  <ol class="breadcrumb">
+    <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i> Home</a></li>
+    <li class="active"><a href="<?php echo WEB_URL?>setting/setting.php">Settings</a></li>
+    <li class="active">Biller Profiles</li>
+  </ol>
+</section>
+<!-- Main content -->
+<section class="content">
+<!-- Full Width boxes (Stat box) -->
+<div class="row">
+  <div class="col-md-12">
+    
+    <div class="box box-info">
+      <?php if ($can_add_profile || $profile_id > 0) { ?>
+      <div class="box-header">
+        <button type="button" class="btn btn-primary" data-toggle="collapse" data-target="#biller-profile-form" aria-expanded="<?php echo $profile_form_open ? 'true' : 'false'; ?>" aria-controls="biller-profile-form">
+          <i class="fa fa-plus"></i> <?php echo $hval ? 'Edit ' : 'Add '; ?><?php echo $profile_type; ?> Profile
+        </button>
+      </div>
+      <div id="biller-profile-form" class="collapse<?php echo $profile_form_open ? ' in' : ''; ?>">
+      <form action="<?php echo $form_url; ?>" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="profile_action" value="save">
+        <input type="hidden" name="biller_profile_csrf" value="<?php echo gateway_biller_profile_escape($biller_profile_csrf); ?>">
+        <div class="box-body input-main margin-top-50">
+            <?php if ($save_error !== '') { ?>
+                <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($save_error, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php } ?>
+            <div class="row biller-profile-fields">
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label for="company_name"><span style="color: red;">*</span>Title :</label><input type="text" name="company_name" id="company_name" value="<?php echo gateway_biller_profile_escape($company_name); ?>" class="form-control" required/></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label>Nationality :</label><select class="form-control" name="nationality"><option value="China" <?php echo $nationality === 'China' ? 'selected' : ''; ?>>China</option><option value="Thailand" <?php echo $nationality === 'Thailand' ? 'selected' : ''; ?>>Thailand</option><option value="Vietnam" <?php echo $nationality === 'Vietnam' ? 'selected' : ''; ?>>Vietnam</option><option value="Malaysia" <?php echo $nationality === 'Malaysia' ? 'selected' : ''; ?>>Malaysia</option><option value="Cambodia" <?php echo $nationality === 'Cambodia' ? 'selected' : ''; ?>>Cambodia</option></select></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label>Company Registration No. :</label><input class="form-control" name="company_reg_no" value="<?php echo gateway_biller_profile_escape($company_reg_no); ?>"></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label>VAT TIN No. :</label><input class="form-control" name="vat_tin_no" value="<?php echo gateway_biller_profile_escape($vat_tin_no); ?>"></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label for="contact_no"><span style="color: red;">*</span>Contact Phone :</label><input type="number" name="contact_no" value="<?php echo gateway_biller_profile_escape($contact_no); ?>" id="contact_no" class="form-control" /></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label for="email"><span style="color: red;">*</span>Email Address :</label><input type="email" name="email" value="<?php echo gateway_biller_profile_escape($email); ?>" id="email" class="form-control" required/></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label for="party_type"><span style="color:red">*</span> Party Type :</label><input class="form-control" id="party_type" value="<?php echo $profile_type; ?>" readonly><input type="hidden" name="party_type" value="<?php echo $profile_type; ?>"></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label for="profile_category"><span style="color:red">*</span> Profile Type :</label><select class="form-control" id="profile_category" name="profile_category" required><?php foreach ($profile_category_options as $profile_category_option) { ?><option value="<?php echo $profile_category_option; ?>" <?php echo $profile_category === $profile_category_option ? 'selected' : ''; ?>><?php echo $profile_category_option; ?></option><?php } ?></select></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
+                    <div class="form-group">
+            <label for="developer_id"><span style="color: red;">*</span> Choose Developer :</label>
+            <?php if (!$is_super_admin) { ?>
+              <?php
+                $logged_developer = mysql_fetch_array(mysql_query("SELECT aid, name FROM tbl_add_admin WHERE aid=" . (int)$logged_developer_id . " LIMIT 1", $link));
+                $logged_developer_name = $logged_developer ? $logged_developer['name'] : ('Developer #' . (int)$logged_developer_id);
+              ?>
+              <input class="form-control" value="<?php echo htmlspecialchars($logged_developer_name, ENT_QUOTES, 'UTF-8'); ?>" readonly>
+              <input type="hidden" name="developer_id" id="developer_id" value="<?php echo (int)$logged_developer_id; ?>">
+            <?php } else { ?>
+            <select class="form-control" name="developer_id" id="developer_id" required>
+                <option value=''>---Select Developer---</option>
+                <?php 
+                  // Super Admin can create a biller profile for any developer.
+                  $dev_result_page = mysql_query("SELECT * FROM tbl_add_admin WHERE (dev_code IS NOT NULL AND dev_code <> '') OR (assign_complex IS NOT NULL AND assign_complex <> '') ORDER BY aid ASC", $link);
+                    while($row_dev = mysql_fetch_array($dev_result_page)){
+                      if($row_dev['aid'] == $developer_id) {
+                        echo '<option selected value="'.$row_dev['aid'].'">'.$row_dev['name'].'</option>';
+                      } else {
+                        echo '<option value="'.$row_dev['aid'].'">'.$row_dev['name'].'</option>';
+                      }
+                    } 
+                ?>
+            </select>            
+            <?php } ?>
+          </div>
+                </div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label for="tax_id">Tax :</label><?php $tax_option_id=(int)$tax_id; if(!$tax_option_id){ $first_tax=mysql_fetch_array(mysql_query("SELECT id FROM taxes ORDER BY id ASC LIMIT 1", $link)); $tax_option_id=$first_tax ? (int)$first_tax['id'] : 0; } ?><select class="form-control" name="tax_id" id="tax_id"><option value="0" <?php echo (int)$tax_id === 0 ? 'selected' : ''; ?>>No Tax</option><option value="<?php echo $tax_option_id; ?>" <?php echo (int)$tax_id > 0 ? 'selected' : ''; ?>>Tax</option></select></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label>Registration No. :</label><input class="form-control" name="reg_no" value="<?php echo gateway_biller_profile_escape($reg_no); ?>"></div></div><div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label>Full Name :</label><input class="form-control" name="full_name" value="<?php echo gateway_biller_profile_escape($full_name); ?>"></div></div><div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group"><label>Phone No. :</label><input class="form-control" name="phone_no" value="<?php echo gateway_biller_profile_escape($phone_no); ?>"></div></div>
+                <div class="col-xs-12 col-sm-6 col-md-4 col-lg-3"><div class="form-group">
+                  <label for="web">Web URL :</label>
+                  <input type="text" name="web" value="<?php echo gateway_biller_profile_escape($web); ?>" id="web" class="form-control">
+                </div></div>
+                <input type="hidden" name="mob_code" value="<?php echo gateway_biller_profile_escape(!empty($mob_code) ? $mob_code : '+855'); ?>">
+            </div>
+          <div class="form-group">
+            <label for="biller_profile_logo">Biller Profile Logo</label>
+            <img class="form-control" src="<?php echo gateway_biller_profile_escape($image_emp); ?>" alt="Profile logo preview" id="output"/>
+            <input type="hidden" name="img_exist" value="<?php echo gateway_biller_profile_escape(isset($img_track) ? $img_track : ''); ?>" />
+            <span class="btn btn-file btn btn-primary"><?php echo $_data['upload_image'];?>
+            <input type="file" name="uploaded_file" id="biller_profile_logo" onchange="loadFile(event)" />
+            </span> 
+
+            <p class="gj_note_data">Image must be 200 * 120 dimension</p>
+          </div>
+
+          <div class="clearfix"></div>
+          <hr>
+          <h4 style="margin:15px 0 20px;">Document Templates</h4>
+          <?php foreach ($template_documents as $template_key => $template_label) { ?>
+            <div class="panel panel-default biller-template-panel">
+              <div class="panel-heading"><strong><?php echo $template_label; ?> Template</strong></div>
+              <div class="panel-body">
+                  <?php if ($template_key === 'invoice') { ?>
+                    <div class="form-group biller-template-wide">
+                        <label for="invoice_layout">Invoice Layout</label>
+                        <select class="form-control" id="invoice_layout" name="invoice_layout">
+                          <?php foreach ($invoice_layout_options as $layout_key => $layout_label) { ?>
+                            <option value="<?php echo $layout_key; ?>"<?php echo $template_values['invoice_layout'] === $layout_key ? ' selected' : ''; ?>><?php echo htmlspecialchars($layout_label, ENT_QUOTES, 'UTF-8'); ?></option>
+                          <?php } ?>
+                        </select>
+                      </div>
+                      <?php foreach (gateway_biller_document_field_groups() as $group => $labels) {
+                        $group_id = 'biller-'.strtolower(str_replace(' ', '-', $group));
+                      ?>
+                        <section class="biller-template-group biller-template-wide" aria-labelledby="<?php echo $group_id; ?>">
+                          <h5 id="<?php echo $group_id; ?>"><?php echo gateway_biller_profile_escape($group); ?></h5>
+                          <div class="biller-template-fields">
+                            <?php
+                            $address_inputs = array('address_house'=>'address', 'address_street'=>'street', 'address_city'=>'city');
+                            foreach ($labels as $field => $label) {
+                              $input_id = isset($address_inputs[$field]) ? $address_inputs[$field] : 'document_'.$field;
+                              $input_name = isset($address_inputs[$field]) ? $input_id : 'document_fields['.$field.']';
+                            ?>
+                              <div class="form-group">
+                                <label for="<?php echo $input_id; ?>"><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></label>
+                                <input type="text" id="<?php echo $input_id; ?>" class="form-control" name="<?php echo $input_name; ?>" value="<?php echo htmlspecialchars($document_fields[$field], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
+                              </div>
+                            <?php } ?>
+                          </div>
+                        </section>
+                      <?php } ?>
+                      <?php if ($document_fields['legacy_payment_text'] !== '') { ?>
+                        <details class="biller-template-wide">
+                          <summary>Existing payment instructions</summary>
+                          <div><?php echo nl2br(gateway_biller_profile_escape($document_fields['legacy_payment_text'])); ?></div>
+                        </details>
+                      <?php } ?>
+                  <?php } ?>
+                  <?php if ($template_key === 'invoice') {
+                      $header_names = gateway_biller_invoice_header_names($template_values['invoice_header']);
+                  ?>
+                    <div class="form-group biller-template-company-fields">
+                      <div>
+                        <label for="invoice_header_khmer">Company Name (Khmer)</label>
+                        <input type="text" class="form-control" id="invoice_header_khmer" name="invoice_header_khmer" lang="km" value="<?php echo gateway_biller_profile_escape(implode(' ', $header_names['khmer'])); ?>">
+                      </div>
+                      <div>
+                        <label for="invoice_header">Company Name (English)</label>
+                        <input type="text" class="form-control" id="invoice_header" name="invoice_header" value="<?php echo gateway_biller_profile_escape(implode(' ', $header_names['english'])); ?>">
+                      </div>
+                    </div>
+                  <?php } else { ?>
+                    <div class="form-group">
+                      <label for="<?php echo $template_key; ?>_header">Header :</label>
+                      <input type="text" class="form-control" id="<?php echo $template_key; ?>_header" name="<?php echo $template_key; ?>_header" value="<?php echo htmlspecialchars($template_values[$template_key . '_header'], ENT_QUOTES, 'UTF-8'); ?>">
+                    </div>
+                  <?php } ?>
+                  <div class="form-group">
+                      <label for="<?php echo $template_key; ?>_header_logo">Header Logo :</label>
+                      <input type="hidden" name="<?php echo $template_key; ?>_header_logo_existing" value="<?php echo htmlspecialchars($template_values[$template_key . '_header_logo'], ENT_QUOTES, 'UTF-8'); ?>">
+                      <input type="file" class="form-control" id="<?php echo $template_key; ?>_header_logo" name="<?php echo $template_key; ?>_header_logo" accept="image/png,image/jpeg,image/gif">
+                      <?php
+                      $saved_header_logo = $template_values[$template_key . '_header_logo'];
+                      $header_logo = gateway_biller_document_logo($saved_header_logo);
+                      if ($header_logo !== '') {
+                        gateway_biller_profile_logo_preview($header_logo, 'Saved header logo');
+                      } elseif ($template_key === 'invoice' || $template_key === 'receipt') {
+                        $invoice_header_logo = $template_key === 'receipt' ? gateway_biller_document_logo($template_values['invoice_header_logo']) : '';
+                        $profile_logo = gateway_biller_document_logo(isset($img_track) ? $img_track : '');
+                        if ($invoice_header_logo !== '') {
+                          gateway_biller_profile_logo_preview($invoice_header_logo, 'Using the invoice header logo');
+                        } elseif ($profile_logo !== '') {
+                          gateway_biller_profile_logo_preview($profile_logo, 'Using the biller profile logo');
+                        } else {
+                          gateway_biller_profile_logo_preview('', 'No logo is available for this header.');
+                        }
+                      } elseif ($saved_header_logo !== '') {
+                        gateway_biller_profile_logo_preview('', 'The saved header logo is unavailable.');
+                      }
+                      ?>
+                  </div>
+                  <div class="form-group">
+                      <label for="<?php echo $template_key; ?>_footer">Footer :</label>
+                      <input type="text" class="form-control" id="<?php echo $template_key; ?>_footer" name="<?php echo $template_key; ?>_footer" value="<?php echo htmlspecialchars($template_values[$template_key . '_footer'], ENT_QUOTES, 'UTF-8'); ?>">
+                  </div>
+                  <div class="form-group">
+                      <label for="<?php echo $template_key; ?>_footer_logo">Footer Logo :</label>
+                      <input type="hidden" name="<?php echo $template_key; ?>_footer_logo_existing" value="<?php echo htmlspecialchars($template_values[$template_key . '_footer_logo'], ENT_QUOTES, 'UTF-8'); ?>">
+                      <input type="file" class="form-control" id="<?php echo $template_key; ?>_footer_logo" name="<?php echo $template_key; ?>_footer_logo" accept="image/png,image/jpeg,image/gif">
+                      <?php if ($template_values[$template_key . '_footer_logo'] !== '') {
+                        $footer_logo = gateway_biller_document_logo($template_values[$template_key . '_footer_logo']);
+                        gateway_biller_profile_logo_preview($footer_logo, $footer_logo !== '' ? 'Saved footer logo' : 'The saved footer logo is unavailable.');
+                      } ?>
+                  </div>
+                  <?php if ($template_key === 'receipt') {
+                    $signature_src = gateway_receipt_signature_src(
+                      isset($previous_profile['receipt_issuer_signature']) ? $previous_profile['receipt_issuer_signature'] : null
+                    );
+                  ?>
+                    <div class="form-group biller-template-wide">
+                      <label for="receipt_issuer_signature">Issued By Signature</label>
+                      <input type="file" class="form-control" id="receipt_issuer_signature" name="receipt_issuer_signature"
+                        accept="image/png,image/jpeg" aria-describedby="receipt_issuer_signature_help">
+                      <p class="help-block" id="receipt_issuer_signature_help">Optional. PNG or JPEG, up to 1 MB and 2048 × 1024 pixels.</p>
+                      <?php if ($signature_src !== '') { ?>
+                        <img src="<?php echo $signature_src; ?>" alt="Saved issuer signature" style="display:block; max-width:150px; max-height:70px;">
+                        <div class="checkbox">
+                          <label><input type="checkbox" name="remove_receipt_issuer_signature" value="1"> Remove saved signature</label>
+                        </div>
+                      <?php } ?>
+                    </div>
+                  <?php } ?>
+                  <div class="form-group biller-template-wide">
+                      <label for="<?php echo $template_key; ?>_terms">Terms and Conditions :</label>
+                      <textarea class="form-control" rows="5" id="<?php echo $template_key; ?>_terms" name="<?php echo $template_key; ?>_terms"><?php echo htmlspecialchars($template_values[$template_key . '_terms'], ENT_QUOTES, 'UTF-8'); ?></textarea>
+                  </div>
+              </div>
+            </div>
+          <?php } ?>
+
+          <div class="form-group buttonrightclass" style="display:flex; justify-content:flex-start;">
+            <input type="submit" name="submit" class="table-form-save-btn   ouis ppp" value="<?php echo $button_text; ?>"/>
+            &nbsp;
+            <input type="reset" onClick="javascript:window.location.href='<?php echo WEB_URL; ?>unit/biller_profiles.php?<?php echo $profile_type_url; ?>';" name="btnReset" id="btnReset" value="Reset" class="table-form-reset-btn ggis ouis ppp"/>
+          </div>
+        </div>
+        <input type="hidden" name="hdnSpid" value="<?php echo $hval; ?>"/>
+      </form>
+      </div>
+      
+      <?php } ?>
+      <!-- /.box-body -->
+      <?php
+$addinfo = 'none';
+$msg = "";
+if($save_error === '' && isset($_GET['m']) && $_GET['m'] == 'add'){
+  $addinfo = 'block';
+  $msg = "Added Biller Information Successfully";
+}
+if($save_error === '' && isset($_GET['m']) && $_GET['m'] == 'up'){
+  $addinfo = 'block';
+  $msg = "Updated Biller Information Successfully";
+}
+?>
+
+<style type="text/css">
+    .top-buffer {
+            margin-top: 100px;
+        }
+        .bottom-buffer {
+            margin-bottom: 50px;
+        }
+
+        .button {
+            display: block;
+            width: 85px;
+            height: 20px;
+            background: #4E9CAF;
+            padding: 10px;
+            text-align: center;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+        }
+
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 18px;
+    }
+
+    .switch input { 
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      -webkit-transition: .4s;
+      transition: .4s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 15px;
+      width: 15px;
+      left: 4px;
+      bottom: 2px;
+      background-color: white;
+      -webkit-transition: .4s;
+      transition: .4s;
+    }
+
+    input:checked + .slider {
+      background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+      box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+      -webkit-transform: translateX(26px);
+      -ms-transform: translateX(26px);
+      transform: translateX(26px);
+    }
+
+    /* Rounded sliders */
+    .slider.round {
+      border-radius: 34px;
+    }
+
+    .slider.round:before {
+      border-radius: 50%;
+    }
+
+    .sr_head_item{
+      margin-top: 50px;
+    }
+    .dashboard-back-btn-bx{
+    width: 70px;
+    height: 40px;
+    padding:2px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+}
+.dashboard-back-btn-bx a{
+    width: 55%;
+    height: 100% !important;
+    border-radius: 50%;
+    background-color: #cb4d4d;
+    color: #fff;
+    text-decoration: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+}
+
+.dash-inp-bx input{
+    border-radius: unset !important;
+}
+.dash-inp-bx label{
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #222;
+}
+.dash-inp-bx span{
+    background:#ff !important;
+}
+.dash-upload-img-bx{
+    height: 210px;
+    width: 170px;
+    background: #fff;
+    padding: 5px;
+}
+.dash-upload-img-bx img{
+    width: 100%;
+    height: 80%;
+    object-fit: cover;
+}
+#file-input {
+    display: none;
+  }
+
+  #file-input-label {
+    background:#375d6e;
+  border-radius: 6px;
+  border: none;
+  box-sizing: border-box;
+  color: #fff;
+  cursor: pointer;
+  font-size: 100%;
+  height: 37px;
+  line-height: 1.15;
+  margin: 8px 0 0;
+  outline: none;
+  overflow: hidden;
+  padding: 0 25px;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  }
+  .dash-upload-btn-bx{
+    /* width: 200px; */
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .dash-upload-btn-bx-btn{
+    border: none !important;
+    outline: none !important;
+    padding:8px 15px !important;
+    background: rgb(62 97 140) !important;
+    color: #fff !important;
+    border-radius: 2px !important;
+    font-weight: 600 !important;
+  } 
+ .anemayanz span.gj_sel_reps_span  {
+    width: 32%;
+    display: inline-block;
+    padding: 12px 20px 0px 0px;
+    background: #fff !important;
+    margin: 0px 10px 15px 0px;
+    border: 1px solid #d2d6de;
+    font-size:13px ;
+    color:#222;
+    font-weight:500;
+    border-radius:5px;
+}
+
+  .rw-dsh-upld{
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap:wrap;
+      gap:10px;
+      padding:20px;
+  }
+  .sub-btn{
+       border: none;
+    outline: none;
+    padding: 7px 15px;
+    background-color: #cb4d4d !important;
+    color: #fff !important;
+    font-weight: 600;
+    border-radius: 5px !important;
+  }
+  .tble-cstm tr th{
+    background-color: rgb(62 97 140) ;
+    color: #fff;
+  }
+  .table-header{
+    width: 100%;
+    height: 100px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 2px solid rgb(62 97 140);
+    background-color: rgb(62 97 140));
+    margin-bottom: 10px;
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .table-btn-grp button{
+    border: none;
+    outline: none;
+    padding: 7px 15px;
+    background-color: #fff;
+    color: rgb(50, 85, 128);
+    font-weight: 600;
+    border-radius: 5px;
+    margin-left: 10px;
+  }
+  .table-search{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    
+  }
+  .table-search input{
+    border-radius: 20px;
+  }
+  .table-search label{
+    font-size: 13px ;
+    font-weight: 700;
+    margin-right:10px;
+    color: #fff;
+  }
+  .gj_str_ins_para{
+      color:#ccc !important;
+      
+  }
+  .dwnld-btn{
+      padding:7px 20px;
+      border-radius:10px;
+      color:blue;
+      background:#fff;
+      text-decoration:none;
+  }
+  div.dt-buttons {
+    position: relative;
+    float: left;
+    /*margin: 20px 0;*/
+    margin-bottom:20px;
+}
+.dataTables_wrapper .dataTables_filter {
+    /* z-index: 99999; */
+    position: relative;
+    /*margin: 10px 0;*/
+    margin-bottom:10px;
+}
+.dt-none button.dt-button{
+    background:#cb4d4d ;
+}
+
+.dt-none .dataTables_wrapper .dataTables_filter {
+    margin:10px 0 !important;
+}
+
+.dt-none .dataTables_info{
+   color:#222 !important;
+}
+.dt-none .dataTables_paginate .paginate_button:hover{
+  background:unset !important;
+  background-color:unset !important;
+  
+}
+.dt-none .dataTables_paginate .paginate_button{
+ border:1px solid #ccc !important;
+ padding:0 !important;
+ margin-right:13px;
+}
+.dt-none .pagination li a{
+background: transparent !important;
+ color:#222 !important;
+ border-color: #2222226b !important;
+}
+  button.dt-button{
+      background:#cb4d4d;
+  }
+  .dataTables_wrapper .dataTables_paginate .paginate_button.current{
+      background:transparent;
+  }
+  .dataTables_wrapper .dataTables_paginate .paginate_button {
+    padding: 0.5em 0.7em;
+}
+.box-body .form-group {
+    width:100% !important;
+}
+    </style>
+      <!-- Main content -->
+      <section class="content dt-none" style="padding:15px 0;">
+      <!-- Full Width boxes (Stat box) -->
+      <div class="row">
+        <div class="col-xs-12">
+          <div class="alert alert-danger alert-dismissable" style="display:<?php echo $delinfo; ?>">
+            <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
+            <h4><i class="icon fa fa-ban"></i> Deleted!</h4>
+            Deleted Biller Information Successfully. </div>
+          <div class="alert alert-success alert-dismissable" style="display:<?php echo $addinfo; ?>">
+            <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
+            <h4><i class="icon fa fa-check"></i> Success!</h4>
+            <?php echo $msg; ?> </div>
+          <div class="box box-info">
+            <div class="box-header">
+              <h3 class="box-title">Biller List</h3>
+            </div>
+            <!-- /.box-header -->
+            <div class="box-body input-main">
+              <table class="table sakotable table-bordered table-striped tble-cstm bdr-table dt-responsive">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Profile Type</th>
+                    <th>Contact</th>
+                    <th>Email</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php
+                   $uid=$_SESSION['objLogin']['user_id'];
+                    $list_scope = $is_super_admin ? $profile_scope . ' AND a.user_id=' . (int)$uid : $profile_scope;
+                    $result = mysql_query("SELECT a.*,a.created_at as p_addted_date FROM biller_profiles a WHERE $list_scope ORDER BY a.biller_profile_id DESC", $link);
+                    while($row = mysql_fetch_array($result)){
+                        $developer = mysql_query("SELECT * from tbl_add_admin a WHERE a.aid=".$row['developer_id'],$link);
+                        $developer =  mysql_fetch_array($developer);
+
+                          $phpdate = strtotime( $row['p_addted_date'] );
+                          $date = date( 'd/m/Y H:i:s', $phpdate ); 
+                        ?>
+                  <tr>
+                    <td><?php echo gateway_biller_profile_escape($row['company_name']); ?></td>
+                    <td><?php echo isset($row['profile_category']) && $row['profile_category'] !== '' ? $row['profile_category'] : 'Retail'; ?></td>
+                    <td><?php echo gateway_biller_profile_escape($row['mob_code'].' '.$row['contact_no']); ?></td>
+                    <td><?php echo gateway_biller_profile_escape($row['email']); ?></td>
+                    <td>
+                      <?php if ($can_edit_profile) { ?>
+                      <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>unit/biller_profiles.php?<?php echo $profile_type_url; ?>&spid=<?php echo $row['biller_profile_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
+                      <?php } ?>
+                      <a class="btn btn-info" data-toggle="tooltip" href="<?php echo WEB_URL;?>unit/biller_profile_units.php?<?php echo $profile_type_url; ?>&amp;spid=<?php echo $row['biller_profile_id']; ?>" data-original-title="List Units"><i class="fa fa-list"></i></a>
+                      
+                       <?php 
+        $session = $_SESSION['objLogin'];
+        $user_id = $session['user_id'];
+        $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id = roles.role_id where staff_id='$user_id' ",$link);
+        $role_qu = mysql_fetch_array($role_query);
+        
+        if(!$can_delete_profile || $role_qu['role_id'] == 15){
+        }else{
+            ?>
+                      <form action="<?php echo gateway_biller_profile_escape($profile_list_url); ?>" method="post" style="display:inline"
+                            onsubmit="return confirm('Delete this biller profile? This can affect related records.');">
+                        <input type="hidden" name="profile_action" value="delete">
+                        <input type="hidden" name="profile_id" value="<?php echo (int)$row['biller_profile_id']; ?>">
+                        <input type="hidden" name="biller_profile_csrf" value="<?php echo gateway_biller_profile_escape($biller_profile_csrf); ?>">
+                        <button type="submit" class="btn btn-danger" data-toggle="tooltip" data-original-title="Delete" aria-label="Delete"><i class="fa fa-trash-o"></i></button>
+                      </form>
+                       <?php } ?>
+                      
+                      <div id="employee_view_<?php echo $row['biller_profile_id']; ?>" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <div class="modal-header orange_header">
+                            <button aria-label="Close" data-dismiss="modal" class="close" type="button"><span aria-hidden="true"><i class="fa fa-times-circle"></i></span></button>
+                            <h3 class="modal-title">Biller Details</h3>
+                          </div>
+                          <div class="modal-body model_view" align="center">&nbsp;
+                            <div>
+                              <!--<img class="photo_img_round" style="width:100px;height:100px;" src="<?php //echo $image;  ?>" />-->
+                            </div>
+                            <div class="model_title"><?php echo gateway_biller_profile_escape($row['company_name']); ?></div>
+                          </div>
+                          <div class="modal-body">
+                            <h3 style="text-decoration:underline;">Details Information</h3>
+                            <div class="row">
+                              <div class="col-xs-12 jaz"> 
+                           
+                            <table class="table tablcss">
+    <tbody>
+          
+                              
+                           <tr><td>    <b>Company Name:</b> </td>
+                          <td>  <?php echo gateway_biller_profile_escape($row['company_name']); ?> </td></tr>
+      </tr>
+                            <tr><td>     <b>Email:</b>  </td>
+                         <td>    <?php echo gateway_biller_profile_escape($row['email']); ?> </td></tr>
+      </tr>
+                              
+      </tr>
+                                
+                                
+                                </tbody>
+  </table> 
+                                
+                              </div>
+                            </div>
+                          </div>
+                          <!-- /.modal-content -->
+                        </div>
+                      </div></td>
+                  </tr>
+                  <?php } mysql_close($link); ?>
+                </tbody>
+                <!--<tfoot>-->
+                <!--  <tr>-->
+                <!--    <th>Developer</th>-->
+                <!--    <th>Company Name</th>-->
+                <!--    <th>Contact</th>-->
+                <!--    <th>Email</th>-->
+                <!--    <th>Action</th>-->
+                <!--  </tr>-->
+                <!--</tfoot>-->
+              </table>
+            </div>
+            <!-- /.box-body -->
+          </div>
+          <!-- /.box -->
+        </div>
+        <!-- /.col -->
+      </div>
+      <!-- /.row -->
+    </div>
+    <!-- /.box -->
+  </div>
+</div>
+<!-- /.row -->
+  <script type="text/javascript">
+  $(document).ready(function(){
+    $('body').on('change', '#developer_id', function(){
+      var developer_id = $(this).val();
+      $.ajax({
+        type: 'POST',
+        url: '<?php echo WEB_URL."setting/ajax_select_dev_details.php"; ?>',
+        
+        data: {developer_id : developer_id},
+        dataType:"json",  
+        success: function(data){
+          $('#company_name').val(data['name']);       
+          $('#address').val(data['address']);       
+          $('#email').val(data['email']);       
+          $('#contact_no').val(data['contactno']);
+        },       
+      });
+    });
+  });
+</script>
+<?php include('../footer.php'); ?>

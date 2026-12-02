@@ -1,0 +1,82 @@
+
+          <div class="form-group">
+            <label for="txtleadsource">Select Complex:</label>
+           <select class="form-control" name="complex" required>
+               <option value="">Select </option>
+                <?php
+              $result = '';
+              if($_SESSION['login_type'] != 5) {
+                $clx_ids = [];
+                if(isset($_SESSION['objLogin']['user_id']) && $_SESSION['objLogin']['user_id']) {
+                  $result_ppc = mysql_query("SELECT * FROM user_property_privileges WHERE role=".$_SESSION['login_type']." AND user_id=".$_SESSION['objLogin']['user_id']);
+                  while($row_ppc = mysql_fetch_array($result_ppc)){
+                    array_push($clx_ids, $row_ppc['complex_id']);
+                  }
+                }
+
+                if(sizeof($clx_ids) != 0) {
+                  $result = mysql_query("SELECT b.*,b.name as complexname,b.address as b_address,o.name as develpername,o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid WHERE b.bldid IN (" . implode(',', $clx_ids) . ")");
+                }
+              } else {
+                $result = mysql_query("SELECT b.*,b.name as complexname,b.address as b_address,o.name as develpername,o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid");
+              }
+      //  $result = mysql_query("SELECT b.*,o.* FROM tbl_add_building_info AS b INNER JOIN tbl_add_owner AS o ON b.ownername = o.ownid");
+        while($row = mysql_fetch_array($result)){
+         
+        ?>
+              <option value="<?php echo $row['complexname']; ?>" <?php if($_GET['edit']){  if($complex_get == $row['complexname']) echo 'selected';   } ?>     <?php if($_GET['is_editable']){  if($complex_get == $row['complexname']) echo 'selected';   } ?>><?php echo $row['complexname']; ?></option>
+              
+               
+               <?php 
+           }
+               ?>
+            </select>
+            
+          </div>
+          
+           <div class="form-group">
+            <label for="txtleadsource">Select Sub division:</label>
+           <select class="form-control" name="division" required>
+                <option value="">Select </option>
+               <?php
+            $branchids=$_SESSION['objLogin']['branch_id'];
+            $usercondition='';
+            if($_SESSION['login_type'] == '1' || $_SESSION['login_type'] == '3'){
+        
+        $usercondition = " AND tbl_building_floor.branch_id IN ( ".$branchids." )";
+      }
+
+      if(isset($_GET['id'])) {
+        $idgetcondition = " AND a.building_id='".$_GET['id']."'";
+      } else{
+        $idgetcondition = "";
+      }
+
+
+      $result = mysql_query("SELECT a.*,b.name,c.floor_no FROM tbl_building_floor AS a INNER JOIN tbl_add_building_info AS b ON a.building_id  = b.bldid INNER JOIN tbl_add_floor AS c ON a.floor_id  = c.fid WHERE a.building_floor_id IS NOT NULL".$usercondition.$idgetcondition);
+
+      //$result = mysql_query("SELECT a.*,b.name,c.floor_no FROM tbl_building_floor AS a INNER JOIN tbl_add_building_info AS b ON a.building_id  = b.bldid INNER JOIN tbl_add_floor AS c ON a.floor_id  = c.fid WHERE a.building_id='".$_GET['id']."' and a.branch_id = " . (int)$_SESSION['objLogin']['branch_id'] . "");
+      
+        //$result = mysql_query("SELECT b.*,o.* FROM tbl_add_building_info AS b INNER JOIN tbl_add_owner AS o ON b.ownername = o.ownid");
+        while($row = mysql_fetch_array($result)){
+         
+        
+        ?>
+              <option value="<?php echo $row['floor_no']; ?>" <?php if($_GET['is_editable']){  if(base64_encode($division_get) == base64_encode($row['floor_no'])) echo 'selected';   } ?>  <?php if($_GET['edit']){  if(base64_encode($division_get) == base64_encode($row['floor_no'])) echo 'selected';   } ?>> <?php echo $row['floor_no']; ?> -  <?php echo $row['name']; ?> </option>
+               <?php } ?>
+            </select>
+          </div>
+          
+            <div class="form-group">
+            <label for="txtleadsource">Select unit no:</label>
+            
+           <select class="form-control" name="unit" required>
+                <option value="">Select </option>
+              <?
+               $result = mysql_query("Select b.name,g.floor_no,u.unit_no,u.uid,gd,sd,at,lt,u.building_floor_id,u.status as unitstatus,u.availability_status as availability_status from tbl_add_unit u inner join tbl_building_floor f on f.building_floor_id = u.building_floor_id inner join tbl_add_floor g on g.fid = f.floor_id inner join tbl_add_building_info b on b.bldid = f.building_id  where u.uid IS NOT NULL".$idgetcondition.$srh_qry.$unit_status_qry. " order by u.uid ASC",$link);
+// echo "Select b.name,g.floor_no,u.unit_no,u.uid,gd,sd,at,lt,u.building_floor_id,u.status as unitstatus,u.availability_status as availability_status from tbl_add_unit u inner join tbl_building_floor f on f.building_floor_id = u.building_floor_id inner join tbl_add_floor g on g.fid = f.floor_id inner join tbl_add_building_info b on b.bldid = f.building_id  where u.uid IS NOT NULL".$idgetcondition.$srh_qry.$unit_status_qry. " order by u.uid ASC";die();
+              while($row = mysql_fetch_array($result)){?>
+              <option value="<?php echo $row['unit_no']; ?>" <?php if($_GET['is_editable']){  if($unit_get == $row['unit_no']) echo 'selected';   } ?>  <?php if($_GET['edit']){  if($unit_get == $row['unit_no']) echo 'selected';   } ?>><?php echo $row['unit_no']; ?> - <?php echo $row['floor_no']; ?></option>
+              <?php } ?>
+            </select>
+          </div>

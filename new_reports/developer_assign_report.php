@@ -1,0 +1,743 @@
+<?php
+die("sdf");
+include('header.php');
+
+error_reporting(0);
+
+if($_SESSION['login_type'] == 15){
+   include('footer.php');
+   
+}else{
+
+/*if($_SESSION['login_type'] == '4' || $_SESSION['login_type'] == '2' ){
+  header("Location: " . WEB_URL . "o_dashboard.php");
+  die();
+}elseif($_SESSION['login_type'] == '1' || $_SESSION['login_type'] == '3' || $_SESSION['login_type'] == '5'|| $_SESSION['login_type'] == '6'|| $_SESSION['login_type'] == '7'|| $_SESSION['login_type'] == '8'|| $_SESSION['login_type'] == '10'|| $_SESSION['login_type'] == '9'){*/
+
+
+/*if(!isset($_SESSION['objLogin'])){
+  header("Location: " . WEB_URL . "logout.php");
+  die();
+}*/
+include(ROOT_PATH.'language/'.$lang_code_global.'/lang_admin_dashboard.php');
+/*count all sector for dashboard*/
+
+
+$addinfo_accs = 'none';
+
+
+
+$form_url='';
+
+
+
+
+
+?>
+<!-- Content Header (Page header) -->
+      <style type="text/css">
+        .top-buffer {
+            margin-top: 100px;
+        }
+        .bottom-buffer {
+            margin-bottom: 50px;
+        }
+
+        .button {
+            display: block;
+            width: 85px;
+            height: 20px;
+            background: #4E9CAF;
+            padding: 10px;
+            text-align: center;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+        }
+
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 18px;
+    }
+
+    .switch input { 
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      -webkit-transition: .4s;
+      transition: .4s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 15px;
+      width: 15px;
+      left: 4px;
+      bottom: 2px;
+      background-color: white;
+      -webkit-transition: .4s;
+      transition: .4s;
+    }
+
+    input:checked + .slider {
+      background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+      box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+      -webkit-transform: translateX(26px);
+      -ms-transform: translateX(26px);
+      transform: translateX(26px);
+    }
+
+    /* Rounded sliders */
+    .slider.round {
+      border-radius: 34px;
+    }
+
+    .slider.round:before {
+      border-radius: 50%;
+    }
+
+    .sr_head_item{
+      margin-top: 50px;
+    }
+    .dashboard-back-btn-bx{
+    width: 70px;
+    height: 40px;
+    padding:2px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+}
+.dashboard-back-btn-bx a{
+    width: 55%;
+    height: 100% !important;
+    border-radius: 50%;
+    background-color: #cb4d4d;
+    color: #fff;
+    text-decoration: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+}
+.input-main{
+padding: 20px;
+border-radius: 5px;
+background-color: rgb(62 97 140);
+border: 2px solid #fff;
+
+
+}
+.dash-inp-bx input{
+    border-radius: unset;
+}
+.dash-inp-bx label{
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #fff;
+}
+.dash-upload-img-bx{
+    height: 180px;
+    width: 140px;
+    background: #fff;
+    padding: 5px;
+}
+.dash-upload-img-bx img{
+    width: 100%;
+    height: 80%;
+    object-fit: cover;
+}
+#file-input {
+    display: none;
+  }
+
+  #file-input-label {
+    background:#375d6e;
+  border-radius: 6px;
+  border: none;
+  box-sizing: border-box;
+  color: #fff;
+  cursor: pointer;
+  font-size: 100%;
+  height: 37px;
+  line-height: 1.15;
+  margin: 8px 0 0;
+  outline: none;
+  overflow: hidden;
+  padding: 0 25px;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  }
+  .dash-upload-btn-bx{
+    /* width: 200px; */
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .dash-upload-btn-bx-btn{
+    border: none !important;
+    outline: none !important;
+    padding:8px 15px !important;
+    background: rgb(62 97 140) !important;
+    color: #fff !important;
+    border-radius: 2px !important;
+    font-weight: 600 !important;
+  } 
+  .tble-cstm tr th{
+    background-color: rgb(62 97 140) ;
+    color: #fff;
+  }
+  .table-header{
+    width: 100%;
+    height: 100px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 2px solid rgb(62 97 140);
+    background-color: rgb(62 97 140));
+    margin-bottom: 10px;
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .table-btn-grp button{
+    border: none;
+    outline: none;
+    padding: 7px 15px;
+    background-color: #fff;
+    color: rgb(50, 85, 128);
+    font-weight: 600;
+    border-radius: 5px;
+    margin-left: 10px;
+  }
+  .table-search{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    
+  }
+  .table-search input{
+    border-radius: 20px;
+  }
+  .table-search label{
+    font-size: 13px ;
+    font-weight: 700;
+    margin-right:10px;
+    color: #fff;
+  }
+  .bdr-0{
+      border:none !important;
+  }
+  .rw-dsh-upld{
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap:wrap;
+      gap:10px;
+      padding:20px;
+  }
+  .model-detail-title{
+      font-weight:600;
+      color:#222;
+      position:relative;
+      
+  }
+  .model-detail-title::before{
+      content:'';
+      width:50px;
+      height:3px;
+      background:#364978 ;
+      position:absolute;
+      left:46%;
+      bottom:-13px;
+      
+      
+  }
+        div.dt-buttons {
+    position: relative;
+    float: left;
+    margin: 30px 0;
+}
+.dataTables_wrapper .dataTables_filter {
+    /* z-index: 99999; */
+    position: relative;
+    margin: 30px 0;
+}
+.row-model-cstm{
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    align-items:flex-start;
+}
+.row-model-cstm input , .row-model-cstm select{
+    height:38px;
+}
+.sub-btn-2{
+    border:none;
+    outline:none;
+    padding:7px 25px ;
+    border-radius:30px;
+    background:#364978 ;
+    color:#fff;
+    margin-top:150px !important;
+}
+ .sub-btn{
+       border: none;
+    outline: none;
+    padding: 7px 15px;
+    background-color: #cb4d4d !important;
+    color: #fff !important;
+    font-weight: 600;
+    border-radius: 5px !important;
+  }
+
+.complex-inp{
+    padding:15px;
+    margin-top:25px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    align-items:flex-start; 
+    background: rgb(62 97 140) !important;
+    border-radius:4px;
+}
+.complex-inp input[type="checkbox"] {
+  width:14px;
+  height:14px;
+  background-color:transparent !important;
+  border:1px solid #fff;
+  
+  
+}
+.complex-inp-bx{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:7px;
+    color:#fff;
+    font-size:13px;
+    font-weight:600;
+    text-transform:capitalize;
+    letter-spacing:0.5px;
+}
+
+
+    </style>
+ 
+
+
+
+
+
+<section>
+    
+     
+    <!-- Main content -->
+    <section class="content">
+    <!-- Full Width boxes (Stat box) -->
+    <div class="row">
+        <div class="col-md-12">
+
+            <div class="box box-info">
+                <div class="box-header">
+                    <h3 class="box-title">Developer Setup Form1</h3>
+                </div>
+                <form onSubmit="return validateMe();" action="<?php echo $form_url; ?>" method="post"
+                      enctype="multipart/form-data" style='padding:5px 25px;'>
+                  
+                    
+                      
+                      <div class=" row " style="display:flex; align-items:flex-end; gap:30px; margin-top:10px; flex-wrap:wrap;" >
+                           
+                        <div class="complex-inp"  >
+                                 <label for="txtcontact" style="color:#fff;">Property :</label>
+                            <div class="complex-inp-bx" > 
+                             
+                            
+                            
+                              <input style=" color:#fff !important; font-size:13px !important; " type="checkbox" name="property_ids[]" value=""  >
+                            
+                         
+                            </div>
+                            </div>
+                        <div class=" buttonrightclass" style="margin-top:40px;">
+                            <input type="submit" name="submit" class="sub-btn  ouis ppp"
+                                   value="<?php echo $button_text; ?>"/>
+                            &nbsp;
+                          </div>
+                         </div>
+                </form>
+
+               
+                                </div>
+                                <!-- /.box-body -->
+                            </div>
+                            <!-- /.box -->
+                        </div>
+                        <!-- /.col -->
+                    </div>
+                    <!-- /.row -->
+            </div>
+            <!-- /.box -->
+        </div>
+    </div>
+    <!-- /.row -->
+</section>
+
+<script>
+  $( "#dropdown" ).select2();
+  $( function() {
+    
+    $( "#slider-range" ).slider({
+      range: true,
+      min: <?php echo $minprices ?>,
+      max: <?php echo $maxprices ?>,
+      values: [<?php echo $minprices ?>, <?php echo $maxprices ?> ],
+      slide: function( event, ui ) {
+        $( "#amount" ).html( "$" + ui.values[ 0 ] + " - $" + ui.values[ 1 ] );
+        searchresults();
+      }
+    });
+    $( "#amount" ).html( "$" + $( "#slider-range" ).slider( "values", 0 ) +
+      " - $" + $( "#slider-range" ).slider( "values", 1 ) );
+
+  } );
+
+
+</script>
+
+<script type="text/javascript">
+    var usr_table=$('.usr_table').DataTable( {
+        dom: 'Bfrtip',
+        buttons: [
+          'csv', 'excel', 'pdf', 'print'
+        ],
+        aaSorting: [[0, 'desc']],
+        select: true,
+        
+    } );
+
+    $('#srh_complex').on( 'change', function () {
+      // alert(this.value);
+        usr_table
+            .columns( 1 )
+            .search( this.value )
+            .draw();
+    } );
+
+    /*$('.gj_sv_srh_complex').on( 'change', function () {
+      $(this).closest('form').submit();
+    } );
+
+    $('.gj_sv_srh_unit_profie').on( 'change', function () {
+      $(this).closest('form').submit();
+    } );
+
+    $('.gj_sv_srh_unit_status').on( 'change', function () {
+      $(this).closest('form').submit();
+    } );
+
+    $('.gj_sv_date').on( 'change', function () {
+      $(this).closest('form').submit();
+    } );*/
+
+
+    /*$('.gj_ov_srh_complex').on( 'change', function () {
+      $(this).closest('form').submit();
+    } );
+
+    $('.gj_ov_date').on( 'change', function () {
+      $(this).closest('form').submit();
+    } );*/
+</script>
+
+<?php if(isset($_GET['act_tab']) && $_GET['act_tab'] == 'Stay_View') { ?>
+  <script>
+    // $('a[href="#Stay_View"]').tab('show');
+    $(".tab-pane").removeClass("active in");
+    $("#Stay_View").addClass("active in");
+    $(".customclsassfornav li").removeClass("active");
+    $("#Stay_View_id").addClass("active");
+  </script>
+<?php } else if(isset($_GET['act_tab']) && $_GET['act_tab'] == 'Status_View') { ?>
+  <script>
+    // $('a[href="#Stay_View"]').tab('show');
+    $(".tab-pane").removeClass("active in");
+    $("#Status_View").addClass("active in");
+    $(".customclsassfornav li").removeClass("active");
+    $("#Status_View_id").addClass("active");
+  </script>
+<?php } else if(isset($_GET['act_tab']) && $_GET['act_tab'] == 'Occupancy_View') { ?>
+  <script>
+    // $('a[href="#Stay_View"]').tab('show');
+    $(".tab-pane").removeClass("active in");
+    $("#Occupancy_View").addClass("active in");
+    $(".customclsassfornav li").removeClass("active");
+    $("#Occupancy_View_id").addClass("active");
+  </script>
+<?php } ?>
+
+<script>
+  $('body').on('click', '.gj_ovw_prnt', function(){
+    var printContents = document.getElementById('gj_occp_vw_sec').innerHTML;
+    var originalContents = document.body.innerHTML;
+
+    document.body.innerHTML = printContents;
+
+    window.print();
+
+    document.body.innerHTML = originalContents;
+  });
+</script>
+
+<script>
+  $(document).ready(function(){
+    $('body').on('change', '#stv_srh_complex', function(){
+      var buildid = $(this).val();
+       $.ajax({
+      type: 'POST',
+      url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
+      
+      data: {buildid : buildid},
+      success: function(data){
+        $('#stv_srh_sub_divis').html(data);
+       
+      },
+     
+    });
+    });
+
+    $('body').on('change', '#stv_srh_sub_divis', function(){
+          var floorid = $(this).val();
+           $.ajax({
+          type: 'POST',
+          url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
+          
+          data: {floorid : floorid, all : 'all'},
+          success: function(data){
+            $('#stv_srh_unit').html(data);
+           
+          },
+         
+        });
+    });
+
+    if($('#stv_srh_complex').val()) {
+      var buildid = $('#stv_srh_complex').val();
+      var floor = $('.gj_stv_srh_sub_divis_hdn').val();
+      $.ajax({
+        type: 'POST',
+        url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
+        
+        data: {buildid : buildid, floor : floor},
+        success: function(data){
+          $('#stv_srh_sub_divis').html(data);
+          
+          if($('.gj_stv_srh_sub_divis_hdn').val()) {
+            var floorid = $('.gj_stv_srh_sub_divis_hdn').val();
+            var unit = $('.gj_stv_srh_unit_hdn').val();
+            $.ajax({
+              type: 'POST',
+              url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
+              
+              data: {floorid : floorid, unit : unit, all : 'all'},
+              success: function(data){
+                $('#stv_srh_unit').html(data);
+               
+              },
+             
+            });
+          }
+        },
+       
+      });
+    }
+  });
+</script>
+
+<script>
+  $(document).ready(function(){
+    $('body').on('change', '#sv_srh_complex', function(){
+      var buildid = $(this).val();
+       $.ajax({
+      type: 'POST',
+      url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
+      
+      data: {buildid : buildid},
+      success: function(data){
+        $('#sv_srh_sub_divis').html(data);
+       
+      },
+     
+    });
+    });
+
+    $('body').on('change', '#sv_srh_sub_divis', function(){
+          var floorid = $(this).val();
+           $.ajax({
+          type: 'POST',
+          url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
+          
+          data: {floorid : floorid, all : 'all'},
+          success: function(data){
+            $('#sv_srh_unit').html(data);
+           
+          },
+         
+        });
+    });
+
+    if($('#sv_srh_complex').val()) {
+      var buildid = $('#sv_srh_complex').val();
+      var floor = $('.gj_sv_srh_sub_divis_hdn').val();
+      $.ajax({
+        type: 'POST',
+        url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
+        
+        data: {buildid : buildid, floor : floor},
+        success: function(data){
+          $('#sv_srh_sub_divis').html(data);
+          
+          if($('.gj_sv_srh_sub_divis_hdn').val()) {
+            var floorid = $('.gj_sv_srh_sub_divis_hdn').val();
+            var unit = $('.gj_sv_srh_unit_hdn').val();
+            $.ajax({
+              type: 'POST',
+              url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
+              
+              data: {floorid : floorid, unit : unit, all : 'all'},
+              success: function(data){
+                $('#sv_srh_unit').html(data);
+               
+              },
+             
+            });
+          }
+        },
+       
+      });
+    }
+  });
+</script>
+
+<script>
+  $(document).ready(function(){
+    $('body').on('change', '#ov_srh_complex', function(){
+      var buildid = $(this).val();
+       $.ajax({
+      type: 'POST',
+      url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
+      
+      data: {buildid : buildid},
+      success: function(data){
+        $('#ov_srh_sub_divis').html(data);
+       
+      },
+     
+    });
+    });
+
+    $('body').on('change', '#ov_srh_sub_divis', function(){
+          var floorid = $(this).val();
+           $.ajax({
+          type: 'POST',
+          url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
+          
+          data: {floorid : floorid, all : 'all'},
+          success: function(data){
+            $('#ov_srh_unit').html(data);
+           
+          },
+         
+        });
+    });
+
+    if($('#ov_srh_complex').val()) {
+      var buildid = $('#ov_srh_complex').val();
+      var floor = $('.gj_ov_srh_sub_divis_hdn').val();
+      $.ajax({
+        type: 'POST',
+        url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
+        
+        data: {buildid : buildid, floor : floor},
+        success: function(data){
+          $('#ov_srh_sub_divis').html(data);
+          
+          if($('.gj_ov_srh_sub_divis_hdn').val()) {
+            var floorid = $('.gj_ov_srh_sub_divis_hdn').val();
+            var unit = $('.gj_ov_srh_unit_hdn').val();
+            $.ajax({
+              type: 'POST',
+              url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
+              
+              data: {floorid : floorid, unit : unit, all : 'all'},
+              success: function(data){
+                $('#ov_srh_unit').html(data);
+               
+              },
+             
+            });
+          }
+        },
+       
+      });
+    }
+  });
+</script>
+
+<script>
+  $('body').on('click', '.gj_ovm_send', function(){
+      if($('.gj_ov_mail').val()) {
+        var mail = $('.gj_ov_mail').val();
+
+        $.ajax({
+          type: 'POST',
+          url: '<?php echo WEB_URL."ajax/mail_send_occupancy_view.php"; ?>',
+          
+          data: {mail : mail, type : 'mail_send_occupancy_view'},
+          dataType:"json",
+          success: function(data){
+            if(data == 1) {
+              alert('Mail Send successfully!');
+              $('.gj_ov_mail').val('');
+            } else {
+              alert('Mail Send failed!');
+            }    
+
+            $('#gj_ov_mail_pop').modal('hide');
+          },     
+        });
+      }
+  });
+</script>
+
+
+<!-- /.content -->
+<?php include('footer.php'); ?>
+
+<?php } ?>
+

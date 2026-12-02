@@ -1,0 +1,129 @@
+@font-face {
+  font-family: Tahoma;
+  src: url(Tahoma_Regular_font.ttf);
+}
+body{
+  
+  border: 1px solid #b9aeae;
+  padding: 52px;
+  margin: 10px auto;
+  width: 930px;
+  font-family: 'Roboto';
+}
+.logoimg img {
+
+    width: 477px;
+    height: 84px;
+    margin-left: 226px
+
+}
+.logoimg{
+  width: 100%;
+}
+.headerheading {
+    text-align: left;
+    margin-top: 24px;
+    font-size: 20px;
+    font-weight: 300;
+}
+.footertext {
+
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+
+}
+.ownerrenter {
+    margin-top: 47px;
+}
+.ownerrenter tr td:first-child {
+    width: 88px;
+    vertical-align: top;
+}
+.ownerrenter tr td:last-child {
+
+    text-align: justify;
+
+}
+.ownerrenter tr {
+
+    font-size: 17px;
+
+}
+.ownerrenter tr td {
+
+    padding-bottom: 15px;
+    vertical-align: top;
+
+}
+
+
+.gj_terms_para_div {
+    margin: 50px 0px;
+}
+
+
+p.gj_terms_para.gj_terms_para_red{color:red;}
+
+
+p.gj_terms_sub_hd {
+    font-weight: 600;
+    font-size: 16px;
+    margin-top: 50px;
+}
+
+
+h5.gj_terms_hd {
+    font-size: 15px;
+    text-decoration: underline;
+}
+
+
+
+.subheadrule {
+
+    text-align: left;
+    font-size: 20px;
+    font-weight: bold;
+    text-decoration: underline;
+
+}
+.centerutiltab {
+
+    width: 600px;
+    margin: 0 auto;
+
+}
+
+.centerutiltab td:first-child {
+
+    width: 224px;
+
+}
+.placedateright {
+    text-align: right;
+    margin-top: 59px;
+    font-size: 18px;
+    font-weight: bold;
+}
+.lasttextaligncent {
+    text-align: center;
+    font-size: 18px;
+}
+.signature {
+    width: 100%;
+    font-weight: bold;
+    font-size: 19px;
+    margin-top: 60px;
+    margin-bottom: 67px;
+    text-align: center;
+}
+.signature tr:nth-child(1) td {
+    
+    padding-bottom: 82px;
+}
+
+
+.gj_vw_contract_img {
+    text-align: right;
+}
