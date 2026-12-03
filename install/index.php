@@ -1,4 +1,8 @@
 <?php
+if (file_exists(dirname(__DIR__) . '/config.php')) {
+	header('Location: ../');
+	exit;
+}
 define('DIR_APPLICATION', str_replace('\'', '/', realpath(dirname(__FILE__))) . '/');
 define('DIR_SMS', str_replace('\'', '/', realpath(DIR_APPLICATION . '../')) . '/');
 $success_token = '';
