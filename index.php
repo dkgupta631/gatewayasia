@@ -233,7 +233,7 @@ function make_safe($variable)
                 <img src="<?php echo WEB_URL; ?>img/l3.png" class="top-logo">
 
                 <div class="login-btn-groups-cs">
-                    <a href="<?php echo WEB_URL; ?>login.php?type=Developer">ssssDeveloper</a>
+                    <a href="<?php echo WEB_URL; ?>login.php?type=Developer">DeveloperDK</a>
                     <a href="<?php echo WEB_URL; ?>login.php?type=Staff">Staff</a>
 
 
