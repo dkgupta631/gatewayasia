@@ -38,11 +38,21 @@
             if (observer) observer.disconnect();
         }
         function isTranslated() { return /\btranslated-(ltr|rtl)\b/.test(html.className); }
-        var observer = window.MutationObserver ? new MutationObserver(function () {
-            if (isTranslated()) setTimeout(reveal, 120); // let the first batch of text settle
+        // Google marks <html> a little before the words change; the translated
+        // words arrive wrapped in <font> tags. Show the page when they arrive,
+        // or shortly after the mark if none show up (e.g. nothing to translate).
+        var marked = false;
+        var observer = window.MutationObserver ? new MutationObserver(function (records) {
+            if (!marked && isTranslated()) { marked = true; setTimeout(reveal, 1200); }
+            for (var i = 0; i < records.length; i++) {
+                var added = records[i].addedNodes;
+                for (var j = 0; j < added.length; j++) {
+                    if (added[j].nodeName === 'FONT') { setTimeout(reveal, 150); return; }
+                }
+            }
         }) : null;
-        if (observer) observer.observe(html, { attributes: true, attributeFilter: ['class'] });
-        setTimeout(reveal, 4000);
+        if (observer) observer.observe(html, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+        setTimeout(reveal, 5000);
 
         // Google only translates from the cookie after the window "load" event
         // (all images etc.). Start it as soon as its hidden widget is ready instead.

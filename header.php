@@ -453,8 +453,10 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
     });
     </script>
     <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=4" data-web-url="<?php echo WEB_URL; ?>"></script>
+    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=1">
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=1"></script>
     <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-lang-switcher.css?v=2">
-    <script src="<?php echo WEB_URL; ?>dist/js/gw-lang-switcher.js?v=3" data-flag-base="<?php echo WEB_URL; ?>dist/img/flags/"></script>
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-lang-switcher.js?v=4" data-flag-base="<?php echo WEB_URL; ?>dist/img/flags/"></script>
 </head>
 
 <body class="skin-blue sidebar-mini">
@@ -780,7 +782,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
     <!--==============================================================================================================-->
     <!-- =============================================== -->
     <!-- Left side column. contains the sidebar -->
-    <aside class="main-sidebar" style="height:100% !important ; overflow-y:scroll;">
+    <aside class="main-sidebar">
         <!-- sidebar: style can be found in sidebar.less -->
         <section class="sidebar" style="margin-top:10px; ">
             <!-- sidebar menu: : style can be found in sidebar.less -->

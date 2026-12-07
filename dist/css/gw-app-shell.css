@@ -1,0 +1,264 @@
+/* =====================================================================
+   Gateway app shell
+   - Fixed top bar + fixed sidebar with its own scroll (the page content
+     scrolls on its own, the sidebar never moves with it).
+   - Phones/tablets: Android-style app bar + slide-in drawer with backdrop.
+   - Light, purposeful animation (respects "reduce motion").
+   Loaded last in <head> by header.php / header_emp / header_owner /
+   header_ten / header_saas; JS part: dist/js/gw-app-shell.js
+   ===================================================================== */
+:root {
+    --gw-side-w: 260px;
+    --gw-top-h: 70px;
+    --gw-drawer-w: min(84vw, 300px);
+    --gw-ease: cubic-bezier(.4, 0, .2, 1);
+    --gw-navy: #0a2540;
+    --gw-blue: #1e3a8a;
+    --gw-accent: #60a5fa;
+}
+
+@media screen {
+    /* ---------- Top bar ---------- */
+    .main-header {
+        position: fixed !important;
+        top: 0; left: 0; right: 0;
+        height: var(--gw-top-h);
+        max-height: none;
+        z-index: 1030;
+        display: flex;
+        background: #fff;
+        box-shadow: 0 1px 0 rgba(15, 23, 42, .06), 0 4px 16px rgba(15, 23, 42, .05);
+    }
+    .main-header .logo {
+        float: none !important;
+        flex: 0 0 var(--gw-side-w);
+        width: var(--gw-side-w) !important;
+        height: var(--gw-top-h) !important;
+        padding: 9px 12px !important;
+        transition: margin-left .3s var(--gw-ease), transform .3s var(--gw-ease);
+    }
+    .main-header .logo span.logo-lg { border-radius: 12px; transition: box-shadow .2s var(--gw-ease), transform .2s var(--gw-ease); }
+    .main-header .logo:hover span.logo-lg { box-shadow: 0 6px 18px rgba(0, 0, 0, .25); transform: translateY(-1px); }
+    .main-header .logo img { max-height: 100%; max-width: 130px; }
+    .main-header > .navbar {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: var(--gw-top-h);
+        min-height: 0;
+        margin-left: 0 !important;
+        padding: 0 14px 0 18px;
+        align-items: center;
+    }
+    .main-header .navbar-custom-menu { height: 100%; display: flex; align-items: center; }
+    .main-header .navbar-custom-menu > .navbar-nav { align-items: center; height: 100%; }
+    .main-header .sidebar-toggle { transition: transform .2s var(--gw-ease), box-shadow .2s var(--gw-ease); }
+    .main-header .sidebar-toggle:hover { box-shadow: 0 6px 16px rgba(30, 58, 138, .35); }
+    .main-header .sidebar-toggle:active { transform: scale(.92); }
+
+    /* ---------- Sidebar: fixed, scrolls on its own ---------- */
+    .main-sidebar, .left-side {
+        position: fixed !important;
+        top: var(--gw-top-h);
+        bottom: 0;
+        left: 0;
+        width: var(--gw-side-w) !important;
+        height: auto !important;
+        min-height: 0 !important;
+        padding-top: 0 !important;
+        overflow-x: hidden;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        z-index: 1020;
+        transition: transform .3s var(--gw-ease), box-shadow .3s var(--gw-ease);
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, .25) transparent;
+    }
+    .main-sidebar::-webkit-scrollbar { width: 6px; }
+    .main-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 6px; }
+    .main-sidebar:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .38); }
+    .main-sidebar::-webkit-scrollbar-track { background: transparent; }
+    .main-sidebar .sidebar { margin-top: 10px !important; padding-bottom: 24px; }
+
+    /* ---------- Content ---------- */
+    .content-wrapper, .right-side {
+        margin-left: var(--gw-side-w) !important;
+        padding-top: var(--gw-top-h);
+        min-height: 100vh !important;
+        transition: margin-left .3s var(--gw-ease);
+    }
+    .main-footer { margin-left: var(--gw-side-w) !important; transition: margin-left .3s var(--gw-ease); }
+
+    /* ---------- Desktop: hamburger slides the sidebar away ---------- */
+    @media (min-width: 768px) {
+        body.sidebar-collapse .main-header .logo,
+        html.gw-side-collapsed body .main-header .logo { margin-left: calc(-1 * var(--gw-side-w)); }
+        /* ".wrapper" in the selectors outranks AdminLTE's .sidebar-mini.sidebar-collapse rules. */
+        body.sidebar-collapse .wrapper .main-sidebar,
+        html.gw-side-collapsed body .wrapper .main-sidebar {
+            transform: translateX(-100%) !important;
+            width: var(--gw-side-w) !important;
+        }
+        body.sidebar-collapse .wrapper .content-wrapper, body.sidebar-collapse .wrapper .main-footer,
+        html.gw-side-collapsed body .wrapper .content-wrapper, html.gw-side-collapsed body .wrapper .main-footer { margin-left: 0 !important; }
+        /* AdminLTE.css hides the logo at exactly 768px; keep it on desktop. */
+        .main-header .logo { display: flex !important; }
+    }
+
+    /* ---------- Sidebar menu polish + animation ---------- */
+    .sidebar-menu > li > a,
+    .sidebar-menu .treeview-menu > li > a {
+        position: relative;
+        transition: background-color .2s var(--gw-ease), padding-left .2s var(--gw-ease), color .2s var(--gw-ease);
+    }
+    .sidebar-menu > li > a { border-radius: 10px; margin: 2px 8px; }
+    .skin-blue .sidebar-menu > li:hover > a { background: rgba(255, 255, 255, .08) !important; }
+    .skin-blue .sidebar-menu > li.active > a,
+    .skin-blue .sidebar-menu > li.menu-open > a {
+        background: rgba(255, 255, 255, .12) !important;
+        box-shadow: inset 3px 0 0 var(--gw-accent);
+    }
+    .sidebar-menu .treeview-menu > li > a:hover { padding-left: 22px; }
+    .skin-blue .sidebar-menu > li > .treeview-menu,
+    .sidebar-menu li.active > .treeview-menu { margin: 0 8px 4px !important; border-radius: 10px; }
+    .sidebar-menu li > a > .fa-angle-left,
+    .sidebar-menu li > a > .pull-right-container > .fa-angle-left,
+    .sidebar-menu li > a .pull-right.fa-angle-left { transition: transform .25s var(--gw-ease); }
+    .sidebar-menu li > a > i:first-child { transition: transform .2s var(--gw-ease); }
+    .sidebar-menu li > a:hover > i:first-child { transform: translateX(2px) scale(1.08); }
+
+    /* ---------- Page entrance ---------- */
+    @keyframes gw-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .content-wrapper > .content-header,
+    .content-wrapper > .content,
+    .content-wrapper > section { animation: gw-fade-up .38s var(--gw-ease) both; }
+    .content-wrapper > .content,
+    .content-wrapper > section + section { animation-delay: .05s; }
+
+    /* ---------- Buttons, cards: tactile feedback ---------- */
+    .btn, .header-btn, .dt-button, a.add-dev { transition: transform .15s var(--gw-ease), box-shadow .2s var(--gw-ease), filter .2s var(--gw-ease), background-color .2s; }
+    .btn:active, .header-btn:active, .dt-button:active { transform: scale(.96) !important; }
+    .box, .input-main, .dashboard-card { transition: box-shadow .25s var(--gw-ease), transform .25s var(--gw-ease); }
+    .dashboard-card:hover { transform: translateY(-3px); }
+    .gw-rippling { overflow: hidden !important; }
+    .gw-rippling.gw-ripple-pos { position: relative; }
+    .gw-ripple {
+        position: absolute; border-radius: 50%; pointer-events: none;
+        background: currentColor; opacity: .25; transform: scale(0);
+        animation: gw-ripple .55s var(--gw-ease) forwards;
+    }
+    @keyframes gw-ripple { to { transform: scale(1); opacity: 0; } }
+
+    /* ---------- Top loading bar while a page opens ---------- */
+    #gw-progress {
+        position: fixed; top: 0; left: 0; z-index: 2100;
+        height: 3px; width: 0; opacity: 0;
+        background: linear-gradient(90deg, #22d3ee, var(--gw-accent), #a78bfa);
+        box-shadow: 0 0 10px rgba(96, 165, 250, .7);
+        transition: width .3s var(--gw-ease), opacity .3s;
+    }
+    #gw-progress.is-active { opacity: 1; animation: gw-progress 8s cubic-bezier(.1, .7, .2, 1) forwards; }
+    @keyframes gw-progress { 0% { width: 0; } 10% { width: 35%; } 40% { width: 70%; } 100% { width: 92%; } }
+
+    /* ---------- Drawer backdrop (phones) ---------- */
+    #gw-backdrop {
+        position: fixed; inset: 0; z-index: 1100;
+        background: rgba(15, 23, 42, .5);
+        opacity: 0; visibility: hidden;
+        transition: opacity .3s var(--gw-ease), visibility .3s;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .gw-drawer-quick, .gw-mobile-brand, .gw-drawer-brand { display: none; }
+
+    /* ===================== Phones & small tablets ===================== */
+    @media (max-width: 767px) {
+        :root { --gw-top-h: 58px; }
+        .main-header { height: var(--gw-top-h); }
+        .main-header > .navbar { padding: 0 8px 0 10px; width: 100% !important; position: static !important; }
+        .main-header .h-tle { width: auto !important; flex: 0 1 auto; min-width: 0; gap: 10px; }
+        .main-header .sidebar-toggle { position: static !important; flex: 0 0 40px; }
+        .main-header .header-time-d-none { display: none !important; }
+        .gw-mobile-brand { display: block; height: 30px; width: auto; max-width: 120px; object-fit: contain; }
+        .main-header .navbar-custom-menu { width: auto !important; flex: 1 1 auto; min-width: 0; justify-content: flex-end; float: none !important; }
+        .main-header .navbar-custom-menu > .navbar-nav { flex-wrap: nowrap; }
+        /* Header shortcuts move into the drawer; keep bell, user and language. */
+        .main-header .navbar-custom-menu li.header-hover-menu,
+        .main-header .navbar-custom-menu li:has(> a.header-btn),
+        .main-header .navbar-custom-menu li.gj_smart_inv_not { display: none !important; }
+        .main-header .navbar-custom-menu > .navbar-nav > li > br { display: none; }
+        .main-header .navbar-custom-menu .widthadjeserfornotif a { margin-top: 0 !important; padding-top: 0 !important; }
+        .main-header .navbar-custom-menu .widthadjeserfornotif img { width: 28px; height: 28px; }
+        .main-header .navbar-nav > .user-menu > .dropdown-menu { position: fixed; top: var(--gw-top-h); right: 8px; left: auto; width: min(92vw, 300px); }
+
+        /* Drawer */
+        .main-sidebar, .left-side {
+            top: 0 !important;
+            width: var(--gw-drawer-w) !important;
+            z-index: 1101;
+            transform: translateX(-105%) !important;
+            box-shadow: none;
+        }
+        body.sidebar-open .main-sidebar, body.sidebar-open .left-side {
+            transform: translateX(0) !important;
+            box-shadow: 8px 0 32px rgba(0, 0, 0, .35);
+        }
+        .main-header .logo { display: none !important; }
+        .main-sidebar, .left-side { padding-top: 0 !important; }
+        .gw-drawer-brand {
+            display: flex; position: sticky; top: 0; z-index: 2;
+            height: 76px; padding: 12px 14px; margin-bottom: 4px;
+            background: linear-gradient(135deg, var(--gw-navy), var(--gw-blue));
+        }
+        .gw-drawer-brand a {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            background: #fff; border-radius: 12px;
+        }
+        .gw-drawer-brand img { max-height: 40px; max-width: 140px; }
+        body.sidebar-open #gw-backdrop { opacity: 1; visibility: visible; }
+        body.sidebar-open { overflow: hidden; }
+
+        /* Menu items slide in when the drawer opens */
+        @keyframes gw-slide-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+        body.sidebar-open .sidebar-menu > li { animation: gw-slide-in .32s var(--gw-ease) both; }
+        body.sidebar-open .sidebar-menu > li:nth-child(2) { animation-delay: .02s; }
+        body.sidebar-open .sidebar-menu > li:nth-child(3) { animation-delay: .04s; }
+        body.sidebar-open .sidebar-menu > li:nth-child(4) { animation-delay: .06s; }
+        body.sidebar-open .sidebar-menu > li:nth-child(5) { animation-delay: .08s; }
+        body.sidebar-open .sidebar-menu > li:nth-child(6) { animation-delay: .1s; }
+        body.sidebar-open .sidebar-menu > li:nth-child(n+7) { animation-delay: .12s; }
+        .sidebar-menu > li > a { padding-top: 13px !important; padding-bottom: 13px !important; } /* finger-sized */
+
+        .gw-drawer-quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 12px; }
+        .gw-drawer-quick a {
+            flex: 1 1 auto; text-align: center; padding: 9px 10px; border-radius: 10px;
+            background: rgba(255, 255, 255, .12); color: #fff !important; font-size: 12.5px; font-weight: 600;
+        }
+        .gw-drawer-quick a:active { background: rgba(255, 255, 255, .22); }
+
+        /* Content on phones */
+        .content-wrapper, .right-side, .main-footer { margin-left: 0 !important; }
+        .content-wrapper > .content, .content { padding: 12px !important; }
+        .content-header { padding: 12px 12px 0 !important; }
+        .content-header > h1 { font-size: 20px !important; }
+        .content-header .breadcrumb { display: none !important; }
+        .dataTables_wrapper, .table-responsive, .gw-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .dataTables_wrapper .dataTables_filter, .dataTables_wrapper .dataTables_length { float: none !important; text-align: left !important; }
+        .dataTables_wrapper .dataTables_filter input { width: 100% !important; margin-left: 0 !important; }
+        .dt-buttons { flex-wrap: wrap; }
+        .label-flex label, .tenancy-field .col-lg-3 { width: 100% !important; }
+        .nav-tab-class { margin-top: 12px !important; }
+        .modal-dialog { margin: 10px; }
+        .header-masters-dropdown, .header-reports-dropdown { display: none !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+    }
+}
+
+/* Never let the app shell affect printing or PDF export. */
+@media print {
+    .main-header, .main-sidebar, #gw-backdrop, #gw-progress { position: static !important; }
+    .content-wrapper, .right-side, .main-footer { margin-left: 0 !important; padding-top: 0 !important; animation: none !important; }
+    #gw-backdrop, #gw-progress { display: none !important; }
+}
