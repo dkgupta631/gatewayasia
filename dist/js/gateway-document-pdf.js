@@ -117,6 +117,13 @@
                 var pdf = new window.jsPDF('p', 'mm', 'a4');
                 var scale = pageWidth * pixelsPerMillimetre / width;
                 var rowsPerPage = Math.floor(width * pageHeight / pageWidth);
+                // singlePage: put the whole document on one A4 page, scaled
+                // down only when it is taller than the printable area.
+                if (settings.singlePage) {
+                    rowsPerPage = height;
+                    var fit = Math.min(1, pageHeight / (height * pageWidth / width));
+                    scale *= fit;
+                }
                 var canvas = document.createElement('canvas');
                 var context = canvas.getContext('2d', { alpha: false });
                 var top = 0;
@@ -143,8 +150,13 @@
                         context.fillRect(0, 0, canvas.width, canvas.height);
                         context.drawImage(image, 0, 0);
                         if (page > 0) pdf.addPage();
-                        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, margin, pageWidth,
-                            sliceHeight * pageWidth / width, 'page-' + page, 'FAST');
+                        var drawWidth = pageWidth, drawHeight = sliceHeight * pageWidth / width;
+                        if (drawHeight > pageHeight) {
+                            drawWidth = pageWidth * pageHeight / drawHeight;
+                            drawHeight = pageHeight;
+                        }
+                        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin + (pageWidth - drawWidth) / 2, margin,
+                            drawWidth, drawHeight, 'page-' + page, 'FAST');
                         page++;
                         top = end;
                         if (top < height) return renderPage();

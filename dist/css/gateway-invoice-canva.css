@@ -183,3 +183,16 @@
     #gateway-invoice-print.gw-invoice-pfm_ot_tax .gw-invoice-signatures { margin-top: 30px; }
     #gateway-invoice-print.gw-invoice-pfm_ot_tax .gw-invoice-footer { margin-top: 10px; }
 }
+
+/* VATIN boxes stay on one line so no digit drops to the next line
+   (the PDF renderer measures text slightly wider than the screen). */
+#gateway-invoice-print .gw-invoice-vatin-boxes { flex-wrap: nowrap; flex-shrink: 0; white-space: nowrap; }
+
+/* Download PDF / Print: no frame around the invoice and no forced A4 height,
+   so the invoice is a clean single page. The on-screen preview keeps the frame. */
+#gateway-invoice-print.gw-invoice-pdf-layout:not(.gw-invoice-alternate) { border: 0; box-shadow: none; min-height: 0; }
+@media print {
+    #gateway-invoice-print:not(.gw-invoice-alternate) { border: 0 !important; box-shadow: none !important; min-height: 0 !important; }
+    /* The theme's page wrapper has a light grey border that prints as a faint frame. */
+    .wrapper, .content-wrapper { border: 0 !important; box-shadow: none !important; }
+}

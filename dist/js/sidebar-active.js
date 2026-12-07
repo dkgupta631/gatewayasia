@@ -4,11 +4,16 @@
  * $page_name entry in the header.
  *
  * Matching order:
- *   1. A sidebar link that points to exactly this page.
- *   2. A link in the same folder whose page name has the same root
+ *   1. A sidebar link that points to exactly this page (the query string
+ *      decides between e.g. RCON and SCON "Invoices").
+ *   2. A header link (Masters / Reports / Stay View) to exactly this page.
+ *   3. A highlight the server already set in header.php.
+ *   4. The menu item of the page this one was opened from, so view / edit /
+ *      PDF pages keep the menu of the list they were opened from.
+ *   5. A link in the same folder whose page name has the same root
  *      (invoice/view_invoice.php -> invoice/all_invoice.php).
- *   3. The sidebar link the user last opened, if it is in the same folder.
- *   4. The first sidebar link in the same folder.
+ *   6. The sidebar link the user last clicked, if it is in the same folder.
+ *   7. The first sidebar link in the same folder.
  */
 (function () {
     var STORAGE_KEY = 'gwSidebarLastLink';
@@ -54,6 +59,10 @@
         var href = link.getAttribute('href') || '';
         if (href === '' || href.charAt(0) === '#' || /^javascript:/i.test(href)) return false;
         if (link.hostname && link.hostname !== window.location.hostname) return false;
+        // "#" links copied with link.href become "<current page>#": still a
+        // placeholder, not a link to this page.
+        if (link.href.indexOf('#') !== -1 && normPath(link.pathname) === normPath(window.location.pathname) &&
+            link.search === window.location.search) return false;
         for (var el = link; el && el !== sidebar; el = el.parentNode) {
             if (el.style && el.style.display === 'none') return false;
         }
@@ -93,6 +102,7 @@
             }
         }
         scrollIntoSidebarView(link);
+        rememberTrail(link);
     }
 
     function scrollIntoSidebarView(link) {
@@ -108,13 +118,65 @@
         }
     }
 
-    function hasActiveLeaf(sidebar) {
+    function getActiveLeaf(sidebar) {
         var actives = sidebar.querySelectorAll('li.active');
         for (var i = 0; i < actives.length; i++) {
             var link = actives[i].querySelector(':scope > a');
-            if (link && !actives[i].classList.contains('treeview') && isUsable(link, sidebar)) return true;
+            if (link && !actives[i].classList.contains('treeview') && isUsable(link, sidebar)) return link;
         }
-        return false;
+        return null;
+    }
+
+    /*
+     * Trail: for each page the user visited, which menu link was highlighted.
+     * A page with no menu link of its own inherits the link of the page it
+     * was opened from (document.referrer). Stored in localStorage so it also
+     * works for links that open in a new tab.
+     */
+    var TRAIL_KEY = 'gwSidebarTrail';
+    var TRAIL_MAX = 80;
+
+    function locationId(loc) {
+        return normPath(loc.pathname) + (loc.search || '');
+    }
+
+    function readTrail() {
+        try {
+            var data = JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]');
+            return Object.prototype.toString.call(data) === '[object Array]' ? data : [];
+        } catch (e) { return []; }
+    }
+
+    function rememberTrail(link) {
+        var page = locationId(window.location);
+        var trail = readTrail();
+        for (var i = trail.length - 1; i >= 0; i--) {
+            if (trail[i][0] === page) trail.splice(i, 1);
+        }
+        trail.push([page, locationId(link)]);
+        if (trail.length > TRAIL_MAX) trail = trail.slice(trail.length - TRAIL_MAX);
+        try { localStorage.setItem(TRAIL_KEY, JSON.stringify(trail)); } catch (e) {}
+    }
+
+    function findInherited(links) {
+        if (!document.referrer || !links.length) return null;
+        var ref = document.createElement('a');
+        ref.href = document.referrer;
+        if (ref.hostname !== window.location.hostname) return null;
+        var refPage = locationId(ref);
+        if (refPage === locationId(window.location)) return null;
+
+        var trail = readTrail(), target = null;
+        for (var i = trail.length - 1; i >= 0; i--) {
+            if (trail[i][0] === refPage) { target = trail[i][1]; break; }
+        }
+        // The referrer may itself be a menu page that was never recorded.
+        if (!target) target = refPage;
+
+        for (i = 0; i < links.length; i++) {
+            if (locationId(links[i]) === target) return links[i];
+        }
+        return null;
     }
 
     function run() {
@@ -155,7 +217,24 @@
 
         // The page has no menu link of its own. Keep a highlight the server
         // already set; otherwise find the closest related menu item.
-        if (hasActiveLeaf(sidebar)) return;
+        var serverLeaf = getActiveLeaf(sidebar);
+        if (serverLeaf) {
+            rememberTrail(serverLeaf);
+            return;
+        }
+
+        // Opened from inside another page (view / edit / PDF buttons):
+        // keep the same menu item that page had.
+        var inherited = findInherited(links);
+        if (inherited) {
+            activate(inherited, sidebar, true);
+            return;
+        }
+        var inheritedHeader = findInherited(headerLinks);
+        if (inheritedHeader) {
+            activateHeader(inheritedHeader);
+            return;
+        }
 
         var related = findRelated(links, current, true);
         if (related) {
@@ -227,6 +306,7 @@
         var button = menu ? menu.querySelector(':scope > a.header-btn') : null;
         if (button) button.classList.add('gw-nav-active');
         addHeaderStyles();
+        rememberTrail(link);
     }
 
     function addHeaderStyles() {

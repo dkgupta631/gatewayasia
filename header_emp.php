@@ -75,7 +75,7 @@ if($rowx = mysql_fetch_array($resultx)){
         <script src="https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js"></script>
         <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
     <![endif]-->
-    <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=2" data-web-url="<?php echo WEB_URL; ?>"></script>
+    <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=4" data-web-url="<?php echo WEB_URL; ?>"></script>
 </head>
 <body class="skin-blue sidebar-mini">
 <!-- Site wrapper -->

@@ -132,6 +132,15 @@ function gateway_biller_legacy_payment_for_invoice($fields, $labels, $bank_addre
 
     $remaining = trim(preg_replace("/^bank(?:'s)? address(?: |$)/", '', trim($remaining)));
     if ($account_matches && ($remaining === '' || $remaining === $normalize($bank_address))) return '';
+
+    // Archive text that repeats the same account number is the same bank
+    // block typed differently (case, punctuation, label order), so it would
+    // print the bank details twice.
+    $alnum = function ($value) {
+        return preg_replace('/[^a-z0-9]/', '', strtolower((string)$value));
+    };
+    $account = $alnum($fields['bank_account_number']);
+    if (strlen($account) >= 6 && strpos($alnum($legacy), $account) !== false) return '';
     return $legacy;
 }
 

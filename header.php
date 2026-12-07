@@ -397,7 +397,9 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
         var reportLinks = reportMenu.querySelectorAll('ul.treeview-menu a[href]');
         for (var r = 0; r < reportLinks.length; r++) {
           var link = document.createElement('a');
-          link.href = reportLinks[r].href;
+          var reportHref = reportLinks[r].getAttribute('href') || '';
+          // Keep placeholder "#" links as "#" rather than turning them into a link to the current page.
+          link.href = reportHref.charAt(0) === '#' ? reportHref : reportLinks[r].href;
           link.textContent = reportLinks[r].textContent.replace(/\s+/g, ' ').trim();
           reportsTarget.appendChild(link);
         }
@@ -450,7 +452,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
       }
     });
     </script>
-    <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=2" data-web-url="<?php echo WEB_URL; ?>"></script>
+    <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=4" data-web-url="<?php echo WEB_URL; ?>"></script>
 </head>
 
 <body class="skin-blue sidebar-mini">

@@ -587,7 +587,7 @@ font-weight:500 !important; text-decoration:none !important;}
     .gw-invoice-bottom, .gw-invoice-signatures, .gw-invoice-footer { break-inside: avoid; }
 }
 </style>
-<link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261202-print-color">
+<link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261207">
 <section class="content-header no-print"><h1>View Invoice</h1><ol class="breadcrumb"><li><a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i> Dashboard</a></li><li class="active">View Invoice</li></ol><div class="topbackplusadd"><a class="btn btn-primary" href="javascript:window.history.go(-1);"><i class="fa fa-reply"></i></a> <button class="btn btn-success" onclick="window.print()">Print</button> <?php if((int)$invoice_id > 0) { ?><button type="button" class="btn btn-info gateway-invoice-split-button" data-invoice-id="<?php echo (int)$invoice_id; ?>"><i class="fa fa-list"></i> Invoice Split</button> <button type="button" class="btn btn-primary" id="gateway-invoice-pdf">Download PDF</button> <span role="status" id="gateway-invoice-pdf-status"></span><?php } ?></div></section>
 <section class="content gw-invoice-stage">
 <article class="gw-invoice-page gw-invoice-<?php echo $invoice_layout; ?><?php echo $is_compact_layout ? ' gw-invoice-alternate' : ''; ?>" id="gateway-invoice-print" aria-labelledby="gw-invoice-title" data-invoice-layout="<?php echo $invoice_layout; ?>">
@@ -776,12 +776,13 @@ font-weight:500 !important; text-decoration:none !important;}
 <?php require __DIR__.'/invoice_split_modal.php'; ?>
 
 <script src="../dist/js/vendor/html-to-image-1.11.13.js"></script>
-<script src="../dist/js/gateway-document-pdf.js?v=20261201"></script>
+<script src="../dist/js/gateway-document-pdf.js?v=20261207"></script>
 <script>
 gatewayBindDocumentPdf({
     documentId: 'gateway-invoice-print',
     buttonId: 'gateway-invoice-pdf',
     layoutClass: 'gw-invoice-pdf-layout',
+    singlePage: true,
     keepTogether: 'tr, .gw-sheet-info, .gw-sheet-signatures, .gw-sheet-bank, .gw-sheet-debit-notes, .gw-invoice-header, .gw-invoice-company-meta, .gw-invoice-title, .gw-invoice-parties, .gw-invoice-bottom, .gw-invoice-signatures, .gw-invoice-footer',
     filename: <?php echo json_encode(preg_replace('/[^A-Za-z0-9_.-]/', '-', (string)$invoice_no).'.pdf', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
     autoDownload: <?php echo isset($_GET['pdf']) ? 'true' : 'false'; ?>
