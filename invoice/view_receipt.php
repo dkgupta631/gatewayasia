@@ -227,7 +227,8 @@ display:none !Important;}
 .gw-rec-notes { margin-top: 12px; font-size: 11px; }
 .gw-rec-notes p { margin: 0 0 3px; }
 .gw-rec-notes img { display: block; max-width: 100%; max-height: 70px; margin-top: 5px; }
-.gw-rec-pdf { max-width: none; margin-left: 0; box-shadow: none; }
+/* Download PDF: no side lines around the receipt (on-screen preview keeps them). */
+.gw-rec-pdf { max-width: none; margin-left: 0; box-shadow: none; border: 0; }
 .gw-rec-pdf .gw-rec-table-wrap { overflow: visible; }
 
 @media screen and (max-width: 767px) {
@@ -246,7 +247,8 @@ display:none !Important;}
         margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important;
     }
     .main-header, .main-sidebar, .main-footer, .control-sidebar, .content-header, .no-print { display: none !important; }
-    #gj_vwrec_sec { width: 100%; margin: 0; padding: 14px; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    #gj_vwrec_sec { width: 100%; margin: 0; padding: 14px; border: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .wrapper, .content-wrapper { border: 0 !important; box-shadow: none !important; }
     #gj_vwrec_sec .gw-rec-table th { background-color: #c55a11 !important; color: #fff !important; }
     .gw-rec-table-wrap { overflow: visible; }
     .gw-rec-table { min-width: 0; }
