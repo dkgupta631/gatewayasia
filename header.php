@@ -450,6 +450,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
       }
     });
     </script>
+    <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=2" data-web-url="<?php echo WEB_URL; ?>"></script>
 </head>
 
 <body class="skin-blue sidebar-mini">
