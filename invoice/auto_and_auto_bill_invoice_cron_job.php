@@ -147,6 +147,8 @@
                                 $data['invoice_vat'] = $vat['tax_name'];
                                 $data['invoice_tax_percentage'] = (float)$vat['tax_rate'];
                                 $data['balance_amount'] = $data['invoice_net_total'];
+                            } elseif (gateway_invoice_layout_is_non_tax($stored_biller)) {
+                                gateway_invoice_remove_vat($data);
                             }
                             $numericFields=array('lead_id','deal_id','tax_id','invoice_developer','invoice_complex','invoice_sub_division','invoice_unit','invoice_sub_total','invoice_net_total','created_user_type','created_user','balance_amount');
                             $insertColumns=array(); $insertValues=array();

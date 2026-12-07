@@ -3653,6 +3653,37 @@ if ($current_contract_type === '' && isset($_GET['contractid'])) {
     }
 }
 
+// Invoice and receipt list links carry the contract type as ?dealtype=.
+if ($current_contract_type === '' && isset($_GET['dealtype']) && is_string($_GET['dealtype'])) {
+    $current_contract_type = strtolower(trim($_GET['dealtype']));
+}
+
+/*
+ * Invoice / receipt detail pages carry only ?id=. Read the contract type the
+ * same way the RCON/SCON Invoices and Receipts lists filter (booking
+ * history_type), so a directly opened page highlights the right menu.
+ */
+if ($current_contract_type === '' && isset($_GET['id']) && (int)$_GET['id'] > 0
+    && in_array($page_name, array('view_invoice', 'view_receipt', 'add_receipt'), true)) {
+    $current_document_id = (int)$_GET['id'];
+    $current_document_sql = $page_name === 'view_invoice'
+        ? "SELECT che.history_type FROM invoice a
+            LEFT JOIN tbl_checklist_history cur ON cur.checlist_his_id=a.lead_id
+                AND (a.deal_id=cur.checklist_forin_id OR a.deal_id=cur.checlist_his_id OR COALESCE(a.deal_id,0)=0)
+            LEFT JOIN tbl_checklist_history leg ON leg.checlist_his_id=a.deal_id
+                AND (COALESCE(a.lead_id,0)=0 OR a.lead_id=leg.checklist_forin_id)
+            LEFT JOIN tbl_checklist_history che ON che.checlist_his_id=COALESCE(cur.checlist_his_id,leg.checlist_his_id)
+            WHERE a.invoice_id=$current_document_id LIMIT 1"
+        : "SELECT che.history_type FROM receipt a
+            LEFT JOIN tbl_checklist_history che ON che.checlist_his_id=a.deal_id
+            WHERE a.receipt_id=$current_document_id LIMIT 1";
+    $current_document_query = mysql_query($current_document_sql, $link);
+    if ($current_document_query && ($current_document_row = mysql_fetch_array($current_document_query))) {
+        $current_contract_type = strtolower(trim((string)$current_document_row['history_type']));
+    }
+}
+if ($current_contract_type === 'rent') $current_contract_type = 'rental';
+
 $rcon_menu_page_map = array(
     'Contracts' => array('contract_list', 'edit_contract', 'view_contract', 'generate_contract'),
     'Invoices' => array('all_invoice', 'add_invoice', 'view_invoice', 'generate_invoice'),

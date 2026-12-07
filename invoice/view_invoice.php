@@ -587,10 +587,10 @@ font-weight:500 !important; text-decoration:none !important;}
     .gw-invoice-bottom, .gw-invoice-signatures, .gw-invoice-footer { break-inside: avoid; }
 }
 </style>
-<link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261207">
+<link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261207g">
 <section class="content-header no-print"><h1>View Invoice</h1><ol class="breadcrumb"><li><a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i> Dashboard</a></li><li class="active">View Invoice</li></ol><div class="topbackplusadd"><a class="btn btn-primary" href="javascript:window.history.go(-1);"><i class="fa fa-reply"></i></a> <button class="btn btn-success" onclick="window.print()">Print</button> <?php if((int)$invoice_id > 0) { ?><button type="button" class="btn btn-info gateway-invoice-split-button" data-invoice-id="<?php echo (int)$invoice_id; ?>"><i class="fa fa-list"></i> Invoice Split</button> <button type="button" class="btn btn-primary" id="gateway-invoice-pdf">Download PDF</button> <span role="status" id="gateway-invoice-pdf-status"></span><?php } ?></div></section>
 <section class="content gw-invoice-stage">
-<article class="gw-invoice-page gw-invoice-<?php echo $invoice_layout; ?><?php echo $is_compact_layout ? ' gw-invoice-alternate' : ''; ?>" id="gateway-invoice-print" aria-labelledby="gw-invoice-title" data-invoice-layout="<?php echo $invoice_layout; ?>">
+<article class="gw-invoice-page gw-invoice-<?php echo $invoice_layout; ?><?php echo $is_compact_layout ? ' gw-invoice-alternate' : ''; ?><?php echo in_array($invoice_layout, array('pfm_ot_non_tax', 'pfm_scsf_rta', 'tacc_debit_note'), true) ? ' gw-invoice-clean' : ''; ?>" id="gateway-invoice-print" aria-labelledby="gw-invoice-title" data-invoice-layout="<?php echo $invoice_layout; ?>">
     <?php if ($is_compact_layout) { require __DIR__.'/invoice_layout_compact.php'; } else { ?>
     <header class="gw-invoice-header">
         <div class="gw-invoice-logo-slot"><?php if ($invoice_has_profile_logo) { ?><img class="gw-invoice-logo" src="<?php echo invoice_view_escape($invoice_logo); ?>" alt="Biller logo"><?php } ?></div>
@@ -665,6 +665,12 @@ font-weight:500 !important; text-decoration:none !important;}
                 <div><span class="gw-invoice-kh" lang="km">អត្រាប្តូរប្រាក់</span><span class="gw-invoice-label-en">Exchange Rate</span></div>
                 <div><?php echo $usd_to_khr_rate > 0 ? rtrim(rtrim(number_format($usd_to_khr_rate, 6), '0'), '.') : ''; ?></div>
             </div>
+            <?php if ($is_pfm_tax_layout && $unit_name !== '') { ?>
+            <div class="gw-invoice-detail">
+                <div><span class="gw-invoice-kh" lang="km">លេខបន្ទប់</span><span class="gw-invoice-label-en">Unit No.</span></div>
+                <div><?php echo invoice_view_escape($unit_name); ?></div>
+            </div>
+            <?php } ?>
         </div>
     </div>
 

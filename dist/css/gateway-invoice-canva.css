@@ -196,3 +196,40 @@
     /* The theme's page wrapper has a light grey border that prints as a faint frame. */
     .wrapper, .content-wrapper { border: 0 !important; box-shadow: none !important; }
 }
+
+/* PFM OT Non Tax + PFM SCSF RTA ("gw-invoice-clean"): a clean professional
+   look on screen, in Download PDF and in Print. No outer frame, no lined-paper
+   background and no grey grid lines; keeps the green bands, the black item
+   table outline and the signature lines. On screen a soft shadow marks the page. */
+#gateway-invoice-print.gw-invoice-clean { border: 0; background-image: none; padding: 16px 20px; }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-pdf-layout { box-shadow: none; }
+#gateway-invoice-print.gw-invoice-clean .gw-sheet-info dl > div,
+#gateway-invoice-print.gw-invoice-clean .gw-sheet-bank .gw-invoice-bank > div { border-bottom: 0; }
+#gateway-invoice-print.gw-invoice-clean .gw-sheet-info dd,
+#gateway-invoice-print.gw-invoice-clean .gw-sheet-bank .gw-invoice-bank dd { border-left: 0; }
+#gateway-invoice-print.gw-invoice-clean .gw-sheet-items tbody td { border-top-color: transparent; border-bottom-color: transparent; }
+#gateway-invoice-print.gw-invoice-clean .gw-sheet-items tbody tr:last-child td { border-bottom-color: #111; }
+#gateway-invoice-print.gw-invoice-clean .gw-sheet-items tfoot th,
+#gateway-invoice-print.gw-invoice-clean .gw-sheet-items tfoot td { border-color: transparent; }
+/* TACC Debit Note: keep "Payment Due:" / "Office Tower:" labels on one line. */
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-info { grid-template-columns: 66% 34%; }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-document { padding-left: 8px; }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-document dl > div { grid-template-columns: 7.4em minmax(0, 1fr); }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-document dt,
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-document dd { white-space: nowrap; }
+/* Room for "Grand Total:" and "Unit Price" on one line, also in the narrower print width. */
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-col-description { width: 43%; }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-col-rate { width: 15%; }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items thead th { white-space: nowrap; }
+/* Thin, soft lines instead of the heavy double black borders. */
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note { --dn-line: #8a8a8a; }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-customer dl,
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items { border: 1px solid var(--dn-line); }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items thead th { border: 1px solid var(--dn-line); }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items tbody td { border-left-color: var(--dn-line); border-right-color: var(--dn-line); }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items tbody tr:last-child td,
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items td.gw-sheet-period { border-bottom-color: var(--dn-line); }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-summary-spacer td { border-color: transparent; }
+@media print {
+    #gateway-invoice-print.gw-invoice-alternate.gw-invoice-clean { border: 0 !important; background-image: none !important; box-shadow: none !important; }
+}

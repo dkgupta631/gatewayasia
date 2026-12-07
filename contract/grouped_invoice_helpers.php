@@ -272,6 +272,11 @@ function gateway_apply_invoice_tax(&$data,$post,$index,$link,$unit = null) {
     $totals = gateway_invoice_tax_totals($data['invoice_sub_total'], $data['invoice_tax_percentage'], !empty($post['gateway_vat_inclusive'][$index]));
     $data = array_replace($data, $totals);
     $data['balance_amount'] = $data['invoice_net_total'];
+    // A non-tax biller template (PFM SCSF RTA) never carries VAT, even if a tax was picked by hand.
+    if (!empty($data['invoice_developer'])
+        && gateway_invoice_layout_is_non_tax(gateway_saved_invoice_biller($data['invoice_developer'], 0, '', $link))) {
+        gateway_invoice_remove_vat($data);
+    }
 }
 
 function gateway_plan_enabled($post,$index) {
@@ -423,7 +428,8 @@ function gateway_contract_biller_tax_profile($biller, $link) {
     $vat = $inclusive ? gateway_invoice_pfm_vat($biller, $link) : false;
     return array(
         'billerName' => $biller ? $biller['company_name'] : 'No unit biller assigned',
-        'billerTax' => $inclusive ? ($vat ? (int)$vat['id'] : 0) : ($biller ? (int)$biller['tax_id'] : 0),
+        'billerTax' => $inclusive ? ($vat ? (int)$vat['id'] : 0)
+            : ($biller && !gateway_invoice_layout_is_non_tax($biller) ? (int)$biller['tax_id'] : 0),
         'vatInclusive' => $inclusive,
         'taxReady' => !$inclusive || (bool)$vat
     );

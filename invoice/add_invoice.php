@@ -146,6 +146,8 @@ if(isset($_POST['lead_id'])){
             $transaction = true;
             gateway_invoice_apply_pfm_vat($_POST, $biller, $link);
             $_POST['invoice_vat'] = mysql_real_escape_string($_POST['invoice_vat'], $link);
+        } elseif (gateway_invoice_layout_is_non_tax($biller)) {
+            gateway_invoice_remove_vat($_POST);
         }
        $res_n_code = mysql_query("SELECT * FROM invoice ORDER BY invoice_id DESC LIMIT 1",$link);
     $n_code = mysql_fetch_array($res_n_code);

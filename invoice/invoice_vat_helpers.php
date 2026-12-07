@@ -66,6 +66,25 @@ function gateway_invoice_apply_pfm_vat(&$post, $biller, $link) {
     $post['balance_amount'] = $totals['invoice_net_total'];
 }
 
+// PFM SCSF RTA is a non-tax template: its invoices never carry VAT,
+// whatever tax the biller profile or the form selected.
+function gateway_invoice_layout_is_non_tax($biller) {
+    return gateway_biller_invoice_layout($biller) === 'pfm_scsf_rta';
+}
+
+// Zero the VAT fields of an invoice row/POST array so total = subtotal.
+function gateway_invoice_remove_vat(&$values) {
+    $subtotal = round((float)$values['invoice_sub_total'], 2);
+    $paid = isset($values['receipt_amount']) ? round((float)$values['receipt_amount'], 2) : 0;
+    $values['tax_id'] = 0;
+    $values['invoice_vat'] = 'No';
+    $values['invoice_tax'] = 0;
+    $values['invoice_tax_percentage'] = 0;
+    $values['invoice_sub_total'] = number_format($subtotal, 2, '.', '');
+    $values['invoice_net_total'] = number_format($subtotal, 2, '.', '');
+    $values['balance_amount'] = number_format(max(0, $subtotal - $paid), 2, '.', '');
+}
+
 function gateway_invoice_save_query($sql, $link, $check) {
     $result = mysql_query($sql, $link);
     if ($check && !$result) {
