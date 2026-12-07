@@ -23,6 +23,33 @@ if($_SESSION['login_type'] == 15){
   die();
 }*/
 include(ROOT_PATH.'/language/'.$lang_code_global.'/lang_admin_dashboard.php');
+
+/* Per-request query cache for the Status / Occupancy views.
+ * Those views ran the same read-only queries thousands of times per page
+ * (once per day x per booking x per unit); identical SQL now runs once.
+ * Rows are exactly what mysql_fetch_array() returns. Read-only use only. */
+if (!function_exists('gw_dash_rows')) {
+    function gw_dash_rows($sql, $link = null) {
+        static $cache = array();
+        // isset(), not array_key_exists(): on PHP 5.6 passing the static array
+        // to a function copies it every call. Cached values are never null.
+        if (!isset($cache[$sql])) {
+            $result = $link ? mysql_query($sql, $link) : mysql_query($sql);
+            $rows = array();
+            if ($result) {
+                while ($row = mysql_fetch_array($result)) $rows[] = $row;
+                mysql_free_result($result);
+            }
+            $cache[$sql] = $rows;
+        }
+        return $cache[$sql];
+    }
+    function gw_dash_first($sql, $link = null) {
+        $rows = gw_dash_rows($sql, $link);
+        return $rows ? $rows[0] : false;
+    }
+}
+
 if (isset($_GET['aid']) && isset($_GET['status'])) {
     $aid = intval($_GET['aid']);
     $status = intval($_GET['status']);
@@ -2176,8 +2203,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <td class="gj_unit_prof_td" colspan="9"><?php echo $u_row_qry['profile_name']; ?></td>
                 </tr>
 
-                <?php  $un_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.unit_profile_id=".$u_row_qry['unit_profile_id'].$sv_com_qry.$sv_sts_qry.$sv_sud_qry.$sv_unt_qry.$sv_type_qry); 
-                while($un_row_qry = mysql_fetch_array($un_result_qry)){ ?>
+                <?php                  foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.unit_profile_id=".$u_row_qry['unit_profile_id'].$sv_com_qry.$sv_sts_qry.$sv_sud_qry.$sv_unt_qry.$sv_type_qry) as $un_row_qry){ ?>
                   <tr>
                     <td class="gj_sv_unt_clr">
                       <?php echo $un_row_qry['unit_no']; ?>
@@ -2202,8 +2228,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                         $ten_val = '';
                         $exp_val = '';
                         $ngen_val = '';
-                        $con_result_qry = mysql_query("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')"); 
-                        while($con_row_qry = mysql_fetch_array($con_result_qry)) {
+                                                foreach (gw_dash_rows("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')") as $con_row_qry) {
                           $con_url = WEB_URL . "booking/booking_list_final.php?checklist_id=".$con_row_qry['checklist_forin_id'];
                           $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
@@ -2286,8 +2311,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     } else if($un_row_qry['availability_status'] == "4") { ?>
                       <td class="gj_td_rerv">
                         <?php  
-                        $rerv_result_qry = mysql_query("SELECT tbl_checklist_history.*, tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_checklist_history.checklist_forin_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status = 'reserved'");
-                        while($rev_row_qry = mysql_fetch_array($rerv_result_qry)) {
+                                                foreach (gw_dash_rows("SELECT tbl_checklist_history.*, tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_checklist_history.checklist_forin_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status = 'reserved'") as $rev_row_qry) {
                           $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
                           if(isset($rev_row_qry['history_to_date']) && $rev_row_qry['history_to_date'] ) {
@@ -2323,8 +2347,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
 
                     <td class="gj_sv_fo_clr">
                       <?php if($un_row_qry['fo_avilable'] == 1) { 
-                        $fo_stz = mysql_query("SELECT * FROM front_office_status WHERE fo_sts_id =". $un_row_qry['fo_sts_id']);
-                        if($fo_stz_row = mysql_fetch_array($fo_stz)){
+                                                if($fo_stz_row = gw_dash_first("SELECT * FROM front_office_status WHERE fo_sts_id =". $un_row_qry['fo_sts_id'])){
                         ?>
                           <div class="gj_sv_fo_code"><?php echo $fo_stz_row['fo_status_code']; ?></div>
                         <?php }
@@ -2333,8 +2356,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
 
                     <td class="gj_sv_hk_clr">
                       <?php if($un_row_qry['hk_avilable'] == 1) { 
-                        $hk_stz = mysql_query("SELECT * FROM house_keeping_status WHERE hk_sts_id =". $un_row_qry['hk_sts_id']);
-                        if($hk_stz_row = mysql_fetch_array($hk_stz)){
+                                                if($hk_stz_row = gw_dash_first("SELECT * FROM house_keeping_status WHERE hk_sts_id =". $un_row_qry['hk_sts_id'])){
                         ?>
                           <div class="gj_sv_hk_code"><?php echo $hk_stz_row['status_code']; ?></div>
                         <?php }
@@ -2342,8 +2364,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     </td>
 
                     <td class="gj_sv_rrm_clr">
-                      <?php $con_result_qry = mysql_query("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')"); 
-                      if($con_row_qry = mysql_fetch_array($con_result_qry)) {
+                      <?php                       if($con_row_qry = gw_dash_first("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')")) {
                         $con_url = WEB_URL . "booking/booking_list_final.php?checklist_id=".$con_row_qry['checklist_forin_id'];
                         $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
@@ -2358,8 +2379,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     </td>
 
                     <td class="gj_sv_remk_clr">
-                      <?php $con_result_qry = mysql_query("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')"); 
-                      if($con_row_qry = mysql_fetch_array($con_result_qry)) {
+                      <?php                       if($con_row_qry = gw_dash_first("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')")) {
                         $con_url = WEB_URL . "booking/booking_list_final.php?checklist_id=".$con_row_qry['checklist_forin_id'];
                         $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
@@ -2370,8 +2390,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     </td>
 
                     <td class="gj_sv_ocrm_clr">
-                      <?php $con_result_qry = mysql_query("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')"); 
-                      if($con_row_qry = mysql_fetch_array($con_result_qry)) {
+                      <?php                       if($con_row_qry = gw_dash_first("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')")) {
                         $con_url = WEB_URL . "booking/booking_list_final.php?checklist_id=".$con_row_qry['checklist_forin_id'];
                         $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
@@ -2382,8 +2401,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     </td>
 
                     <td class="gj_sv_ocrm_clr">
-                      <?php $con_result_qry = mysql_query("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')"); 
-                      if($con_row_qry = mysql_fetch_array($con_result_qry)) {
+                      <?php                       if($con_row_qry = gw_dash_first("SELECT tbl_contract.*,tbl_checklist_history.*,tbl_call_checklist.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL AND tbl_checklist_history.history_unit=".$un_row_qry['uid']." AND tbl_checklist_history.history_status IN ('".$his_ststs."')")) {
                         $con_url = WEB_URL . "booking/booking_list_final.php?checklist_id=".$con_row_qry['checklist_forin_id'];
                         $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
@@ -2427,8 +2445,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
       if(isset($_GET['ov_srh_complex']) && $_GET['ov_srh_complex']) {
         $ov_srh_complex = $_GET['ov_srh_complex'];
 
-        $fil_buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info WHERE tbl_add_building_info.bldid=".$_GET['ov_srh_complex']);
-        if($fil_buildrow = mysql_fetch_array($fil_buildings)){
+                if($fil_buildrow = gw_dash_first("SELECT bldid, name FROM tbl_add_building_info WHERE tbl_add_building_info.bldid=".$_GET['ov_srh_complex'])){
           $ov_cpx_val = $fil_buildrow['name'];
         }
       }
@@ -2436,8 +2453,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
       if(isset($_GET['ov_srh_sub_divis']) && $_GET['ov_srh_sub_divis']) {
         $ov_srh_sub_divis = $_GET['ov_srh_sub_divis'];
 
-        $fil_sd_qry = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_floor_id = '".$_GET['ov_srh_sub_divis']."'");
-        if($fil_sd_row = mysql_fetch_array($fil_sd_qry)){
+                if($fil_sd_row = gw_dash_first("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_floor_id = '".$_GET['ov_srh_sub_divis']."'")){
           $ov_sud_val = $fil_sd_row['floor_no'];
         }
       }
@@ -2449,8 +2465,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
       if(isset($_GET['ov_srh_unit_profie']) && $_GET['ov_srh_unit_profie']) {
         $ov_srh_unit_profie = $_GET['ov_srh_unit_profie'];
 
-        $fil_un_pfl = mysql_query("SELECT * FROM unit_profiles WHERE unit_profiles.unit_profile_id=".$_GET['ov_srh_unit_profie']);
-        if($fil_pfl_row = mysql_fetch_array($fil_un_pfl)){
+                if($fil_pfl_row = gw_dash_first("SELECT * FROM unit_profiles WHERE unit_profiles.unit_profile_id=".$_GET['ov_srh_unit_profie'])){
           $ov_upl_val = $fil_pfl_row['profile_name'];
         }
       }
@@ -2496,8 +2511,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 <option value="">All</option>
                 <option value="">Select Complex</option>
                   <?php
-                  $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info WHERE $dashboard_building_condition ORDER BY name ASC");
-                    while($buildrow = mysql_fetch_array($buildings)){ ?>
+                                      foreach (gw_dash_rows("SELECT bldid, name FROM tbl_add_building_info WHERE $dashboard_building_condition ORDER BY name ASC") as $buildrow){ ?>
                     <option <?php if($buildrow['bldid'] == $ov_srh_complex) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                   <?php
                     }
@@ -2529,8 +2543,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <label for="ov_srh_unit_profie">Unit Profile :</label>
             <select id="ov_srh_unit_profie" name="ov_srh_unit_profie" class="gj_ov_srh_unit_profie form-control">
                 <option value="">Select Profile</option>
-                  <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
-                  while($u_p_row = mysql_fetch_array($un_pf)){ ?>
+                  <?php                   foreach (gw_dash_rows("SELECT * FROM unit_profiles order by profile_name asc") as $u_p_row){ ?>
                     <option <?php if($u_p_row['unit_profile_id'] == $ov_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
@@ -2564,8 +2577,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <label for="ov_srh_unit_profie">Unit Profile :</label>
             <select id="ov_srh_unit_profie" name="ov_srh_unit_profie" class="gj_ov_srh_unit_profie form-control">
                 <option value="">Select Profile</option>
-                  <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
-                  while($u_p_row = mysql_fetch_array($un_pf)){ ?>
+                  <?php                   foreach (gw_dash_rows("SELECT * FROM unit_profiles order by profile_name asc") as $u_p_row){ ?>
                     <option <?php if($u_p_row['unit_profile_id'] == $ov_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
@@ -2672,10 +2684,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             $net_act_room = 0;
             $net_act_room_zz = [];
 
-            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE unit_status_history.unit_status = 1 AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-            while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-              $ck_ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-              if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
+                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE unit_status_history.unit_status = 1 AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
+                            if($ck_ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {  } else {
                 if(isset($net_act_room_zz[$ov_tot_rm_row['unit_id']]) && $net_act_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                   $net_act_room_zz[$ov_tot_rm_row['unit_id']] = 1;
                   $net_act_room = $net_act_room + 1;
@@ -2690,8 +2700,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             $net_in_act_room = 0;
             $net_in_act_room_zz = [];
 
-            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-            while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
+                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
               if(isset($net_in_act_room_zz[$ov_tot_rm_row['unit_id']]) && $net_in_act_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                 $net_in_act_room_zz[$ov_tot_rm_row['unit_id']] = 1;
                 $net_in_act_room = $net_in_act_room + 1;
@@ -2705,8 +2714,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             $net_ooo_room = 0;
             $net_ooo_room_zz = [];
 
-            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-            while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
+                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
               if(isset($net_ooo_room_zz[$ov_tot_rm_row['unit_id']]) && $net_ooo_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                 $net_ooo_room_zz[$ov_tot_rm_row['unit_id']] = 1;
                 $net_ooo_room = $net_ooo_room + 1;
@@ -2725,23 +2733,18 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             $now=date('Y-m-d', strtotime($ov_date));
 
             $tenan_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-              $tenan_result = mysql_query($tenan_res_qry);
-              while($tenan_row = mysql_fetch_array($tenan_result)){
-                $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$tenan_row['call_checklist_id']);
-                $row_history = mysql_fetch_array($result_history);
+                            foreach (gw_dash_rows($tenan_res_qry) as $tenan_row){
+                                $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$tenan_row['call_checklist_id']);
 
                 $row_contract= array();
                 if($row_history) {
-                  $result_contract = mysql_query("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
-                  $row_contract = mysql_fetch_array($result_contract);
+                                    $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
                 }
 
                 if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
                   if(isset($row_contract['contract_check_out']) && $now <= date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
-                    if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                      $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                      if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'")) {
+                                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                         $net_ten_room = $net_ten_room + 1;
                       }
                     }
@@ -2749,12 +2752,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 }
               }
 
-            /*$unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=2"); 
-            while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-              $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-              if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+            /*            foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=2") as $unt_row_qry){
+                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {
+                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                   $net_ten_room = $net_ten_room + 1;
                 }
               }
@@ -2769,16 +2769,12 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
 
             if(date('Y-m-d') <= $ov_chk_date) {
               $resv_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-              $rerv_result = mysql_query($resv_res_qry);
-              while($resv_row = mysql_fetch_array($rerv_result)){
-                $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$resv_row['call_checklist_id']);
-                $row_history = mysql_fetch_array($result_history);
+                            foreach (gw_dash_rows($resv_res_qry) as $resv_row){
+                                $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$resv_row['call_checklist_id']);
 
                 if(isset($row_history['history_status']) && $row_history['history_status'] == "reserved") {
-                  $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
-                  if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                    if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'")) {
+                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                       $net_rerv_room = $net_rerv_room + 1;
                     }
                   }
@@ -2786,12 +2782,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
               }
             }
 
-            /*$unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=4"); 
-            while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-              $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-              if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+            /*            foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=4") as $unt_row_qry){
+                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {
+                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                   $net_rerv_room = $net_rerv_room + 1;
                 }
               }
@@ -2804,12 +2797,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             $net_ooo_room = 0;
             $net_ooo_room_zz = [];
 
-            $unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=3"); 
-            while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-              $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-              if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                        foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=3") as $unt_row_qry){
+                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {
+                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                   $net_ooo_room = $net_ooo_room + 1;
                 }
               }
@@ -2823,23 +2813,18 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             $net_inh_room_zz = [];
 
             $inh_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-            $inh_result = mysql_query($inh_res_qry);
-            while($inh_row = mysql_fetch_array($inh_result)){
-              $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$inh_row['call_checklist_id']);
-              $row_history = mysql_fetch_array($result_history);
+                        foreach (gw_dash_rows($inh_res_qry) as $inh_row){
+                            $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$inh_row['call_checklist_id']);
 
               $row_contract= array();
               if($row_history) {
-                $result_contract = mysql_query("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
-                $row_contract = mysql_fetch_array($result_contract);
+                                $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
               }
 
               if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
                 if(isset($row_contract['inhouse_status']) && $row_contract['inhouse_status'] == 1) {
-                  $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
-                  if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                    if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'")) {
+                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                       $net_inh_room = $net_inh_room + 1;
                     }
                   }
@@ -2847,12 +2832,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
               }
             }
 
-            /*$unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=5"); 
-            while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-              $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-              if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+            /*            foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=5") as $unt_row_qry){
+                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {
+                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                   $net_inh_room = $net_inh_room + 1;
                 }
               }
@@ -2866,44 +2848,34 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             $net_avl_room_zz = [];
 
             /*$avl_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-            $avl_result = mysql_query($avl_res_qry);
-            while($avl_row = mysql_fetch_array($avl_result)){
-              $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$avl_row['call_checklist_id']);
-              $row_history = mysql_fetch_array($result_history);
+                        foreach (gw_dash_rows($avl_res_qry) as $avl_row){
+                            $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$avl_row['call_checklist_id']);
 
               $row_contract= array();
               if($row_history) {
-                $result_contract = mysql_query("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
-                $row_contract = mysql_fetch_array($result_contract);
+                                $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
               }
 
               if(($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
                 if(isset($row_contract['contract_check_out']) && $now > date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
-                  $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
-                  if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                    if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'")) {
+                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                       $net_avl_room = $net_avl_room + 1;
                     }
                   }
                 }
               } else if($row_contract['contract_extension'] == 2){
-                $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
-                if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                  $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                  if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'")) {
+                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                     $net_avl_room = $net_avl_room + 1;
                   }
                 }
               }
             }*/
 
-            /*$unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=1"); 
-            while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-              $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-              if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+            /*            foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=1") as $unt_row_qry){
+                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {
+                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                   $net_avl_room = $net_avl_room + 1;
                 }
               }
@@ -2952,8 +2924,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <tbody>
               <?php  
                 $total_rooms = 0; 
-                $tot_rm_result = mysql_query("SELECT COUNT(*) FROM tbl_add_unit");
-                if($tot_rm_row = mysql_fetch_array($tot_rm_result)) {
+                                if($tot_rm_row = gw_dash_first("SELECT COUNT(*) FROM tbl_add_unit")) {
                   $total_rooms = $tot_rm_row[0];
                 }
               ?>              
@@ -2969,8 +2940,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_total_rooms = 0;
                     $tot_rms = []; 
 
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
+                                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($tot_rms[$ov_tot_rm_row['unit_id']]) && $tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $tot_rms[$ov_tot_rm_row['unit_id']] = 1;
                         $ov_total_rooms = $ov_total_rooms + 1;
@@ -2999,10 +2969,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_tt_act_rooms = 0;
                     $tt_tot_rms = []; 
 
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 1 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                      $ck_ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                      if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
+                                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 1 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
+                                            if($ck_ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {  } else {
                         if(isset($tt_tot_rms[$ov_tot_rm_row['unit_id']]) && $tt_tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           $tt_tot_rms[$ov_tot_rm_row['unit_id']] = 1;
                           $ov_tt_act_rooms = $ov_tt_act_rooms + 1;
@@ -3032,8 +3000,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_ina_tt_rooms = 0;
                     $ina_tlt_rms = []; 
 
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
+                                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($ina_tlt_rms[$ov_tot_rm_row['unit_id']]) && $ina_tlt_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ina_tlt_rms[$ov_tot_rm_row['unit_id']] = 1;
                         $ov_ina_tt_rooms = $ov_ina_tt_rooms + 1;
@@ -3056,8 +3023,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_tol_ooo_rooms = 0;
                     $tt_ooo_rms = []; 
 
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
+                                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($tt_ooo_rms[$ov_tot_rm_row['unit_id']]) && $tt_ooo_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $tt_ooo_rms[$ov_tot_rm_row['unit_id']] = 1;
                         $ov_tol_ooo_rooms = $ov_tol_ooo_rooms + 1;
@@ -3081,10 +3047,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_ntt_act_rooms = 0;
                     $ntt_tot_rms = []; 
 
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 1 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                      $ck_ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                      if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
+                                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 1 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
+                                            if($ck_ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {  } else {
                         if(isset($ntt_tot_rms[$ov_tot_rm_row['unit_id']]) && $ntt_tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           $ntt_tot_rms[$ov_tot_rm_row['unit_id']] = 1;
                           $ov_ntt_act_rooms = $ov_ntt_act_rooms + 1;
@@ -3095,8 +3059,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_ina_ntt_rooms = 0;
                     $ina_ntlt_rms = []; 
 
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
+                                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($ina_ntlt_rms[$ov_tot_rm_row['unit_id']]) && $ina_ntlt_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ina_ntlt_rms[$ov_tot_rm_row['unit_id']] = 1;
                         $ov_ina_ntt_rooms = $ov_ina_ntt_rooms + 1;
@@ -3106,8 +3069,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_ntol_ooo_rooms = 0;
                     $ntt_ooo_rms = []; 
 
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
+                                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($ntt_ooo_rms[$ov_tot_rm_row['unit_id']]) && $ntt_ooo_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ntt_ooo_rms[$ov_tot_rm_row['unit_id']] = 1;
                         $ov_ntol_ooo_rooms = $ov_ntol_ooo_rooms + 1;
@@ -3143,16 +3105,12 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
 
                     if(date('Y-m-d') <= $ov_chk_date) {
                       $resv_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-                      $rerv_result = mysql_query($resv_res_qry);
-                      while($resv_row = mysql_fetch_array($rerv_result)){
-                        $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$resv_row['call_checklist_id']);
-                        $row_history = mysql_fetch_array($result_history);
+                                            foreach (gw_dash_rows($resv_res_qry) as $resv_row){
+                                                $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$resv_row['call_checklist_id']);
 
                         if(isset($row_history['history_status']) && $row_history['history_status'] == "reserved") {
-                          $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
-                          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                            if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
+                                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                               $ov_resv_rooms = $ov_resv_rooms + 1;
                             }
                           }
@@ -3160,12 +3118,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                       }
                     }
 
-                    /*$unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=4".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry); 
-                    while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-                      $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'");
-                      if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                    /*                    foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=4".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $unt_row_qry){
+                                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'")) {
+                                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                           $ov_resv_rooms = $ov_resv_rooms + 1;
                         }
                       }
@@ -3196,23 +3151,18 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_tenan_rooms = 0;
 
                     $tenan_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-                    $tenan_result = mysql_query($tenan_res_qry);
-                    while($tenan_row = mysql_fetch_array($tenan_result)){
-                      $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$tenan_row['call_checklist_id']);
-                      $row_history = mysql_fetch_array($result_history);
+                                        foreach (gw_dash_rows($tenan_res_qry) as $tenan_row){
+                                            $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$tenan_row['call_checklist_id']);
 
                       $row_contract= array();
                       if($row_history) {
-                        $result_contract = mysql_query("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
-                        $row_contract = mysql_fetch_array($result_contract);
+                                                $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
                       }
 
                       if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
                         if(isset($row_contract['contract_check_out']) && $now <= date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
-                          $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
-                          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                            if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
+                                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                               $ov_tenan_rooms = $ov_tenan_rooms + 1;
                             }
                           }
@@ -3220,12 +3170,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                       }
                     }
 
-                    /*$unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=2".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry); 
-                    while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-                      $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'");
-                      if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                    /*                    foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=2".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $unt_row_qry){
+                                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'")) {
+                                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                           $ov_tenan_rooms = $ov_tenan_rooms + 1;
                         }
                       }
@@ -3255,23 +3202,18 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_inh_rooms = 0;
 
                     $inh_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-                    $inh_result = mysql_query($inh_res_qry);
-                    while($inh_row = mysql_fetch_array($inh_result)){
-                      $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$inh_row['call_checklist_id']);
-                      $row_history = mysql_fetch_array($result_history);
+                                        foreach (gw_dash_rows($inh_res_qry) as $inh_row){
+                                            $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$inh_row['call_checklist_id']);
 
                       $row_contract= array();
                       if($row_history) {
-                        $result_contract = mysql_query("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
-                        $row_contract = mysql_fetch_array($result_contract);
+                                                $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
                       }
 
                       if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
                         if(isset($row_contract['inhouse_status']) && $row_contract['inhouse_status'] == 1) {
-                          $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
-                          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                            if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
+                                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                               $ov_inh_rooms = $ov_inh_rooms + 1;
                             }
                           }
@@ -3279,12 +3221,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                       }
                     }
 
-                    /*$unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=5".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry); 
-                    while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-                      $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'");
-                      if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                    /*                    foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=5".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $unt_row_qry){
+                                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'")) {
+                                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                           $ov_inh_rooms = $ov_inh_rooms + 1;
                         }
                       }
@@ -3314,12 +3253,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_ooo_rooms = 0;
                     $tot_rms = []; 
 
-                    $unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=3".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry); 
-                    while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-                      $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'");
-                      if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                        foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=3".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $unt_row_qry){
+                                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'")) {
+                                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                           $ov_ooo_rooms = $ov_ooo_rooms + 1;
                         }
                       }
@@ -3350,44 +3286,34 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_avl_rooms = 0;
 
                     /*$avl_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-                    $avl_result = mysql_query($avl_res_qry);
-                    while($avl_row = mysql_fetch_array($avl_result)){
-                      $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$avl_row['call_checklist_id']);
-                      $row_history = mysql_fetch_array($result_history);
+                                        foreach (gw_dash_rows($avl_res_qry) as $avl_row){
+                                            $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$avl_row['call_checklist_id']);
 
                       $row_contract= array();
                       if($row_history) {
-                        $result_contract = mysql_query("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
-                        $row_contract = mysql_fetch_array($result_contract);
+                                                $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
                       }
 
                       if(($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
                         if(isset($row_contract['contract_check_out']) && $now > date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
-                          $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
-                          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                            if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
+                                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                               $ov_avl_rooms = $ov_avl_rooms + 1;
                             }
                           }
                         }
                       } else if($row_contract['contract_extension'] == 2){
-                        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
-                        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                          $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
+                                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                             $ov_avl_rooms = $ov_avl_rooms + 1;
                           }
                         }
                       }
                     }*/
 
-                    /*$unt_result_qry = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=1".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry); 
-                    while($unt_row_qry = mysql_fetch_array($unt_result_qry)){
-                      $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'");
-                      if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
+                    /*                    foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=1".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $unt_row_qry){
+                                            if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'")) {
+                                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) {
                           // if(isset($tot_rms[$ov_tot_rm_row['unit_id']]) && $tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           //   $tot_rms[$ov_tot_rm_row['unit_id']] = 1;
                           //   $ov_avl_rooms = $ov_avl_rooms + 1;
@@ -3430,32 +3356,25 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_ob_avl_rooms = 0;
 
                     /*$avl_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-                    $avl_result = mysql_query($avl_res_qry);
-                    while($avl_row = mysql_fetch_array($avl_result)){
-                      $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$avl_row['call_checklist_id']);
-                      $row_history = mysql_fetch_array($result_history);
+                                        foreach (gw_dash_rows($avl_res_qry) as $avl_row){
+                                            $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$avl_row['call_checklist_id']);
 
                       $row_contract= array();
                       if($row_history) {
-                        $result_contract = mysql_query("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
-                        $row_contract = mysql_fetch_array($result_contract);
+                                                $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
                       }
 
                       if(($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
                         if(isset($row_contract['contract_check_out']) && $now > date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
-                          $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
-                          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                            if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
+                                                        if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                               $ov_ob_avl_rooms = $ov_ob_avl_rooms + 1;
                             }
                           }
                         }
                       } else if($row_contract['contract_extension'] == 2){
-                        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
-                        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                          $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
+                                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$avl_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                             $ov_ob_avl_rooms = $ov_ob_avl_rooms + 1;
                           }
                         }
@@ -3465,16 +3384,12 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     $ov_ob_resv_rooms = 0;
 
                     $resv_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
-                    $rerv_result = mysql_query($resv_res_qry);
-                    while($resv_row = mysql_fetch_array($rerv_result)){
-                      $result_history = mysql_query("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$resv_row['call_checklist_id']);
-                      $row_history = mysql_fetch_array($result_history);
+                                        foreach (gw_dash_rows($resv_res_qry) as $resv_row){
+                                            $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$resv_row['call_checklist_id']);
 
                       if(isset($row_history['history_status']) && $row_history['history_status'] == "reserved") {
-                        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
-                        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                          $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
-                          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
+                                                if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
+                                                    if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
                             $ov_ob_resv_rooms = $ov_ob_resv_rooms + 1;
                           }
                         }
@@ -3484,10 +3399,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     /*$ov_ctt_act_rooms = 0;
                     $tt_act_rms = []; 
 
-                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 1 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
-                      $ck_ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry);
-                      if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
+                                        foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 1 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
+                                            if($ck_ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {  } else {
                         if(isset($tt_act_rms[$ov_tot_rm_row['unit_id']]) && $tt_act_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           $tt_act_rms[$ov_tot_rm_row['unit_id']] = 1;
                           $ov_ctt_act_rooms = $ov_ctt_act_rooms + 1;

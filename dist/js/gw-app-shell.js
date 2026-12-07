@@ -17,6 +17,15 @@
 
     function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
 
+    // Page loader: CSS only shows it if the page is still building after ~0.45s,
+    // so fast pages never flash it. Cleared once the HTML is complete.
+    if (document.readyState === 'loading') {
+        html.classList.add('gw-loading');
+        var clearLoading = function () { html.classList.remove('gw-loading'); };
+        document.addEventListener('DOMContentLoaded', clearLoading);
+        setTimeout(clearLoading, 20000); // never trap the user behind it
+    }
+
     ready(function () {
         var body = document.body;
         var sidebar = document.querySelector('.main-sidebar');
@@ -76,6 +85,70 @@
             menuHost.insertBefore(quick, menuHost.firstChild);
         }
 
+        /* ---- Android-style bottom navigation (shown on phones by CSS) ---- */
+        (function buildBottomNav() {
+            var homeHref = logoLink ? logoLink.href : '';
+            var bell = document.querySelector('.main-header .widthadjeserfornotif a[href*="notification"]:not([href*="smart_invoice"])');
+            var stay = document.querySelector('.main-header a.header-btn[href*="stay-view"]');
+            var userToggle = document.querySelector('.main-header .navbar-nav > li.user-menu > a.dropdown-toggle');
+            var items = [];
+            function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+            function item(tag, icon, label, attrs, active, badge) {
+                return '<' + tag + ' ' + attrs + (active ? ' class="is-active" aria-current="page"' : '') + '>' +
+                    '<span class="gw-bn-icon"><i class="fa ' + icon + '"></i>' + (badge ? '<span class="gw-bn-badge">' + esc(badge) + '</span>' : '') + '</span>' +
+                    '<span class="gw-bn-label">' + label + '</span></' + tag + '>';
+            }
+            var onHome = homeHref && (location.pathname === new URL(homeHref, location.href).pathname);
+            if (homeHref) items.push(item('a', 'fa-home', 'Home', 'href="' + esc(homeHref) + '"', onHome));
+            items.push(item('button', 'fa-th-large', 'Menu', 'type="button" data-gw-act="menu"', false));
+            if (stay) items.push(item('a', 'fa-calendar', 'Stay View', 'href="' + esc(stay.href) + '"' + (stay.target ? ' target="' + esc(stay.target) + '" rel="noopener"' : ''), false));
+            if (bell) {
+                var count = (bell.textContent.match(/\((\d+)\)/) || [])[1];
+                items.push(item('a', 'fa-bell', 'Alerts', 'href="' + esc(bell.href) + '"' + (bell.target ? ' target="' + esc(bell.target) + '" rel="noopener"' : ''), /notification/.test(location.pathname), count && count !== '0' ? count : ''));
+            }
+            if (userToggle) items.push(item('button', 'fa-user', 'Account', 'type="button" data-gw-act="account"', false));
+            var nav = document.createElement('nav');
+            nav.id = 'gw-bottom-nav';
+            nav.setAttribute('aria-label', 'Quick navigation');
+            nav.innerHTML = items.join('');
+            body.appendChild(nav);
+
+            nav.addEventListener('click', function (e) {
+                var btn = e.target.closest ? e.target.closest('[data-gw-act]') : null;
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation(); // keep Bootstrap from closing the menu we open
+                if (btn.getAttribute('data-gw-act') === 'menu') {
+                    if (body.classList.contains('sidebar-open')) closeDrawer(); else openDrawer();
+                } else if (window.jQuery && userToggle) {
+                    window.jQuery(userToggle).dropdown('toggle');
+                }
+            });
+
+            // Hide while scrolling down, show again when scrolling up (like Android apps).
+            var lastY = window.pageYOffset, ticking = false;
+            window.addEventListener('scroll', function () {
+                if (ticking) return;
+                ticking = true;
+                requestAnimationFrame(function () {
+                    var y = window.pageYOffset;
+                    if (Math.abs(y - lastY) > 8) {
+                        nav.classList.toggle('is-hidden', y > lastY && y > 120);
+                        lastY = y;
+                    }
+                    ticking = false;
+                });
+            }, { passive: true });
+        })();
+
+        // Android colours the browser bar with the app colour.
+        if (!document.querySelector('meta[name="theme-color"]')) {
+            var meta = document.createElement('meta');
+            meta.name = 'theme-color';
+            meta.content = '#0a2540';
+            document.head.appendChild(meta);
+        }
+
         /* ---- swipe: from the left edge to open, swipe left to close ---- */
         var touch = null;
         document.addEventListener('touchstart', function (e) {
@@ -107,32 +180,88 @@
             }, 60);
         });
 
-        /* ---- loading bar while the next page opens ---- */
-        var progressTimer;
-        function startProgress() {
+        /* ---- loader card (slow page change / slow request) ---- */
+        var loader = document.createElement('div');
+        loader.id = 'gw-loader';
+        loader.setAttribute('role', 'status');
+        loader.setAttribute('aria-live', 'polite');
+        var logoImg = document.querySelector('.main-header .logo img');
+        loader.innerHTML = '<div class="gw-loader-card"><div class="gw-loader-spin"><span class="gw-loader-ring"></span>' +
+            (logoImg ? '<img alt="" src="' + logoImg.getAttribute('src') + '">' : '') +
+            '</div><div class="gw-loader-text">Loading<span class="gw-loader-dots"><i></i><i></i><i></i></span></div>' +
+            '<div class="gw-loader-sub">Please wait a moment</div></div>';
+        body.appendChild(loader);
+        var toast = document.createElement('div');
+        toast.id = 'gw-busy-toast';
+        toast.innerHTML = '<span class="gw-loader-ring"></span>Loading…';
+        body.appendChild(toast);
+
+        /* ---- loading bar + delayed loader while the next page opens ---- */
+        var progressTimer, loaderTimer;
+        // Links/forms that usually return a file (the page stays): no blocking loader.
+        var FILE_RE = /(export|excel|xls|csv|pdf|download|print)/i;
+        function startProgress(blocking) {
             progress.classList.remove('is-active');
             void progress.offsetWidth;
             progress.classList.add('is-active');
             clearTimeout(progressTimer);
-            progressTimer = setTimeout(stopProgress, 10000); // e.g. a file download keeps the page
+            clearTimeout(loaderTimer);
+            progressTimer = setTimeout(stopProgress, blocking ? 25000 : 8000);
+            if (blocking) loaderTimer = setTimeout(function () { body.classList.add('gw-busy'); }, 350);
         }
-        function stopProgress() { progress.classList.remove('is-active'); }
-        window.addEventListener('pageshow', stopProgress);
+        function stopProgress() {
+            clearTimeout(loaderTimer);
+            clearTimeout(progressTimer);
+            progress.classList.remove('is-active');
+            body.classList.remove('gw-busy');
+        }
+        window.addEventListener('pageshow', stopProgress); // also when coming "Back" from cache
         document.addEventListener('click', function (e) {
-            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             var a = e.target.closest ? e.target.closest('a[href]') : null;
             if (!a || a.target === '_blank' || a.hasAttribute('download') || a.getAttribute('data-toggle')) return;
             var href = a.getAttribute('href');
             if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return;
             if (a.origin !== location.origin) return;
             if (a.pathname === location.pathname && a.search === location.search && a.hash) return;
-            startProgress();
-            if (!isDesktop()) closeDrawer();
+            // Wait until every handler has run: a confirm()/popup may cancel the click.
+            setTimeout(function () {
+                if (e.defaultPrevented) return;
+                startProgress(!FILE_RE.test(a.pathname + a.search));
+                if (!isDesktop()) closeDrawer();
+            }, 0);
         });
         document.addEventListener('submit', function (e) {
             var f = e.target;
-            if (!e.defaultPrevented && f && f.target !== '_blank') startProgress();
+            if (!f || f.target === '_blank') return;
+            setTimeout(function () {
+                if (e.defaultPrevented) return;
+                var submitter = document.activeElement;
+                var what = (f.getAttribute('action') || '') + ' ' + (submitter && submitter.name ? submitter.name + ' ' + (submitter.value || '') : '');
+                startProgress(!FILE_RE.test(what));
+            }, 0);
         });
+
+        /* ---- background requests (AJAX): top bar at once, small toast if slow ---- */
+        if (window.jQuery) {
+            var pending = 0, toastTimer;
+            jQuery(document).on('ajaxSend', function () {
+                if (pending++ === 0) {
+                    if (!body.classList.contains('gw-busy')) {
+                        progress.classList.remove('is-active');
+                        void progress.offsetWidth;
+                        progress.classList.add('is-active');
+                    }
+                    toastTimer = setTimeout(function () { toast.classList.add('is-on'); }, 600);
+                }
+            }).on('ajaxComplete', function () {
+                if (pending > 0 && --pending === 0) {
+                    clearTimeout(toastTimer);
+                    toast.classList.remove('is-on');
+                    if (!body.classList.contains('gw-busy')) progress.classList.remove('is-active');
+                }
+            });
+        }
 
         /* ---- touch ripple (Android-style) ---- */
         var RIPPLE = '.btn, .header-btn, .dt-button, .sidebar-menu a, .gw-drawer-quick a, .sidebar-toggle, .gw-lang-btn';
@@ -153,6 +282,29 @@
                 if (!el.querySelector('.gw-ripple')) el.classList.remove('gw-rippling', 'gw-ripple-pos');
             }, 600);
         });
+
+        /* ---- popups: clicking outside never closes them ---- */
+        var $ = window.jQuery;
+        if ($ && $.fn && $.fn.modal && $.fn.modal.Constructor) {
+            // Bootstrap 3 reads options.backdrop when the backdrop is clicked, so
+            // forcing "static" as each popup opens covers every page, including
+            // popups opened with data-backdrop="true" or from page scripts.
+            $.fn.modal.Constructor.DEFAULTS.backdrop = 'static';
+            $(document).on('show.bs.modal', '.modal', function (e) {
+                if (e.target !== this) return;
+                var m = $(this).data('bs.modal');
+                if (m && m.options) m.options.backdrop = 'static';
+            });
+            $(document).on('mousedown', '.modal.in', function (e) {
+                if (e.target !== this) return; // only the empty area around the popup
+                var el = this;
+                el.classList.remove('gw-modal-pulse');
+                void el.offsetWidth;
+                el.classList.add('gw-modal-pulse');
+                setTimeout(function () { el.classList.remove('gw-modal-pulse'); }, 320);
+            });
+        }
+        if (window.jconfirm && window.jconfirm.defaults) window.jconfirm.defaults.backgroundDismiss = false;
 
         /* ---- phones: wide plain tables scroll sideways instead of breaking the page ---- */
         window.addEventListener('load', function () {

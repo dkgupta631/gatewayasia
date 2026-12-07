@@ -453,8 +453,8 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
     });
     </script>
     <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=4" data-web-url="<?php echo WEB_URL; ?>"></script>
-    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=1">
-    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=1"></script>
+    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=12">
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=4"></script>
     <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-lang-switcher.css?v=2">
     <script src="<?php echo WEB_URL; ?>dist/js/gw-lang-switcher.js?v=4" data-flag-base="<?php echo WEB_URL; ?>dist/img/flags/"></script>
 </head>
@@ -686,7 +686,6 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                     class="hidden-xs"> <?php echo $_SESSION['objLogin']['name']; ?> </span> </a>
                         <ul class="dropdown-menu">
                             <!-- User image -->
-                            <>
                             <li class="user-header"><img src="<?php echo WEB_URL; ?>assets/img/user.png"
                                                          class="img-circle" alt="User Image"/>
                                 <p> <?php echo $_SESSION['objLogin']['name']; ?>
@@ -720,7 +719,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                         } else {
                                             echo 'Developer';
                                         } ?>
-                                        <br/><?php //echo $_SESSION['objLogin']['branch_name']; ?></p></small>
+                                        <?php //echo $_SESSION['objLogin']['branch_name']; ?></small></p>
                             </li>
                             <!-- Menu Body -->
                             <!-- Menu Footer-->
