@@ -803,7 +803,9 @@
 
 <script type="text/javascript">
     function gtpay143() {
-        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,km,zh-CN,ar,th,vi', layout: google.translate.TranslateElement.InlineLayout.SIMPLE, autoDisplay: false}, 'gj_gtrans');
+        // Default layout: it is hidden, and its <select> lets the flag switcher
+        // (dist/js/gw-lang-switcher.js) start translating without waiting for page load.
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,km,zh-CN,ar,th,vi', autoDisplay: false}, 'gj_gtrans');
     }
     
     // default lang chinese

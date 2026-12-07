@@ -453,6 +453,8 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
     });
     </script>
     <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=4" data-web-url="<?php echo WEB_URL; ?>"></script>
+    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-lang-switcher.css?v=2">
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-lang-switcher.js?v=3" data-flag-base="<?php echo WEB_URL; ?>dist/img/flags/"></script>
 </head>
 
 <body class="skin-blue sidebar-mini">
@@ -461,7 +463,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 <div class="wrapper">
     <header class="main-header">
         <!-- Logo -->
-        <a href="#" class="logo">
+        <a href="<?php echo WEB_URL; ?>dashboard.php" class="logo" title="Dashboard">
             <!-- mini logo for sidebar mini 50x50 pixels -->
             <span class="logo-mini">AMS</span>
             <!-- logo for regular state and mobile devices -->
@@ -733,8 +735,9 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                         </ul>
                     </li>
 
-                    <li class="dropdown user user-menu dateconainerhead gj_gtrans_li">
-                        <div id="gj_gtrans"></div>
+                    <li class="dropdown gw-lang-li">
+                        <div data-gw-lang></div>
+                        <div id="gj_gtrans" aria-hidden="true"></div>
                     </li>
                 </ul>
             </div>

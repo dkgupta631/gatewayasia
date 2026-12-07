@@ -82,7 +82,7 @@ if($rowx = mysql_fetch_array($resultx)){
 <div class="wrapper">
 <header class="main-header">
   <!-- Logo -->
-  <a href="#" class="logo">
+  <a href="<?php echo WEB_URL; ?>e_dashboard.php" class="logo" title="Dashboard">
   <!-- mini logo for sidebar mini 50x50 pixels -->
   <span class="logo-mini">AMS</span>
   <!-- logo for regular state and mobile devices -->
