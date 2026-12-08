@@ -197,6 +197,52 @@
     .sidebar-menu li > a > i:first-child { transition: transform .2s var(--gw-ease); }
     .sidebar-menu li > a:hover > i:first-child { transform: translateX(2px) scale(1.08); }
 
+    /* ---------- "You are here": one unmistakable current page ----------
+       Current page (a leaf item)  -> solid white pill, navy bold text, blue bar
+       Open parent menus           -> light tint + white text
+       Everything else             -> muted text, no background
+       (overrides the older custom.css / AdminLTE submenu colours)          */
+    .skin-blue .sidebar-menu .treeview-menu,
+    .skin-blue .sidebar-menu li.active > .treeview-menu {
+        position: relative;
+        background: rgba(2, 8, 23, .22) !important;
+        padding: 6px 0 !important;
+    }
+    .skin-blue .sidebar-menu .treeview-menu .treeview-menu { background: transparent !important; padding: 2px 0 2px 10px !important; }
+    .skin-blue .sidebar-menu .treeview-menu::before {
+        content: ""; position: absolute; left: 21px; top: 10px; bottom: 10px; width: 1px;
+        background: rgba(255, 255, 255, .14); pointer-events: none;
+    }
+    .skin-blue .sidebar-menu .treeview-menu > li { background: transparent !important; margin: 1px 6px !important; }
+    .skin-blue .sidebar-menu .treeview-menu > li > a {
+        display: flex !important; align-items: center; gap: 8px;
+        padding: 8px 10px 8px 14px !important; border: 0 !important; border-radius: 8px;
+        background: transparent !important; color: rgba(226, 232, 240, .74) !important; font-weight: 500;
+    }
+    .skin-blue .sidebar-menu .treeview-menu > li > a > .fa:first-child { width: 16px; flex: 0 0 16px; text-align: center; opacity: .75; }
+    .skin-blue .sidebar-menu .treeview-menu > li > a > span { flex: 1 1 auto; min-width: 0; }
+    .skin-blue .sidebar-menu .treeview-menu > li > a > .pull-right { float: none !important; margin-left: auto; }
+    .skin-blue .sidebar-menu .treeview-menu > li > a:hover { background: rgba(255, 255, 255, .08) !important; color: #fff !important; padding-left: 16px !important; }
+
+    /* open parent inside a submenu (e.g. PMS > Settings) */
+    .skin-blue .sidebar-menu .treeview-menu > li.treeview.active > a,
+    .skin-blue .sidebar-menu .treeview-menu > li.treeview.menu-open > a { background: rgba(255, 255, 255, .07) !important; color: #fff !important; font-weight: 600; }
+
+    /* the page you are on */
+    .skin-blue .sidebar-menu .treeview-menu > li.active:not(.treeview) > a,
+    .skin-blue .sidebar-menu > li.active:not(.treeview) > a {
+        background: #fff !important; color: var(--gw-navy) !important; font-weight: 700 !important;
+        box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .5), inset 4px 0 0 var(--gw-accent) !important;
+    }
+    .skin-blue .sidebar-menu .treeview-menu > li.active:not(.treeview) > a > span,
+    .skin-blue .sidebar-menu > li.active:not(.treeview) > a > span { color: inherit !important; }
+    .skin-blue .sidebar-menu .treeview-menu > li.active:not(.treeview) > a > .fa:first-child,
+    .skin-blue .sidebar-menu > li.active:not(.treeview) > a > i:first-child { color: var(--gw-blue) !important; opacity: 1; }
+    .skin-blue .sidebar-menu .treeview-menu > li.active:not(.treeview) > a:hover { padding-left: 14px !important; }
+
+    /* collapsed (icon-only) desktop sidebar: the hover flyout needs a solid panel */
+    body.sidebar-collapse .sidebar-menu > li > .treeview-menu { background: #0f2350 !important; }
+
     /* ---------- Page entrance ---------- */
     @keyframes gw-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .content-wrapper > .content-header,
@@ -204,6 +250,8 @@
     .content-wrapper > section { animation: gw-fade-up .38s var(--gw-ease) both; }
     .content-wrapper > .content,
     .content-wrapper > section + section { animation-delay: .05s; }
+    /* dropdowns opened from the page title row (e.g. Create Contract) must float above the page content */
+    .content-wrapper > .content-header { position: relative; z-index: 20; }
 
     /* ---------- Buttons, cards: tactile feedback ---------- */
     .btn, .header-btn, .dt-button, a.add-dev { transition: transform .15s var(--gw-ease), box-shadow .2s var(--gw-ease), filter .2s var(--gw-ease), background-color .2s; }
@@ -545,11 +593,60 @@
     #gw-bottom-nav .is-active, #gw-bottom-nav .is-active .gw-bn-icon { color: var(--gw-blue) !important; }
     #gw-bottom-nav .is-active .gw-bn-icon { background: #dde6fa; }
     #gw-bottom-nav a:active .gw-bn-icon, #gw-bottom-nav button:active .gw-bn-icon { background: #e8edf7; }
+    /* AdminLTE.css paints every button:hover navy (!important) */
+    #gw-bottom-nav button:hover { background: none !important; border: 0 !important; }
     #gw-bottom-nav .gw-bn-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #gw-bottom-nav .gw-bn-badge {
         position: absolute; top: 0; right: 12px; min-width: 16px; height: 16px; padding: 0 4px;
         border-radius: 8px; background: #e11d48; color: #fff; font-size: 10px; line-height: 16px; text-align: center;
     }
+    /* CRM bar (Home · Complex List · Leads · Contracts · Invoices): raised round Leads button in the middle */
+    body.gw-bn-crm #gw-bottom-nav { border-radius: 18px 18px 0 0; overflow: visible; }
+    #gw-bottom-nav a.gw-bn-main { position: relative; justify-content: flex-end; padding-bottom: 4px !important; }
+    #gw-bottom-nav a.gw-bn-main .gw-bn-icon {
+        position: absolute; top: -30px; left: 50%; margin-left: -31px;
+        width: 62px; height: 62px; border-radius: 50%;
+        background: linear-gradient(145deg, #fbab3c, #f07f12) !important; color: #fff !important;
+        font-size: 24px; border: 5px solid #fff;
+        box-shadow: 0 6px 16px rgba(240, 127, 18, .45);
+        transition: transform .2s var(--gw-ease), box-shadow .2s var(--gw-ease);
+    }
+    #gw-bottom-nav a.gw-bn-main:active .gw-bn-icon { transform: scale(.94); }
+    #gw-bottom-nav a.gw-bn-main.is-active .gw-bn-icon { box-shadow: 0 0 0 3px rgba(240, 127, 18, .25), 0 6px 16px rgba(240, 127, 18, .5); }
+    #gw-bottom-nav a.gw-bn-main.is-active { color: #e0700c !important; }
+    #gw-bottom-nav a.gw-bn-main .gw-bn-label { font-weight: 700; }
+    /* Bell and account move back to the app bar when the CRM bar replaces them */
+    body.gw-bn-crm .main-header .navbar-custom-menu li.widthadjeserfornotif { display: block !important; }
+    body.gw-bn-crm .main-header .navbar-nav > li.user-menu > a.dropdown-toggle { display: flex !important; padding: 2px !important; gap: 0 !important; }
+    body.gw-bn-crm .main-header .navbar-nav > li.user-menu > a.dropdown-toggle::after { display: none !important; }
+    body.gw-bn-crm .main-header .navbar-custom-menu .widthadjeserfornotif br { display: none; }
+    body.gw-bn-crm .main-header .navbar-custom-menu .widthadjeserfornotif a { padding: 0 4px !important; font-size: 11px !important; white-space: nowrap; }
+    body.gw-bn-crm .main-header .navbar-custom-menu .widthadjeserfornotif img { width: 24px; height: 24px; }
+    @media (max-width: 359px) { #gw-bottom-nav a, #gw-bottom-nav button { font-size: 10px; } }
+
+    /* DataTables search: full-width rounded field with a search icon */
+    .dataTables_wrapper .dataTables_filter { width: 100%; margin: 4px 0 12px; }
+    .dataTables_wrapper .dataTables_filter label {
+        display: block; position: relative; width: 100%; margin: 0;
+        font-size: 0 !important; line-height: 0; color: transparent;
+    }
+    .dataTables_wrapper .dataTables_filter label::before {
+        content: "\f002"; font-family: FontAwesome; font-size: 15px; line-height: 1; color: #94a3b8;
+        position: absolute; left: 16px; top: 50%; transform: translateY(-50%); pointer-events: none;
+    }
+    body .dataTables_wrapper .dataTables_filter label input {
+        display: block; width: 100% !important; height: 46px !important; margin: 0 !important;
+        padding: 0 16px 0 42px !important; border: 1px solid #d7deea !important; border-radius: 14px !important;
+        background: #fff !important; color: #1f2937; font-size: 15px !important; line-height: 46px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important; outline: none;
+        -webkit-appearance: none; appearance: none;
+        transition: border-color .2s var(--gw-ease), box-shadow .2s var(--gw-ease);
+    }
+    body .dataTables_wrapper .dataTables_filter label input::placeholder { color: #94a3b8; font-weight: 500; }
+    body .dataTables_wrapper .dataTables_filter label input:focus {
+        border-color: var(--gw-blue) !important; box-shadow: 0 0 0 3px rgba(30, 58, 138, .12) !important;
+    }
+
     .content-wrapper { padding-bottom: calc(var(--gw-bnav-h) + 12px + env(safe-area-inset-bottom)) !important; }
     .main-footer { display: none !important; }
 

@@ -332,6 +332,7 @@ function make_safe($variable)
 </style>
 
 
+<script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
 </head>
 <body class="payboday ">
     <section class="auth-login-section">

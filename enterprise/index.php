@@ -47,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     <!-- JQUERY SCRIPTS -->
     <script src="/assets/js/jquery-1.10.2.js"></script>
     <!-- BOOTSTRAP SCRIPTS -->
+<script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
 </head>
 <body class="payboday">
 <div class="container">

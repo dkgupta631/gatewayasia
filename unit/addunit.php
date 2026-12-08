@@ -308,6 +308,13 @@ $countutility = count($_POST['utility_contract_master_id']);
 //die($sql);
 if(mysql_query($sql,$link)){
     mysql_query("UPDATE tbl_add_unit SET tenant_biller_profile_id=" . $tenant_biller_profile_id . ", owner_biller_profile_id=" . $owner_biller_profile_id . " WHERE uid=" . (int)$_GET['id'], $link);
+    // Unpaid invoices and scheduled invoices of this unit follow its (new) biller profile.
+    require_once ROOT_PATH . 'invoice/unit_biller_sync.php';
+    try {
+        gateway_sync_unit_invoice_billers((int)$_GET['id'], $link);
+    } catch (Exception $e) {
+        error_log('Unit biller sync failed for unit ' . (int)$_GET['id'] . ': ' . $e->getMessage());
+    }
     $rent_status_value = isset($_POST['rent_status']) && in_array((int)$_POST['rent_status'], array(1, 2, 3), true) ? (int)$_POST['rent_status'] : 1;
     mysql_query("UPDATE tbl_add_unit SET rent_status = " . $rent_status_value . " WHERE uid = " . (int)$_GET['id'], $link);
     $delete_sql = "DELETE FROM tbl_booking_types WHERE unit_id='".$_GET['id']."'";

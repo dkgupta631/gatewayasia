@@ -117,6 +117,21 @@
                             $data['invoice_type'] = $cron_invoice_row['invoice_type'];
                             
                             $data['invoice_developer'] = $cron_invoice_row['invoice_developer'];
+                            // Follow the unit's current Owner/Tenant biller: if the unit's biller profile was
+                            // changed after the plan was saved, the invoice must use the new one (and its VAT rule below).
+                            // Sale vs rent comes from the contract (scheduled rows keep the booking id in lead_id);
+                            // if it can't be determined, the biller saved with the plan is kept.
+                            $schedule_type = !empty($cron_invoice_row['invoice_sale_type']) ? $cron_invoice_row['invoice_sale_type'] : '';
+                            if (gateway_invoice_transaction_type($schedule_type) === '') {
+                                $contract_type_result = gateway_cron_query('SELECT contract_type FROM tbl_contract WHERE contract_booking_id='
+                                    .(int)$cron_invoice_row['lead_id'].' ORDER BY contract_id DESC LIMIT 1', $link);
+                                $contract_type_row = $contract_type_result ? mysql_fetch_assoc($contract_type_result) : false;
+                                $schedule_type = $contract_type_row ? $contract_type_row['contract_type'] : '';
+                            }
+                            $current_unit_biller = gateway_invoice_transaction_type($schedule_type) !== ''
+                                ? gateway_unit_biller_profile((int)$cron_invoice_row['invoice_unit'], $schedule_type, $link)
+                                : false;
+                            if ($current_unit_biller) $data['invoice_developer'] = (int)$current_unit_biller['biller_profile_id'];
                             
                             $data['tax_id'] = $cron_invoice_row['tax_id'];
             

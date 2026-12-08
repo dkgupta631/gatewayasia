@@ -120,7 +120,9 @@
             btn.setAttribute('aria-expanded', state ? 'true' : 'false');
             if (state) { var sel = root.querySelector('[aria-checked="true"]'); if (sel) sel.focus(); }
         }
-        btn.addEventListener('click', function (e) { e.stopPropagation(); open(!root.classList.contains('is-open')); });
+        // no stopPropagation: the click must reach Bootstrap so other open dropdowns close
+        btn.addEventListener('click', function () { open(!root.classList.contains('is-open')); });
+        if (window.jQuery) jQuery(document).on('show.bs.dropdown', function () { open(false); });
         root.querySelector('.gw-lang-menu').addEventListener('click', function (e) {
             var opt = e.target.closest ? e.target.closest('.gw-lang-option') : null;
             if (!opt) return;

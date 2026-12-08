@@ -211,6 +211,7 @@ function make_safe($variable)
 <!-- JQUERY SCRIPTS -->
 <script src="assets/js/jquery-1.10.2.js"></script>
 <!-- BOOTSTRAP SCRIPTS -->
+<script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
 </head>
 <body class="payboday py-bdy">
 <div class="container" style=" height: 100vh;display: flex; justify-content: center; align-items: center; ">

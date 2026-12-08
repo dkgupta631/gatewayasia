@@ -483,7 +483,155 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
     <li class="active"><a href="<?php echo WEB_URL?>setting/setting.php">Settings</a></li>
     <li class="active">Biller Profiles</li>
   </ol>
+  <?php if ($profile_type_key === 'owner') { // Create Contract: Owner Biller page only ?>
+  <div class="topbackplusadd gw-cc">
+    <div class="dropdown">
+      <button type="button" class="btn gw-cc-btn dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-file-text-o"></i> Create Contract <i class="fa fa-angle-down gw-cc-caret"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-right gw-cc-menu">
+        <li class="gw-cc-head">Choose a contract template</li>
+        <li><a href="#" data-cc-url="booking/tenancy_form.php?checklist_id=" data-cc-title="Tenancy Form">
+          <span class="gw-cc-ico gw-cc-ico-1"><i class="fa fa-file-text"></i></span>
+          <span class="gw-cc-txt"><b>Tenancy Form</b><small>Letter of intent with the main lease terms</small></span></a></li>
+        <li><a href="#" data-cc-url="booking/house_rental_form.php?checklist_id=" data-cc-title="House Rental Agreement">
+          <span class="gw-cc-ico gw-cc-ico-2"><i class="fa fa-home"></i></span>
+          <span class="gw-cc-txt"><b>House Rental Agreement</b><small>Residential rental of a house or apartment</small></span></a></li>
+        <li><a href="#" data-cc-url="booking/tenancy_agreement_form.php?checklist_id=" data-cc-title="Tenancy Agreement">
+          <span class="gw-cc-ico gw-cc-ico-3"><i class="fa fa-building"></i></span>
+          <span class="gw-cc-txt"><b>Tenancy Agreement</b><small>Formal lease for office or commercial space</small></span></a></li>
+      </ul>
+    </div>
+  </div>
+  <?php } ?>
 </section>
+
+<?php if ($profile_type_key === 'owner') { ?>
+<!-- Create Contract: choose the booking the template is filled from -->
+<div class="modal fade" id="gwCcModal" tabindex="-1" role="dialog" aria-labelledby="gwCcTitle">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title" id="gwCcTitle">Create Contract</h4>
+      </div>
+      <div class="modal-body">
+        <p class="gw-cc-step">Choose the booking to fill the <b class="gw-cc-name"></b> with.</p>
+        <div class="gw-cc-search">
+          <i class="fa fa-search"></i>
+          <input type="search" class="form-control" id="gwCcSearch" placeholder="Search customer, unit, complex or phone" autocomplete="off">
+        </div>
+        <div class="gw-cc-list" id="gwCcList" role="listbox" aria-label="Bookings"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="gwCcGo" disabled>Continue <i class="fa fa-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* right side, under the breadcrumb, level with "Add Owner Profile" on the left */
+  .content-header > .topbackplusadd.gw-cc { top: 56px; right: 15px; }
+  .gw-cc .gw-cc-btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px; border: 0; border-radius: 10px;
+    background: linear-gradient(135deg, #0a2540, #1e3a8a); color: #fff; font-weight: 600; font-size: 13px;
+    box-shadow: 0 8px 18px -8px rgba(10, 37, 64, .6);
+  }
+  .gw-cc .gw-cc-btn:hover, .gw-cc .gw-cc-btn:focus { color: #fff; filter: brightness(1.12); background: linear-gradient(135deg, #0a2540, #1e3a8a) !important; border: 0 !important; }
+  .gw-cc .gw-cc-caret { transition: transform .2s; }
+  .gw-cc .open .gw-cc-caret { transform: rotate(180deg); }
+  .gw-cc-menu { min-width: 320px; margin-top: 8px !important; padding: 8px !important; border: 0 !important; border-radius: 14px !important;
+    box-shadow: 0 22px 48px -14px rgba(15, 23, 42, .35), 0 0 0 1px rgba(15, 23, 42, .06) !important; animation: gw-pop .18s ease; }
+  .gw-cc-menu .gw-cc-head { padding: 4px 10px 8px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #64748b; }
+  .gw-cc-menu > li > a { display: flex !important; align-items: center; gap: 12px; padding: 10px !important; border-radius: 10px; white-space: normal !important; color: #0f172a !important; }
+  .gw-cc-menu > li > a:hover, .gw-cc-menu > li > a:focus { background: #eff6ff !important; }
+  .gw-cc-ico { flex: 0 0 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+  .gw-cc-ico-1 { background: #e0f2fe; color: #0369a1; }
+  .gw-cc-ico-2 { background: #dcfce7; color: #15803d; }
+  .gw-cc-ico-3 { background: #ede9fe; color: #6d28d9; }
+  .gw-cc-txt b { display: block; font-size: 14px; color: #0a2540; }
+  .gw-cc-txt small { display: block; font-size: 12px; color: #64748b; margin-top: 1px; }
+  .gw-cc-step { color: #475569; margin-bottom: 10px; }
+  .gw-cc-search { position: relative; margin-bottom: 10px; }
+  .gw-cc-search .fa { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+  .gw-cc-search .form-control { padding-left: 34px; height: 40px; border-radius: 10px; }
+  .gw-cc-list { max-height: 330px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; }
+  .gw-cc-item { display: flex !important; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px !important; margin: 0 !important; border: 0; line-height: 1.35 !important; height: auto !important; border-radius: 0 !important; box-shadow: none; border-bottom: 1px solid #f1f5f9; background: #fff; text-align: left; cursor: pointer; }
+  .gw-cc-item:last-child { border-bottom: 0; }
+  .gw-cc-list .gw-cc-item:hover { background: #f8fafc !important; border: 0 !important; border-bottom: 1px solid #f1f5f9 !important; }
+  .gw-cc-list .gw-cc-item.is-selected, .gw-cc-list .gw-cc-item.is-selected:hover { background: #eff6ff !important; box-shadow: inset 3px 0 0 #1e3a8a; }
+  .gw-cc-avatar { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #e0e7ff; color: #1e3a8a; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+  .gw-cc-who { flex: 1 1 auto; min-width: 0; }
+  .gw-cc-who b { display: block; color: #0f172a; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gw-cc-who small { display: block; margin-top: 2px; color: #64748b; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gw-cc-tag { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+  .gw-cc-tag.Rental { background: #dcfce7; color: #15803d; }
+  .gw-cc-tag.Sale { background: #e0f2fe; color: #0369a1; }
+  .gw-cc-check { flex: 0 0 auto; color: #1e3a8a; visibility: hidden; }
+  .gw-cc-item.is-selected .gw-cc-check { visibility: visible; }
+  .gw-cc-empty { padding: 28px 14px; text-align: center; color: #64748b; }
+  @media (max-width: 991px) { .gw-cc { position: static !important; margin-top: 10px; } }
+</style>
+<script>
+(function () {
+  var base = <?php echo json_encode(WEB_URL); ?>;
+  var target = null, selected = null, timer = null, seq = 0;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function initials(n) { var p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase(); }
+  function render(items) {
+    var list = document.getElementById('gwCcList');
+    if (!items.length) { list.innerHTML = '<div class="gw-cc-empty"><i class="fa fa-inbox"></i><br>No bookings found.</div>'; return; }
+    list.innerHTML = items.map(function (b) {
+      var where = [b.unit, b.complex].filter(Boolean).join(' · ') || 'No unit';
+      return '<button type="button" class="gw-cc-item" role="option" data-id="' + b.id + '">' +
+        '<span class="gw-cc-avatar">' + esc(initials(b.name)) + '</span>' +
+        '<span class="gw-cc-who"><b>' + esc(b.name || ('Booking #' + b.id)) + '</b><small>#' + b.id + ' · ' + esc(where) + (b.contact ? ' · ' + esc(b.contact) : '') + '</small></span>' +
+        '<span class="gw-cc-tag ' + esc(b.type) + '">' + esc(b.type) + '</span><i class="fa fa-check-circle gw-cc-check"></i></button>';
+    }).join('');
+  }
+  function load(q) {
+    var mine = ++seq, list = document.getElementById('gwCcList');
+    list.innerHTML = '<div class="gw-cc-empty"><i class="fa fa-spinner fa-spin"></i> Loading bookings…</div>';
+    jQuery.getJSON(base + 'booking/ajax_contract_bookings.php', { q: q }).done(function (r) {
+      if (mine === seq) render(r && r.items ? r.items : []);
+    }).fail(function () {
+      if (mine === seq) list.innerHTML = '<div class="gw-cc-empty">Could not load bookings. Please try again.</div>';
+    });
+  }
+  function choose(id) {
+    selected = id;
+    jQuery('#gwCcList .gw-cc-item').removeClass('is-selected').attr('aria-selected', 'false')
+      .filter('[data-id="' + id + '"]').addClass('is-selected').attr('aria-selected', 'true');
+    jQuery('#gwCcGo').prop('disabled', !id);
+  }
+  function go() { if (target && selected) window.location.href = base + target.url + encodeURIComponent(selected); }
+
+  jQuery(document).on('click', '.gw-cc-menu a[data-cc-url]', function (e) {
+    e.preventDefault();
+    target = { url: this.getAttribute('data-cc-url'), title: this.getAttribute('data-cc-title') };
+    jQuery('#gwCcTitle').text('Create ' + target.title);
+    jQuery('.gw-cc-name').text(target.title);
+    jQuery('#gwCcSearch').val('');
+    choose(null);
+    jQuery('#gwCcModal').modal('show');
+    load('');
+  });
+  jQuery('#gwCcModal').on('shown.bs.modal', function () { jQuery('#gwCcSearch').trigger('focus'); });
+  jQuery(document).on('input', '#gwCcSearch', function () {
+    var q = this.value; clearTimeout(timer); choose(null);
+    timer = setTimeout(function () { load(q); }, 250);
+  });
+  jQuery(document).on('click', '#gwCcList .gw-cc-item', function () { choose(this.getAttribute('data-id')); });
+  jQuery(document).on('dblclick', '#gwCcList .gw-cc-item', function () { choose(this.getAttribute('data-id')); go(); });
+  jQuery(document).on('keydown', '#gwCcSearch', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); var first = jQuery('#gwCcList .gw-cc-item').first(); if (first.length && !selected) choose(first.attr('data-id')); else go(); }
+  });
+  jQuery('#gwCcGo').on('click', go);
+})();
+</script>
+<?php } ?>
 <!-- Main content -->
 <section class="content">
 <!-- Full Width boxes (Stat box) -->

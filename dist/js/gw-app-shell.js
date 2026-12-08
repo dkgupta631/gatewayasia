@@ -99,14 +99,45 @@
                     '<span class="gw-bn-label">' + label + '</span></' + tag + '>';
             }
             var onHome = homeHref && (location.pathname === new URL(homeHref, location.href).pathname);
-            if (homeHref) items.push(item('a', 'fa-home', 'Home', 'href="' + esc(homeHref) + '"', onHome));
-            items.push(item('button', 'fa-th-large', 'Menu', 'type="button" data-gw-act="menu"', false));
-            if (stay) items.push(item('a', 'fa-calendar', 'Stay View', 'href="' + esc(stay.href) + '"' + (stay.target ? ' target="' + esc(stay.target) + '" rel="noopener"' : ''), false));
-            if (bell) {
-                var count = (bell.textContent.match(/\((\d+)\)/) || [])[1];
-                items.push(item('a', 'fa-bell', 'Alerts', 'href="' + esc(bell.href) + '"' + (bell.target ? ' target="' + esc(bell.target) + '" rel="noopener"' : ''), /notification/.test(location.pathname), count && count !== '0' ? count : ''));
+            // Main CRM shortcuts, taken from the sidebar so they follow the user's permissions.
+            function findLink(path, key, val) {
+                var links = sidebar.querySelectorAll('a[href*="' + path + '"]');
+                for (var i = 0; i < links.length; i++) {
+                    var u = new URL(links[i].href, location.href);
+                    if (u.pathname.slice(-path.length) !== path) continue;
+                    if (key ? u.searchParams.get(key) === val : !u.search) return u;
+                }
+                return null;
             }
-            if (userToggle) items.push(item('button', 'fa-user', 'Account', 'type="button" data-gw-act="account"', false));
+            function here(u, key) {
+                return location.pathname === u.pathname && (!key || new URLSearchParams(location.search).get(key) === u.searchParams.get(key));
+            }
+            var crm = [
+                { u: findLink('building/addbuildinglist.php'), icon: 'fa-building', label: 'Complex List' },
+                { u: findLink('booking/checklist.php'), icon: 'fa-users', label: 'Leads', main: true,
+                  act: function (u) { return here(u) && !/srh_show_type=Deal/i.test(location.search); } },
+                { u: findLink('contract/contract_list.php', 'type', 'deal'), icon: 'fa-pencil-square-o', label: 'Contracts', key: 'type' },
+                { u: findLink('invoice/all_invoice.php', 'dealtype', 'deal'), icon: 'fa-file-text-o', label: 'Invoices', key: 'dealtype' }
+            ].filter(function (c) { return c.u; });
+
+            if (homeHref) items.push(item('a', 'fa-home', 'Home', 'href="' + esc(homeHref) + '"', onHome));
+            if (crm.length) {
+                body.classList.add('gw-bn-crm');
+                crm.forEach(function (c) {
+                    var active = c.act ? c.act(c.u) : here(c.u, c.key);
+                    var cls = (c.main ? 'gw-bn-main' : '') + (active ? ' is-active' : '');
+                    items.push('<a href="' + esc(c.u.href) + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + (active ? ' aria-current="page"' : '') + '>' +
+                        '<span class="gw-bn-icon"><i class="fa ' + c.icon + '"></i></span><span class="gw-bn-label">' + c.label + '</span></a>');
+                });
+            } else {
+                items.push(item('button', 'fa-th-large', 'Menu', 'type="button" data-gw-act="menu"', false));
+                if (stay) items.push(item('a', 'fa-calendar', 'Stay View', 'href="' + esc(stay.href) + '"' + (stay.target ? ' target="' + esc(stay.target) + '" rel="noopener"' : ''), false));
+                if (bell) {
+                    var count = (bell.textContent.match(/\((\d+)\)/) || [])[1];
+                    items.push(item('a', 'fa-bell', 'Alerts', 'href="' + esc(bell.href) + '"' + (bell.target ? ' target="' + esc(bell.target) + '" rel="noopener"' : ''), /notification/.test(location.pathname), count && count !== '0' ? count : ''));
+                }
+                if (userToggle) items.push(item('button', 'fa-user', 'Account', 'type="button" data-gw-act="account"', false));
+            }
             var nav = document.createElement('nav');
             nav.id = 'gw-bottom-nav';
             nav.setAttribute('aria-label', 'Quick navigation');
@@ -140,6 +171,15 @@
                 });
             }, { passive: true });
         })();
+
+        /* ---- DataTables search box: placeholder instead of the "Search:" label ---- */
+        function dtPlaceholders() {
+            var inputs = document.querySelectorAll('.dataTables_filter input');
+            for (var i = 0; i < inputs.length; i++) if (!inputs[i].placeholder) inputs[i].placeholder = 'Search…';
+        }
+        dtPlaceholders();
+        window.addEventListener('load', dtPlaceholders);
+        if (window.jQuery) window.jQuery(document).on('init.dt', function () { setTimeout(dtPlaceholders, 0); });
 
         // Android colours the browser bar with the app colour.
         if (!document.querySelector('meta[name="theme-color"]')) {
@@ -262,6 +302,34 @@
                 }
             });
         }
+
+        /* ---- page title row: breadcrumb flush right, beside any header buttons ----
+           custom.css pins it 140px from the right for a back button many pages don't have. */
+        function placeBreadcrumbs() {
+            var headers = document.querySelectorAll('.content-header');
+            for (var i = 0; i < headers.length; i++) {
+                var head = headers[i], crumb = head.querySelector(':scope > .breadcrumb');
+                if (!crumb) continue;
+                if (window.innerWidth < 992) { crumb.style.right = ''; continue; }
+                crumb.style.right = '';
+                var hr = head.getBoundingClientRect(), edge = hr.right - (parseFloat(getComputedStyle(head).paddingRight) || 15);
+                var cr = crumb.getBoundingClientRect();
+                var minLeft = edge;
+                for (var c = 0; c < head.children.length; c++) {
+                    var el = head.children[c];
+                    if (el === crumb || /^H[1-6]$/.test(el.tagName)) continue;
+                    var cs = getComputedStyle(el);
+                    if ((cs.position !== 'absolute' && cs.cssFloat !== 'right') || cs.display === 'none' || el.offsetWidth === 0) continue;
+                    var r = el.getBoundingClientRect();
+                    // only buttons on the breadcrumb's own line push it left (not ones placed below it)
+                    if (r.right > hr.left + hr.width / 2 && r.top < cr.bottom && r.bottom > cr.top) minLeft = Math.min(minLeft, r.left - 12);
+                }
+                crumb.style.right = Math.max(0, Math.round(hr.right - minLeft)) + 'px';
+            }
+        }
+        placeBreadcrumbs();
+        window.addEventListener('load', placeBreadcrumbs);
+        window.addEventListener('resize', placeBreadcrumbs);
 
         /* ---- touch ripple (Android-style) ---- */
         var RIPPLE = '.btn, .header-btn, .dt-button, .sidebar-menu a, .gw-drawer-quick a, .sidebar-toggle, .gw-lang-btn';

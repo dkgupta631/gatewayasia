@@ -453,10 +453,11 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
     });
     </script>
     <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=4" data-web-url="<?php echo WEB_URL; ?>"></script>
-    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=12">
-    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=4"></script>
-    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-lang-switcher.css?v=2">
-    <script src="<?php echo WEB_URL; ?>dist/js/gw-lang-switcher.js?v=4" data-flag-base="<?php echo WEB_URL; ?>dist/img/flags/"></script>
+    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=17">
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=8"></script>
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
+    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-lang-switcher.css?v=3">
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-lang-switcher.js?v=5" data-flag-base="<?php echo WEB_URL; ?>dist/img/flags/"></script>
 </head>
 
 <body class="skin-blue sidebar-mini">

@@ -1412,6 +1412,10 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
           }
         }
 
+        // Invoices of this contract follow the unit's biller profile (older paths stored the developer id).
+        require_once __DIR__ . '/../invoice/unit_biller_sync.php';
+        try { gateway_sync_booking_invoice_billers((int)$_POST['booking_id'], $link); }
+        catch (Exception $e) { error_log('Contract biller sync failed: ' . $e->getMessage()); }
         mysql_close($link);
         $bid = $_POST['booking_id'];
 		$url = WEB_URL . 'booking/booking_list_final.php?check_his_id='.$bid.'';

@@ -1,0 +1,80 @@
+/* Tenancy Form fill-in page (booking/tenancy_form.php) */
+.tfb{--tfb-navy:#1e3a8a;--tfb-ink:#0f172a;--tfb-muted:#64748b;--tfb-line:#e2e8f0}
+.tfb-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.tfb-card{background:#fff;border:1px solid var(--tfb-line);border-radius:14px;padding:20px 22px 8px;margin-bottom:18px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.tfb-card-h{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #f1f5f9}
+.tfb-card-h h3{margin:0;font-size:16px;font-weight:700;color:var(--tfb-ink)}
+.tfb-card-h p{margin:3px 0 0;color:var(--tfb-muted);font-size:12.5px}
+.tfb-num{flex:0 0 34px;height:34px;border-radius:10px;background:#eef2ff;color:var(--tfb-navy);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.tfb-sub{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#475569;margin:4px 0 10px}
+.tfb-field{margin-bottom:16px}
+.tfb-field>label{display:block;font-size:12.5px;font-weight:600;color:#334155;margin-bottom:6px}
+.tfb-field .form-control{height:38px;border-radius:9px;border:1px solid #cbd5e1;box-shadow:none;font-size:13.5px;color:var(--tfb-ink)}
+.tfb-field textarea.form-control{height:auto;min-height:62px;resize:vertical}
+.tfb-field .form-control:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+.tfb-field .input-group .form-control{border-radius:0}
+.tfb-field .input-group .form-control:first-child{border-radius:9px 0 0 9px}
+.tfb-field .input-group .form-control:last-child{border-radius:0 9px 9px 0}
+.tfb-field .input-group-addon{background:#f8fafc;border-color:#cbd5e1;color:#475569;font-size:12.5px;min-width:44px}
+.tfb-field .input-group-addon:first-child{border-radius:9px 0 0 9px}
+.tfb-field .input-group-addon:last-child{border-radius:0 9px 9px 0}
+.tfb-field .form-control.tfb-filled{border-color:#86efac;background:#fbfffc}
+.tfb-hint{display:block;color:#94a3b8;font-size:11.5px;margin-top:4px}
+.tfb-landlord{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12.5px;color:#475569;line-height:1.6}
+.tfb-landlord-t{font-weight:700;color:#334155;margin-bottom:2px}
+.tfb-seg{display:inline-flex;background:#f1f5f9;border-radius:10px;padding:3px;gap:3px}
+.tfb-seg label{margin:0;padding:7px 16px;border-radius:8px;font-weight:600;font-size:13px;color:#475569;cursor:pointer}
+.tfb-seg input{position:absolute;opacity:0;pointer-events:none}
+.tfb-seg label.is-on{background:#fff;color:var(--tfb-navy);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.tfb-other{margin-top:10px;max-width:420px}
+.tfb-file input[type=file]{height:auto;padding:7px 10px}
+.tfb-current{margin-top:6px;font-size:12.5px;color:#334155;word-break:break-all}
+.tfb-remove{font-weight:400;color:#b91c1c;margin-left:8px;font-size:12px}
+.tfb-remove input{margin:0 3px 0 0;vertical-align:-2px}
+.tfb-sticky{position:sticky;top:14px;padding:20px}
+.tfb-sum-t{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tfb-muted)}
+.tfb-sum-name{font-size:17px;font-weight:700;color:var(--tfb-ink);margin:4px 0 2px;word-break:break-word}
+.tfb-sum-unit{font-size:12.5px;color:#475569}
+.tfb-progress{margin:16px 0 10px}
+.tfb-progress-l{display:flex;justify-content:space-between;font-size:12.5px;color:#475569;margin-bottom:6px}
+.tfb-bar{height:7px;background:#e2e8f0;border-radius:6px;overflow:hidden}
+.tfb-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#1e3a8a);border-radius:6px;transition:width .25s}
+.tfb-status{font-size:12.5px;color:#475569;margin-bottom:14px}
+.tfb-status .fa-check-circle{color:#16a34a}
+.tfb-status.is-dirty{color:#b45309}
+.tfb-actions{display:flex;flex-direction:column;gap:9px}
+.tfb .tfb-btn,.tfp .tfb-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;font-weight:600;font-size:13.5px;cursor:pointer;border:1px solid transparent!important;transition:background-color .15s,box-shadow .15s}
+.tfb-btn-primary{background:var(--tfb-navy,#1e3a8a)!important;color:#fff!important}
+.tfb-btn-primary:hover{background:#172e6e!important;box-shadow:0 4px 12px rgba(30,58,138,.3)}
+.tfb-btn-light{background:#eef2ff!important;color:#1e3a8a!important}
+.tfb-btn-light:hover{background:#e0e7ff!important}
+.tfb .tfb-btn-ghost,.tfp .tfb-btn-ghost{background:#fff!important;color:#1e293b!important;border-color:#cbd5e1!important}
+.tfb .tfb-btn-ghost:hover,.tfp .tfb-btn-ghost:hover{background:#f8fafc!important;border-color:#94a3b8!important}
+.tfb-btn[disabled]{opacity:.65;cursor:wait}
+.tfb-close{margin-top:12px}
+.tfb-close button{width:100%;background:none!important;border:0!important;color:#b91c1c!important;font-size:12.5px;font-weight:600;padding:6px}
+.tfb-close button:hover{text-decoration:underline}
+.tfb-back{display:block;margin-top:10px;text-align:center;font-size:12.5px;color:#475569}
+.tfb fieldset[disabled] .form-control{background:#f8fafc}
+
+/* Preview overlay */
+.tfp{position:fixed;inset:0;z-index:2000;background:#e5e9f0;display:flex;flex-direction:column}
+.tfp[hidden]{display:none}
+.tfp-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:#fff;border-bottom:1px solid #d8dee8;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.tfp-title{font-weight:700;color:#0f172a;font-size:15px}
+.tfp-title #tfEmptyNote{font-weight:500;font-size:12.5px;color:#b45309;margin-left:8px}
+.tfp-tools{display:flex;align-items:center;gap:10px}
+.tfp .tfp-close{width:38px;height:38px;border-radius:10px;border:1px solid #cbd5e1!important;background:#fff!important;font-size:24px;line-height:1;color:#334155!important;cursor:pointer}
+.tfp .tfp-close:hover{background:#f1f5f9!important}
+.tfp-body{flex:1 1 auto;overflow:auto;padding:24px 12px}
+.tfp-scale{transform-origin:top center}
+body.tfp-open{overflow:hidden}
+
+@media (max-width:991px){
+  .tfb-grid{grid-template-columns:1fr}
+  .tfb-side{order:-1}
+  .tfb-sticky{position:static}
+  .tfb-actions{flex-direction:row;flex-wrap:wrap}
+  .tfb-actions .tfb-btn{flex:1 1 140px}
+}
+@media (max-width:600px){ .tfp-title{font-size:13px} .tfp-title #tfEmptyNote{display:none} }

@@ -1227,6 +1227,10 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
               //die($query);          
         mysql_query($query, $link);
     }
+		// Invoices of this contract follow the unit's biller profile (older paths stored the developer id).
+		require_once __DIR__ . '/../invoice/unit_biller_sync.php';
+		try { gateway_sync_booking_invoice_billers((int)$fcid, $link); }
+		catch (Exception $e) { error_log('Contract biller sync failed: ' . $e->getMessage()); }
 		mysql_close($link);
 		$url = WEB_URL . 'booking/booking_list_final.php?check_his_id='.$fcid;
 		redirectTo($url);
