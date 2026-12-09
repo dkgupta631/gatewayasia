@@ -28,6 +28,8 @@
         return m ? [+m[1], +m[2], +m[3]] : null;
     }
     var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    var KM_MONTHS = ['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
+    function kmDigits(s) { return String(s).replace(/[0-9]/g, function (d) { return '០១២៣៤៥៦៧៨៩'.charAt(+d); }); }
     function ordinal(d) { var s = ['th','st','nd','rd'], v = d % 100; return d + (s[(v - 20) % 10] || s[v] || s[0]); }
     function format(v, fmt) {
         v = String(v == null ? '' : v).trim();
@@ -40,6 +42,9 @@
             case 'ord': p = parts(v); return p ? ordinal(p[2]) + ' ' + MONTHS[p[1] - 1] + ' ' + p[0] : esc(v);
             case 'agree': p = parts(v); return p ? '<u>' + ordinal(p[2]) + '</u> day of ' + MONTHS[p[1] - 1] + ' ' + p[0] : esc(v);
             case 'cnsp': p = parts(v); return p ? p[0] + ' 年 ' + p[1] + ' 月 ' + p[2] + ' 日' : esc(v);
+            case 'km': p = parts(v); return p ? 'ថ្ងៃទី' + kmDigits(p[2]) + ' ខែ' + KM_MONTHS[p[1] - 1] + ' ឆ្នាំ' + kmDigits(p[0]) : esc(v);
+            case 'kmnum': return kmDigits(esc(v));
+            case 'kmsex': return /^male$/i.test(v) ? 'ប្រុស' : (/^female$/i.test(v) ? 'ស្រី' : esc(v));
             case 'money':
                 if (isNaN(v)) return esc(v);
                 var n = parseFloat(v);

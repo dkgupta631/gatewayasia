@@ -18,6 +18,18 @@ function tf_date_parts($iso) {
     return array((int)$m[1], (int)$m[2], (int)$m[3]);
 }
 
+/* Khmer template line -> HTML. {field} / {field|format} / {field|format|placeholder} become live value spans. */
+function tf_km_html($text, $data) {
+    return preg_replace_callback('/\{([a-z0-9_]+)(?:\|([a-z]+))?(?:\|([^}]*))?\}/u', function ($m) use ($data) {
+        return tf_v($data, $m[1], isset($m[2]) && $m[2] !== '' ? $m[2] : 'text',
+            isset($m[3]) && $m[3] !== '' ? html_entity_decode($m[3], ENT_QUOTES, 'UTF-8') : 'XXXX');
+    }, tf_e($text));
+}
+
+function tf_km_digits($s) {
+    return strtr((string)$s, array('0' => '០', '1' => '១', '2' => '២', '3' => '៣', '4' => '៤', '5' => '៥', '6' => '៦', '7' => '៧', '8' => '៨', '9' => '៩'));
+}
+
 function tf_format($value, $fmt) {
     $value = trim((string)$value);
     if ($value === '') return '';
@@ -40,9 +52,21 @@ function tf_format($value, $fmt) {
             $d = $p[2]; $v = $d % 100;
             $suf = ($v >= 11 && $v <= 13) ? 'th' : (($d % 10 == 1) ? 'st' : (($d % 10 == 2) ? 'nd' : (($d % 10 == 3) ? 'rd' : 'th')));
             return $fmt === 'ord' ? $d . $suf . ' ' . $mn[$p[1]] . ' ' . $p[0] : '<u>' . $d . $suf . '</u> day of ' . $mn[$p[1]] . ' ' . $p[0];
-        case 'cnsp':  // 2026 年 7 月 15 日            $p = tf_date_parts($value);
+        case 'cnsp':  // 2026 年 7 月 15 日
+            $p = tf_date_parts($value);
             return $p ? $p[0] . ' 年 ' . $p[1] . ' 月 ' . $p[2] . ' 日' : tf_e($value);
-        case 'money':            if (!is_numeric($value)) return tf_e($value);
+        case 'km':    // ថ្ងៃទី១៥ ខែកក្កដា ឆ្នាំ២០២៦
+            $p = tf_date_parts($value);
+            if (!$p) return tf_e($value);
+            $kmn = array(1 => 'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ');
+            return 'ថ្ងៃទី' . tf_km_digits($p[2]) . ' ខែ' . $kmn[$p[1]] . ' ឆ្នាំ' . tf_km_digits($p[0]);
+        case 'kmnum': // 12 -> ១២
+            return tf_km_digits(tf_e($value));
+        case 'kmsex': // Male -> ប្រុស
+            $s = strtolower($value);
+            return $s === 'male' ? 'ប្រុស' : ($s === 'female' ? 'ស្រី' : tf_e($value));
+        case 'money':
+            if (!is_numeric($value)) return tf_e($value);
             $n = (float)$value;
             return number_format($n, (floor($n) == $n) ? 0 : 2);
         case 'multiline':

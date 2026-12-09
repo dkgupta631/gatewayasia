@@ -237,5 +237,5 @@ window.TF_CONFIG = {
 </script>
 <script src="<?php echo WEB_URL; ?>dist/js/vendor/html-to-image-1.11.13.js"></script>
 <script src="<?php echo WEB_URL; ?>dist/js/gw-contract-pdf.js?v=2"></script>
-<script src="<?php echo WEB_URL; ?>dist/js/gw-tenancy-form.js?v=5"></script>
+<script src="<?php echo WEB_URL; ?>dist/js/gw-tenancy-form.js?v=6"></script>
 <?php include('../footer.php'); ?>
