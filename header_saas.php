@@ -25,6 +25,8 @@ session_start();
 include(__DIR__ . "/config.php");
 // The live host defaults to memory_limit=32M; the dashboard needs ~40MB (503 otherwise).
 if ((int)ini_get('memory_limit') > 0 && (int)ini_get('memory_limit') < 256) { @ini_set('memory_limit', '256M'); }
+// Users must never see raw PHP warnings; they still go to the PHP error log for debugging.
+@ini_set('display_errors', '0'); @ini_set('log_errors', '1');
 $page_name = '';
 $lang_code_global = "English";
 $global_currency = "$";
@@ -164,8 +166,8 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
         }
     </style>
     <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=4" data-web-url="<?php echo WEB_URL; ?>"></script>
-    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=17">
-    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=8"></script>
+    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=20">
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=9"></script>
     <script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
     <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-lang-switcher.css?v=3">
     <script src="<?php echo WEB_URL; ?>dist/js/gw-lang-switcher.js?v=5" data-flag-base="<?php echo WEB_URL; ?>dist/img/flags/"></script>

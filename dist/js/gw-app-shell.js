@@ -363,7 +363,7 @@
                 var m = $(this).data('bs.modal');
                 if (m && m.options) m.options.backdrop = 'static';
             });
-            $(document).on('mousedown', '.modal.in', function (e) {
+            $(document).on('mousedown', '.modal.in, .modal.show', function (e) {
                 if (e.target !== this) return; // only the empty area around the popup
                 var el = this;
                 el.classList.remove('gw-modal-pulse');

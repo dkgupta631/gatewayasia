@@ -209,7 +209,7 @@ if(isset($_POST['submitcontract'])){
             
             
             // for ($x = 0; $x <= count($meter_no); $x++) {
-            foreach($meter_no as $key => $value){
+            foreach((is_array($meter_no) ? $meter_no : array()) as $key => $value){
             //$meter_no = $meter_no[$x];
             //echo $meter_type . ',';
             
@@ -1219,7 +1219,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
     $delete_query = "DELETE FROM parking_allocations WHERE fcid = '$fcid' AND contractid = '$contractid'";
     mysql_query($delete_query, $link);
     //echo "<pre>"; print_r($_POST); die; 
-    foreach ($_POST['from'] as $index => $from) {
+    foreach ((isset($_POST['from']) && is_array($_POST['from']) ? $_POST['from'] : array()) as $index => $from) {
         $to = $_POST['to'][$index];
 
         $query = "INSERT INTO parking_allocations (fcid, contractid, pst_id, from_slot, to_slot) 
@@ -1232,8 +1232,12 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 		try { gateway_sync_booking_invoice_billers((int)$fcid, $link); }
 		catch (Exception $e) { error_log('Contract biller sync failed: ' . $e->getMessage()); }
 		mysql_close($link);
-		$url = WEB_URL . 'booking/booking_list_final.php?check_his_id='.$fcid;
-		redirectTo($url);
+		$url = WEB_URL . 'booking/booking_list_final.php?check_his_id='.(int)$fcid;
+		// Stop here: rendering the edit page after the DB link is closed only produced warnings.
+		while (ob_get_level() > 0) { ob_end_clean(); }
+		if (!headers_sent()) { header('Location: ' . $url, true, 303); }
+		echo '<script>window.location.href=' . json_encode($url) . ';</script>';
+		exit;
 
 }
 		else {
@@ -4696,9 +4700,81 @@ function billcxy(id,cla){
 <script>
 
 
+	// The form's onSubmit calls validateMe(); field checks run in the Generate handler below.
+	function validateMe() { return true; }
+
+	/* Required-field check for the whole contract form, run before the preview opens and
+	 * again on Update. Without it the browser silently blocks the save and shows its
+	 * "Please select an item in the list" bubble behind the popup, naming no field. */
+	var gwContractCheck = (function ($) {
+		function text(s) { return $.trim(String(s || '').replace(/[*:]+\s*$/, '').replace(/\s+/g, ' ')); }
+		function fieldName(el) {
+			var $el = $(el), label = '';
+			if (el.id) label = $('label[for="' + el.id + '"]').first().text();
+			if (!label) label = $el.attr('aria-label') || '';
+			if (!label && $el.closest('label').length) label = $el.closest('label').clone().children().remove().end().text();
+			var $td = $el.closest('td');
+			if (!label && $td.length) label = $td.closest('table').find('thead th').eq($td.prevAll('td').length).text();
+			if (!label) label = $el.closest('.form-group, [class*="col-"]').find('label').first().text();
+			if (!label) label = $el.attr('placeholder') || String(el.name || 'This field').replace(/[\[\]_]+/g, ' ');
+			label = text(label);
+			var $row = $el.closest('.ga-item-row');
+			if ($row.length) label += ' (Auto Invoice, line item ' + ($row.index() + 1) + ')';
+			else if ($el.closest('#gaAutoInvoice').length) label += ' (Auto Invoice)';
+			else {
+				var section = text($el.closest('section, .box').find('h3, h4, .box-title').first().text());
+				if (section) label += ' (' + section + ')';
+			}
+			return label;
+		}
+		function firstInvalid() {
+			var form = document.getElementById('gatewayContractEditForm');
+			if (!form) return null;
+			for (var i = 0; i < form.elements.length; i++) {
+				var el = form.elements[i];
+				if (el.willValidate && !el.checkValidity()) return el;
+			}
+			return null;
+		}
+		function notify(message) {
+			var $box = $('#gwFormNotice');
+			if (!$box.length) {
+				$box = $('<div id="gwFormNotice" role="alert"><i class="fa fa-exclamation-circle"></i><span></span><button type="button" aria-label="Dismiss">&times;</button></div>').appendTo('body');
+				$box.on('click', 'button', function () { $box.removeClass('show'); });
+			}
+			$box.find('span').text(message);
+			$box.addClass('show');
+			clearTimeout($box.data('timer'));
+			$box.data('timer', setTimeout(function () { $box.removeClass('show'); }, 20000));
+		}
+		function show(el) {
+			var $el = $(el), name = fieldName(el), message;
+			if (el.validity.valueMissing) message = (el.tagName === 'SELECT' ? 'Please select ' : 'Please fill in ') + name + ' before saving.';
+			else message = name + ': ' + el.validationMessage;
+			$el.addClass('gw-field-error');
+			$el.one('input change', function () { $el.removeClass('gw-field-error'); $('#gwFormNotice').removeClass('show'); });
+			var target = $el.is(':visible') ? $el : $el.closest(':visible');
+			$('html, body').animate({scrollTop: Math.max(0, target.offset().top - 140)}, 250, function () { if ($el.is(':visible')) el.focus({preventScroll: true}); });
+			notify(message);
+		}
+		// Returns true when the form can be saved; otherwise closes the preview and points at the field.
+		return function () {
+			var el = firstInvalid();
+			if (!el) return true;
+			var $modal = $('#contractviewmodal');
+			if ($modal.is(':visible')) { $modal.one('hidden.bs.modal', function () { show(el); }).modal('hide'); }
+			else show(el);
+			return false;
+		};
+	})(jQuery);
+
+	$(document).on('click', '#submitcontractform', function (event) {
+		if (!gwContractCheck()) event.preventDefault();
+	});
+
 	// For Adding and Deleting New Row start -----------------------------------------------------------
 $(document).ready(function()
-{  
+{
 
 
 
@@ -4784,6 +4860,8 @@ $(document).ready(function()
 		}else if($('[name=template]').val()==""){
 			$('[name=template]').css('border','1px solid red');
 			$('[name=template]').focus();
+		}else if(!gwContractCheck()){
+			return;
 		}else{
 
 
