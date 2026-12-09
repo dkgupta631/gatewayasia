@@ -2,5 +2,5 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/singadealsco/public_html/
-    - /usr/bin/rsync -rlv --exclude='.git' --exclude='.cpanel.yml' --exclude='config.php' ./ $DEPLOYPATH
+    - /usr/bin/rsync -rlv --exclude='.git' --exclude='.cpanel.yml' --exclude='config.php' --exclude='php.ini' ./ $DEPLOYPATH
     - /bin/chmod 755 $DEPLOYPATH
