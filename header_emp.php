@@ -2,6 +2,8 @@
 ob_start();
 session_start();
 include(__DIR__ . "/config.php");
+// The live host defaults to memory_limit=32M; the dashboard needs ~40MB (503 otherwise).
+if ((int)ini_get('memory_limit') > 0 && (int)ini_get('memory_limit') < 256) { @ini_set('memory_limit', '256M'); }
 $page_name = '';
 $page_name = pathinfo(curPageURL(),PATHINFO_FILENAME);
 function curPageURL() {

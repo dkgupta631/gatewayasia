@@ -28,6 +28,8 @@ error_reporting(E_ERROR | E_PARSE | E_STRICT);
 ob_start();
 session_start();
 include(__DIR__ . "/config.php");
+// The live host defaults to memory_limit=32M; the dashboard needs ~40MB (503 otherwise).
+if ((int)ini_get('memory_limit') > 0 && (int)ini_get('memory_limit') < 256) { @ini_set('memory_limit', '256M'); }
 $page_name = '';
 $lang_code_global = "English";
 $global_currency = "$";
