@@ -9,3 +9,7 @@
 width:18px !important;
 }
 .ga-auto-invoice .ga-recurrence{position:static;width:20px;height:20px;display:block;margin:12px 0}.ga-auto-invoice .ga-invoice-totals{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px}.ga-auto-invoice .ga-invoice-totals input{max-width:140px}.ga-group-fields{grid-template-columns:30px 1.2fr repeat(6,minmax(100px,1fr))}.ga-invoice-group .ga-group-fields{overflow-x:auto}
+
+/* Schedule preview: says when the first invoice is created, and warns when nothing is billed today. */
+.ga-auto-invoice .ga-plan-help{margin:0 18px 14px;padding:8px 12px;border-left:3px solid #3c8dbc;background:#f4f8fb;font-size:12.5px;line-height:1.5;color:#333;border-radius:3px}
+.ga-auto-invoice .ga-plan-help.ga-plan-warn{border-left-color:#e08e0b;background:#fff8ec;color:#7a4a00}

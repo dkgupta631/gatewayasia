@@ -107,8 +107,21 @@
     }
     function updateRecurrence($group) {
         if($group.find('.ga-period').val()!=='legacy'){
-            var dates=planDates($group);
-            $group.find('.ga-plan-help').text(dates.length ? dates.length+' invoice(s): '+dates[0]+' to '+dates[dates.length-1]+'.' : 'Complete the schedule fields to preview the dates.');
+            var dates=planDates($group), $help=$group.find('.ga-plan-help'), anchor=$group.find('.ga-invoice-date').val();
+            function dmy(v){var p=v.split('-');return p[2]+'-'+p[1]+'-'+p[0];}
+            if(!dates.length){$help.removeClass('ga-plan-warn').text('Complete the schedule fields to preview the dates.');return 0;}
+            // The first invoice falls on the schedule's invoice day, not on the Invoice Date itself.
+            var msg=dates.length+' invoice(s): first on '+dmy(dates[0])+(dates.length>1 ? ', last on '+dmy(dates[dates.length-1]) : '')+'.';
+            var monthly=/^(monthly|two_months|quarterly|trimester|semester|yearly)$/.test($group.find('.ga-period').val());
+            var requested=$group.find('.ga-start-month').val()+'-'+String(Number($group.find('.ga-invoice-day').val())).padStart(2,'0');
+            var warn=monthly && anchor<=data.today && dates[0]>data.today && requested<anchor;
+            if(dates[0]<=data.today)msg+=' Invoices dated today or earlier are created as soon as the contract is saved; later ones are created automatically on their date.';
+            else msg+=' Each invoice is created automatically on its date.';
+            if(warn){
+                var day=Math.min(Number(data.today.slice(8,10)),28);
+                msg+=' No invoice will be created today, because invoice day '+$group.find('.ga-invoice-day').val()+' of the start month is earlier than the Invoice Date.'+(Number(data.today.slice(8,10))<=28 ? ' To bill today, set Invoice day to '+day+' and Start month to '+data.today.slice(0,7)+'.' : '');
+            }
+            $help.toggleClass('ga-plan-warn',warn).text(msg);
             return dates.length;
         }
         var enabled=$editor.find('[name="enable_auto_invoice"]').prop('checked');
