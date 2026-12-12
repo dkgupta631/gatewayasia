@@ -1,4 +1,4 @@
-
+<?php ob_start(); ?>
 <style>
 .gj_sys_set_link_but {
     padding: 6px 12px!important;
@@ -61,9 +61,13 @@ if(isset($_SESSION['objLogin']['user_id']) && $_SESSION['objLogin']['user_id']) 
 
 ?>
 <?php
-if(!isset($_SESSION['objLogin'])){
-  header("Location: ".WEB_URL."logout.php");
-  die();
+if (!isset($_SESSION['objLogin'])) {
+    // Not signed in (or the session expired): always land on the login page, never a blank page.
+    $gateway_login_url = WEB_URL . 'logout.php';
+    while (ob_get_level() > 0) { ob_end_clean(); }
+    if (!headers_sent()) { header('Location: ' . $gateway_login_url, true, 302); }
+    echo '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=' . htmlspecialchars($gateway_login_url, ENT_QUOTES) . '"><script>location.replace(' . json_encode($gateway_login_url) . ');</script>';
+    exit;
 }
 $query_ams_settings = mysql_query("SELECT * FROM tbl_settings",$link);
 if($row_query_ams_core = mysql_fetch_array($query_ams_settings)){
