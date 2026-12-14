@@ -54,6 +54,7 @@ function gateway_contract_action($post, $session, $permission, $scope, $link) {
     if (empty($session['gateway_contract_action_token']) || empty($post['token']) || !hash_equals($session['gateway_contract_action_token'],(string)$post['token'])) { throw new RuntimeException('Please reload the contract list and try again.'); }
     $action=isset($post['contract_action']) ? $post['contract_action'] : '';
     $isAdmin=(int)$session['login_type']===5;
+    if ($action==='delete') { throw new RuntimeException('Contracts cannot be deleted. Close or terminate the contract instead.'); }
     if (!in_array($action,array('switch_type','delete'),true) || (!$isAdmin && empty($permission[$action==='delete' ? 'delete' : 'edit']))) { throw new RuntimeException('You do not have permission for this contract action.'); }
     $id=isset($post['contract_id']) ? (int)$post['contract_id'] : 0;
     if($id<=0) { throw new RuntimeException('Select a contract.'); }
@@ -132,9 +133,9 @@ if ((int)$_SESSION['login_type'] !== 5) {
 }
 $can_edit_contracts = (int)$_SESSION['login_type'] === 5 || !empty($contract_permissions['Contract']['edit']);
 if (empty($_SESSION['gateway_check_in_token'])) { $_SESSION['gateway_check_in_token'] = bin2hex(openssl_random_pseudo_bytes(32)); }
-$can_delete_contracts = (int)$_SESSION['login_type'] === 5 || !empty($contract_permissions['Contract']['delete']);
+$can_delete_contracts = false; // Delete Contract removed on request (2026-12-14): contracts are closed or terminated, never deleted.
 if (empty($_SESSION['gateway_contract_action_token'])) { $_SESSION['gateway_contract_action_token']=bin2hex(openssl_random_pseudo_bytes(32)); }
-$gateway_contract_action_error=!empty($_GET['legacy_action']) ? 'Use Switch Type or Delete Contract below to review this action.' : ''; 
+$gateway_contract_action_error=!empty($_GET['legacy_action']) ? 'Use Switch Type below to review this action.' : ''; 
 if(isset($_POST['contract_action'])) {
     try {
         $gateway_action_result=gateway_contract_action($_POST,$_SESSION,isset($contract_permissions['Contract']) ? $contract_permissions['Contract'] : array(),get_complex_query('b'),$link);
@@ -150,7 +151,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_rented_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(!empty($_GET['id'])) { $gateway_contract_action_error='Use the Delete Contract button to review this action.'; }
+if(!empty($_GET['id'])) { $gateway_contract_action_error='Contracts cannot be deleted. Close or terminate the contract instead.'; }
 if(isset($_GET['m']) && $_GET['m'] == 'add'){
 	$addinfo = 'block';
 	$msg = $_data['added_renter_successfully'];
@@ -635,6 +636,44 @@ mail($to,$subject,$message,$headers);
   // Sub contract totals per listed master: drives the Convert / Switch Type / Close rules below.
   $gatewaySubSummary=array();foreach($contracts as $candidate){$gatewaySubSummary[(int)$candidate['contract_id']]=(int)$candidate['contract_id'];}
   $gatewaySubSummary=gateway_sub_contract_summary($gatewaySubSummary,$link);
+  // Sub contracts attached to each listed master, for the "Sub Contracts" panel.
+  $gatewaySubLists=array();
+  foreach($gatewaySubSummary as $gwMasterId=>$gwCounts){ if($gwCounts['total']) $gatewaySubLists[(int)$gwMasterId]=array(); }
+  if($gatewaySubLists) {
+    $gwSubResult=mysql_query("SELECT s.contract_id,s.contract_booking_id,s.contreact_ref_no,s.contract_type,s.master_contract_id,s.contract_checkin,s.contract_check_out,s.c_status,COALESCE(s.contract_extension,0) AS contract_extension,
+        TRIM(CONCAT(COALESCE(l.checklist_salutation,''),' ',COALESCE(NULLIF(l.checklist_name,''),l.guest_name,''))) AS client,b.name AS complex,f.floor_no AS subdivision,u.unit_no
+      FROM tbl_contract s
+      LEFT JOIN tbl_checklist_history h ON h.checlist_his_id=s.contract_booking_id
+      LEFT JOIN tbl_call_checklist l ON l.call_checklist_id=h.checklist_forin_id
+      LEFT JOIN contract_unit_history su ON su.cuh_id=(SELECT MAX(sx.cuh_id) FROM contract_unit_history sx WHERE sx.contract_id=s.contract_id)
+      LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(su.unit,0),NULLIF(s.contract_entity_id,0),NULLIF(h.history_unit,0))
+      LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=u.building_floor_id
+      LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id
+      LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id,NULLIF(su.complex,0),h.histor_building)
+      WHERE s.master_contract_id IN (".implode(',',array_keys($gatewaySubLists)).") AND (".get_complex_query('b').")
+      ORDER BY s.master_contract_id,s.contract_id",$link);
+    $gwToday=date('Y-m-d');
+    while($gwSubResult && ($gwSub=mysql_fetch_assoc($gwSubResult))) {
+      $gwEnd=substr((string)$gwSub['contract_check_out'],0,10); if($gwEnd==='0000-00-00') $gwEnd='';
+      $gwStart=substr((string)$gwSub['contract_checkin'],0,10); if($gwStart==='0000-00-00') $gwStart='';
+      if((int)$gwSub['contract_extension']===2) $gwState=array('Terminated','danger');
+      elseif((int)$gwSub['c_status']===3) $gwState=array('Closed','danger');
+      elseif((int)$gwSub['c_status']===2) $gwState=array('Ended','default');
+      elseif((int)$gwSub['c_status']===1) $gwState=$gwEnd!=='' && $gwEnd<$gwToday ? array('Expired','warning') : array('Active','success');
+      else $gwState=array('Draft','default');
+      $gatewaySubLists[(int)$gwSub['master_contract_id']][]=array(
+        'id'=>(int)$gwSub['contract_id'],
+        'ref'=>preg_replace('/^CON\//i',strtolower($gwSub['contract_type'])==='deal' ? 'SCON/' : 'RCON/',(string)$gwSub['contreact_ref_no']),
+        'client'=>trim((string)$gwSub['client']),
+        'unit'=>implode(' / ',array_filter(array($gwSub['complex'],$gwSub['subdivision'],$gwSub['unit_no']),'strlen')),
+        'start'=>$gwStart!=='' ? implode('-',array_reverse(explode('-',$gwStart))) : '',
+        'end'=>$gwEnd!=='' ? implode('-',array_reverse(explode('-',$gwEnd))) : '',
+        'status'=>$gwState[0],'tone'=>$gwState[1],
+        'open'=>!in_array($gwState[0],array('Terminated','Closed'),true),
+        'edit'=>$can_edit_contracts ? WEB_URL.'contract/edit_contract.php?id='.(int)$gwSub['contract_booking_id'].'&contractid='.(int)$gwSub['contract_id'] : '',
+      );
+    }
+  }
   $gatewayMasterChoices=array();$gatewayVisibleLeads=array();
   foreach($contracts as $candidate){if(!empty($candidate['deal_lead_id']))$gatewayVisibleLeads[(int)$candidate['deal_lead_id']]=(int)$candidate['deal_lead_id'];}
   if($gatewayVisibleLeads){
@@ -686,7 +725,7 @@ foreach ($contracts as $row) { ?>
               <?php } else { ?>Restricted<?php } ?>
               </td>
               <td class="gateway-contract-actions" style="min-width:340px;white-space:normal;">
-                <a target="_blank" class="btn btn-success btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&contractid=<?php echo (int)$row['contract_id']; ?>" data-original-title="View Contract"><i class="fa fa-eye"></i> View Contract</a>
+                <a target="_blank" class="btn btn-success btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&amp;document=1&amp;contractid=<?php echo (int)$row['contract_id']; ?>" data-original-title="View the contract in its template format"><i class="fa fa-eye"></i> View Contract</a>
                 <?php if($can_edit_contracts) { ?><a class="btn btn-primary btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/edit_contract.php?id=<?php echo (int)$row['contract_booking_id']; ?>&contractid=<?php echo (int)$row['contract_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i> Edit</a><?php } ?>
                 <?php if($can_edit_contracts && !empty($row['deal_lead_id'])) { ?><a class="btn btn-primary btn-xs" href="<?php echo WEB_URL; ?>booking/add_deal.php?edit=1&amp;cc_id=<?php echo (int)$row['deal_lead_id']; ?>">Edit Deal</a><?php } ?>
                 <?php
@@ -696,8 +735,7 @@ foreach ($contracts as $row) { ?>
                 ?>
                 <?php if($can_edit_contracts && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2 && in_array($row['contract_type'],array('rental','deal'),true) && $gwFamilyReason!=='') { ?><span class="btn btn-default btn-xs disabled" title="<?php echo htmlspecialchars($gwFamilyReason,ENT_QUOTES,'UTF-8'); ?>">Switch Type</span><?php } ?>
                 <?php if($can_edit_contracts && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2 && in_array($row['contract_type'],array('rental','deal'),true) && $gwFamilyReason==='') { ?><button type="button" class="btn btn-default btn-xs gateway-contract-switch" data-contract="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" data-target="<?php echo $row['contract_type']==='deal' ? 'rental' : 'deal'; ?>">Switch Type</button><?php } ?>
-                <?php if($can_delete_contracts) { ?><button type="button" class="btn btn-danger btn-xs gateway-contract-delete" data-contract="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>">Delete Contract</button><?php } ?>
-                <?php if($can_edit_contracts && !$gwIsSub && $gwSubs['total']) { ?><span class="btn btn-info btn-xs disabled" title="<?php echo htmlspecialchars('This master contract has '.$gwSubs['total'].' sub contract(s), so it cannot become a sub contract.',ENT_QUOTES,'UTF-8'); ?>">Convert Sub Contract</span><?php } ?>
+                <?php if(!$gwIsSub && $gwSubs['total']) { ?><button type="button" class="btn btn-xs gw-subs-btn" data-master="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" title="Show the contracts attached to this master contract"><i class="fa fa-sitemap"></i> Sub Contracts <span class="gw-subs-count"><?php echo (int)$gwSubs['total']; ?></span></button><?php } ?>
                 <?php if($can_edit_contracts && !$gwIsSub && !$gwSubs['total']) { ?><button type="button" class="btn btn-info btn-xs gateway-generate-sub" data-contract="<?php echo (int)$row['contract_id']; ?>" data-lead="<?php echo (int)$row['deal_lead_id']; ?>" data-type="<?php echo htmlspecialchars(strtolower($row['contract_type']),ENT_QUOTES,'UTF-8'); ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>">Convert Sub Contract</button><?php } ?>
                 <?php if ((int)$row['inhouse_status'] === 1) { ?><span class="label label-success">Hand Over Complete</span><?php } elseif ($can_edit_contracts && (int)$row['c_status'] === 1) { ?>
                   <button type="button" class="btn btn-success btn-xs gateway-check-in" data-contract="<?php echo (int)$row['contract_id']; ?>"<?php echo empty($row['contract_generated_status']) ? ' disabled title="Generate the contract first"' : ''; ?>>Add to Check In</button>
@@ -868,5 +906,86 @@ $(document).on('click','.gateway-generate-sub',function(){
     modal.find('button[type="submit"]').prop('disabled',!available);
     modal.modal('show');
 });
+</script>
+<style>
+.gw-subs-btn{background:#1e3c63;border-color:#1e3c63;color:#fff}
+.gw-subs-btn:hover,.gw-subs-btn:focus{background:#16304f;color:#fff}
+.gw-subs-count{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:#fff;color:#1e3c63;font-weight:700;font-size:10px;line-height:16px}
+#gw-subs-modal .modal-dialog{width:min(1100px,96vw)}
+#gw-subs-modal .modal-content{border:0;border-radius:10px;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,.3)}
+#gw-subs-modal .modal-header{background:#1e3c63;color:#fff;border:0;padding:16px 20px}
+#gw-subs-modal .modal-header .close{color:#fff;opacity:.85;text-shadow:none;font-size:26px}
+#gw-subs-modal .modal-title{font-weight:600;font-size:17px}
+#gw-subs-modal .gw-subs-sub{color:#c9d6e8;font-size:12.5px;margin-top:3px}
+#gw-subs-modal .modal-body{padding:16px 20px;background:#f6f8fb}
+.gw-subs-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.gw-subs-stat{flex:1 1 140px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px}
+.gw-subs-stat b{display:block;font-size:20px;color:#1e293b;line-height:1.2}
+.gw-subs-stat span{font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:.4px}
+.gw-subs-stat.open b{color:#15803d}.gw-subs-stat.done b{color:#b91c1c}
+.gw-subs-rule{background:#fff8e6;border:1px solid #f5d48a;color:#7a5a00;border-radius:6px;padding:8px 12px;font-size:12.5px;margin-bottom:12px}
+.gw-subs-tools{display:flex;gap:8px;margin-bottom:10px}
+.gw-subs-tools input,.gw-subs-tools select{height:32px;border:1px solid #cbd5e1;border-radius:6px;padding:0 10px;font-size:13px}
+.gw-subs-tools input{flex:1}
+.gw-subs-table-wrap{background:#fff;border:1px solid #e2e8f0;border-radius:8px;max-height:55vh;overflow:auto}
+.gw-subs-table{width:100%;margin:0;font-size:12.5px}
+.gw-subs-table thead th{position:sticky;top:0;background:#eef2f7;color:#334155;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.3px;padding:9px 10px;border-bottom:1px solid #dbe2ea;white-space:nowrap}
+.gw-subs-table td{padding:8px 10px;border-top:1px solid #eef1f5;vertical-align:middle}
+.gw-subs-table tbody tr:hover{background:#f8fafc}
+.gw-subs-table .gw-subs-ref{font-weight:600;color:#1e3c63}
+.gw-subs-table .btn{margin:1px}
+.gw-subs-empty{padding:24px;text-align:center;color:#64748b}
+#gw-subs-modal .modal-footer{background:#fff;border-top:1px solid #e2e8f0;padding:10px 20px}
+</style>
+<div class="modal fade" id="gw-subs-modal" tabindex="-1" role="dialog" aria-labelledby="gw-subs-title">
+ <div class="modal-dialog" role="document"><div class="modal-content">
+  <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+   <h4 class="modal-title" id="gw-subs-title"><i class="fa fa-sitemap"></i> Sub Contracts</h4>
+   <div class="gw-subs-sub">Attached to this master contract</div></div>
+  <div class="modal-body">
+   <div class="gw-subs-stats">
+    <div class="gw-subs-stat"><b data-stat="total">0</b><span>Total sub contracts</span></div>
+    <div class="gw-subs-stat open"><b data-stat="open">0</b><span>Open</span></div>
+    <div class="gw-subs-stat done"><b data-stat="done">0</b><span>Closed / Terminated</span></div>
+   </div>
+   <div class="gw-subs-rule"><i class="fa fa-info-circle"></i> This master contract has sub contracts, so it cannot become a sub contract. To close it, every sub contract must be closed or terminated first.</div>
+   <div class="gw-subs-tools"><input type="search" id="gw-subs-search" placeholder="Search contract no, unit or client..." aria-label="Search sub contracts">
+    <select id="gw-subs-status" aria-label="Filter by status"><option value="">All statuses</option><option value="open">Open only</option><option value="done">Closed / Terminated</option></select></div>
+   <div class="gw-subs-table-wrap"><table class="table gw-subs-table"><thead><tr><th>#</th><th>Contract No</th><th>Unit Details</th><th>Client</th><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr></thead><tbody id="gw-subs-rows"></tbody></table></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button></div>
+ </div></div>
+</div>
+<script>
+(function($){
+  var data=<?php echo json_encode(isset($gatewaySubLists) ? $gatewaySubLists : array()); ?>||{};
+  var base=<?php echo json_encode(WEB_URL.'contract/view_contract.php?readonly=1&document=1&contractid='); ?>;
+  var rows=[];
+  function esc(v){return $('<div>').text(v==null?'':String(v)).html();}
+  function render(){
+    var q=$.trim($('#gw-subs-search').val()).toLowerCase(),st=$('#gw-subs-status').val(),html='',n=0;
+    $.each(rows,function(i,r){
+      if(st==='open'&&!r.open)return; if(st==='done'&&r.open)return;
+      if(q&&(r.ref+' '+r.unit+' '+r.client).toLowerCase().indexOf(q)<0)return;
+      n++;
+      html+='<tr><td>'+n+'</td><td class="gw-subs-ref">'+esc(r.ref)+'</td><td>'+esc(r.unit||'---')+'</td><td>'+esc(r.client||'---')+'</td><td>'+esc(r.start||'---')+'</td><td>'+esc(r.end||'---')+'</td>'
+        +'<td><span class="label label-'+esc(r.tone)+'">'+esc(r.status)+'</span></td>'
+        +'<td style="white-space:nowrap"><a class="btn btn-success btn-xs" target="_blank" rel="noopener" href="'+esc(base+r.id)+'"><i class="fa fa-eye"></i> View</a>'
+        +(r.edit?'<a class="btn btn-primary btn-xs" href="'+esc(r.edit)+'"><i class="fa fa-pencil"></i> Edit</a>':'')+'</td></tr>';
+    });
+    $('#gw-subs-rows').html(html||'<tr><td colspan="8" class="gw-subs-empty">No sub contracts match your search.</td></tr>');
+  }
+  $(document).on('click','.gw-subs-btn',function(){
+    var id=$(this).data('master'),open=0;
+    rows=data[id]||[];
+    $.each(rows,function(i,r){if(r.open)open++;});
+    $('#gw-subs-title').html('<i class="fa fa-sitemap"></i> Sub Contracts of '+esc($(this).data('reference')));
+    $('[data-stat=total]').text(rows.length);$('[data-stat=open]').text(open);$('[data-stat=done]').text(rows.length-open);
+    $('#gw-subs-search').val('');$('#gw-subs-status').val('');
+    render();
+    $('#gw-subs-modal').modal('show');
+  });
+  $(document).on('input change','#gw-subs-search,#gw-subs-status',render);
+})(jQuery);
 </script>
 <?php include('../footer.php'); ?>

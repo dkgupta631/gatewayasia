@@ -103,7 +103,7 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
     "h.checklist_lead_id, h.history_type, h.history_date, h.history_to_date, h.history_status, h.history_remark, " .
     "l.checklist_salutation, l.checklist_name, l.guest_name AS lead_guest_name, l.checklist_contact_no, l.checklist_alter_mobile, l.checklist__email, l.lead_company_name, l.lead_address, l.lead_city, l.lead_state, l.lead_country, l.lead_id_no AS document_customer_id, " .
     "COALESCE(bc.name, bh.name) AS complex_name, COALESCE(fc.floor_no, fh.floor_no) AS subdivision_name, COALESCE(uc.unit_no, uh.unit_no) AS unit_no, " .
-    "bc.address AS complex_address, bc.secretaryname, bc.secrataty_mobile, bc.moderatorname, bc.moderator_mobile, CASE WHEN uc.unit_owner_type=0 THEN owner_admin.name ELSE o.o_name END AS owner_name, CASE WHEN uc.unit_owner_type=0 THEN owner_admin.contactno ELSE o.o_contact END AS owner_contact, CASE WHEN uc.unit_owner_type=0 THEN owner_admin.email ELSE o.o_email END AS owner_email, CASE WHEN uc.unit_owner_type=0 THEN owner_admin.address ELSE COALESCE(NULLIF(o.o_pre_address,''),o.o_per_address) END AS owner_address, bc.bldid AS complex_id " .
+    "bc.address AS complex_address, bc.secretaryname, bc.secrataty_mobile, bc.moderatorname, bc.moderator_mobile, CASE WHEN uc.unit_owner_type=0 THEN owner_admin.name ELSE o.o_name END AS owner_name, CASE WHEN uc.unit_owner_type=0 THEN owner_admin.contactno ELSE o.o_contact END AS owner_contact, CASE WHEN uc.unit_owner_type=0 THEN owner_admin.email ELSE o.o_email END AS owner_email, CASE WHEN uc.unit_owner_type=0 THEN owner_admin.address ELSE COALESCE(NULLIF(o.o_pre_address,''),o.o_per_address) END AS owner_address, bc.bldid AS complex_id, COALESCE(uc.uid, uh.uid) AS document_unit_id, document_ut2.unit_type2 AS document_unit_type, document_ut.unit_type AS document_location_view " .
     "FROM tbl_contract c " .
     "LEFT JOIN tbl_checklist_history h ON h.checlist_his_id=c.contract_booking_id " .
     "LEFT JOIN tbl_call_checklist l ON l.call_checklist_id=h.checklist_forin_id " .
@@ -118,6 +118,8 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
     "LEFT JOIN tbl_building_floor bfh ON bfh.building_floor_id=uh.building_floor_id " .
     "LEFT JOIN tbl_add_floor fh ON fh.fid=bfh.floor_id " .
     "LEFT JOIN tbl_add_building_info bh ON bh.bldid=uh.building_id " .
+    "LEFT JOIN unit_types2 document_ut2 ON document_ut2.unit_type2_id=COALESCE(uc.unit_type2_id, uh.unit_type2_id) " .
+    "LEFT JOIN unit_types document_ut ON document_ut.unit_type_id=COALESCE(uc.unit_type_id, uh.unit_type_id) " .
     "WHERE c.contract_id='" . $readonly_contract_id . "' AND " . $readonly_complex_scope . " LIMIT 1",
     'contract details'
   );
@@ -311,9 +313,9 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
   </style>
   <section class="content-header">
     <h1>Contract Details <small>Read only</small></h1>
-    <?php if (in_array(strtolower($readonly_contract['contract_type']), array('rent', 'rental'), true)) { ?>
+    <?php /* Contract document for every contract type (2026-12-14) */ { ?>
       <a class="btn btn-primary" target="_blank" rel="noopener" href="view_contract.php?readonly=1&amp;contractid=<?php echo $readonly_contract_id; ?>&amp;document=1">
-        <i class="fa fa-file-text-o"></i> Leasing Contract
+        <i class="fa fa-file-text-o"></i> View Contract Document
       </a>
     <?php } ?>
   </section>
