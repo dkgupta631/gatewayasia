@@ -23,9 +23,15 @@ if($contract_id <= 0) {
     die();
 }
 
-$contract_result = mysql_query("SELECT contract_id FROM tbl_contract WHERE contract_id='" . $contract_id . "' LIMIT 1", $link);
-if(!$contract_result || !mysql_fetch_array($contract_result)) {
+$contract_result = mysql_query("SELECT contract_id, master_contract_id FROM tbl_contract WHERE contract_id='" . $contract_id . "' LIMIT 1", $link);
+$contract_row = $contract_result ? mysql_fetch_array($contract_result) : false;
+if(!$contract_row) {
     header('Location: ' . WEB_URL . 'booking/booking_list_final.php?master_error=missing');
+    die();
+}
+// A sub contract can never become a master contract (contract_relationship_rules.php, rule 2).
+if((int)$contract_row['master_contract_id'] > 0) {
+    header('Location: ' . WEB_URL . 'booking/booking_list_final.php?master_error=sub');
     die();
 }
 

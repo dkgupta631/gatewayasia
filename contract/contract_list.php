@@ -1,5 +1,6 @@
 <?php include('../header.php');
 require_once __DIR__.'/../booking/record_deletion.php';
+require_once __DIR__.'/contract_relationship_rules.php';
 // Keep this listing deployable without an additional utility file.
 if (!function_exists('gateway_contract_listing_cells')) {
 function gateway_contract_listing_cells($contract, $client, $contact, $complex, $floor, $unit, $fallbackType = '') {
@@ -78,6 +79,9 @@ function gateway_contract_action($post, $session, $permission, $scope, $link) {
             $target=isset($post['target_type']) ? $post['target_type'] : '';
             if(!in_array($target,array('rental','deal'),true)) { throw new RuntimeException('Choose Rental or Sales.'); }
             if((int)$contract['c_status']!==1 || (int)$contract['contract_extension']===2) { throw new RuntimeException('Only an open contract can change type.'); }
+            // A master and its sub contracts must stay the same customer type (Renter / Owner / Hotel).
+            if((int)$contract['master_contract_id']>0) { throw new RuntimeException('A sub contract must keep the same type as its master contract, so its type cannot be changed.'); }
+            if(mysql_num_rows($query("SELECT contract_id FROM tbl_contract WHERE master_contract_id=$id LIMIT 1"))) { throw new RuntimeException('This master contract has sub contracts of the same type, so its type cannot be changed.'); }
             if($contract['contract_type']!==$target) {
                 if($target==='rental') {
                     $unit=(int)$contract['gateway_unit_id'];
@@ -211,6 +215,7 @@ mail($to,$subject,$message,$headers);
 
 
 
+<?php if(!empty($_SESSION['gateway_contract_flash']['message'])) { $gw_flash=$_SESSION['gateway_contract_flash']; unset($_SESSION['gateway_contract_flash']); ?><div class="alert alert-<?php echo $gw_flash['type']==='success' ? 'success' : 'danger'; ?>" role="<?php echo $gw_flash['type']==='success' ? 'status' : 'alert'; ?>"><?php echo htmlspecialchars($gw_flash['message'],ENT_QUOTES,'UTF-8'); ?></div><?php } ?>
 <?php if($gateway_contract_action_error!=='') { ?><div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($gateway_contract_action_error,ENT_QUOTES,'UTF-8'); ?></div><?php } ?>
 <?php if(isset($_GET['action_done']) && in_array($_GET['action_done'],array('switch_type','delete'),true)) { ?><div class="alert alert-success" role="status"><?php echo $_GET['action_done']==='delete' ? 'Contract deleted. Its lead and booking are retained.' : 'Contract type updated.'; ?></div><?php } ?>
 
@@ -627,10 +632,13 @@ mail($to,$subject,$message,$headers);
   }
   foreach($contracts as &$contract) { $contract['master_booking_id']=isset($master_bookings[(int)$contract['master_contract_id']]) ? $master_bookings[(int)$contract['master_contract_id']] : 0; $contract['master_reference']=isset($master_references[(int)$contract['master_contract_id']]) ? $master_references[(int)$contract['master_contract_id']] : ''; }
   unset($contract);
+  // Sub contract totals per listed master: drives the Convert / Switch Type / Close rules below.
+  $gatewaySubSummary=array();foreach($contracts as $candidate){$gatewaySubSummary[(int)$candidate['contract_id']]=(int)$candidate['contract_id'];}
+  $gatewaySubSummary=gateway_sub_contract_summary($gatewaySubSummary,$link);
   $gatewayMasterChoices=array();$gatewayVisibleLeads=array();
   foreach($contracts as $candidate){if(!empty($candidate['deal_lead_id']))$gatewayVisibleLeads[(int)$candidate['deal_lead_id']]=(int)$candidate['deal_lead_id'];}
   if($gatewayVisibleLeads){
-    $masterChoices=mysql_query("SELECT m.contract_id,m.contreact_ref_no,m.contract_type,h.checklist_forin_id AS lead_id FROM tbl_contract m JOIN tbl_checklist_history h ON h.checlist_his_id=m.contract_booking_id LEFT JOIN contract_unit_history cuh ON cuh.cuh_id=(SELECT MAX(ch.cuh_id) FROM contract_unit_history ch WHERE ch.contract_id=m.contract_id) LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(cuh.unit,0),NULLIF(m.contract_entity_id,0),h.history_unit) LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id,NULLIF(cuh.complex,0),h.histor_building) WHERE COALESCE(m.master_contract_id,0)=0 AND h.checklist_forin_id IN (".implode(',',$gatewayVisibleLeads).") AND (".get_complex_query('b').") ORDER BY m.contract_id",$link);
+    $masterChoices=mysql_query("SELECT m.contract_id,m.contreact_ref_no,m.contract_type,h.checklist_forin_id AS lead_id FROM tbl_contract m JOIN tbl_checklist_history h ON h.checlist_his_id=m.contract_booking_id LEFT JOIN contract_unit_history cuh ON cuh.cuh_id=(SELECT MAX(ch.cuh_id) FROM contract_unit_history ch WHERE ch.contract_id=m.contract_id) LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(cuh.unit,0),NULLIF(m.contract_entity_id,0),h.history_unit) LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id,NULLIF(cuh.complex,0),h.histor_building) WHERE COALESCE(m.master_contract_id,0)=0 AND NOT ".gateway_contract_finished_sql('m')." AND h.checklist_forin_id IN (".implode(',',$gatewayVisibleLeads).") AND (".get_complex_query('b').") ORDER BY m.contract_id",$link);
     while($masterChoices && ($choice=mysql_fetch_assoc($masterChoices))){$choice['reference']=preg_replace('/^CON\//i',strtolower($choice['contract_type'])==='deal' ? 'SCON/' : 'RCON/',$choice['contreact_ref_no']);$gatewayMasterChoices[(int)$choice['lead_id']][]=$choice;}
   }
   $can_list_invoices=(int)$_SESSION['login_type']===5;
@@ -681,9 +689,16 @@ foreach ($contracts as $row) { ?>
                 <a target="_blank" class="btn btn-success btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&contractid=<?php echo (int)$row['contract_id']; ?>" data-original-title="View Contract"><i class="fa fa-eye"></i> View Contract</a>
                 <?php if($can_edit_contracts) { ?><a class="btn btn-primary btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/edit_contract.php?id=<?php echo (int)$row['contract_booking_id']; ?>&contractid=<?php echo (int)$row['contract_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i> Edit</a><?php } ?>
                 <?php if($can_edit_contracts && !empty($row['deal_lead_id'])) { ?><a class="btn btn-primary btn-xs" href="<?php echo WEB_URL; ?>booking/add_deal.php?edit=1&amp;cc_id=<?php echo (int)$row['deal_lead_id']; ?>">Edit Deal</a><?php } ?>
-                <?php if($can_edit_contracts && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2 && in_array($row['contract_type'],array('rental','deal'),true)) { ?><button type="button" class="btn btn-default btn-xs gateway-contract-switch" data-contract="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" data-target="<?php echo $row['contract_type']==='deal' ? 'rental' : 'deal'; ?>">Switch Type</button><?php } ?>
+                <?php
+                  $gwSubs=isset($gatewaySubSummary[(int)$row['contract_id']]) ? $gatewaySubSummary[(int)$row['contract_id']] : array('total'=>0,'open'=>0);
+                  $gwIsSub=!empty($row['master_contract_id']);
+                  $gwFamilyReason=$gwIsSub ? 'A sub contract keeps the same type as its master contract.' : ($gwSubs['total'] ? 'This master contract has '.$gwSubs['total'].' sub contract(s) of the same type.' : '');
+                ?>
+                <?php if($can_edit_contracts && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2 && in_array($row['contract_type'],array('rental','deal'),true) && $gwFamilyReason!=='') { ?><span class="btn btn-default btn-xs disabled" title="<?php echo htmlspecialchars($gwFamilyReason,ENT_QUOTES,'UTF-8'); ?>">Switch Type</span><?php } ?>
+                <?php if($can_edit_contracts && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2 && in_array($row['contract_type'],array('rental','deal'),true) && $gwFamilyReason==='') { ?><button type="button" class="btn btn-default btn-xs gateway-contract-switch" data-contract="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" data-target="<?php echo $row['contract_type']==='deal' ? 'rental' : 'deal'; ?>">Switch Type</button><?php } ?>
                 <?php if($can_delete_contracts) { ?><button type="button" class="btn btn-danger btn-xs gateway-contract-delete" data-contract="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>">Delete Contract</button><?php } ?>
-                <?php if($can_edit_contracts && empty($row['master_contract_id'])) { ?><button type="button" class="btn btn-info btn-xs gateway-generate-sub" data-contract="<?php echo (int)$row['contract_id']; ?>" data-lead="<?php echo (int)$row['deal_lead_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>">Convert Sub Contract</button><?php } ?>
+                <?php if($can_edit_contracts && !$gwIsSub && $gwSubs['total']) { ?><span class="btn btn-info btn-xs disabled" title="<?php echo htmlspecialchars('This master contract has '.$gwSubs['total'].' sub contract(s), so it cannot become a sub contract.',ENT_QUOTES,'UTF-8'); ?>">Convert Sub Contract</span><?php } ?>
+                <?php if($can_edit_contracts && !$gwIsSub && !$gwSubs['total']) { ?><button type="button" class="btn btn-info btn-xs gateway-generate-sub" data-contract="<?php echo (int)$row['contract_id']; ?>" data-lead="<?php echo (int)$row['deal_lead_id']; ?>" data-type="<?php echo htmlspecialchars(strtolower($row['contract_type']),ENT_QUOTES,'UTF-8'); ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>">Convert Sub Contract</button><?php } ?>
                 <?php if ((int)$row['inhouse_status'] === 1) { ?><span class="label label-success">Hand Over Complete</span><?php } elseif ($can_edit_contracts && (int)$row['c_status'] === 1) { ?>
                   <button type="button" class="btn btn-success btn-xs gateway-check-in" data-contract="<?php echo (int)$row['contract_id']; ?>"<?php echo empty($row['contract_generated_status']) ? ' disabled title="Generate the contract first"' : ''; ?>>Add to Check In</button>
                 <?php } ?>
@@ -696,7 +711,8 @@ foreach ($contracts as $row) { ?>
                   $share_url = WEB_URL . 'contract/view_contract.php?readonly=1&contractid=' . (int)$row['contract_id'];
                   $share_mailto = 'mailto:' . rawurlencode($share_email) . '?subject=' . rawurlencode('Contract ' . $contract_ref_no) . '&body=' . rawurlencode('Please view the contract here: ' . $share_url);
                 ?>
-                  <?php if($can_edit_contracts) { ?><a class="btn btn-danger btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/edit_contract.php?id=<?php echo (int)$row['contract_booking_id']; ?>&contractid=<?php echo (int)$row['contract_id']; ?>#gj_insiderows_close_cont_insertdiv" data-original-title="Close Contract"><i class="fa fa-times"></i> Close</a><?php } ?>
+                  <?php if($can_edit_contracts && $gwSubs['open']) { ?><span class="btn btn-danger btn-xs disabled" title="<?php echo htmlspecialchars('Close or terminate the '.$gwSubs['open'].' open sub contract(s) before closing this master contract.',ENT_QUOTES,'UTF-8'); ?>"><i class="fa fa-times"></i> Close</span><?php } ?>
+                  <?php if($can_edit_contracts && !$gwSubs['open']) { ?><a class="btn btn-danger btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/edit_contract.php?id=<?php echo (int)$row['contract_booking_id']; ?>&contractid=<?php echo (int)$row['contract_id']; ?>#gj_insiderows_close_cont_insertdiv" data-original-title="Close Contract"><i class="fa fa-times"></i> Close</a><?php } ?>
                   <?php if ($share_email) { ?><a class="btn btn-warning btn-xs" data-toggle="tooltip" href="<?php echo htmlspecialchars($share_mailto, ENT_QUOTES, 'UTF-8'); ?>" data-original-title="Share via email"><i class="fa fa-envelope"></i> Share via email</a><?php } else { ?><span class="btn btn-default btn-xs disabled" title="No renter or lead email is available"><i class="fa fa-envelope"></i> Share via email</span><?php } ?>
                 <?php } else { ?>
                   <a target="_blank" rel="noopener" class="btn btn-info btn-xs" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&amp;contractid=<?php echo (int)$row['contract_id']; ?>&amp;document=1"><i class="fa fa-file-text-o"></i> Leasing Contract</a>
@@ -833,7 +849,8 @@ $(function(){
 var gatewayMasterChoices=<?php echo json_encode(isset($gatewayMasterChoices) ? $gatewayMasterChoices : array(),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT); ?>;
 $(document).on('click','.gateway-generate-sub',function(){
     var button=$(this),modal=$('#gateway-generate-sub'),select=modal.find('[name="master_contract_id"]');
-    var current=Number(button.data('contract')),masters=gatewayMasterChoices[button.data('lead')] || [],available=0,currentMaster=null;
+    // Only open master contracts of the same customer and the same type (Renter / Owner / Hotel) are offered.
+    var type=String(button.data('type') || ''),current=Number(button.data('contract')),masters=(gatewayMasterChoices[button.data('lead')] || []).filter(function(m){return !type || String(m.contract_type).toLowerCase()===type;}),available=0,currentMaster=null;
     modal.find('[name="contract_id"]').val(current);
     modal.find('.gateway-action-reference').text(button.data('reference'));
     select.empty().append($('<option>').val('').text('Select Master Contract'));
@@ -845,7 +862,7 @@ $(document).on('click','.gateway-generate-sub',function(){
     var message='';
     if(!available){
         if(currentMaster){select.val(currentMaster.contract_id);message='This is the only master contract for this lead. A contract cannot be its own master. Select a different contract to convert.';}
-        else message='This lead has no master contract available. A master contract must exist before another contract can be converted.';
+        else message='This customer has no other open master contract of the same type. A sub contract can only be attached to an open master contract of the same customer and type.';
     }
     modal.find('.gateway-master-selection-help').text(message);
     modal.find('button[type="submit"]').prop('disabled',!available);

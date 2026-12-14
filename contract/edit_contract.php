@@ -31,6 +31,28 @@ if(isset($_POST['submitcontract'], $_POST['contract_place'])) {
     }
 }
 
+// Rule 4 (contract_relationship_rules.php): a master contract can be closed or terminated only after
+// all its sub contracts are closed or terminated. Checked before anything is saved.
+require_once __DIR__ . '/contract_relationship_rules.php';
+if (isset($_POST['submitcontract']) && !empty($_GET['contractid'])) {
+    $gwCurrent = mysql_query('SELECT c_status, contract_extension FROM tbl_contract WHERE contract_id=' . (int)$_GET['contractid'], $link);
+    $gwCurrent = $gwCurrent ? mysql_fetch_assoc($gwCurrent) : false;
+    if ($gwCurrent) {
+        $gwClosing = (int)$gwCurrent['c_status'] !== 3 && ((isset($_POST['c_status']) && (int)$_POST['c_status'] === 3)
+            || (isset($_POST['close_contract1']) && $_POST['close_contract1'] === 'Yes'));
+        $gwTerminating = (int)$gwCurrent['contract_extension'] !== 2 && isset($_POST['contract_extension'], $_POST['con_ext_status'])
+            && (int)$_POST['contract_extension'] === 2 && (int)$_POST['con_ext_status'] === 1;
+        if ($gwClosing || $gwTerminating) {
+            try { gateway_assert_master_can_close((int)$_GET['contractid'], $link, $gwTerminating && !$gwClosing ? 'terminate' : 'close'); }
+            catch (InvalidArgumentException $e) {
+                http_response_code(422);
+                echo '<div class="alert alert-danger" role="alert" style="margin:12px 15px">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . ' Nothing was saved.</div>';
+                unset($_POST['submitcontract']);
+            }
+        }
+    }
+}
+
 
 $image_emp = WEB_URL . 'img/no_image.jpg';
 
@@ -3902,7 +3924,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 								<div class="insiderows" id="gj_insiderows_close_cont_insertdiv">
 			        				<div class="col-xs-12 form-group">
 					            		<div class="gj_cse_cont_div">
-					            			<h5 class="gj_want_close">Do you want to close this Contract : <span class="gj_want_close_radio"><input type="radio" name="close_contract1" class="gj_clse_cont1_radio" value="Yes">Yes</span>/<span class="gj_want_close_radio"><input type="radio" name="close_contract1" class="gj_clse_cont1_radio" checked value="No">No</span></h5>
+					            			<?php $gwOpenSubs = !empty($_GET['contractid']) ? gateway_open_sub_contracts((int)$_GET['contractid'], $link) : array(); if ($gwOpenSubs) { ?><div class="alert alert-warning" role="note" style="margin-bottom:10px"><i class="fa fa-info-circle"></i> This is a master contract with <?php echo count($gwOpenSubs); ?> open sub contract(s). It can be closed or terminated only after all of them are closed or terminated: <strong><?php echo htmlspecialchars(implode(', ', array_slice($gwOpenSubs, 0, 10)) . (count($gwOpenSubs) > 10 ? ', …' : ''), ENT_QUOTES, 'UTF-8'); ?></strong></div><?php } ?><h5 class="gj_want_close">Do you want to close this Contract : <span class="gj_want_close_radio"><input type="radio" name="close_contract1" class="gj_clse_cont1_radio" value="Yes">Yes</span>/<span class="gj_want_close_radio"><input type="radio" name="close_contract1" class="gj_clse_cont1_radio" checked value="No">No</span></h5>
 
 					            			<ul class="gj_conf_close_cont" style="display: none;">
 					            				<li>Checkout from Apartment Completed : <span class="gj_want_close_radio"><input type="radio" name="close_contract2" class="gj_clse_cont2_radio" value="Yes">Yes</span>/<span class="gj_want_close_radio"><input type="radio" name="close_contract2" class="gj_clse_cont2_radio" value="No">No</span></li>

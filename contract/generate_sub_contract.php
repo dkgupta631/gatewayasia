@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/contract_relationship_rules.php';
 function gateway_convert_sub_contract($sourceId,$masterId,$scope,$link,$actorType,$actorId) {
     $sourceId=(int)$sourceId;$masterId=(int)$masterId;
     if($sourceId<1 || $masterId<1 || $sourceId===$masterId)throw new InvalidArgumentException('Choose a different master contract.');
@@ -12,13 +13,17 @@ function gateway_convert_sub_contract($sourceId,$masterId,$scope,$link,$actorTyp
         $found=array();while($row=mysql_fetch_assoc($rows))$found[(int)$row['contract_id']]=$row;
         if(!isset($found[$sourceId],$found[$masterId]))throw new InvalidArgumentException('Choose contracts in your assigned property.');
         $source=$found[$sourceId];$master=$found[$masterId];
-        if((int)$source['gateway_lead_id']<1 || (int)$source['gateway_lead_id']!==(int)$master['gateway_lead_id'])throw new InvalidArgumentException('The master contract must belong to the same lead.');
-        if(!empty($master['master_contract_id']))throw new InvalidArgumentException('The selected contract is already a sub contract.');
+        if((int)$source['gateway_lead_id']<1 || (int)$source['gateway_lead_id']!==(int)$master['gateway_lead_id'])throw new InvalidArgumentException('A sub contract must be attached to a master contract of the same customer. It cannot be attached to another customer.');
+        // Rule 1: same customer type (Renter / Owner / Hotel).
+        if(strtolower($source['contract_type'])!==strtolower($master['contract_type'])){$an=function($w){return (preg_match('/^[aeiou]/i',$w) ? 'an ' : 'a ').$w;};throw new InvalidArgumentException(ucfirst($an(gateway_contract_customer_type($source['contract_type']))).' contract cannot be attached to '.$an(gateway_contract_customer_type($master['contract_type'])).' master contract. Choose a master contract of the same type.');}
+        // Rule 2: a sub contract can never be used as a master.
+        if(!empty($master['master_contract_id']))throw new InvalidArgumentException('The selected contract is a sub contract. A sub contract cannot become a master contract.');
+        if((int)$master['c_status']===3 || (int)$master['contract_extension']===2)throw new InvalidArgumentException('The selected master contract is closed or terminated. Choose an open master contract.');
         if(!empty($source['master_contract_id'])){
             if((int)$source['master_contract_id']!==$masterId)throw new InvalidArgumentException('This contract is already linked to another master.');
             $query('COMMIT');$query("SELECT RELEASE_LOCK('".$lock."')");return $source;
         }
-        if(mysql_num_rows($query('SELECT contract_id FROM tbl_contract WHERE master_contract_id='.$sourceId.' LIMIT 1')))throw new InvalidArgumentException('This contract has sub contracts. Move them before converting their master.');
+        if(mysql_num_rows($query('SELECT contract_id FROM tbl_contract WHERE master_contract_id='.$sourceId.' LIMIT 1')))throw new InvalidArgumentException('This master contract has sub contracts, so it cannot become a sub contract.'); // Rule 3
         $year=date('Y');if(preg_match('/\/(\d{4})[-\/]/',$source['contreact_ref_no'],$m))$year=$m[1];
         $prefix=strtolower($source['contract_type'])==='deal' ? 'SCON' : 'RCON';
         $reference='SUB_'.$prefix.'/'.$year.'-'.str_pad($sourceId,3,'0',STR_PAD_LEFT);$escaped=mysql_real_escape_string($reference,$link);
@@ -38,4 +43,11 @@ if(empty($_SESSION['gateway_contract_action_token']) || empty($_POST['token']) |
 $allowed=(int)$_SESSION['login_type']===5;
 if(!$allowed){$q=mysql_query("SELECT p.edit FROM privileges p JOIN modules m ON m.module_id=p.module WHERE p.user_type=".(int)$_SESSION['login_type']." AND m.module_name='Contract' LIMIT 1",$link);$permission=$q ? mysql_fetch_assoc($q) : false;$allowed=$permission && (int)$permission['edit']===1;}
 if(!$allowed){http_response_code(403);exit('You do not have permission to convert contracts.');}
-try{$result=gateway_convert_sub_contract(isset($_POST['contract_id']) ? $_POST['contract_id'] : 0,isset($_POST['master_contract_id']) ? $_POST['master_contract_id'] : 0,get_complex_query('b'),$link,$_SESSION['login_type'],$_SESSION['objLogin']['user_id']);header('Location: '.WEB_URL.'contract/contract_list.php?type='.urlencode($result['contract_type']).'&converted=1');exit;}catch(Exception $e){http_response_code(422);echo '<div class="alert alert-danger">'.htmlspecialchars($e->getMessage(),ENT_QUOTES,'UTF-8').'</div>';}
+try{$result=gateway_convert_sub_contract(isset($_POST['contract_id']) ? $_POST['contract_id'] : 0,isset($_POST['master_contract_id']) ? $_POST['master_contract_id'] : 0,get_complex_query('b'),$link,$_SESSION['login_type'],$_SESSION['objLogin']['user_id']);$_SESSION['gateway_contract_flash']=array('type'=>'success','message'=>'Contract '.$result['contreact_ref_no'].' is now a sub contract.');header('Location: '.WEB_URL.'contract/contract_list.php?type='.urlencode($result['contract_type']).'&converted=1');exit;}
+catch(Exception $e){
+    // Back to the contract list with the reason, instead of a bare error page.
+    $_SESSION['gateway_contract_flash']=array('type'=>'danger','message'=>$e->getMessage());
+    $back=isset($_SERVER['HTTP_REFERER']) && strpos($_SERVER['HTTP_REFERER'],WEB_URL.'contract/contract_list.php')===0 ? $_SERVER['HTTP_REFERER'] : WEB_URL.'contract/contract_list.php';
+    while(ob_get_level()>0)ob_end_clean();
+    header('Location: '.$back);exit;
+}

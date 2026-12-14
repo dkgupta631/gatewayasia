@@ -422,13 +422,23 @@ if(isset($_GET['con_sts']) && $_GET['con_sts']) {} else {
           <!--  </div>-->
         </div>
        
+       <style>
+         .checklists a.gw-count{display:inline-block;min-width:30px;padding:3px 10px;border-radius:999px;background:#e8effa;color:#1e3a6e;font-weight:700;text-align:center;text-decoration:none}
+         .checklists a.gw-count:hover{background:#1e3a6e;color:#fff}
+         .checklists .gw-count-zero{display:inline-block;min-width:30px;padding:3px 10px;color:#94a3b8;text-align:center}
+         .checklists a.gw-ref-link{color:#1e3a6e;font-weight:600;text-decoration:underline;text-decoration-color:#9fb3d6}
+         .gw-ref-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:8px;background:#eef4ff;border:1px solid #c9d8f5;color:#1e3a6e}
+       </style>
+       <?php if(!empty($_GET['ref_type']) && isset($_GET['ref_id']) && ctype_digit((string)$_GET['ref_id']) && array_key_exists($_GET['ref_type'],gateway_referral_sources())) { ?>
+       <div class="gw-ref-banner"><span><i class="fa fa-filter"></i> Showing leads referred by <strong><?php echo gateway_referral_escape(gateway_referral_label(array('referred_by_type'=>$_GET['ref_type'],'referred_by_id'=>(int)$_GET['ref_id']),$link)); ?></strong></span><a class="btn btn-default btn-sm" href="<?php echo WEB_URL; ?>booking/checklist.php">Show all leads</a></div>
+       <?php } ?>
        <div class="table-cover">
             <table class="table checklists table-bordered table-striped" style="border:0 !important;border:1px solid #cccccc2e !important;">
           <thead><tr>
             <?php if($srh_show_type==='Deal') { ?>
             <th>Contract No / Type / Days to Expire</th><th>Master or Sub</th><th>Client Name</th><th>Contact No</th><th>Unit Details</th><th class="all">Action</th>
             <?php } else { ?>
-            <th>Lead ID</th><th>Lead No</th><th>Name</th><th>Phone No</th><th>Referred By</th><th>Total Active Deals</th><th class="all">Action</th>
+            <th>Lead ID</th><th>Lead No</th><th>Name</th><th>Phone No</th><th>Referred By</th><th>Total Active Deals</th><th>Total Active Rentals</th><th>Total Active Hotels</th><th class="all">Action</th>
             <?php } ?>
           </tr></thead>
           <tbody id="searchchecklist">
@@ -484,6 +494,12 @@ if(isset($_GET['con_sts']) && $_GET['con_sts']) {} else {
 
             if(isset($_GET['srh_guest']) && $_GET['srh_guest']){
               $hs_gun_qry=" AND (a.guest_name LIKE '%".$_GET['srh_guest']."%' or a.checklist_name like '%".$_GET['srh_guest']."%')";
+            }
+            // Leads referred by one agent / developer / sales person (the "Referred By" link).
+            $gw_ref_filter=null;
+            if(!empty($_GET['ref_type']) && isset($_GET['ref_id']) && ctype_digit((string)$_GET['ref_id']) && array_key_exists($_GET['ref_type'],gateway_referral_sources())){
+              $gw_ref_filter=array('referred_by_type'=>$_GET['ref_type'],'referred_by_id'=>(int)$_GET['ref_id']);
+              $hs_gun_qry.=" AND a.referred_by_type='".mysql_real_escape_string($_GET['ref_type'],$link)."' AND a.referred_by_id=".(int)$_GET['ref_id'];
             }
 
             if(isset($_GET['srh_show_type']) && $_GET['srh_show_type']){
@@ -636,7 +652,7 @@ $result_history = mysql_query("
             $leadContractCounts=gateway_lead_contract_counts($row['call_checklist_id'],$user_id,$link);
             $activeCount=array('total'=>$leadContractCounts['active']);
             $leadNo=($row['direct_lead']==1 ? 'DL' : 'LD').date('Y',strtotime($row['added_date'])).'/'.(int)$row['call_checklist_id'];
-            $listingCells='<td>'.(int)$row['call_checklist_id'].'</td><td>'.gateway_referral_escape($leadNo).'</td><td>'.gateway_referral_escape(trim($row['checklist_salutation'].' '.$row['checklist_name'])).'</td><td>'.gateway_referral_escape($row['checklist_contact_no']).'</td><td>'.gateway_referral_escape(gateway_referral_label($row,$link)).'</td><td>'.(int)$activeCount['total'].'</td>';
+            $listingCells='<td>'.(int)$row['call_checklist_id'].'</td><td>'.gateway_referral_escape($leadNo).'</td><td>'.gateway_referral_escape(trim($row['checklist_salutation'].' '.$row['checklist_name'])).'</td><td>'.gateway_referral_escape($row['checklist_contact_no']).'</td><td>'.gateway_referral_link($row,$link).'</td><td>'.gateway_lead_count_link($leadContractCounts['active_deal'],$row['call_checklist_id'],'deal').'</td><td>'.gateway_lead_count_link($leadContractCounts['active_rental'],$row['call_checklist_id'],'rental').'</td><td>'.gateway_lead_count_link($leadContractCounts['active_hotel'],$row['call_checklist_id'],'hotel').'</td>';
           }
           //print_r($row_history);die;
           $now = date('Y-m-d');
@@ -1171,7 +1187,7 @@ $leadDealCounts=isset($leadContractCounts) ? $leadContractCounts : gateway_lead_
 <a class="btn btn-info" href="<?php echo WEB_URL.'contract/contract_list.php?type=rental&lead_id='.(int)$row['call_checklist_id']; ?>">Rentals (<?php echo $leadDealCounts['rental']; ?>)</a>
 <a class="btn btn-primary" href="<?php echo WEB_URL.'contract/contract_list.php?type=deal&lead_id='.(int)$row['call_checklist_id']; ?>">Deals (<?php echo $leadDealCounts['deal']; ?>)</a>
 <a class="btn btn-success" href="<?php echo WEB_URL.'invoice/receipt_list.php?lead_id='.(int)$row['call_checklist_id']; ?>">Receipts</a>
-<?php echo gateway_delete_button('lead',$row['call_checklist_id'],$_SESSION,$link,($row['direct_lead']==1 ? 'DL' : 'LD').date('Y',strtotime($row['added_date'])).'/'.(int)$row['call_checklist_id'].' · '.trim($row['checklist_salutation'].' '.$row['checklist_name'])); ?>
+<?php /* Delete Lead removed from the leads list on request (2026-12-14). Backend: booking/record_deletion.php */ ?>
 <?php } ?>
                   </div>
                       
