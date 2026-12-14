@@ -591,7 +591,7 @@ echo $modified_leadID;
                 <td><?php echo htmlspecialchars((string)$row['remarkhistory'], ENT_QUOTES, 'UTF-8'); ?></td>
                 <td >
                     <div style="display:flex;flex-wrap:wrap;gap:4px;">
-<?php echo gateway_delete_button('reservation',$row['reserve_id'],$_SESSION,$link); ?>
+<?php echo gateway_delete_button('reservation',$row['reserve_id'],$_SESSION,$link,'Reservation '.$row['reservation_no'].(isset($row['checklist_name']) ? ' · '.trim((isset($row['checklist_salutation']) ? $row['checklist_salutation'].' ' : '').$row['checklist_name']) : '')); ?>
                         <?php if ($can_edit_or_convert) { ?>
                             <a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL . 'booking/add_reservation.php?reserve_no=' . $row['reserve_id'] . '&lead_id=' . $row['lead_id']; ?>" data-original-title="Edit Reservation">Edit</a>
                         <?php } else { ?>

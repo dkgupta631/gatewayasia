@@ -1171,7 +1171,7 @@ $leadDealCounts=isset($leadContractCounts) ? $leadContractCounts : gateway_lead_
 <a class="btn btn-info" href="<?php echo WEB_URL.'contract/contract_list.php?type=rental&lead_id='.(int)$row['call_checklist_id']; ?>">Rentals (<?php echo $leadDealCounts['rental']; ?>)</a>
 <a class="btn btn-primary" href="<?php echo WEB_URL.'contract/contract_list.php?type=deal&lead_id='.(int)$row['call_checklist_id']; ?>">Deals (<?php echo $leadDealCounts['deal']; ?>)</a>
 <a class="btn btn-success" href="<?php echo WEB_URL.'invoice/receipt_list.php?lead_id='.(int)$row['call_checklist_id']; ?>">Receipts</a>
-<?php echo gateway_delete_button('lead',$row['call_checklist_id'],$_SESSION,$link); ?>
+<?php echo gateway_delete_button('lead',$row['call_checklist_id'],$_SESSION,$link,($row['direct_lead']==1 ? 'DL' : 'LD').date('Y',strtotime($row['added_date'])).'/'.(int)$row['call_checklist_id'].' · '.trim($row['checklist_salutation'].' '.$row['checklist_name'])); ?>
 <?php } ?>
                   </div>
                       

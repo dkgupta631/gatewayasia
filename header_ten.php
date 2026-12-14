@@ -84,8 +84,8 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
         <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
     <![endif]-->
     <script src="<?php echo WEB_URL; ?>dist/js/sidebar-active.js?v=4" data-web-url="<?php echo WEB_URL; ?>"></script>
-    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=20">
-    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=9"></script>
+    <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=21">
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=10"></script>
     <script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
 </head>
 <body class="skin-blue sidebar-mini">

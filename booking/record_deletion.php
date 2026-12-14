@@ -11,11 +11,22 @@ function gateway_delete_permission($module,$session,$link) {
     $q=gateway_delete_query("SELECT p.`delete` FROM privileges p JOIN modules m ON m.module_id=p.module WHERE p.user_type=".(int)$session['login_type']." AND m.module_name='".mysql_real_escape_string($module,$link)."' LIMIT 1",$link);
     $r=mysql_fetch_assoc($q);return $r && (int)$r['delete']===1;
 }
-function gateway_delete_button($type,$id,$session,$link) {
+function gateway_delete_button($type,$id,$session,$link,$label='') {
     $module=$type==='lead'?'Leads':'Sub Division Settings';
     if(!gateway_delete_permission($module,$session,$link))return '';
     $token=htmlspecialchars($session['gateway_record_delete_token'],ENT_QUOTES,'UTF-8');
-    return '<form method="post" action="'.WEB_URL.'booking/record_deletion.php" style="display:inline" onsubmit="return confirm(\'Delete this '.$type.($type==='lead'?' and all linked reservations, deals, contracts, invoices and receipts':' and its linked deals, contracts, invoices, receipts and deposits').'?\');"><input type="hidden" name="record_type" value="'.$type.'"><input type="hidden" name="record_id" value="'.(int)$id.'"><input type="hidden" name="token" value="'.$token.'"><button class="btn btn-danger" type="submit">Delete '.ucfirst($type).'</button></form>';
+    $e=function($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');};
+    $linked=$type==='lead'?'Reservations|Deals|Contracts|Invoices and auto-invoice schedules|Receipts':'Deals|Contracts|Invoices|Receipts|Deposits';
+    $plain='Delete this '.$type.($type==='lead'?' and all linked reservations, deals, contracts, invoices and receipts':' and its linked deals, contracts, invoices, receipts and deposits').'?';
+    // data-gw-confirm* is rendered as the styled dialog by dist/js/gw-app-shell.js; the inline confirm() is only a fallback.
+    return '<form method="post" action="'.WEB_URL.'booking/record_deletion.php" style="display:inline"'
+        .' data-gw-confirm="'.$e('This permanently deletes the '.$type.' and everything linked to it:').'"'
+        .' data-gw-confirm-title="'.$e('Delete '.$type.'?').'"'
+        .' data-gw-confirm-subject="'.$e($label).'"'
+        .' data-gw-confirm-list="'.$e($linked).'"'
+        .' data-gw-confirm-note="'.$e('This cannot be undone.').'"'
+        .' data-gw-confirm-ok="'.$e('Delete '.ucfirst($type)).'"'
+        .' onsubmit="return confirm(\''.$plain.'\');"><input type="hidden" name="record_type" value="'.$type.'"><input type="hidden" name="record_id" value="'.(int)$id.'"><input type="hidden" name="token" value="'.$token.'"><button class="btn btn-danger" type="submit">Delete '.ucfirst($type).'</button></form>';
 }
 function gateway_delete_archive($table,$where,$session,$batch,$link) {
     foreach(gateway_delete_rows('SELECT * FROM `'.$table.'` WHERE '.$where.' FOR UPDATE',$link) as $r){
@@ -116,7 +127,9 @@ function gateway_lead_delete_plan($id,$session,$link,$allowDeal=false) {
     $history=gateway_lead_delete_ids($plan,'tbl_checklist_history');
     gateway_lead_delete_add($plan,'tbl_contract','contract_booking_id IN ('.$history.')',$link);
     $contracts=gateway_lead_delete_ids($plan,'tbl_contract');
-    if(gateway_delete_rows('SELECT contract_id FROM tbl_contract WHERE master_contract_id IN ('.$contracts.') AND contract_id NOT IN ('.$contracts.') LIMIT 1',$link))throw new RuntimeException('A subcontract belongs to another lead. Nothing was deleted.');
+    // Only real master contracts of this lead count: with no contracts the id list is "0", and
+    // master_contract_id=0 means "no master", which would wrongly match every standalone contract.
+    if(isset($plan['tbl_contract']) && gateway_delete_rows('SELECT contract_id FROM tbl_contract WHERE master_contract_id>0 AND master_contract_id IN ('.$contracts.') AND contract_id NOT IN ('.$contracts.') LIMIT 1',$link))throw new RuntimeException('A subcontract belongs to another lead. Nothing was deleted.');
     foreach(array('tbl_contract'=>'Contract','invoice'=>'Invoice','receipt'=>'Receipt') as $table=>$module){
         if($table==='tbl_contract' && isset($plan[$table]) && !gateway_delete_permission($module,$session,$link))throw new RuntimeException('Contract delete permission is required to delete this lead.');
     }

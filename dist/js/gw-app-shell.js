@@ -390,3 +390,78 @@
         });
     });
 })();
+
+/* Styled confirmation dialog, replacing the browser's plain confirm().
+ * Usage: <form data-gw-confirm="Message" data-gw-confirm-title="Delete lead?" data-gw-confirm-ok="Delete Lead"
+ *          [data-gw-confirm-subject="LD2026/1132 · Mr DILIP"] [data-gw-confirm-list="A|B|C"] [data-gw-confirm-note="..."]>
+ * Also callable from code: window.gwConfirm({title, message, ok, ...}, onConfirm). */
+(function () {
+    var open = null;
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function close(result) {
+        if (!open) return;
+        var o = open; open = null;
+        o.overlay.classList.remove('gw-open');
+        document.removeEventListener('keydown', o.onKey, true);
+        setTimeout(function () { if (o.overlay.parentNode) o.overlay.parentNode.removeChild(o.overlay); }, 180);
+        document.documentElement.classList.remove('gw-confirm-open');
+        if (o.returnFocus && o.returnFocus.focus) { try { o.returnFocus.focus(); } catch (e) {} }
+        if (result && o.onConfirm) o.onConfirm();
+    }
+    window.gwConfirm = function (opts, onConfirm) {
+        if (open) close(false);
+        opts = opts || {};
+        var overlay = el('div', 'gw-confirm-overlay'), box = el('div', 'gw-confirm');
+        box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true');
+        box.setAttribute('aria-labelledby', 'gwConfirmTitle'); box.setAttribute('aria-describedby', 'gwConfirmBody');
+        var icon = el('div', 'gw-confirm-icon');
+        icon.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+        var title = el('h3', 'gw-confirm-title', opts.title || 'Are you sure?'); title.id = 'gwConfirmTitle';
+        var body = el('div', 'gw-confirm-body'); body.id = 'gwConfirmBody';
+        if (opts.subject) body.appendChild(el('div', 'gw-confirm-subject', opts.subject));
+        if (opts.message) body.appendChild(el('p', null, opts.message));
+        if (opts.list && opts.list.length) { var ul = el('ul'); opts.list.forEach(function (i) { ul.appendChild(el('li', null, i)); }); body.appendChild(ul); }
+        if (opts.note) body.appendChild(el('p', 'gw-confirm-note', opts.note));
+        var actions = el('div', 'gw-confirm-actions');
+        var cancel = el('button', 'gw-confirm-cancel', opts.cancel || 'Cancel'); cancel.type = 'button';
+        var ok = el('button', 'gw-confirm-ok' + (opts.danger === false ? '' : ' danger'), opts.ok || 'Confirm'); ok.type = 'button';
+        actions.appendChild(cancel); actions.appendChild(ok);
+        box.appendChild(icon); box.appendChild(title); box.appendChild(body); box.appendChild(actions);
+        overlay.appendChild(box); document.body.appendChild(overlay);
+        document.documentElement.classList.add('gw-confirm-open');
+        cancel.addEventListener('click', function () { close(false); });
+        ok.addEventListener('click', function () { ok.disabled = cancel.disabled = true; ok.textContent = opts.busy || 'Please wait…'; close(true); });
+        overlay.addEventListener('mousedown', function (e) { if (e.target === overlay) close(false); });
+        var onKey = function (e) {
+            if (e.key === 'Escape') { e.preventDefault(); close(false); }
+            else if (e.key === 'Tab') { // keep focus inside the dialog
+                var f = [cancel, ok], i = f.indexOf(document.activeElement);
+                e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+            }
+        };
+        document.addEventListener('keydown', onKey, true);
+        open = { overlay: overlay, onKey: onKey, onConfirm: onConfirm, returnFocus: document.activeElement };
+        requestAnimationFrame(function () { overlay.classList.add('gw-open'); cancel.focus(); }); // safe default for destructive actions
+    };
+    // Capture phase: runs before (and stops) the inline confirm() fallback on the form.
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.getAttribute || form.getAttribute('data-gw-confirm') === null) return;
+        if (form.getAttribute('data-gw-confirmed') === '1') return;
+        e.preventDefault(); e.stopPropagation();
+        var btn = form.querySelector('[type=submit]');
+        window.gwConfirm({
+            title: form.getAttribute('data-gw-confirm-title'),
+            subject: form.getAttribute('data-gw-confirm-subject'),
+            message: form.getAttribute('data-gw-confirm'),
+            list: (form.getAttribute('data-gw-confirm-list') || '').split('|').filter(Boolean),
+            note: form.getAttribute('data-gw-confirm-note'),
+            ok: form.getAttribute('data-gw-confirm-ok'),
+            busy: 'Deleting…'
+        }, function () {
+            form.setAttribute('data-gw-confirmed', '1');
+            if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
+            HTMLFormElement.prototype.submit.call(form); // native submit: no second confirm
+        });
+    }, true);
+})();
