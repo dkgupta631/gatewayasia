@@ -1186,7 +1186,7 @@ $leadDealCounts=isset($leadContractCounts) ? $leadContractCounts : gateway_lead_
 ?>
 <a class="btn btn-info" href="<?php echo WEB_URL.'contract/contract_list.php?type=rental&lead_id='.(int)$row['call_checklist_id']; ?>">Rentals (<?php echo $leadDealCounts['rental']; ?>)</a>
 <a class="btn btn-primary" href="<?php echo WEB_URL.'contract/contract_list.php?type=deal&lead_id='.(int)$row['call_checklist_id']; ?>">Deals (<?php echo $leadDealCounts['deal']; ?>)</a>
-<a class="btn btn-success" href="<?php echo WEB_URL.'invoice/receipt_list.php?lead_id='.(int)$row['call_checklist_id']; ?>">Receipts</a>
+<?php /* Receipts button removed from the leads list on request (2026-12-14). Receipts stay under Sales/Rental Contracts. */ ?>
 <?php /* Delete Lead removed from the leads list on request (2026-12-14). Backend: booking/record_deletion.php */ ?>
 <?php } ?>
                   </div>
