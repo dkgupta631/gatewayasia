@@ -27,12 +27,24 @@ $ridd = isset($_GET['id']) ? (int)$_GET['id'] : 0;
  * check_his_status_remark (not used by activities). If a type is later added to the enum it is stored directly. */
 if (!function_exists('gateway_activity_types')) {
 function gateway_activity_catalog() {
-    // key => array(label, base type stored in entity_type)
+    // key => array(label, base type stored in entity_type). Order = order shown in the form.
     return array(
-        'call' => array('Call', 'call'), 'meeting' => array('Meeting', 'meeting'), 'site_visit' => array('Site Visit', 'site_visit'),
-        'show_unit' => array('Show Unit', 'site_visit'), 'interest' => array('Interest', 'call'), 'price_point' => array('Price Points', 'call'),
-        'email' => array('Email', 'call'), 'reservation' => array('Reservation', 'meeting'), 'closing' => array('Closing', 'meeting'),
+        'general' => array('General', 'call'), 'call' => array('Call', 'call'), 'email' => array('Email', 'call'),
+        'meeting' => array('Meeting', 'meeting'), 'appointment' => array('Appointment', 'meeting'), 'event' => array('Event', 'meeting'),
+        'sales_plan' => array('Sales Plan', 'meeting'), 'telegram' => array('Telegram', 'call'), 'whatsapp' => array('WhatsApp', 'call'),
+        'site_visit' => array('Site Visit', 'site_visit'), 'show_unit' => array('Show Unit', 'site_visit'), 'interest' => array('Interest', 'call'),
+        'price_point' => array('Price Points', 'call'), 'reservation' => array('Reservation', 'meeting'), 'closing' => array('Closing', 'meeting'),
     );
+}
+/* Activity status (2026-12-15): Open / In Progress / Closed / Cancelled, stored in the existing history_status enum. */
+function gateway_activity_statuses() {
+    // form value => array(label, enum value stored, tone)
+    return array('open' => array('Open', 'active', 'open'), 'in_progress' => array('In Progress', 'suspended', 'warn'),
+        'closed' => array('Closed', 'close', 'done'), 'cancelled' => array('Cancelled', 'dropped', 'bad'));
+}
+function gateway_activity_status_key($enum) {
+    $map = array('active' => 'open', 'reserved' => 'open', 'suspended' => 'in_progress', 'close' => 'closed', 'confirmed' => 'closed', 'dropped' => 'cancelled');
+    return isset($map[$enum]) ? $map[$enum] : 'open';
 }
 function gateway_activity_db_types($link) {
     static $types = null;
@@ -91,10 +103,13 @@ if (isset($_POST['submitaddhistory'])) {
     $floor_id = isset($_POST['ddlFloorNo']) ? (int)$_POST['ddlFloorNo'] : 0;
     $history_type = isset($_POST['historytypes']) ? trim($_POST['historytypes']) : '';
     $entity_type = isset($_POST['entity_type']) ? trim($_POST['entity_type']) : '';
-    $history_status = isset($_POST['historystatus']) ? trim($_POST['historystatus']) : 'active';
+    $gwStatusKey = isset($_POST['historystatus']) ? trim($_POST['historystatus']) : 'open';
+    if (isset($_POST['close'])) $gwStatusKey = 'closed';
+    $gwStatuses = gateway_activity_statuses();
+    $history_status = isset($gwStatuses[$gwStatusKey]) ? $gwStatuses[$gwStatusKey][1] : '';
     $allowed_history_types = array('rental', 'deal');
     $allowed_entity_types = array_keys(gateway_activity_types($link));
-    $allowed_statuses = array('active', 'close', 'suspended', 'confirmed', 'dropped');
+    $allowed_statuses = array('active', 'suspended', 'close', 'dropped');
 
     if ($lead_id !== $ridd || !$lead_id) {
         $activity_error = 'Invalid lead selected.';
@@ -161,7 +176,8 @@ if (isset($_POST['submitaddhistory'])) {
             if ($record_date === false || $activity_date === false || $close_date === false) { $activity_error = 'Please enter valid activity dates and times.'; }
             $remark = $escape(isset($_POST['remarkhistory']) ? $_POST['remarkhistory'] : '');
             $primary_unit = !empty($selected_units) ? (int)$selected_units[0] : 0;
-            $close_status = isset($_POST['close']) ? 1 : 0;
+            $close_status = ($history_status === 'close') ? 1 : 0;
+            if ($close_status && $close_date === 'NULL') $close_date = "'" . date('Y-m-d H:i:s') . "'";
             list($gwStoreType, $gwTypeTag) = gateway_activity_type_storage($entity_type, $link);
             $gwStoreType = mysql_real_escape_string($gwStoreType, $link);
             $gwTypeTagSql = $gwTypeTag === null ? 'NULL' : "'" . mysql_real_escape_string($gwTypeTag, $link) . "'";
@@ -519,7 +535,7 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
         $activity_date = $row['activity_date'];
         $activity_close_date = $row['activity_close_date'];
         $remarkhistory = $row['history_remark'];
-        $historystatus = $row['history_status'];
+        $historystatus = gateway_activity_status_key($row['history_status']);
         $close_status = $row['lead_activity_status'];
         
         $assigned_to_res = mysql_query("SELECT employee_id FROM tbl_checklist_assigned_to WHERE checklist_history_id = '$checklist_id'", $link);
@@ -543,7 +559,8 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
                           <div class="gw-af-head"><div><div class="divforleaddethead"><?php echo $is_editing ? 'Edit Lead Activity' : 'Add Lead Activity'; ?></div><p>Fields marked <span class="gw-req">*</span> are required.</p></div>
                             <?php if ($is_editing) { ?><a class="gw-af-x" title="Close" href="<?php echo htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8'); ?>">&times;</a><?php } else { ?><button type="button" class="gw-af-x toggleaddcallactivitybutton" title="Close">&times;</button><?php } ?></div>
                           <div id="errohistoryleadmessage" data-success-message="Lead activity saved successfully." data-failure-message="Lead activity could not be saved." aria-live="polite" class="gw-af-msg"></div>
-                          <form id="gatewayLeadActivityForm" action="<?php echo !empty($gwLidClosed) ? htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8') : ''; ?>
+                          <?php $gwFormAction = WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd . (($is_editing && empty($gwLidClosed) && !empty($_GET['lid'])) ? '&lid=' . (int)$_GET['lid'] : ''); ?>
+                          <form id="gatewayLeadActivityForm" action="<?php echo htmlspecialchars($gwFormAction, ENT_QUOTES, 'UTF-8'); ?>" data-action="<?php echo htmlspecialchars($gwFormAction, ENT_QUOTES, 'UTF-8'); ?>" method="post" enctype="multipart/form-data" class="acd-form" novalidate>
     <input type="hidden" name="txtleadid" value="<?php echo (int)$_GET['id']; ?>">
     <div class="gw-af-sec">
       <div class="gw-af-sec-title"><i class="fa fa-flag"></i> Activity <span>What kind of activity is this?</span></div>
@@ -551,8 +568,8 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
         <div class="form-group">
           <label for="entity_type"><span style="color:red;">*</span>Activity Type</label>
         <select class="form-control" name="entity_type">
-            <option value="">-- Choose Type --</option>
-            <?php foreach (gateway_activity_types($link) as $gwTypeKey => $gwTypeLabel) { ?>
+            <?php if ($entity_type === '' || $entity_type === null) $entity_type = 'general';
+            foreach (gateway_activity_types($link) as $gwTypeKey => $gwTypeLabel) { ?>
             <option value="<?php echo htmlspecialchars($gwTypeKey, ENT_QUOTES, 'UTF-8'); ?>" <?php if($entity_type == $gwTypeKey){ echo 'selected'; } ?>><?php echo htmlspecialchars($gwTypeLabel, ENT_QUOTES, 'UTF-8'); ?></option>
             <?php } ?>
         </select>
@@ -567,17 +584,14 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
         </div>
         <div class="form-group">
           <label for="historystatus"><span style="color:red;">*</span>Status</label>
-        <select name="historystatus" class="form-control">
-            <option value="active" <?php if($historystatus == 'active') { echo 'selected'; } ?>>Active</option>
-            <option value="close" <?php if($historystatus == 'close') { echo 'selected'; } ?>>Close</option>
-            <option value="suspended" <?php if($historystatus == 'suspended') { echo 'selected'; } ?>>Suspended</option>
-            <option value="confirmed" <?php if($historystatus == 'confirmed') { echo 'selected'; } ?>>Confirmed</option>
-            <option value="dropped" <?php if($historystatus == 'dropped') { echo 'selected'; } ?>>Dropped</option>
+        <select name="historystatus" id="gwActStatus" class="form-control">
+            <?php $gwCurStatus = $historystatus !== '' ? (isset(gateway_activity_statuses()[$historystatus]) ? $historystatus : gateway_activity_status_key($historystatus)) : 'open';
+            foreach (gateway_activity_statuses() as $gwSk => $gwSi) { ?><option value="<?php echo $gwSk; ?>" <?php if ($gwCurStatus === $gwSk) echo 'selected'; ?>><?php echo $gwSi[0]; ?></option><?php } ?>
         </select>
         </div>
         <div class="form-group">
           <label for="txtFBuilding"><span style="color:red;">*</span>Date</label>
-        <input id="historydate5" class="form-control" type="text" name="historydate" autocomplete="off" value="<?php echo $history_date; ?>">
+        <input id="gwActDate" class="form-control" type="date" name="historydate" value="<?php echo htmlspecialchars(preg_match('/^\d{4}-\d{2}-\d{2}/', (string)$history_date) ? substr($history_date, 0, 10) : date('Y-m-d'), ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" id="historydate5">
         </div>
         </div>
     </div>
@@ -737,7 +751,8 @@ $gwFmt = function ($value, $withTime = true) {
     if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/', $value, $m)) return $value;
     return $m[3] . '-' . $m[2] . '-' . $m[1] . ($withTime && isset($m[4]) && $m[4] !== '' ? ' ' . $m[4] . ':' . $m[5] : '');
 };
-$gwStatusTone = array('active' => 'open', 'suspended' => 'warn', 'reserved' => 'info', 'confirmed' => 'done', 'close' => 'done', 'dropped' => 'bad');
+$gwStatusTone = array('active' => 'open', 'suspended' => 'warn', 'reserved' => 'open', 'confirmed' => 'done', 'close' => 'done', 'dropped' => 'bad');
+$gwStatusDefs = gateway_activity_statuses();
 ?>
           <div class="gw-act-card">
             <div class="gw-act-head">
@@ -766,11 +781,12 @@ $gwStatusTone = array('active' => 'open', 'suspended' => 'warn', 'reserved' => '
                     $gwDetail = array(
                         'date' => $gwFmt($gwRow['activity_date']) ?: $gwFmt($gwRow['history_date'], false),
                         'type' => $gwType, 'deal' => ucfirst((string)$gwRow['history_type']),
-                        'status' => $gwStatus === 'close' ? 'Closed' : ($gwStatus !== '' ? ucfirst($gwStatus) : '—'), 'open' => $gwOpen,
+                        'status' => $gwStatusDefs[gateway_activity_status_key($gwStatus)][0], 'open' => $gwOpen,
                         'staff' => (string)$gwRow['assigned_to'], 'company' => (string)$gwRow['checklisthistory_company'],
                         'complex' => (string)$gwRow['complex_name'], 'subdivision' => (string)$gwRow['subdivision_name'], 'units' => (string)$gwRow['properties'],
                         'recorded' => $gwFmt($gwRow['activity_record_date']), 'closeDate' => $gwFmt($gwRow['activity_close_date']),
                         'remarks' => (string)$gwRow['history_remark'],
+                        'tone' => isset($gwStatusTone[$gwStatus]) ? $gwStatusTone[$gwStatus] : 'done', 'typeKey' => $gwTypeKey,
                         'edit' => $gwOpen ? WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd . '&lid=' . $gwId : '',
                     );
                 ?>
@@ -792,12 +808,18 @@ $gwStatusTone = array('active' => 'open', 'suspended' => 'warn', 'reserved' => '
             </div>
           </div>
 
-          <div class="modal fade" id="gwActModal" tabindex="-1" role="dialog" aria-labelledby="gwActModalTitle">
+          <div class="modal fade gw-av" id="gwActModal" tabindex="-1" role="dialog" aria-labelledby="gwActModalTitle">
             <div class="modal-dialog" role="document"><div class="modal-content">
-              <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
-                <h4 class="modal-title" id="gwActModalTitle">Activity</h4></div>
-              <div class="modal-body"><dl class="gw-act-dl" id="gwActDetail"></dl></div>
-              <div class="modal-footer"><span class="gw-act-modal-note" id="gwActNote"></span><button type="button" class="btn btn-default" data-dismiss="modal">Close</button><a class="btn btn-primary" id="gwActEdit" href="#"><i class="fa fa-pencil"></i> Edit Activity</a></div>
+              <div class="gw-av-head">
+                <div class="gw-av-icon" id="gwAvIcon"><i class="fa fa-calendar-check-o"></i></div>
+                <div class="gw-av-titles">
+                  <h4 class="gw-av-title" id="gwActModalTitle">Activity</h4>
+                  <div class="gw-av-sub" id="gwAvSub"></div>
+                </div>
+                <button type="button" class="gw-av-x" data-dismiss="modal" aria-label="Close">&times;</button>
+              </div>
+              <div class="gw-av-body" id="gwActDetail"></div>
+              <div class="gw-av-foot"><span class="gw-av-note" id="gwActNote"></span><button type="button" class="gw-af-btn ghost" data-dismiss="modal">Close</button><a class="gw-af-btn primary" id="gwActEdit" href="#"><i class="fa fa-pencil"></i> Edit Activity</a></div>
             </div></div>
           </div>
           <script>
@@ -813,15 +835,26 @@ $gwStatusTone = array('active' => 'open', 'suspended' => 'warn', 'reserved' => '
             }
             $(document).on('input change', '#gwActSearch,#gwActType,#gwActState', filter);
             $(document).on('click', '.gw-act-see', function () {
-              var d = $(this).data('detail') || {}, rows = [['Date / Time', d.date], ['Activity Type', d.type], ['Deal Type', d.deal], ['Status', d.status + (d.open ? ' (open)' : ' (closed)')],
-                ['Staff', d.staff], ['Company', d.company], ['Complex', d.complex], ['Sub Division', d.subdivision], ['Units', d.units], ['Recorded', d.recorded], ['Closed On', d.closeDate]];
-              var html = '';
-              $.each(rows, function (_, r) { html += '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1] || '—') + '</dd></div>'; });
-              html += '<div class="wide"><dt>Remarks</dt><dd class="gw-act-remarks">' + (d.remarks ? esc(d.remarks).replace(/\n/g, '<br>') : '—') + '</dd></div>';
-              $('#gwActModalTitle').text((d.type || 'Activity') + (d.date ? ' · ' + d.date : ''));
+              var d = $(this).data('detail') || {};
+              var icons = { general: 'circle-o', call: 'phone', email: 'envelope', meeting: 'users', appointment: 'calendar', event: 'flag', sales_plan: 'line-chart', telegram: 'paper-plane', whatsapp: 'comment', site_visit: 'map-marker', show_unit: 'home', interest: 'star', price_point: 'tag', reservation: 'bookmark', closing: 'check-square-o' };
+              function val(v) { return v ? esc(v) : '<span class="gw-av-empty">Not set</span>'; }
+              function item(label, v, wide) { return '<div class="gw-av-item' + (wide ? ' wide' : '') + '"><span>' + label + '</span><b>' + val(v) + '</b></div>'; }
+              function section(icon, title, body) { return '<div class="gw-av-sec"><div class="gw-av-sec-title"><i class="fa fa-' + icon + '"></i> ' + title + '</div><div class="gw-av-grid">' + body + '</div></div>'; }
+              var html = section('clock-o', 'Schedule', item('Activity Date / Time', d.date) + item('Recorded', d.recorded) + item('Closed On', d.closeDate))
+                + section('building-o', 'Property', item('Complex', d.complex) + item('Sub Division', d.subdivision) + item('Units', d.units))
+                + section('users', 'People', item('Assigned Staff', d.staff) + item('Company', d.company))
+                + '<div class="gw-av-sec"><div class="gw-av-sec-title"><i class="fa fa-comment-o"></i> Remarks</div><div class="gw-av-remarks">' + (d.remarks ? esc(d.remarks).replace(/\n/g, '<br>') : '<span class="gw-av-empty">No remarks added.</span>') + '</div></div>';
+              $('#gwAvIcon').attr('class', 'gw-av-icon tone-' + (d.tone || 'open')).html('<i class="fa fa-' + (icons[d.typeKey] || 'calendar-check-o') + '"></i>');
+              $('#gwActModalTitle').text(d.type || 'Activity');
+              $('#gwAvSub').html((d.date ? '<span class="gw-av-date"><i class="fa fa-calendar-o"></i> ' + esc(d.date) + '</span>' : '')
+                + '<span class="gw-act-status ' + esc(d.tone || 'done') + '">' + esc(d.status || '') + '</span>'
+                + (d.deal ? '<span class="gw-av-chip">' + esc(d.deal) + '</span>' : '')
+                + (d.open ? '<span class="gw-av-chip open"><i class="fa fa-unlock"></i> Open</span>' : '<span class="gw-av-chip locked"><i class="fa fa-lock"></i> Closed</span>'));
               $('#gwActDetail').html(html);
               $('#gwActEdit').toggle(!!d.edit).attr('href', d.edit || '#');
-              $('#gwActNote').html(d.edit ? '' : '<i class="fa fa-lock"></i> This activity is closed, so it can no longer be edited.');
+              $('#gwActNote').html(d.edit ? '' : '<i class="fa fa-lock"></i> Closed activities can no longer be edited.');
+              // render at the end of <body> so no page container can clip or cover it
+              if (!$('#gwActModal').parent().is('body')) $('#gwActModal').appendTo('body');
               $('#gwActModal').modal('show');
             });
           }(jQuery));
@@ -1054,6 +1087,50 @@ dl.gw-lead-facts dd{word-break:normal;overflow-wrap:anywhere}
 .gw-af-sec:has(.btn-group.open){z-index:5}
 .gw-af .gw-af-grid .multiselect.dropdown-toggle .caret{display:none!important}
 .gw-af .gw-af-grid .multiselect.dropdown-toggle,.gw-af .gw-af-grid select.form-control:not([multiple]){-webkit-appearance:none;-moz-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27 viewBox=%270 0 12 8%27%3E%3Cpath d=%27M1 1.5l5 5 5-5%27 fill=%27none%27 stroke=%27%23667085%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:12px 8px!important;cursor:pointer}
+/* ---- Button hover states: AdminLTE.css turns every button:hover navy with !important; override for this page ---- */
+.gw-act-actions .gw-act-btn{height:32px;padding:0 13px!important;border-radius:8px!important;font-size:12.5px!important;transition:background .15s,border-color .15s,color .15s,box-shadow .15s!important}
+button.gw-act-btn.view{background:#fff!important;border:1px solid #d0d5dd!important;color:#344054!important}
+button.gw-act-btn.view i{color:#667085;transition:color .15s}
+button.gw-act-btn.view:hover,button.gw-act-btn.view:focus{background:#eff5ff!important;border:1px solid #84adff!important;color:#1858c4!important;box-shadow:0 1px 2px rgba(16,24,40,.06)!important;outline:none}
+button.gw-act-btn.view:hover i,button.gw-act-btn.view:focus i{color:#1f6feb}
+a.gw-act-btn.edit{border:1px solid #1f6feb!important}
+a.gw-act-btn.edit:hover,a.gw-act-btn.edit:focus{background:#1858c4!important;border-color:#1858c4!important;color:#fff!important;box-shadow:0 2px 6px rgba(31,111,235,.3)!important}
+button.gw-av-x,button.gw-af-x{display:inline-flex!important;align-items:center;justify-content:center;width:36px!important;height:36px!important;padding:0!important;border:1px solid #e4e7ec!important;background:#fff!important;color:#667085!important;font-size:22px!important;line-height:1!important;border-radius:10px!important;transition:background .15s,color .15s,border-color .15s!important}
+button.gw-av-x:hover,button.gw-af-x:hover,button.gw-av-x:focus,button.gw-af-x:focus{background:#fef3f2!important;border:1px solid #fecdca!important;color:#d92d20!important;outline:none}
+button.gw-af-btn.ghost:hover,a.gw-af-btn.ghost:hover{background:#f9fafb!important;border:1px solid #98a2b3!important;color:#1d2939!important}
+button.gw-af-btn.primary:hover,a.gw-af-btn.primary:hover{background:#1858c4!important;border:1px solid #1858c4!important;color:#fff!important}
+.top-btns button.gw-add-activity:hover{background:#1858c4!important;border:1px solid #1858c4!important;color:#fff!important}
+/* ---- Activity view popup ---- */
+#gwActModal.gw-av .modal-dialog{width:720px;max-width:calc(100% - 24px)}
+#gwActModal.gw-av .modal-content{border:0!important;border-radius:14px!important;overflow:hidden;box-shadow:0 24px 60px rgba(16,24,40,.28)!important;background:#fff}
+.gw-av-head{display:flex;align-items:center;gap:14px;padding:20px 22px;border-bottom:1px solid #eef1f5;background:linear-gradient(180deg,#f8faff,#fff)}
+.gw-av-icon{flex:0 0 46px;width:46px;height:46px;border-radius:12px!important;display:flex;align-items:center;justify-content:center;font-size:20px;background:#e7f0ff;color:#1f6feb}
+.gw-av-icon.tone-warn{background:#fff4e0;color:#a15c00}.gw-av-icon.tone-info{background:#eef4f9;color:#38556b}.gw-av-icon.tone-done{background:#e6f6ec;color:#1b7a3d}.gw-av-icon.tone-bad{background:#fdecec;color:#b42318}
+.gw-av-titles{flex:1;min-width:0}
+.gw-av-title{margin:0 0 6px!important;font-size:18px!important;font-weight:700!important;color:#1d2939!important}
+.gw-av-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.gw-av-date{font-size:12.5px;color:#475467;margin-right:2px}.gw-av-date i{color:#98a2b3;margin-right:3px}
+.gw-av-chip{display:inline-block;padding:2px 10px;border-radius:999px!important;font-size:11.5px;font-weight:600;background:#f2f4f7;color:#344054}
+.gw-av-chip.open{background:#ecfdf3;color:#067647}.gw-av-chip.locked{background:#f2f4f7;color:#667085}
+.gw-av-x{flex:0 0 34px;align-self:flex-start;width:34px;height:34px;border:0;border-radius:9px!important;background:#f2f4f7;color:#475467;font-size:21px;line-height:32px;cursor:pointer}
+.gw-av-x:hover{background:#e4e7ec;color:#1d2939}
+.gw-av-body{padding:6px 22px 4px;max-height:calc(100vh - 260px);overflow-y:auto}
+.gw-av-sec{padding:14px 0;border-bottom:1px dashed #e4e7ec}.gw-av-sec:last-child{border-bottom:0}
+.gw-av-sec-title{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#1f6feb;margin-bottom:10px}
+.gw-av-sec-title i{margin-right:5px}
+.gw-av-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px}
+.gw-av-item{min-width:0}.gw-av-item.wide{grid-column:1/-1}
+.gw-av-item span{display:block;font-size:11.5px;color:#667085;font-weight:600;margin-bottom:3px}
+.gw-av-item b{display:block;font-size:13.5px;color:#1d2939;font-weight:500;word-break:break-word}
+.gw-av-empty{color:#98a2b3!important;font-weight:400!important;font-style:italic}
+.gw-av-remarks{background:#f9fafb;border:1px solid #eef1f5;border-radius:10px!important;padding:12px 14px;font-size:13.5px;color:#1d2939;line-height:1.55;white-space:normal;word-break:break-word}
+.gw-av-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid #eef1f5;background:#fafbfc}
+.gw-av-note{margin-right:auto;font-size:12.5px;color:#a15c00}.gw-av-note:empty{display:none}
+@media(max-width:640px){.gw-av-grid{grid-template-columns:1fr 1fr}.gw-av-head{flex-wrap:wrap}}
+/* soft success banner after saving */
+.alert.alert-success.gw-act-alert{background:#ecfdf3!important;border:1px solid #abefc6!important;color:#067647!important;border-radius:10px!important;font-size:13.5px;font-weight:600;padding:12px 16px}
+.gw-af-lockhint{margin-right:auto;font-size:12.5px;color:#a15c00;background:#fffaeb;border:1px solid #fedf89;border-radius:8px!important;padding:7px 12px}
+.gw-af-lockhint i{margin-right:4px}
 .gw-af-switch-wrap{display:flex;align-items:flex-end}
 .gw-af-switch{display:flex!important;align-items:center;gap:10px;cursor:pointer;margin:0 0 4px!important;font-weight:600!important}
 .gw-af-switch input{position:absolute;opacity:0;width:0;height:0}
@@ -1206,8 +1283,8 @@ padding: 5px 15px;
 
   $(document).ready(function(){
 
-        if (!$('#historydate5').val()) {
-          $('#historydate5').val('<?= date('Y-m-d') ?>');
+        if (!$('#gwActDate').val()) {
+          $('#gwActDate').val('<?= date('Y-m-d') ?>');
         }
 
         var selectedActivityUnits = <?php echo json_encode(array_values(array_map('intval', $properties))); ?>;
@@ -1373,6 +1450,9 @@ padding: 5px 15px;
   }
   form.on('submit', function (e) {
     var f = this, problems = [], first = null;
+    // safety: whatever the markup says, this form must POST back to its own page
+    f.setAttribute('method', 'post');
+    if ($(f).attr('data-action')) f.setAttribute('action', $(f).attr('data-action'));
     function need(name, label) { var el = f.elements[name]; if (el && !$.trim(el.value)) { problems.push(label + ' is required.'); first = first || el; } }
     need('historytypes', 'Deal Type'); need('entity_type', 'Activity Type'); need('historydate', 'Date');
     $(f).find('input[type="datetime-local"]').each(function () {
@@ -1398,6 +1478,21 @@ padding: 5px 15px;
       $('<div class="alert alert-success gw-act-alert" role="alert"><i class="fa fa-check"></i> Lead activity saved successfully.</div>').insertBefore(top);
     }
   });
+}(jQuery));
+</script>
+<script>
+/* Status <-> "Mark activity as closed" switch are one setting: Closed status = switch on. Saving as Closed locks the activity. */
+(function ($) {
+  var st = $('#gwActStatus'), sw = $('#gatewayLeadActivityForm input[name="close"]');
+  function hint() {
+    var closed = st.val() === 'closed' || st.val() === 'cancelled';
+    var box = $('#gwActLockHint');
+    if (!box.length) box = $('<div id="gwActLockHint" class="gw-af-lockhint"></div>').prependTo($('.gw-af-foot').first());
+    box.html(closed ? '<i class="fa fa-lock"></i> Saving as <b>' + st.find('option:selected').text() + '</b> locks this activity — it can no longer be edited.' : '').toggle(closed);
+  }
+  sw.on('change', function () { if (this.checked) st.val('closed'); else if (st.val() === 'closed') st.val('open'); hint(); });
+  st.on('change', function () { sw.prop('checked', st.val() === 'closed'); hint(); });
+  $(function () { sw.prop('checked', st.val() === 'closed'); hint(); });
 }(jQuery));
 </script>
 <?php include('../footer.php'); ?>

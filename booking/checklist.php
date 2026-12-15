@@ -18,6 +18,24 @@ else if($_SESSION['login_type']=="3")
   include('../header_emp.php');
 }*/
 include('../header.php');
+/* Lead activity count per lead (2026-12-15), same scope as the Activity List on
+ * view_detailed_checklist_lead_activity.php: activity rows (call / meeting / site_visit) that are not contract bookings.
+ * All counts are loaded with one grouped query the first time it is called. */
+if (!function_exists('gateway_lead_activity_count')) {
+function gateway_lead_activity_count($leadId, $link) {
+    static $counts = null;
+    if ($counts === null) {
+        $counts = array();
+        $result = mysql_query("SELECT ch.checklist_forin_id AS lead_id, COUNT(*) AS total FROM tbl_checklist_history ch
+            WHERE ch.entity_type IS NOT NULL AND ch.entity_type <> ''
+              AND NOT EXISTS (SELECT 1 FROM tbl_contract c WHERE c.contract_booking_id = ch.checlist_his_id)
+            GROUP BY ch.checklist_forin_id", $link);
+        while ($result && ($r = mysql_fetch_assoc($result))) $counts[(int)$r['lead_id']] = (int)$r['total'];
+    }
+    $leadId = (int)$leadId;
+    return isset($counts[$leadId]) ? $counts[$leadId] : 0;
+}
+}
 require_once __DIR__.'/lead_referral.php';
 require_once __DIR__.'/record_deletion.php';
 if(empty($_SESSION['gateway_record_delete_token']))$_SESSION['gateway_record_delete_token']=bin2hex(openssl_random_pseudo_bytes(32));
@@ -890,7 +908,7 @@ $result_history = mysql_query("
                                 ?>
                               <?php } ?>
                             <?php } else { ?>
-                              <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/view_detailed_checklist_lead_activity.php?id='.$row['call_checklist_id']; ?>" data-original-title="Lead Activity">Lead Activity</a>
+                              <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/view_detailed_checklist_lead_activity.php?id='.$row['call_checklist_id']; ?>" data-original-title="Lead Activity">Lead Activity (<?php echo gateway_lead_activity_count($row['call_checklist_id'], $link); ?>)</a>
 
                               <!--<a class="btn btn-danger" data-toggle="tooltip" href="<?php echo WEB_URL.'callplan/leadcallplanview.php?lid='.$row['call_checklist_id']; ?>" data-original-title="Call Plan">Call Plan</a>-->
                             <?php }  ?>
@@ -1138,7 +1156,7 @@ echo $modified_leadID;
                                 <?php } ?>
                               <?php } ?>
                             <?php } else { ?>
-                              <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/view_detailed_checklist_lead_activity.php?id='.$row['call_checklist_id']; ?>" data-original-title="Lead Activity">Lead Activity</a>
+                              <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/view_detailed_checklist_lead_activity.php?id='.$row['call_checklist_id']; ?>" data-original-title="Lead Activity">Lead Activity (<?php echo gateway_lead_activity_count($row['call_checklist_id'], $link); ?>)</a>
 
                               <!--<a class="btn btn-danger" data-toggle="tooltip" href="<?php echo WEB_URL.'callplan/leadcallplanview.php?lid='.$row['call_checklist_id']; ?>" data-original-title="Call Plan">Call Plan</a>-->
                             <?php }  ?>
