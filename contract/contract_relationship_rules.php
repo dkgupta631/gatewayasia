@@ -1,7 +1,6 @@
 <?php
 /* Master / sub contract rules, kept in one place:
- * 1. A contract can only become a sub of a master for the same customer and the same contract type
- *    (Renter = rental, Owner = deal, Hotel = hotel).
+ * 1. (2026-12-15) A contract can become a sub of any open master contract - any customer, any contract type.
  * 2. A sub contract can never become a master contract.
  * 3. A master contract that has sub contracts can never become a sub contract.
  * 4. A master contract can be closed or terminated only when all its sub contracts are closed or terminated.
