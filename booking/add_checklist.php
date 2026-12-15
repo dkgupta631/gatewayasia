@@ -2,6 +2,7 @@
 
 include('../header.php');
 require_once __DIR__.'/lead_referral.php';
+require_once __DIR__.'/lead_contact_helpers.php';
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -131,6 +132,8 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
               
 
             }
+          gateway_lead_messaging_save($last_id, $_POST, $link);
+          gateway_lead_emergency_save($last_id, $_POST, $link);
           $msg="Added Successfully";
             $a_url = WEB_URL . 'booking/checklist.php?m=add';
             header("Location: $a_url");
@@ -184,6 +187,8 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
   
 
 }
+      gateway_lead_messaging_save((int)$_POST['checklistid'], $_POST, $link);
+      gateway_lead_emergency_save((int)$_POST['checklistid'], $_POST, $link);
       $msg="Updated Successfully";
       $a_url = WEB_URL . 'booking/checklist.php?m=up';
       header("Location: $a_url");
@@ -594,6 +599,99 @@ if(isset($_GET['id'])){
 
         
         
+        <?php
+        /* Messaging + Emergency Contacts (2026-12-14) */
+        $gwLeadId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $gwMessaging = gateway_lead_messaging_load($gwLeadId, $link);
+        $gwEmergency = gateway_lead_emergency_load($gwLeadId, $link);
+        if (!$gwEmergency) $gwEmergency = array(array('contact_name' => '', 'relationship' => '', 'telephone' => '', 'remarks' => ''));
+        $gwE = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+        ?>
+        <div class="col-sm-12 gw-lead-card">
+          <div class="gw-lead-card-head"><i class="fa fa-comments-o"></i> Messaging Apps</div>
+          <div class="gw-lead-card-body gw-lead-grid">
+            <div class="gw-lead-field">
+              <label for="lead_whatsapp"><svg class="gw-app-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M12 5.2a6.7 6.7 0 0 0-5.8 10.1L5.3 18.8l3.6-.9A6.7 6.7 0 1 0 12 5.2zm3.9 9.4c-.2.5-1 .9-1.4 1-.4 0-.8.2-2.6-.5-2.2-.9-3.6-3.1-3.7-3.3-.1-.1-.9-1.2-.9-2.3s.6-1.6.8-1.8c.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.6c.1.1.1.3 0 .4l-.2.4-.3.4c-.1.1-.2.3-.1.5.1.2.6 1 1.3 1.6.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.8c.2-.2.3-.2.5-.1l1.5.7c.2.1.4.2.4.3.1.1.1.6-.1 1.1z"/></svg> WhatsApp</label>
+              <input type="text" id="lead_whatsapp" name="lead_whatsapp" class="form-control" maxlength="50" placeholder="e.g. +855 12 345 678" value="<?php echo $gwE($gwMessaging['whatsapp']); ?>">
+            </div>
+            <div class="gw-lead-field">
+              <label for="lead_telegram"><svg class="gw-app-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path fill="#fff" d="M5.4 11.6l10.9-4.2c.5-.2.9.1.8.8l-1.9 8.8c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.4-4.9c.2-.2 0-.3-.3-.1l-6.6 4.2-2.9-.9c-.6-.2-.6-.6.3-.8z"/></svg> Telegram</label>
+              <input type="text" id="lead_telegram" name="lead_telegram" class="form-control" maxlength="50" placeholder="@username or phone number" value="<?php echo $gwE($gwMessaging['telegram']); ?>">
+            </div>
+          </div>
+        </div>
+
+        <div class="col-sm-12 gw-lead-card">
+          <div class="gw-lead-card-head"><i class="fa fa-life-ring"></i> Emergency Contacts
+            <?php if (gateway_lead_emergency_ready($link)) { ?><button type="button" class="gw-lead-add" id="gwAddEmergency"><i class="fa fa-plus"></i> Add Contact</button><?php } ?>
+          </div>
+          <div class="gw-lead-card-body">
+          <?php if (!gateway_lead_emergency_ready($link)) { ?>
+            <div class="gw-lead-note"><i class="fa fa-info-circle"></i> Emergency contacts cannot be saved yet: their database table has not been created on this server.</div>
+          <?php } else { ?>
+            <div class="table-responsive">
+              <table class="table gw-lead-table">
+                <thead><tr><th style="width:44px">#</th><th>Name</th><th>Relationship</th><th>Telephone</th><th>Remarks</th><th style="width:52px"></th></tr></thead>
+                <tbody id="gwEmergencyRows">
+                <?php foreach ($gwEmergency as $gwIndex => $gwContact) { ?>
+                  <tr>
+                    <td class="gw-lead-no"><?php echo $gwIndex + 1; ?></td>
+                    <td><input type="text" name="emergency_name[]" class="form-control" maxlength="150" placeholder="Full name" value="<?php echo $gwE($gwContact['contact_name']); ?>"></td>
+                    <td><input type="text" name="emergency_relationship[]" class="form-control" maxlength="100" placeholder="e.g. Spouse, Parent" list="gwRelationships" value="<?php echo $gwE($gwContact['relationship']); ?>"></td>
+                    <td><input type="tel" name="emergency_phone[]" class="form-control" maxlength="50" placeholder="Telephone" value="<?php echo $gwE($gwContact['telephone']); ?>"></td>
+                    <td><input type="text" name="emergency_remarks[]" class="form-control" maxlength="255" placeholder="Remarks" value="<?php echo $gwE($gwContact['remarks']); ?>"></td>
+                    <td><button type="button" class="gw-lead-remove" title="Remove this contact" aria-label="Remove this contact"><i class="fa fa-trash-o"></i></button></td>
+                  </tr>
+                <?php } ?>
+                </tbody>
+              </table>
+            </div>
+            <datalist id="gwRelationships"><option value="Spouse"><option value="Parent"><option value="Child"><option value="Sibling"><option value="Relative"><option value="Friend"><option value="Colleague"><option value="Guardian"></datalist>
+          <?php } ?>
+          </div>
+        </div>
+        <style>
+          .gw-lead-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:0!important;margin:6px 0 18px;overflow:hidden;box-shadow:0 1px 4px rgba(15,23,42,.04)}
+          .gw-lead-card-head{display:flex;align-items:center;gap:8px;padding:11px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#1e3c63;font-weight:700;font-size:13.5px}
+          .gw-lead-card-head>i{color:#64748b}
+          .gw-lead-card-body{padding:14px 16px}
+          .gw-lead-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
+          @media (max-width:767px){.gw-lead-grid{grid-template-columns:1fr}}
+          .gw-lead-field label{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px}
+          .gw-lead-field label{display:flex!important;align-items:center;gap:6px}
+          .gw-app-ico{width:16px;height:16px;flex:0 0 16px}
+          .gw-lead-card .form-control{height:38px;border:1px solid #cbd5e1;border-radius:6px;box-shadow:none;font-size:13px}
+          .gw-lead-card .form-control:focus{border-color:#1e3c63;box-shadow:0 0 0 3px rgba(30,60,99,.12)}
+          .gw-lead-add{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:#1e3c63;border:0;color:#fff;border-radius:6px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1}
+          .gw-lead-add:hover{background:#16304f}
+          .gw-lead-table{margin:0!important}
+          .gw-lead-card .gw-lead-table thead tr th,.gw-lead-table thead th{background:#f1f5f9!important;color:#475569!important;font-size:11.5px!important;text-transform:uppercase;letter-spacing:.4px;font-weight:600;border-bottom:1px solid #e2e8f0!important;padding:9px 8px!important}
+          .gw-lead-table td{padding:7px 8px!important;vertical-align:middle!important;border-top:1px solid #eef1f5!important}
+          .gw-lead-no{color:#64748b;font-weight:600;text-align:center}
+          .gw-lead-remove{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #fecaca;background:#fff;color:#dc2626;border-radius:6px}
+          .gw-lead-remove:hover{background:#fee2e2}
+          .gw-lead-note{color:#7a5a00;background:#fff8e6;border:1px solid #f5d48a;border-radius:6px;padding:9px 12px;font-size:12.5px}
+        </style>
+        <script>
+        (function () {
+          var body = document.getElementById('gwEmergencyRows');
+          if (!body) return;
+          function renumber() { [].forEach.call(body.rows, function (row, i) { row.cells[0].textContent = i + 1; }); }
+          document.getElementById('gwAddEmergency').addEventListener('click', function () {
+            var row = body.rows[0].cloneNode(true);
+            [].forEach.call(row.querySelectorAll('input'), function (input) { input.value = ''; });
+            body.appendChild(row); renumber(); row.querySelector('input').focus();
+          });
+          body.addEventListener('click', function (e) {
+            var btn = e.target.closest ? e.target.closest('.gw-lead-remove') : null;
+            if (!btn) return;
+            var row = btn.closest('tr');
+            if (body.rows.length > 1) row.parentNode.removeChild(row);
+            else [].forEach.call(row.querySelectorAll('input'), function (input) { input.value = ''; });
+            renumber();
+          });
+        }());
+        </script>
          <div class="col-sm-12 box box-info box-body">
    <table class="table table-striped table-bordered">
                 <thead>
@@ -634,7 +732,7 @@ if(isset($_GET['id'])){
                          
                          if(isset($_GET['id'])){
                          
-                         $socialmedia = mysql_query("SELECT * FROM tbl_lead_social_media WHERE tbl_lead_social_media.lead_social_lead_id ='".$_GET['id']."'");
+                         $socialmedia = mysql_query("SELECT * FROM tbl_lead_social_media WHERE tbl_lead_social_media.lead_social_lead_id ='".(int)$_GET['id']."' AND lead_social_social_name NOT IN ('WhatsApp','Telegram')");
 
 
       while($socials = mysql_fetch_array($socialmedia)){  ?>

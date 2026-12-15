@@ -735,7 +735,28 @@ foreach ($contracts as $row) { ?>
                 ?>
                 <?php if($can_edit_contracts && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2 && in_array($row['contract_type'],array('rental','deal'),true) && $gwFamilyReason!=='') { ?><span class="btn btn-default btn-xs disabled" title="<?php echo htmlspecialchars($gwFamilyReason,ENT_QUOTES,'UTF-8'); ?>">Switch Type</span><?php } ?>
                 <?php if($can_edit_contracts && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2 && in_array($row['contract_type'],array('rental','deal'),true) && $gwFamilyReason==='') { ?><button type="button" class="btn btn-default btn-xs gateway-contract-switch" data-contract="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" data-target="<?php echo $row['contract_type']==='deal' ? 'rental' : 'deal'; ?>">Switch Type</button><?php } ?>
-                <?php if(!$gwIsSub && $gwSubs['total']) { ?><button type="button" class="btn btn-xs gw-subs-btn" data-master="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" title="Show the contracts attached to this master contract"><i class="fa fa-sitemap"></i> Sub Contracts <span class="gw-subs-count"><?php echo (int)$gwSubs['total']; ?></span></button><?php } ?>
+                <?php if(!$gwIsSub) {
+                  $gwMEnd=substr((string)$row['contract_check_out'],0,10); if($gwMEnd==='0000-00-00') $gwMEnd='';
+                  $gwMStart=substr((string)$row['contract_checkin'],0,10); if($gwMStart==='0000-00-00') $gwMStart='';
+                  if((int)$row['contract_extension']===2) $gwMStatus='Terminated';
+                  elseif((int)$row['c_status']===3) $gwMStatus='Closed';
+                  elseif((int)$row['c_status']===2) $gwMStatus='Ended';
+                  elseif((int)$row['c_status']===1) $gwMStatus=$gwMEnd!=='' && $gwMEnd<date('Y-m-d') ? 'Expired' : 'Active';
+                  else $gwMStatus='Draft';
+                  $gwMDays='---';
+                  if($gwMEnd!=='') { $gwMEndDate=DateTime::createFromFormat('!Y-m-d',$gwMEnd); if($gwMEndDate) $gwMDays=(string)max(0,(int)(new DateTime('today'))->diff($gwMEndDate)->format('%r%a')); }
+                  $gwMInvoices=isset($contract_invoices[(int)$row['contract_booking_id']]) ? $contract_invoices[(int)$row['contract_booking_id']] : array();
+                  $gwMAuto=0; foreach($gwMInvoices as $gwMInv) { if($gwMInv['automatic']) ++$gwMAuto; }
+                  $gwMasterInfo=array(
+                    'ref'=>$contract_ref_no,'type'=>ucfirst((string)$row['contract_type']),'status'=>$gwMStatus,
+                    'client'=>trim((string)$row['lead_name']),'contact'=>trim((string)$row['contact_no']),
+                    'unit'=>implode(' / ',array_filter(array($row['complex_name'],$row['sub_division_name'],$row['unit_name']),'strlen')),
+                    'start'=>$gwMStart!=='' ? implode('-',array_reverse(explode('-',$gwMStart))) : '',
+                    'end'=>$gwMEnd!=='' ? implode('-',array_reverse(explode('-',$gwMEnd))) : '',
+                    'days'=>$gwMDays,
+                    'invoices'=>$can_list_invoices ? 'Auto: '.$gwMAuto.' · Manual: '.(count($gwMInvoices)-$gwMAuto) : 'Restricted',
+                  );
+                ?><button type="button" class="btn btn-xs gw-subs-btn" data-info="<?php echo htmlspecialchars(json_encode($gwMasterInfo),ENT_QUOTES,'UTF-8'); ?>" data-master="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" title="Show the contracts attached to this master contract"><i class="fa fa-sitemap"></i> Sub Contracts <span class="gw-subs-count"><?php echo (int)$gwSubs['total']; ?></span></button><?php /* shown on every master contract, also with 0 sub contracts */ ?><?php } ?>
                 <?php if($can_edit_contracts && !$gwIsSub && !$gwSubs['total']) { ?><button type="button" class="btn btn-info btn-xs gateway-generate-sub" data-contract="<?php echo (int)$row['contract_id']; ?>" data-lead="<?php echo (int)$row['deal_lead_id']; ?>" data-type="<?php echo htmlspecialchars(strtolower($row['contract_type']),ENT_QUOTES,'UTF-8'); ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>">Convert Sub Contract</button><?php } ?>
                 <?php if ((int)$row['inhouse_status'] === 1) { ?><span class="label label-success">Hand Over Complete</span><?php } elseif ($can_edit_contracts && (int)$row['c_status'] === 1) { ?>
                   <button type="button" class="btn btn-success btn-xs gateway-check-in" data-contract="<?php echo (int)$row['contract_id']; ?>"<?php echo empty($row['contract_generated_status']) ? ' disabled title="Generate the contract first"' : ''; ?>>Add to Check In</button>
@@ -914,7 +935,21 @@ $(document).on('click','.gateway-generate-sub',function(){
 #gw-subs-modal .modal-dialog{width:min(1100px,96vw)}
 #gw-subs-modal .modal-content{border:0;border-radius:10px;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,.3)}
 #gw-subs-modal .modal-header{background:#1e3c63;color:#fff;border:0;padding:16px 20px}
-#gw-subs-modal .modal-header .close{color:#fff;opacity:.85;text-shadow:none;font-size:26px}
+#gw-subs-modal .modal-header .gw-subs-head-actions .close{position:static!important;float:none!important;margin:0 0 0 6px!important}
+#gw-subs-modal .gw-subs-table thead th{font-size:11.5px!important;line-height:1.3!important}
+.gw-subs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.gw-subs-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#9fb6d4;font-weight:600;margin-bottom:2px}
+.gw-subs-pill{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;background:#16a34a;color:#fff}
+.gw-subs-pill.warn{background:#d97706}.gw-subs-pill.bad{background:#dc2626}.gw-subs-pill.mute{background:#64748b}
+.gw-subs-head-actions{display:flex;align-items:center;gap:6px}
+.gw-subs-act{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:6px;padding:5px 11px;font-size:12.5px;line-height:1.4}
+.gw-subs-act:hover,.gw-subs-act:focus{background:#fff;color:#1e3c63}
+.gw-subs-act[disabled]{opacity:.6;cursor:wait}
+.gw-subs-master{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 18px;margin:14px 0 0;padding:12px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:8px}
+.gw-subs-master div.wide{grid-column:span 1}
+.gw-subs-master dt{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:#9fb6d4;font-weight:600}
+.gw-subs-master dd{margin:2px 0 0;font-size:13px;color:#fff;font-weight:500;overflow-wrap:anywhere}
+@media (max-width:767px){.gw-subs-master{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #gw-subs-modal .modal-title{font-weight:600;font-size:17px}
 #gw-subs-modal .gw-subs-sub{color:#c9d6e8;font-size:12.5px;margin-top:3px}
 #gw-subs-modal .modal-body{padding:16px 20px;background:#f6f8fb}
@@ -939,9 +974,31 @@ $(document).on('click','.gateway-generate-sub',function(){
 </style>
 <div class="modal fade" id="gw-subs-modal" tabindex="-1" role="dialog" aria-labelledby="gw-subs-title">
  <div class="modal-dialog" role="document"><div class="modal-content">
-  <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
-   <h4 class="modal-title" id="gw-subs-title"><i class="fa fa-sitemap"></i> Sub Contracts</h4>
-   <div class="gw-subs-sub">Attached to this master contract</div></div>
+  <div class="modal-header">
+   <div class="gw-subs-head">
+    <div class="gw-subs-head-main">
+     <div class="gw-subs-kicker"><i class="fa fa-sitemap"></i> Master Contract</div>
+     <h4 class="modal-title" id="gw-subs-title"><span data-m="ref"></span> <span class="gw-subs-pill" data-m="status"></span></h4>
+     <div class="gw-subs-sub">Sub contracts attached to this master contract</div>
+    </div>
+    <div class="gw-subs-head-actions">
+     <button type="button" class="gw-subs-act" data-export="print" title="Print"><i class="fa fa-print"></i> Print</button>
+     <button type="button" class="gw-subs-act" data-export="pdf" title="Download PDF"><i class="fa fa-file-pdf-o"></i> PDF</button>
+     <button type="button" class="gw-subs-act" data-export="excel" title="Download Excel"><i class="fa fa-file-excel-o"></i> Excel</button>
+     <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+    </div>
+   </div>
+   <dl class="gw-subs-master">
+    <div><dt>Client Name</dt><dd data-m="client"></dd></div>
+    <div><dt>Contact No</dt><dd data-m="contact"></dd></div>
+    <div><dt>Type</dt><dd data-m="type"></dd></div>
+    <div class="wide"><dt>Unit Details</dt><dd data-m="unit"></dd></div>
+    <div><dt>Start</dt><dd data-m="start"></dd></div>
+    <div><dt>End</dt><dd data-m="end"></dd></div>
+    <div><dt>Days to Expire</dt><dd data-m="days"></dd></div>
+    <div><dt>Invoices</dt><dd data-m="invoices"></dd></div>
+   </dl>
+  </div>
   <div class="modal-body">
    <div class="gw-subs-stats">
     <div class="gw-subs-stat"><b data-stat="total">0</b><span>Total sub contracts</span></div>
@@ -960,8 +1017,61 @@ $(document).on('click','.gateway-generate-sub',function(){
 (function($){
   var data=<?php echo json_encode(isset($gatewaySubLists) ? $gatewaySubLists : array()); ?>||{};
   var base=<?php echo json_encode(WEB_URL.'contract/view_contract.php?readonly=1&document=1&contractid='); ?>;
-  var rows=[];
-  function esc(v){return $('<div>').text(v==null?'':String(v)).html();}
+  var rows=[],master={};
+  function visible(){
+    var q=$.trim($('#gw-subs-search').val()).toLowerCase(),st=$('#gw-subs-status').val();
+    return $.grep(rows,function(r){
+      if(st==='open'&&!r.open)return false; if(st==='done'&&r.open)return false;
+      return !q||(r.ref+' '+r.unit+' '+r.client).toLowerCase().indexOf(q)>=0;
+    });
+  }
+  var heads=['#','Contract No','Unit Details','Client','Start','End','Status'];
+  var masterFields=[['Client Name','client'],['Contact No','contact'],['Type','type'],['Unit Details','unit'],['Start','start'],['End','end'],['Days to Expire','days'],['Invoices','invoices']];
+  function fileBase(){return 'Sub-Contracts-'+String(master.ref||'master').replace(/[^A-Za-z0-9_-]+/g,'-');}
+  function reportHtml(list){
+    var h='<h1>Master Contract '+esc(master.ref)+' <span class="pill">'+esc(master.status||'')+'</span></h1><table class="meta">';
+    for(var i=0;i<masterFields.length;i+=4){h+='<tr>';for(var j=i;j<i+4&&j<masterFields.length;j++){h+='<th>'+masterFields[j][0]+'</th><td>'+esc(master[masterFields[j][1]]||'---')+'</td>';}h+='</tr>';}
+    h+='</table><h2>Sub contracts attached to this master contract ('+list.length+')</h2><table class="grid"><thead><tr>';
+    $.each(heads,function(i,t){h+='<th>'+t+'</th>';});h+='</tr></thead><tbody>';
+    $.each(list,function(i,r){h+='<tr><td>'+(i+1)+'</td><td>'+esc(r.ref)+'</td><td>'+esc(r.unit||'---')+'</td><td>'+esc(r.client||'---')+'</td><td>'+esc(r.start||'---')+'</td><td>'+esc(r.end||'---')+'</td><td>'+esc(r.status)+'</td></tr>';});
+    return h+'</tbody></table>';
+  }
+  function doPrint(list){
+    var w=window.open('','_blank');
+    if(!w){alert('Please allow pop-ups to print.');return;}
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(fileBase())+'</title><style>'
+      +'body{font:12px/1.45 Arial,sans-serif;color:#1e293b;margin:24px}h1{font-size:18px;color:#1e3c63;margin:0 0 10px}h2{font-size:14px;color:#1e3c63;margin:18px 0 8px}'
+      +'.pill{font-size:11px;background:#e2e8f0;border-radius:10px;padding:2px 8px;vertical-align:middle}table{border-collapse:collapse;width:100%}'
+      +'.meta th{background:#f1f5f9;text-align:left;width:11%;font-weight:600}.meta th,.meta td{border:1px solid #cbd5e1;padding:5px 7px}'
+      +'.grid th{background:#1e3c63;color:#fff;text-align:left}.grid th,.grid td{border:1px solid #cbd5e1;padding:5px 7px}.grid tr:nth-child(even) td{background:#f8fafc}'
+      +'.foot{margin-top:12px;color:#64748b;font-size:11px}@page{size:A4 landscape;margin:12mm}thead{display:table-header-group}tr{page-break-inside:avoid}'
+      +'</style></head><body>'+reportHtml(list)+'<p class="foot">Printed '+new Date().toLocaleString()+'</p></body></html>');
+    w.document.close();w.focus();setTimeout(function(){w.print();},300);
+  }
+  function doPdf(list,btn){
+    if(!window.pdfMake){doPrint(list);return;}
+    var meta=[];
+    for(var i=0;i<masterFields.length;i+=4){var line=[];for(var j=i;j<i+4;j++){var f=masterFields[j];line.push(f?{text:f[0],bold:true,fillColor:'#f1f5f9'}:'',f?String(master[f[1]]||'---'):'');}meta.push(line);}
+    var body=[$.map(heads,function(t){return {text:t,bold:true,color:'#fff',fillColor:'#1e3c63'};})];
+    $.each(list,function(i,r){body.push([String(i+1),r.ref,r.unit||'---',r.client||'---',r.start||'---',r.end||'---',r.status]);});
+    pdfMake.createPdf({pageSize:'A4',pageOrientation:'landscape',pageMargins:[28,28,28,28],defaultStyle:{fontSize:9},
+      content:[{text:'Master Contract '+master.ref+(master.status?'  ('+master.status+')':''),fontSize:15,bold:true,color:'#1e3c63',margin:[0,0,0,8]},
+        {table:{widths:['auto','*','auto','*','auto','*','auto','*'],body:meta},layout:{hLineColor:'#cbd5e1',vLineColor:'#cbd5e1'}},
+        {text:'Sub contracts attached to this master contract ('+list.length+')',fontSize:12,bold:true,color:'#1e3c63',margin:[0,14,0,6]},
+        {table:{headerRows:1,widths:[22,'auto','*','auto','auto','auto','auto'],body:body},layout:{hLineColor:'#cbd5e1',vLineColor:'#cbd5e1',fillColor:function(r){return r>0&&r%2===0?'#f8fafc':null;}}}],
+      footer:function(p,n){return {text:'Page '+p+' of '+n,alignment:'right',fontSize:8,color:'#64748b',margin:[0,8,28,0]};}
+    }).download(fileBase()+'.pdf');
+  }
+  function doExcel(list){
+    var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>'+reportHtml(list)+'</body></html>';
+    var blob=new Blob(['﻿'+html],{type:'application/vnd.ms-excel'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=fileBase()+'.xls';document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},0);
+  }
+  $(document).on('click','#gw-subs-modal [data-export]',function(){
+    var list=visible(),kind=$(this).data('export');
+    if(kind==='print')doPrint(list);else if(kind==='pdf')doPdf(list,this);else doExcel(list);
+  });  function esc(v){return $('<div>').text(v==null?'':String(v)).html();}
   function render(){
     var q=$.trim($('#gw-subs-search').val()).toLowerCase(),st=$('#gw-subs-status').val(),html='',n=0;
     $.each(rows,function(i,r){
@@ -973,13 +1083,18 @@ $(document).on('click','.gateway-generate-sub',function(){
         +'<td style="white-space:nowrap"><a class="btn btn-success btn-xs" target="_blank" rel="noopener" href="'+esc(base+r.id)+'"><i class="fa fa-eye"></i> View</a>'
         +(r.edit?'<a class="btn btn-primary btn-xs" href="'+esc(r.edit)+'"><i class="fa fa-pencil"></i> Edit</a>':'')+'</td></tr>';
     });
-    $('#gw-subs-rows').html(html||'<tr><td colspan="8" class="gw-subs-empty">No sub contracts match your search.</td></tr>');
+    $('#gw-subs-rows').html(html||'<tr><td colspan="8" class="gw-subs-empty">'+(rows.length?'No sub contracts match your search.':'<i class="fa fa-sitemap" style="font-size:22px;display:block;margin-bottom:6px;color:#94a3b8"></i>No sub contracts are attached to this master contract yet.')+'</td></tr>');
+    $('#gw-subs-modal .gw-subs-rule,#gw-subs-modal .gw-subs-tools').toggle(rows.length>0);
+    $('#gw-subs-modal [data-export]').prop('disabled',!rows.length);
   }
   $(document).on('click','.gw-subs-btn',function(){
     var id=$(this).data('master'),open=0;
     rows=data[id]||[];
     $.each(rows,function(i,r){if(r.open)open++;});
-    $('#gw-subs-title').html('<i class="fa fa-sitemap"></i> Sub Contracts of '+esc($(this).data('reference')));
+    master=$(this).data('info')||{ref:$(this).data('reference')};
+    $.each(['ref','client','contact','type','unit','start','end','days','invoices'],function(i,k){$('#gw-subs-modal [data-m='+k+']').text(master[k]||'---');});
+    var tone={Active:'',Expired:'warn',Closed:'bad',Terminated:'bad'}[master.status];
+    $('#gw-subs-modal [data-m=status]').text(master.status||'').attr('class','gw-subs-pill '+(tone===undefined?'mute':tone)).toggle(!!master.status);
     $('[data-stat=total]').text(rows.length);$('[data-stat=open]').text(open);$('[data-stat=done]').text(rows.length-open);
     $('#gw-subs-search').val('');$('#gw-subs-status').val('');
     render();

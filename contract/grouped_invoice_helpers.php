@@ -374,7 +374,9 @@ function gateway_contract_billing_unit($unit_id, $link, $scope = '1=1', $lock = 
     return mysql_fetch_assoc($result);
 }
 
-function gateway_contract_unit_biller_state($unit_id, $type, $link, $choice = 0, $lock = false, $include_options = false) {
+/* $allow_change: the user's role may replace a unit's assigned biller profile (Super Admin, or a role with
+ * Edit permission on Biller Profiles). Otherwise an assigned biller stays locked, as before. */
+function gateway_contract_unit_biller_state($unit_id, $type, $link, $choice = 0, $lock = false, $include_options = false, $allow_change = false) {
     $unit_id = (int)$unit_id;
     $sale = in_array(strtolower(trim($type)), array('sale','sales','deal','scon','owner'), true);
     $field = $sale ? 'owner_biller_profile_id' : 'tenant_biller_profile_id';
@@ -388,21 +390,27 @@ function gateway_contract_unit_biller_state($unit_id, $type, $link, $choice = 0,
     $assigned = $unit ? (int)$unit['assigned'] : 0;
     $state = array('assigned'=>$assigned, 'biller'=>false, 'options'=>array());
     if (!$unit) return $state;
-    if ($assigned && $choice && $choice !== $assigned) {
+    $changing = $assigned && $choice && $choice !== $assigned;
+    if ($changing && !$allow_change) {
         throw new InvalidArgumentException('The unit already has a biller profile. Reload the contract.');
     }
-    $profile_id = $assigned ?: (int)$choice;
+    $profile_id = $changing ? (int)$choice : ($assigned ?: (int)$choice);
     if ($profile_id) {
-        $scope = $assigned ? '' : ' AND developer_id='.(int)$unit['developer'];
+        $scope = $assigned && !$changing ? '' : ' AND developer_id='.(int)$unit['developer'];
         $result = mysql_query("SELECT * FROM biller_profiles WHERE biller_profile_id=$profile_id AND party_type='$party'$scope", $link);
         if (!$result) gateway_invoice_db_failure($link);
         $state['biller'] = mysql_fetch_assoc($result);
-        if (!$assigned && !$state['biller']) throw new InvalidArgumentException('Choose a biller profile for this unit’s developer.');
+        if ((!$assigned || $changing) && !$state['biller']) throw new InvalidArgumentException('Choose a biller profile for this unit’s developer.');
         if ($lock && !$assigned) {
             mysql_query("UPDATE tbl_add_unit SET $field=$profile_id WHERE uid=$unit_id AND COALESCE($field,0)=0", $link)
                 or gateway_invoice_db_failure($link);
+        } elseif ($lock && $changing) {
+            mysql_query("UPDATE tbl_add_unit SET $field=$profile_id WHERE uid=$unit_id AND $field=$assigned", $link)
+                or gateway_invoice_db_failure($link);
+            if (mysql_affected_rows($link) !== 1) throw new InvalidArgumentException('The unit biller profile changed. Reload the contract.');
         }
-    } elseif ($include_options) {
+    }
+    if ($include_options && (!$profile_id || $allow_change)) {
         $result = mysql_query("SELECT * FROM biller_profiles WHERE party_type='$party' AND developer_id="
             .(int)$unit['developer'].' ORDER BY company_name, biller_profile_id', $link);
         if (!$result) gateway_invoice_db_failure($link);

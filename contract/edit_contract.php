@@ -6,6 +6,20 @@ include('../utility/common.php');
 require_once __DIR__ . '/grouped_invoice_helpers.php';
 require_once __DIR__.'/../contract_template/contract_template_helpers.php';
 require_once __DIR__.'/../laundry/time_slot_helpers.php';
+/* Who may replace a unit's assigned biller profile: Super Admin, or a role with Edit permission on
+ * Biller Profiles (Masters → Roles & Privileges). Other roles see the assigned biller locked. */
+if (!function_exists('gateway_contract_can_change_biller')) {
+function gateway_contract_can_change_biller($link) {
+    static $allowed = null;
+    if ($allowed !== null) return $allowed;
+    $type = isset($_SESSION['login_type']) ? (int)$_SESSION['login_type'] : 0;
+    if ($type === 5) return $allowed = true;
+    $result = mysql_query("SELECT p.edit FROM privileges p INNER JOIN modules m ON m.module_id=p.module
+        WHERE p.user_type='".$type."' AND m.module_name='Biller Profiles' LIMIT 1", $link);
+    $row = $result ? mysql_fetch_assoc($result) : false;
+    return $allowed = ($row && (int)$row['edit'] === 1);
+}
+}
 $gatewayInvoiceGroups = array();
 if (isset($_POST['submitcontract']) && !empty($_POST['grouped_invoice_editor'])) {
     try { $gatewayInvoiceGroups = gateway_prepare_invoice_groups($_POST); }
@@ -129,9 +143,10 @@ if (isset($_GET['biller_preview']) && $_GET['biller_preview'] === '1') {
             throw new InvalidArgumentException('Select an available unit in this contract’s complex scope.');
         }
         require_once __DIR__.'/../invoice/biller_template_resolver.php';
-        $state = gateway_contract_unit_biller_state($unit_id, $contract['contract_type'], $link, 0, false, true);
+        $state = gateway_contract_unit_biller_state($unit_id, $contract['contract_type'], $link, 0, false, true, gateway_contract_can_change_biller($link));
         $profile = gateway_contract_biller_tax_profile($state['biller'], $link);
         $profile['assigned'] = $state['assigned'];
+        $profile['canChange'] = gateway_contract_can_change_biller($link);
         $profile['options'] = $state['options'];
         if ($state['assigned'] && !$state['biller']) $profile['billerName'] = 'Assigned biller unavailable';
         $profile['unitChanged'] = $unit_id !== $current_unit;
@@ -198,8 +213,10 @@ if(isset($_POST['submitcontract'])){
                       || !gateway_contract_billing_unit($billing_unit, $link, $gatewayUnitScope)) {
                       throw new InvalidArgumentException('Choose a biller profile for the selected unit.');
                   }
-                  $state = gateway_contract_unit_biller_state($billing_unit, $row['contract_type'], $link, $gatewayBillerChoice);
+                  $state = gateway_contract_unit_biller_state($billing_unit, $row['contract_type'], $link, $gatewayBillerChoice, false, false, gateway_contract_can_change_biller($link));
                   $gatewaySelectedBiller = $state['biller'];
+                  // The already-assigned biller re-posted unchanged is not a change.
+                  if (!$gatewayDestination && $gatewayBillerChoice === (int)$state['assigned']) { $gatewayBillerChoice = 0; $gatewaySelectedBiller = false; }
               }
           } catch (Exception $exception) {
               http_response_code(422);
@@ -533,7 +550,7 @@ if(mysql_query($sql,$link)){
                     }
                 }
                 $billing_unit = $gatewayDestination ? (int)$gatewayDestination['uid'] : $gatewaySourceUnit;
-                $state = gateway_contract_unit_biller_state($billing_unit,$row['contract_type'],$link,$gatewayBillerChoice,true);
+                $state = gateway_contract_unit_biller_state($billing_unit,$row['contract_type'],$link,$gatewayBillerChoice,true,false,gateway_contract_can_change_biller($link));
                 $gatewaySelectedBiller = $state['biller'];
             }
             if ($gatewayDestination || $gatewayBillerChoice) {
@@ -1845,7 +1862,7 @@ background-image:unset !important;}
 					<div class="row">
 				  		<div class="col-md-12 insidecolstyle">
 				    		
-				    		<h4 class="box-title"><?php echo 'Lead Plan Details';?>
+				    		<h4 class="box-title"><?php echo 'Contract Plan Details';?>
 
 				    		
 
@@ -2453,7 +2470,7 @@ background-image:unset !important;}
 					<div class="row">
 				  		<div class="col-md-12 insidecolstyle">
 				    		
-				    		<h4 class="box-title"><?php echo 'Lead Plan Details';?>
+				    		<h4 class="box-title"><?php echo 'Contract Plan Details';?>
 
 				    		
 
@@ -2562,12 +2579,12 @@ if ($row_contract = mysql_fetch_assoc($result)) {
  
  
  
-				  		<div class="col-md-12 alignmentinside2">
+				  		<div class="col-md-12 alignmentinside2 gw-ud">
 				    		<div class="contractnewclass">
 				    			<h4 class="box-title">
 				    				<?php echo 'Unit Details';?>
 				    				
-				    				<button type="button" class="pull-right gj_edit_ud" id="gj_edit_ud">Edit</button>
+				    				<button type="button" class="pull-right gj_edit_ud gw-ud-edit" id="gj_edit_ud"><i class="fa fa-pencil"></i> Change Unit</button>
 				    			</h4>
 								<div class="box box-info leadbox">
 									<div class="insiderows">
@@ -2584,7 +2601,7 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 								           				<a href="<?php echo WEB_URL.'building/viewbuilding.php?id='.$row['entity_id'] ?>"><?php echo $orows['name']; ?></a>
 								        		</div>
 								        		<div class="col-xs-6 form-group">
-								            		<label>Owner :</label>
+								            		<label>Owner</label>
 								           			<?php echo $orows['o_name'];?>
 								        		</div>
 								        		<div class="col-xs-6 form-group">
@@ -2603,7 +2620,7 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 								           				<a href="<?php echo WEB_URL.'building/viewbuilding.php?id='.$row['entity_id'] ?>"><?php echo $orows['name']; ?></a>
 								        		</div>
 								        		<div class="col-xs-6 form-group">
-								            		<label>Owner :</label>
+								            		<label>Owner</label>
 								           			<?php echo $orows['o_name'];?>
 								        		</div>
 								        		<div class="col-xs-6 form-group">
@@ -2633,8 +2650,9 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 												}
 											?>
 
-												<div class="col-xs-12 form-group">
-								            		<label>Complex Name :</label>
+												<div class="col-xs-12 gw-ud-group"><i class="fa fa-building-o"></i> Property</div>
+												<div class="col-sm-4 form-group">
+								            		<label>Complex Name</label>
 								           				<a href="<?php echo WEB_URL.'building/viewbuilding.php?id='.$row['entity_id'] ?>"><?php echo $orows['name']; ?></a>
 
 							           				<input type="hidden" name="con_complex_hdn" value="<?php echo $orows['bldid']; ?>" class="gj_con_complex_hdn">
@@ -2651,8 +2669,8 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 					                            	</div>
 								        		</div>
 
-								        		<div class="col-xs-6 form-group">
-								            		<label>Sub division :</label>
+								        		<div class="col-sm-4 form-group">
+								            		<label>Sub Division</label>
 							           				<a href="<?php echo WEB_URL.'building/viewbuilding_floor.php?id='.$orows['building_floor_id'] ?>"><?php echo $orows['floor_no']; ?></a>
 
 							           				<input type="hidden" name="con_sub_division_hdn" value="<?php echo $orows['building_floor_id']; ?>" class="gj_con_sub_division_hdn">
@@ -2663,8 +2681,8 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 					                                  </select>
 					                              	</div>
 								        		</div>
-								        		<div class="col-xs-6 form-group">
-								            		<label>Unit :</label>
+								        		<div class="col-sm-4 form-group">
+								            		<label>Unit</label>
 							           				<a href="<?php echo WEB_URL.'unit/viewunit.php?id='.$orows['uid'] ?>"><?php echo $orows['unit_no']; ?></a>
 
 							           				<input type="hidden" name="con_unit_hdn" value="<?php echo $orows['uid']; ?>" class="gj_con_unit_hdn">
@@ -2676,7 +2694,7 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 					                                </div>
 								        		</div>
 								        		<div class="col-xs-6 form-group">
-								            		<label>Owner :</label>
+								            		<label>Owner</label>
 								            		
 								            		<?php if($orows['unit_owner_type']=='0'){
 								            		
@@ -2708,7 +2726,8 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 
 								        		<?php
                                     $billerUnitId = gateway_contract_current_unit_id((int)$_GET['contractid'], $row['contract_entity_id'], $link);
-                                    $unitBillerState = gateway_contract_unit_biller_state($billerUnitId, $row['contract_type'], $link, 0, false, true);
+                                    $gatewayCanChangeBiller = gateway_contract_can_change_biller($link);
+                                    $unitBillerState = gateway_contract_unit_biller_state($billerUnitId, $row['contract_type'], $link, 0, false, true, $gatewayCanChangeBiller);
                                     $unitBiller = $unitBillerState['biller'];
                                     if (empty($_SESSION['auto_invoice_notes_csrf'])) {
                                         $_SESSION['auto_invoice_notes_csrf'] = bin2hex(openssl_random_pseudo_bytes(32));
@@ -2717,28 +2736,40 @@ if ($row_contract = mysql_fetch_assoc($result)) {
                                     <div class="col-xs-6 form-group">
                                         <label for="contract_unit_biller">Biller Profile</label>
                                         <input type="hidden" name="contract_biller_unit" id="contract_biller_unit" value="<?php echo (int)$billerUnitId; ?>">
-                                        <select id="contract_unit_biller" name="contract_unit_biller" class="form-control"<?php echo $unitBillerState['assigned'] ? ' disabled' : ''; ?>>
-                                            <?php if ($unitBillerState['assigned']) { ?>
+                                        <select id="contract_unit_biller" name="contract_unit_biller" class="form-control"<?php echo $unitBillerState['assigned'] && !$gatewayCanChangeBiller ? ' disabled' : ''; ?>>
+                                            <?php if ($unitBillerState['assigned'] && !$gatewayCanChangeBiller) { ?>
                                                 <option><?php echo htmlspecialchars($unitBiller ? $unitBiller['company_name'] : 'Assigned biller unavailable', ENT_QUOTES, 'UTF-8'); ?></option>
-                                            <?php } else { ?>
-                                                <option value="">Choose a biller profile</option>
-                                                <?php foreach ($unitBillerState['options'] as $billerOption) { ?>
-                                                    <option value="<?php echo $billerOption['id']; ?>" data-profile="<?php echo htmlspecialchars(json_encode($billerOption['profile']), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($billerOption['profile']['billerName'], ENT_QUOTES, 'UTF-8'); ?></option>
-                                                <?php } ?>
-                                            <?php } ?>
+                                            <?php } else {
+                                                $gatewayBillerListed = false;
+                                                if (!$unitBillerState['assigned']) { ?><option value="">Choose a biller profile</option><?php }
+                                                foreach ($unitBillerState['options'] as $billerOption) {
+                                                    $gatewayBillerIsAssigned = (int)$billerOption['id'] === (int)$unitBillerState['assigned'];
+                                                    if ($gatewayBillerIsAssigned) $gatewayBillerListed = true; ?>
+                                                    <option value="<?php echo $billerOption['id']; ?>"<?php echo $gatewayBillerIsAssigned ? ' selected' : ''; ?> data-profile="<?php echo htmlspecialchars(json_encode($billerOption['profile']), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($billerOption['profile']['billerName'], ENT_QUOTES, 'UTF-8'); ?></option>
+                                                <?php }
+                                                if ($unitBillerState['assigned'] && !$gatewayBillerListed) { ?>
+                                                    <option value="<?php echo (int)$unitBillerState['assigned']; ?>" selected><?php echo htmlspecialchars($unitBiller ? $unitBiller['company_name'] : 'Assigned biller unavailable', ENT_QUOTES, 'UTF-8'); ?></option>
+                                                <?php }
+                                            } ?>
                                         </select>
+                                        <?php if ($unitBillerState['assigned']) { ?>
+                                        <small class="gw-ud-hint"><i class="fa <?php echo $gatewayCanChangeBiller ? 'fa-info-circle' : 'fa-lock'; ?>"></i> <?php echo $gatewayCanChangeBiller
+                                            ? 'Changing the biller updates this unit’s biller profile for future invoices.'
+                                            : 'Only roles with Biller Profiles edit permission can change the biller.'; ?></small>
+                                        <?php } ?>
                                     </div>
+                                    <div class="col-xs-12 gw-ud-group"><i class="fa fa-phone"></i> Complex Contacts</div>
                                     <div class="col-xs-6 form-group">
-								            		<label>Secretary Name :</label>
+								            		<label>Secretary Name</label>
 								           			<?php echo $orows['secretaryname'];?>
 								        		</div>
 								        		<div class="col-xs-6 form-group">
-								            		<label>Secrataty Mobile :</label>
+								            		<label>Secretary Mobile</label>
 								           			<?php echo $orows['secrataty_mobile'];?>
 								        		</div>
 
 								        		<div class="col-xs-6 form-group">
-								            		<label>Moderator Name :</label>
+								            		<label>Moderator Name</label>
 								           				<?php echo $orows['moderatorname']; ?>
 								        		</div>
 								        		<div class="col-xs-6 form-group">
@@ -2747,19 +2778,20 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 								        		</div>
 
 								        		<div class="col-xs-6 form-group">
-								            		<label>Security Mobile :</label>
+								            		<label>Security Mobile</label>
 								           			<?php echo $orows['security_guard_mobile'];?>
 								        		</div>
 
-								        		<div class="col-xs-12 form-group">
-								            		<label>Address :</label>
+								        		<div class="col-xs-6 form-group">
+								            		<label>Address</label>
 								           				<?php echo $orows['address']; ?>
 								        		</div>
 
-								        		<div class="col-xs-6 form-group">
-								            		<label>In House  :</label>
+								        		<div class="col-xs-12 gw-ud-group"><i class="fa fa-bell-o"></i> Services</div>
+								        		<div class="col-sm-4 form-group">
+								            		<label>In House</label>
 							           				
-							           				<select name="inhouse_status">
+							           				<select name="inhouse_status" class="form-control">
 								           				<option value="1" <?php if($row['inhouse_status']=='1'){ echo 'selected'; } ?> >
 								           					Yes
 								           				</option>
@@ -2769,10 +2801,10 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 								           			</select>
 								        		</div>
 
-								        		<div class="col-xs-6 form-group">
-								            		<label>House Keeping  :</label>
+								        		<div class="col-sm-4 form-group">
+								            		<label>House Keeping</label>
 							           				
-											<select name="house_keep_status" class="contract-service-status">
+											<select name="house_keep_status" class="form-control contract-service-status">
 								           				<option value="1" <?php if($row['house_keep_status']=='1'){ echo 'selected'; } ?> >
 								           					Yes
 								           				</option>
@@ -2782,9 +2814,9 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 											</select>
 										</div>
 										<?php $saved_house_days = array_filter(explode(',', isset($row['house_keep_days']) ? $row['house_keep_days'] : '')); $saved_laundry_days = array_filter(explode(',', isset($row['laundry_days']) ? $row['laundry_days'] : '')); ?>
-										<div class="col-xs-12 form-group contract-service-days " data-service="house_keep_status" <?php echo $row['house_keep_status'] == '1' ? '' : 'style="display:none;"'; ?>><label>House Keeping Days :</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="house_keep_days[]" value="<?php echo $service_day; ?>" <?php echo in_array($service_day, $saved_house_days) ? 'checked' : ''; ?>> <?php echo $service_day; ?></label><?php } ?></div>
-										<div class="col-xs-6 form-group"><label>Laundry :</label><select name="laundry_status" class="contract-service-status"><option value="1" <?php echo isset($row['laundry_status']) && $row['laundry_status'] == '1' ? 'selected' : ''; ?>>Yes</option><option value="2" <?php echo !isset($row['laundry_status']) || $row['laundry_status'] != '1' ? 'selected' : ''; ?>>No</option></select></div>
-										<div class="col-xs-12 form-group contract-service-days contract-service-days-cs" data-service="laundry_status" <?php echo isset($row['laundry_status']) && $row['laundry_status'] == '1' ? '' : 'style="display:none;"'; ?>><label>Laundry Days :</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="laundry_days[]" value="<?php echo $service_day; ?>" <?php echo in_array($service_day, $saved_laundry_days) ? 'checked' : ''; ?>> <?php echo $service_day; ?></label><?php } ?></div>
+										<div class="col-xs-12 form-group contract-service-days " data-service="house_keep_status" <?php echo $row['house_keep_status'] == '1' ? '' : 'style="display:none;"'; ?>><label>House Keeping Days</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="house_keep_days[]" value="<?php echo $service_day; ?>" <?php echo in_array($service_day, $saved_house_days) ? 'checked' : ''; ?>> <?php echo $service_day; ?></label><?php } ?></div>
+										<div class="col-sm-4 form-group"><label>Laundry</label><select name="laundry_status" class="form-control contract-service-status"><option value="1" <?php echo isset($row['laundry_status']) && $row['laundry_status'] == '1' ? 'selected' : ''; ?>>Yes</option><option value="2" <?php echo !isset($row['laundry_status']) || $row['laundry_status'] != '1' ? 'selected' : ''; ?>>No</option></select></div>
+										<div class="col-xs-12 form-group contract-service-days contract-service-days-cs" data-service="laundry_status" <?php echo isset($row['laundry_status']) && $row['laundry_status'] == '1' ? '' : 'style="display:none;"'; ?>><label>Laundry Days</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="laundry_days[]" value="<?php echo $service_day; ?>" <?php echo in_array($service_day, $saved_laundry_days) ? 'checked' : ''; ?>> <?php echo $service_day; ?></label><?php } ?></div>
                                                                                   <div class="lnd-slots">
                                                                                       <?php gateway_laundry_render(isset($row['laundry_time_slots']) ? $row['laundry_time_slots'] : '',$saved_laundry_days,$link); ?>
                                                                                       </div>
@@ -2800,70 +2832,6 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 							</div>
 						</div>
 
-						<div class="col-md-12 alignmentinside2 anhhjdjddz" style="padding:11px;">
-				    		<div class="contractnewclass fitheightzzz">
-				    			<h4 class="box-title insidecolstyle">
-				    				Contract Unit History	
-				    				
-				    				<!-- <button type="button" class="pull-right createrowutil" id="gj_createrow_billingcyc">ADD</button> -->
-				    				<!-- <button type="button" class="pull-right delete-row" id="gj_deleterow_billingcyc">Delete</button> -->
-				    			</h4>
-								<div class="box box-info leadbox anqwerwerty">
-									<div class="row">
-										<div class="col-md-12">
-											<div class="gj_con_unit_sec">
-											<?php
-											$current_contract_id = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
-											$sel_cuh = mysql_query("SELECT contract_unit_history.*, tbl_add_building_info.name AS name_complex, tbl_add_floor.floor_no AS flr_no, tbl_add_unit.unit_no FROM contract_unit_history LEFT JOIN tbl_add_unit ON contract_unit_history.unit = tbl_add_unit.uid LEFT JOIN tbl_building_floor ON tbl_add_unit.building_floor_id = tbl_building_floor.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_building_floor.building_id = tbl_add_building_info.bldid WHERE contract_unit_history.contract_id='" . $current_contract_id . "'", $link);
-											if ($sel_cuh && mysql_num_rows($sel_cuh) === 0) {
-												$sel_cuh = mysql_query("SELECT t.contract_id, b.name AS name_complex, f.floor_no AS flr_no, u.unit_no, COALESCE(NULLIF(h.history_date, '0000-00-00'), t.contract_date) AS date_from, h.history_to_date AS date_to, 1 AS active_unit FROM tbl_contract t LEFT JOIN tbl_checklist_history h ON h.checlist_his_id=t.contract_booking_id LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(t.contract_entity_id, 0), NULLIF(h.history_unit, 0)) LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=u.building_floor_id LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id LEFT JOIN tbl_add_building_info b ON b.bldid=bf.building_id WHERE t.contract_id='" . $current_contract_id . "'", $link);
-											}
-
-				        						while($row_scuh = mysql_fetch_array($sel_cuh)){ ?>
-				        							<div class="gj_cuh_main_div cnt-unit-his-mn">
-						        						<div class="gj_cuh_compl_div col-md-2">
-						        							<label>Complex</label>
-									           				<p class="gj_cuh_complex"><?php echo $row_scuh['name_complex']; ?></p>
-						        						</div>
-
-						        						<div class="gj_cuh_sud_div col-md-2">
-						        							<label>Sub Division</label>
-									           				<p class="gj_cuh_sud"><?php echo $row_scuh['flr_no']; ?></p>
-						        						</div>
-
-						        						<div class="gj_cuh_unit_div col-md-2">
-						        							<label>Unit</label>
-									           				<p class="gj_cuh_unit"><?php echo $row_scuh['unit_no']; ?></p>
-						        						</div>
-
-						        						<div class="gj_cuh_fromdate_div col-md-2">
-						        							<label>From Date</label>
-								           			<p class="gj_cuh_fromdate"><?php echo !empty($row_scuh['date_from']) && $row_scuh['date_from'] !== '0000-00-00' ? date('d-m-Y', strtotime($row_scuh['date_from'])) : '-'; ?></p>
-						        						</div>
-
-						        						<div class="gj_cuh_todate_div col-md-2">
-						        							<label>To Date</label>
-								           			<p class="gj_cuh_todate"><?php echo !empty($row_scuh['date_to']) && $row_scuh['date_to'] !== '0000-00-00' ? date('d-m-Y', strtotime($row_scuh['date_to'])) : '-'; ?></p>
-						        						</div>
-
-						        						<div class="gj_cuh_active_div col-md-2">
-						        							<label>Is Active</label>
-									           				<p class="gj_cuh_active">
-									           					<?php if($row_scuh['active_unit'] == 1) {
-									           						echo "Yes";
-									           					} else {
-									           						echo "No";
-									           					} ?>
-								           					</p>
-						        						</div>
-				        							</div>
-			        							<?php } ?>
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
 
 					
 				</section>
@@ -3956,7 +3924,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 								<div class="insiderows" id="gj_insiderows_exten_cont_insertdiv">
 			        				<div class="col-xs-12 form-group">
 					            		<div class="gj_exten_cont_div">
-					            			<p class="gj_con_ext_isdue">Contract : <?php echo date('d-m-Y', strtotime($row['contract_checkin'])); ?> to <?php echo date('d-m-Y', strtotime($row['contract_check_out'])); ?></p>
+					            			<p class="gj_con_ext_isdue">Contract : <?php echo implode('-', array_reverse(explode('-', substr((string)$row['contract_checkin'], 0, 10)))); ?> to <?php echo implode('-', array_reverse(explode('-', substr((string)$row['contract_check_out'], 0, 10)))); ?></p>
 
 					            			<div class="gj_con_exten_div">
 					            				<span class="gj_con_exten_span">
@@ -4454,9 +4422,152 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 				
 				
 
-				<section style="float:none;min-height: 48px;">
+				<?php
+				/* Contract Unit History (moved to the bottom of the form, 2026-12-14). Shows only recorded
+				 * unit moves; when none are recorded the table shows an empty state. */
+				$gwUhContract = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
+				$gwUhRows = array();
+				$gwUhResult = mysql_query("SELECT cuh.date_from, cuh.date_to, cuh.active_unit, b.name AS complex_name, f.floor_no AS sub_division, u.unit_no
+					FROM contract_unit_history cuh
+					LEFT JOIN tbl_add_unit u ON u.uid=cuh.unit
+					LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=u.building_floor_id
+					LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id
+					LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id, NULLIF(cuh.complex,0))
+					WHERE cuh.contract_id='".$gwUhContract."' ORDER BY cuh.date_from ASC, cuh.cuh_id ASC", $link);
+				while ($gwUhResult && ($gwUh = mysql_fetch_assoc($gwUhResult))) $gwUhRows[] = $gwUh;
+				// Older records may have no row flagged active (active_unit=1); then the latest row is the current unit.
+				$gwUhHasActive = false;
+				foreach ($gwUhRows as $gwUh) if ((int)$gwUh['active_unit'] === 1) $gwUhHasActive = true;
+				$gwUhDate = function ($value) {
+					$value = substr((string)$value, 0, 10);
+					return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && $value !== '0000-00-00' ? $m[3].'-'.$m[2].'-'.$m[1] : '—';
+				};
+				$gwUhEsc = function ($value) { $value = trim((string)$value); return $value === '' ? '—' : htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); };
+				?>
+				<section class="content contractnewclass gj_unit_history_sec" style="float:none;">
+					<div class="row">
+				  		<div class="col-md-12 insidecolstyle">
+				    		<h4 class="box-title">Contract Unit History <span class="gw-uh-count"><?php echo count($gwUhRows); ?> record<?php echo count($gwUhRows) === 1 ? '' : 's'; ?></span></h4>
+							<div class="box box-info gw-uh-box">
+								<div class="table-responsive">
+									<table class="table gw-uh-table">
+										<thead><tr><th style="width:48px">#</th><th>Complex</th><th>Sub Division</th><th>Unit</th><th>From Date</th><th>To Date</th><th>Status</th></tr></thead>
+										<tbody>
+										<?php if (!$gwUhRows) { ?>
+											<tr><td colspan="7" class="gw-uh-empty"><i class="fa fa-history"></i>No unit history has been recorded for this contract.</td></tr>
+										<?php } foreach ($gwUhRows as $gwUhIndex => $gwUh) { $gwUhActive = $gwUhHasActive ? (int)$gwUh['active_unit'] === 1 : $gwUhIndex === count($gwUhRows) - 1; ?>
+											<tr<?php echo $gwUhActive ? ' class="is-active"' : ''; ?>>
+												<td><?php echo $gwUhIndex + 1; ?></td>
+												<td><?php echo $gwUhEsc($gwUh['complex_name']); ?></td>
+												<td><?php echo $gwUhEsc($gwUh['sub_division']); ?></td>
+												<td><strong><?php echo $gwUhEsc($gwUh['unit_no']); ?></strong></td>
+												<td><?php echo $gwUhDate($gwUh['date_from']); ?></td>
+												<td><?php echo $gwUhDate($gwUh['date_to']); ?></td>
+												<td><span class="gw-uh-badge <?php echo $gwUhActive ? 'on' : 'off'; ?>"><?php echo $gwUhActive ? 'Current unit' : 'Previous'; ?></span></td>
+											</tr>
+										<?php } ?>
+										</tbody>
+									</table>
+								</div>
+							</div>
+						</div>
+					</div>
+				</section>
+				<style>
+				.gj_unit_history_sec .gw-uh-count{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:12px;background:rgba(255,255,255,.18);font-size:11.5px;font-weight:600;vertical-align:middle}
+				.gw-uh-box{padding:0!important;overflow:hidden;margin-bottom:0!important}
+				.gw-uh-table{margin:0!important;font-size:13px}
+				.gj_unit_history_sec .box .gw-uh-table thead tr th,.gw-uh-table thead th{background:#f1f5f9!important;color:#334155!important;font-size:11.5px!important;font-weight:600;text-transform:uppercase;letter-spacing:.4px;padding:10px 14px!important;border-bottom:1px solid #e2e8f0!important;white-space:nowrap}
+				.gw-uh-table td{padding:10px 14px!important;border-top:1px solid #eef1f5!important;vertical-align:middle!important;color:#334155}
+				.gw-uh-table tbody tr:hover td{background:#f8fafc}
+				.gw-uh-table tr.is-active td{background:#f0fdf4}
+				.gw-uh-badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11.5px;font-weight:600}
+				.gw-uh-badge.on{background:#dcfce7;color:#166534}.gw-uh-badge.off{background:#f1f5f9;color:#475569}
+				.gw-uh-empty{text-align:center;color:#64748b;padding:28px 14px!important;background:#fff!important}
+				.gw-uh-empty i{display:block;font-size:24px;color:#94a3b8;margin-bottom:8px}
+				/* Unit Details (2026-12-14) */
+				.gw-ud .insiderows{display:flex;flex-wrap:wrap;padding:6px 10px 10px!important}
+				.gw-ud .insiderows>.form-group{border:0!important;margin-bottom:16px!important;padding-top:0!important;padding-bottom:0!important;font-size:13.5px;color:#1e293b;font-weight:500;min-height:0!important}
+				.gw-ud .insiderows>.form-group>label:first-child{display:block!important;width:auto!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.5px;color:#64748b!important;font-weight:600!important;margin:0 0 5px!important}
+				.gw-ud .insiderows>.form-group a{color:#1e3c63;font-weight:600}
+				.gw-ud .insiderows>.form-group a:hover{text-decoration:underline}
+				.gw-ud .insiderows>.form-group .form-control{height:38px;border:1px solid #cbd5e1;border-radius:6px;box-shadow:none;font-size:13px}
+				.gw-ud .insiderows>.form-group .form-control:focus{border-color:#1e3c63;box-shadow:0 0 0 3px rgba(30,60,99,.12)}
+				.gw-ud .insiderows>.form-group .form-control[disabled]{background:#f1f5f9;color:#334155}
+				.gw-ud .contract-service-days label:not(:first-child){font-weight:500;color:#334155;text-transform:none;font-size:13px;margin-right:14px!important}
+				.gw-ud .gw-ud-group{flex:0 0 100%;margin:6px 0 14px;padding:0 0 8px;border-bottom:1px solid #e2e8f0;color:#1e3c63;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+				.gw-ud .gw-ud-group i{margin-right:6px;color:#64748b}
+				.gw-ud .gw-ud-group:first-child{margin-top:4px}
+				.gw-ud .gw-ud-hint{display:block;margin-top:6px;color:#64748b;font-size:11.5px;font-weight:400}
+				.gw-ud .gw-ud-hint i{margin-right:4px}
+				.gw-ud .gw-ud-edit{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.55)!important;color:#fff!important;border-radius:6px!important;padding:5px 12px!important;font-size:12.5px!important;font-weight:600;line-height:1.4}
+				.gw-ud .gw-ud-edit:hover,.gw-ud .gw-ud-edit:focus{background:#fff!important;color:#1e3c63!important}
+				/* Same field design as Unit Details for every section of the form (2026-12-14) */
+				#gatewayContractEditForm .insiderows.gw-grid{display:flex;flex-wrap:wrap;padding:6px 10px 10px!important}
+				#gatewayContractEditForm .insiderows>.form-group{border:0!important;margin-bottom:16px!important;padding-top:0!important;padding-bottom:0!important;font-size:13.5px;color:#1e293b;font-weight:500;min-height:0!important}
+				#gatewayContractEditForm .insiderows>.form-group>label:first-child{display:block!important;width:auto!important;float:none!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.5px;color:#64748b!important;font-weight:600!important;margin:0 0 5px!important;padding:0!important}
+				#gatewayContractEditForm .insiderows>.form-group a{color:#1e3c63;font-weight:600}
+				#gatewayContractEditForm .insiderows>.form-group>select,
+				#gatewayContractEditForm .insiderows>.form-group>textarea,
+				#gatewayContractEditForm .insiderows>.form-group>input[type=text],
+				#gatewayContractEditForm .insiderows>.form-group>input[type=number],
+				#gatewayContractEditForm .insiderows>.form-group>input[type=date],
+				#gatewayContractEditForm .insiderows>.form-group>input[type=email],
+				#gatewayContractEditForm .insiderows>.form-group>input[type=tel],
+				#gatewayContractEditForm .insiderows>.form-group .form-control{display:block;width:100%;min-height:38px;border:1px solid #cbd5e1!important;border-radius:6px!important;box-shadow:none!important;font-size:13px;padding:6px 10px;background-color:#fff;color:#1e293b}
+				#gatewayContractEditForm .insiderows>.form-group>textarea{min-height:76px}
+				#gatewayContractEditForm .insiderows>.form-group select:focus,
+				#gatewayContractEditForm .insiderows>.form-group textarea:focus,
+				#gatewayContractEditForm .insiderows>.form-group input:focus{border-color:#1e3c63!important;box-shadow:0 0 0 3px rgba(30,60,99,.12)!important;outline:none}
+				#gatewayContractEditForm .insiderows>.form-group [disabled],#gatewayContractEditForm .insiderows>.form-group [readonly]{background-color:#f1f5f9!important;color:#334155}
+				#gatewayContractEditForm .insiderows>.form-group input[type=radio],#gatewayContractEditForm .insiderows>.form-group input[type=checkbox]{accent-color:#1e3c63}
+				/* Notification fields */
+				#gatewayContractEditForm .gj_notif_sec .row>[class*=col-]>label:first-child,
+				#gatewayContractEditForm .gj_notif_sec .form-group>label:first-child{display:block!important;float:none!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.5px;color:#64748b!important;font-weight:600!important;margin:0 0 5px!important}
+				#gatewayContractEditForm .gj_notif_sec .row>[class*=col-]>select,
+				#gatewayContractEditForm .gj_notif_sec .row>[class*=col-]>input[type=text],
+				#gatewayContractEditForm .gj_notif_sec textarea{display:block;width:100%!important;min-height:38px;border:1px solid #cbd5e1!important;border-radius:6px!important;box-shadow:none!important;font-size:13px;padding:6px 10px;background-color:#fff}
+				#gatewayContractEditForm .gj_notif_sec .row>[class*=col-]{margin-bottom:14px}
+				/* Section header buttons (ADD / Delete / Download Receipt) */
+				#gatewayContractEditForm .box-title button,#gatewayContractEditForm .box-title a>button{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.55)!important;color:#fff!important;border-radius:6px!important;padding:5px 12px!important;margin-left:6px!important;font-size:12.5px!important;font-weight:600!important;line-height:1.4!important;text-transform:none;box-shadow:none!important}
+				#gatewayContractEditForm .box-title button:hover,#gatewayContractEditForm .box-title button:focus{background:#fff!important;color:#1e3c63!important}
+				#gatewayContractEditForm .box-title button.delete-row:hover,#gatewayContractEditForm .box-title button[id*=dele]:hover{background:#fee2e2!important;color:#b91c1c!important;border-color:#fecaca!important}
+				/* Generate bar */
+				.gw-form-actions{padding:0 0 24px!important}
+				.gw-form-actions-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+				.gw-form-actions-note{color:#64748b;font-size:13px}
+				.gw-form-actions-note i{color:#1e3c63;margin-right:5px}
+				.gw-form-actions .gw-generate-btn,#contractgenview.gw-generate-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px;height:42px!important;min-height:0!important;padding:0 22px!important;margin:0!important;line-height:1!important;vertical-align:middle!important;float:none!important;background:#16a34a!important;border:0!important;color:#fff!important;border-radius:8px!important;font-size:14px!important;font-weight:600!important;letter-spacing:.2px;box-shadow:0 4px 12px rgba(22,163,74,.28)!important;transition:background .15s,transform .15s}
+				.gw-form-actions .gw-generate-btn i{margin:0!important;font-size:15px;line-height:1}
+				.gw-form-actions .gw-generate-btn:hover,.gw-form-actions .gw-generate-btn:focus{background:#15803d!important;color:#fff;outline:none;transform:translateY(-1px)}
+				</style>
+				<script>
+				(function () {
+					var form = document.getElementById('gatewayContractEditForm');
+					if (!form) return;
+					[].forEach.call(form.querySelectorAll('.insiderows'), function (rows) {
+						var simple = true;
+						[].forEach.call(rows.children, function (child) {
+							var tag = child.tagName;
+							if (tag === 'SCRIPT' || tag === 'STYLE' || (tag === 'INPUT' && child.type === 'hidden')) return;
+							if (!/\bform-group\b|\bgw-ud-group\b/.test(child.className) || child.querySelector('table')) simple = false;
+						});
+						if (simple) rows.classList.add('gw-grid');
+					});
+					// Field labels: drop the trailing " :" (kept before a required-field star).
+					[].forEach.call(form.querySelectorAll('.insiderows > .form-group > label:first-child, .gj_notif_sec .row > [class*=col-] > label:first-child'), function (label) {
+						[].forEach.call(label.childNodes, function (node) {
+							if (node.nodeType === 3) node.nodeValue = node.nodeValue.replace(/\s*:\s*$/, '');
+						});
+					});
+				}());
+				</script>
+				<section class="gw-form-actions" style="float:none;">
 					<input style="display:none" type="submit" value="submit"  name="submitcontract" id="generatecntrct" class="pull-right">
-					<button type="button" id="contractgenview" class="pull-right">Generate</button>
+					<div class="gw-form-actions-inner">
+						<span class="gw-form-actions-note"><i class="fa fa-info-circle"></i> Check the contract details above, then click Generate to review and save the contract.</span>
+						<button type="button" id="contractgenview" class="gw-generate-btn"><i class="fa fa-check-circle"></i> Generate Contract</button>
+					</div>
 				</section>
 
 				</form>
@@ -6316,14 +6427,18 @@ $('table').on('click', '.RemoveRow', function(){
             data: {unit: unit, csrf: <?php echo json_encode(isset($_SESSION['auto_invoice_notes_csrf']) ? $_SESSION['auto_invoice_notes_csrf'] : ''); ?>}
         }).done(function (profile) {
             $('#contract_biller_unit').val(unit);
-            $contractBiller.empty().prop('disabled', !!profile.assigned);
-            if (profile.assigned) {
+            var locked = !!profile.assigned && !profile.canChange, listed = false;
+            $contractBiller.empty().prop('disabled', locked);
+            if (locked) {
                 $contractBiller.append($('<option>').text(profile.billerName));
             } else {
-                $contractBiller.append($('<option>').val('').text('Choose a biller profile'));
+                if (!profile.assigned) $contractBiller.append($('<option>').val('').text('Choose a biller profile'));
                 $.each(profile.options, function (_, entry) {
-                    $contractBiller.append($('<option>').val(entry.id).text(entry.profile.billerName).data('profile', entry.profile));
+                    var isAssigned = profile.assigned && String(entry.id) === String(profile.assigned);
+                    if (isAssigned) listed = true;
+                    $contractBiller.append($('<option>').val(entry.id).text(entry.profile.billerName).data('profile', entry.profile).prop('selected', isAssigned));
                 });
+                if (profile.assigned && !listed) $contractBiller.append($('<option>').val(profile.assigned).text(profile.billerName).prop('selected', true));
             }
         }).fail(function (response, status) {
             if (status !== 'abort') $contractBiller.find('option').text('Biller profile unavailable');
