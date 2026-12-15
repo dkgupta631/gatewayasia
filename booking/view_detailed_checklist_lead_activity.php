@@ -539,24 +539,73 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
                         <div class="toggleaddcallactivity" <?php if((!isset($_GET['lid']) || !empty($gwLidClosed)) && !$activity_error) { ?>style="display: none;" <?php } ?>>
 
 
-                         <div class="box-body acd-box-body">  
-                          <div class="divforleaddethead"><?php echo $is_editing ? 'Edit Lead Activity' : 'Add Lead Activity'; ?></div>
-                          <div id="errohistoryleadmessage" data-success-message="Lead activity saved successfully." data-failure-message="Lead activity could not be saved." aria-live="polite" style="margin:14px 0;max-width:620px;"></div>
-                          <form id="gatewayLeadActivityForm" action="<?php echo !empty($gwLidClosed) ? htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8') : ''; ?>" method="post" enctype="multipart/form-data" class="acd-form" novalidate>
-    <input type="hidden" name="txtleadid" value="<?php echo $_GET['id']; ?>">
-
-    <div class="form-group">
-        <label for="txtchecklistname"><span style="color:red;">*</span>Name :</label>
-        <input class="form-control" type="text" name="txtchecklistname" value="<?php echo $rowmainlead['checklist_name']; ?>" readonly>
+                         <div class="box-body acd-box-body gw-af">
+                          <div class="gw-af-head"><div><div class="divforleaddethead"><?php echo $is_editing ? 'Edit Lead Activity' : 'Add Lead Activity'; ?></div><p>Fields marked <span class="gw-req">*</span> are required.</p></div>
+                            <?php if ($is_editing) { ?><a class="gw-af-x" title="Close" href="<?php echo htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8'); ?>">&times;</a><?php } else { ?><button type="button" class="gw-af-x toggleaddcallactivitybutton" title="Close">&times;</button><?php } ?></div>
+                          <div id="errohistoryleadmessage" data-success-message="Lead activity saved successfully." data-failure-message="Lead activity could not be saved." aria-live="polite" class="gw-af-msg"></div>
+                          <form id="gatewayLeadActivityForm" action="<?php echo !empty($gwLidClosed) ? htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8') : ''; ?>
+    <input type="hidden" name="txtleadid" value="<?php echo (int)$_GET['id']; ?>">
+    <div class="gw-af-sec">
+      <div class="gw-af-sec-title"><i class="fa fa-flag"></i> Activity <span>What kind of activity is this?</span></div>
+      <div class="gw-af-grid">
+        <div class="form-group">
+          <label for="entity_type"><span style="color:red;">*</span>Activity Type</label>
+        <select class="form-control" name="entity_type">
+            <option value="">-- Choose Type --</option>
+            <?php foreach (gateway_activity_types($link) as $gwTypeKey => $gwTypeLabel) { ?>
+            <option value="<?php echo htmlspecialchars($gwTypeKey, ENT_QUOTES, 'UTF-8'); ?>" <?php if($entity_type == $gwTypeKey){ echo 'selected'; } ?>><?php echo htmlspecialchars($gwTypeLabel, ENT_QUOTES, 'UTF-8'); ?></option>
+            <?php } ?>
+        </select>
+        </div>
+        <div class="form-group">
+          <label for="txtFBuilding"><span style="color:red;">*</span>Deal Type</label>
+        <select class="form-control" name="historytypes">
+            <option value="">-- Choose Type --</option>
+            <option value="rental" <?php if($history_type == 'rental'){ echo 'selected'; } ?>>Rental</option>
+            <option value="deal" <?php if($history_type == 'deal'){ echo 'selected'; } ?>>Deal</option>
+        </select>
+        </div>
+        <div class="form-group">
+          <label for="historystatus"><span style="color:red;">*</span>Status</label>
+        <select name="historystatus" class="form-control">
+            <option value="active" <?php if($historystatus == 'active') { echo 'selected'; } ?>>Active</option>
+            <option value="close" <?php if($historystatus == 'close') { echo 'selected'; } ?>>Close</option>
+            <option value="suspended" <?php if($historystatus == 'suspended') { echo 'selected'; } ?>>Suspended</option>
+            <option value="confirmed" <?php if($historystatus == 'confirmed') { echo 'selected'; } ?>>Confirmed</option>
+            <option value="dropped" <?php if($historystatus == 'dropped') { echo 'selected'; } ?>>Dropped</option>
+        </select>
+        </div>
+        <div class="form-group">
+          <label for="txtFBuilding"><span style="color:red;">*</span>Date</label>
+        <input id="historydate5" class="form-control" type="text" name="historydate" autocomplete="off" value="<?php echo $history_date; ?>">
+        </div>
+        </div>
     </div>
-    
-    <div class="form-group">
-        <label for="txtchecklisthistory_company">Company :</label>
-        <input class="form-control" type="text" name="txtchecklisthistory_company" value="<?php echo htmlspecialchars($txtchecklisthistory_company); ?>">
+    <div class="gw-af-sec">
+      <div class="gw-af-sec-title"><i class="fa fa-clock-o"></i> Schedule</div>
+      <div class="gw-af-grid">
+        <div class="form-group">
+          <label for="activity_record_date">Activity Record (Date Time)</label>
+        <input class="form-control" type="datetime-local" name="activity_record_date" value="<?php echo $activity_record_date; ?>">
+        </div>
+        <div class="form-group">
+          <label for="activity_date">Activity (Date Time)</label>
+        <input class="form-control" type="datetime-local" name="activity_date" value="<?php echo $activity_date; ?>">
+        </div>
+        <div class="form-group">
+          <label for="activity_close_date">Activity Close Date and Time</label>
+        <input class="form-control" type="datetime-local" name="activity_close_date" value="<?php echo $activity_close_date; ?>">
+        </div>
+        <div class="form-group gw-af-switch-wrap">
+          <label class="gw-af-switch"><input type="checkbox" name="close" value="1" <?php if($close_status) { echo 'checked'; } ?>><span class="gw-af-slider"></span><span class="gw-af-switch-text">Mark activity as closed <small>Closed activities can no longer be edited</small></span></label>
+        </div>
+        </div>
     </div>
-
-    <div class="form-group">
-        <label for="complex">Complex:</label>
+    <div class="gw-af-sec">
+      <div class="gw-af-sec-title"><i class="fa fa-building-o"></i> Property <span>Optional</span></div>
+      <div class="gw-af-grid g3">
+        <div class="form-group">
+          <label for="complex">Complex</label>
         <select name="complex" id="complex" class="form-control">
             <option value="">--Select Complex--</option>
             <?php 
@@ -570,20 +619,17 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
                 }
             ?>
         </select>
-    </div>
-
-    <div class="form-group">
-        <label for="ddlFloorNo">Subdivision:</label>
+        </div>
+        <div class="form-group">
+          <label for="ddlFloorNo">Subdivision</label>
         <select name="ddlFloorNo" id="ddlFloorNo" class="form-control">
             <option value="">--Select Subdivision--</option>
         </select>
-    </div>
-
-    <div class="form-group">
-        <label for="ddlUnitNo">Units:</label>
+        </div>
+        <div class="form-group">
+          <label for="ddlUnitNo">Units</label>
         <select name="ddlUnitNo[]" id="ddlUnitNo" class="form-control" multiple>
-            <option value="">--Select Units--</option>
-            <?php 
+                        <?php 
                 if (!empty($properties)) {
                     $result_unit = mysql_query("SELECT uid, unit_no FROM tbl_add_unit WHERE uid IN (" . implode(',', array_map('intval', $properties)) . ") ORDER BY unit_no ASC", $link);
                     while ($row_unit = mysql_fetch_array($result_unit)) {
@@ -593,10 +639,22 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
                 }
             ?>
         </select>
+        </div>
+        </div>
     </div>
-
-    <div class="form-group">
-        <label for="assigned_to">Assigned To Staff:</label>
+    <div class="gw-af-sec">
+      <div class="gw-af-sec-title"><i class="fa fa-users"></i> Contact &amp; Staff</div>
+      <div class="gw-af-grid g3">
+        <div class="form-group">
+          <label for="txtchecklistname"><span style="color:red;">*</span>Name</label>
+        <input class="form-control" type="text" name="txtchecklistname" value="<?php echo $rowmainlead['checklist_name']; ?>" readonly>
+        </div>
+        <div class="form-group">
+          <label for="txtchecklisthistory_company">Company</label>
+        <input class="form-control" type="text" name="txtchecklisthistory_company" value="<?php echo htmlspecialchars($txtchecklisthistory_company); ?>">
+        </div>
+        <div class="form-group">
+          <label for="assigned_to">Assigned To Staff</label>
         <select name="assigned_to[]" id="assigned_to" class="form-control" multiple>
             <?php 
                 $result_employee = mysql_query("SELECT eid, e_name FROM tbl_add_employee ORDER BY e_name ASC", $link);
@@ -606,71 +664,23 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
                 }
             ?>
         </select>
+        </div>
+        </div>
     </div>
-
-    <div class="form-group"> 
-        <label for="txtFBuilding"><span style="color:red;">*</span>Deal Type :</label>
-        <select class="form-control" name="historytypes">
-            <option value="">-- Choose Type --</option>
-            <option value="rental" <?php if($history_type == 'rental'){ echo 'selected'; } ?>>Rental</option>
-            <option value="deal" <?php if($history_type == 'deal'){ echo 'selected'; } ?>>Deal</option>
-        </select>
+    <div class="gw-af-sec">
+      <div class="gw-af-sec-title"><i class="fa fa-comment-o"></i> Remarks</div>
+      <div class="gw-af-grid">
+        <div class="form-group gw-af-wide">
+          <label for="remarkhistory">Remarks</label>
+        <textarea class="form-control" name="remarkhistory" id="remarkhistory" rows="4" placeholder="What happened, what was discussed, next steps..."><?php echo htmlspecialchars($remarkhistory); ?></textarea>
+        </div>
+        </div>
     </div>
-    <div class="form-group"> 
-        <label for="entity_type"><span style="color:red;">*</span>Activity Type :</label>
-        <select class="form-control" name="entity_type">
-            <option value="">-- Choose Type --</option>
-            <?php foreach (gateway_activity_types($link) as $gwTypeKey => $gwTypeLabel) { ?>
-            <option value="<?php echo htmlspecialchars($gwTypeKey, ENT_QUOTES, 'UTF-8'); ?>" <?php if($entity_type == $gwTypeKey){ echo 'selected'; } ?>><?php echo htmlspecialchars($gwTypeLabel, ENT_QUOTES, 'UTF-8'); ?></option>
-            <?php } ?>
-        </select>
+    <div class="gw-af-foot">
+      <?php if ($is_editing) { ?><a class="gw-af-btn ghost" href="<?php echo htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8'); ?>">Cancel</a><?php } else { ?><button type="button" class="gw-af-btn ghost toggleaddcallactivitybutton">Cancel</button><?php } ?>
+      <input type="hidden" name="submitaddhistory" value="1">
+      <button type="submit" id="gwActSubmit" class="gw-af-btn primary"><i class="fa fa-check"></i> <span><?php echo $is_editing ? 'Update Activity' : 'Save Activity'; ?></span></button>
     </div>
-
-    <div class="form-group">
-        <label for="txtFBuilding"><span style="color:red;">*</span>Date :</label>
-        <input id="historydate5" class="form-control" type="text" name="historydate" value="<?php echo $history_date; ?>">
-    </div>
-
-    <div class="form-group">
-        <label for="activity_record_date">Activity Record (Date Time):</label>
-        <input class="form-control" type="datetime-local" name="activity_record_date" value="<?php echo $activity_record_date; ?>">
-    </div>
-
-    <div class="form-group">
-        <label for="activity_date">Activity (Date Time):</label>
-        <input class="form-control" type="datetime-local" name="activity_date" value="<?php echo $activity_date; ?>">
-    </div>
-
-    <div class="form-group">
-        <label for="remarkhistory">Remarks:</label>
-        <textarea class="form-control" name="remarkhistory" id="remarkhistory" rows="5" style="width:100%; min-height:140px;"><?php echo htmlspecialchars($remarkhistory); ?></textarea>
-    </div>
-
-    <div class="form-group">
-        <label for="activity_close_date">Activity Close Date and Time:</label>
-        <input class="form-control" type="datetime-local" name="activity_close_date" value="<?php echo $activity_close_date; ?>">
-    </div>
-
-    <div class="form-group">
-        <label for="historystatus"><span style="color:red;">*</span>Status :</label>
-        <select name="historystatus" class="form-control">
-            <option value="active" <?php if($historystatus == 'active') { echo 'selected'; } ?>>Active</option>
-            <option value="close" <?php if($historystatus == 'close') { echo 'selected'; } ?>>Close</option>
-            <option value="suspended" <?php if($historystatus == 'suspended') { echo 'selected'; } ?>>Suspended</option>
-            <option value="confirmed" <?php if($historystatus == 'confirmed') { echo 'selected'; } ?>>Confirmed</option>
-            <option value="dropped" <?php if($historystatus == 'dropped') { echo 'selected'; } ?>>Dropped</option>
-        </select>
-    </div>
-
-    <div class="form-group">
-        <label for="close">Close:</label>
-        <input type="checkbox" style="width:20px; height:20px;" name="close" value="1" <?php if($close_status) { echo 'checked'; } ?>>
-    </div>
-
-   <div class="col-lg-12 py-4" style="display:flex; align-ites:center; justify-content:center;">
-        <input type="hidden" name="submitaddhistory" value="1">
-        <input type="submit" id="gwActSubmit" class="table-form-save-btn" value="<?php echo $is_editing ? 'Update' : 'Add'; ?>"/>
-   </div>
 </form>
 
 
@@ -988,6 +998,83 @@ dl.gw-lead-facts dd{word-break:normal;overflow-wrap:anywhere}
 #gwActModal .modal-header:before,#gwActModal .modal-header:after{display:none}
 #gwActModal .modal-header .close{float:none;opacity:.85;margin:0 0 0 12px}
 #gwActModal dl.gw-act-dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* ---- Activity form (sectioned layout) ---- */
+.toggleaddcallactivity{padding:0!important;border:1px solid #e3e8ef!important;overflow:visible}
+.acd-box-body.gw-af{border:0!important;border-radius:12px!important;overflow:visible!important;padding:0!important;background:#fff}
+.gw-af-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px 14px;border-bottom:1px solid #eef1f5}
+.gw-af-head .divforleaddethead{background:none!important;color:#1d2939!important;font-size:17px!important;font-weight:700;padding:0!important;margin:0!important;border:0!important}
+.gw-af-head p{margin:3px 0 0;font-size:12.5px;color:#667085}
+.gw-req{color:#d92d20}
+.gw-af-x{border:0;background:#f2f4f7;color:#475467;width:32px;height:32px;border-radius:8px!important;font-size:20px;line-height:30px;text-align:center;cursor:pointer;text-decoration:none!important;flex:0 0 32px}
+.gw-af-x:hover{background:#e4e7ec;color:#1d2939}
+.gw-af-msg{margin:14px 22px 0}.gw-af-msg:empty{display:none}.gw-af-msg .alert{border-radius:10px!important;margin:0;font-size:13px}
+.gw-af-msg .alert-danger{background:#fef3f2!important;border:1px solid #fecdca!important;color:#b42318!important}
+.gw-af-msg .alert-success{background:#ecfdf3!important;border:1px solid #abefc6!important;color:#067647!important}
+#gatewayLeadActivityForm.acd-form{padding:6px 22px 0!important}
+.gw-af-sec{padding:16px 22px;border-bottom:1px dashed #e4e7ec}
+.gw-af-sec-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1f6feb;margin-bottom:12px}
+.gw-af-sec-title i{margin-right:5px}
+.gw-af-sec-title span{text-transform:none;letter-spacing:0;font-weight:500;color:#98a2b3;margin-left:6px;font-size:12px}
+.gw-af-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px}
+.gw-af .gw-af-grid .form-group{float:none!important;width:auto!important;margin:0!important;padding:0!important;min-width:0}
+.gw-af .gw-af-grid .form-group.gw-af-wide{grid-column:1/-1}
+.gw-af .gw-af-grid label{display:block;font-size:12.5px!important;font-weight:600!important;color:#344054!important;margin:0 0 6px!important}
+.gw-af .gw-af-grid label span[style*="color:red"]{color:#d92d20!important;margin-right:2px}
+.gw-af .gw-af-grid .form-control{height:40px;border:1px solid #d0d5dd!important;border-radius:8px!important;box-shadow:none!important;font-size:13.5px;color:#1d2939;padding:8px 12px;background-color:#fff}
+.gw-af .gw-af-grid .form-control:focus{border-color:#1f6feb!important;box-shadow:0 0 0 3px rgba(31,111,235,.12)!important}
+.gw-af .gw-af-grid .form-control[readonly]{background:#f9fafb!important;color:#475467}
+.gw-af .gw-af-grid textarea.form-control{height:auto;min-height:96px;resize:vertical}
+.gw-af .gw-af-grid .has-error .form-control{border-color:#d92d20!important;box-shadow:0 0 0 3px rgba(217,45,32,.1)!important}
+.gw-af .gw-af-grid .btn-group,.gw-af .gw-af-grid .multiselect-native-select .btn-group{width:100%}
+.gw-af .gw-af-grid .multiselect.dropdown-toggle{height:40px;border:1px solid #d0d5dd!important;border-radius:8px!important;background:#fff!important;text-align:left!important;padding:8px 12px;font-size:13.5px;color:#1d2939;box-shadow:none!important;overflow:hidden;text-overflow:ellipsis}
+.gw-af .gw-af-grid .multiselect.dropdown-toggle .caret{float:right;margin-top:8px}
+.gw-af .gw-af-grid .multiselect-container{width:100%;max-height:260px;overflow-y:auto;border-radius:8px!important}
+/* multiselect dropdown menus (Units / Assigned To Staff) */
+.gw-af .multiselect-container.dropdown-menu{min-width:100%;width:100%;padding:6px;margin-top:4px;border:1px solid #e3e8ef!important;border-radius:10px!important;box-shadow:0 12px 28px rgba(16,24,40,.14)!important;max-height:280px;overflow-y:auto;z-index:1060}
+.gw-af .multiselect-container>li{list-style:none;padding:0;margin:0}
+.gw-af .multiselect-container>li>a{display:block;padding:0!important;border-radius:6px!important;color:#344054!important;background:none!important;text-decoration:none!important}
+.gw-af .gw-af-grid .multiselect-container>li>a>label,.gw-af .multiselect-container>li>a>label.checkbox{display:flex!important;align-items:center;gap:9px;margin:0!important;padding:8px 10px!important;font-size:13px!important;font-weight:500!important;color:#344054!important;cursor:pointer;white-space:normal;line-height:1.3;text-transform:none}
+.gw-af .multiselect-container>li>a>label>input[type=checkbox]{position:static!important;float:none!important;display:inline-block!important;opacity:1!important;margin:0!important;width:16px!important;height:16px!important;flex:0 0 16px;accent-color:#1f6feb}
+.gw-af .multiselect-container>li>a:hover{background:#f5f8ff!important}
+.gw-af .multiselect-container>li.active>a,.gw-af .multiselect-container>li.active>a:hover,.gw-af .multiselect-container>li.active>a:focus{background:#eaf2ff!important}
+.gw-af .multiselect-container>li.active>a>label{color:#1858c4!important;font-weight:600!important}
+.gw-af .multiselect-container>li.multiselect-all{border-bottom:1px solid #eef1f5;margin-bottom:4px;padding-bottom:4px}
+.gw-af .multiselect-container>li.multiselect-all label{font-weight:600!important}
+.gw-af .multiselect-container>li.multiselect-filter{padding:2px 2px 6px}
+.gw-af .multiselect-container .multiselect-filter .input-group{display:flex;align-items:center;width:100%;border:1px solid #d0d5dd;border-radius:8px!important;background:#fff;overflow:hidden}
+.gw-af .multiselect-container .multiselect-filter .input-group-addon{border:0;background:none;padding:0 4px 0 10px;width:auto;color:#98a2b3}
+.gw-af .multiselect-container .multiselect-filter .input-group-btn{width:auto}
+.gw-af .multiselect-container .multiselect-filter input.multiselect-search{flex:1;height:34px!important;border:0!important;box-shadow:none!important;padding:0 6px!important;font-size:13px;border-radius:0!important;min-width:0}
+.gw-af .multiselect-container .multiselect-filter .multiselect-clear-filter{height:34px;border:0!important;background:none!important;color:#98a2b3;padding:0 10px;box-shadow:none!important}
+.gw-af .multiselect-container .multiselect-filter .multiselect-clear-filter:hover{color:#475467}
+.gw-af .gw-af-grid .multiselect.dropdown-toggle{display:flex!important;align-items:center;justify-content:space-between;gap:8px}
+.gw-af .gw-af-grid .multiselect.dropdown-toggle .multiselect-selected-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gw-af .gw-af-grid .multiselect.dropdown-toggle .caret{float:none;margin:0;flex:0 0 auto}
+.gw-af-sec{position:relative}
+.gw-af-sec:has(.btn-group.open){z-index:5}
+.gw-af .gw-af-grid .multiselect.dropdown-toggle .caret{display:none!important}
+.gw-af .gw-af-grid .multiselect.dropdown-toggle,.gw-af .gw-af-grid select.form-control:not([multiple]){-webkit-appearance:none;-moz-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27 viewBox=%270 0 12 8%27%3E%3Cpath d=%27M1 1.5l5 5 5-5%27 fill=%27none%27 stroke=%27%23667085%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:12px 8px!important;cursor:pointer}
+.gw-af-switch-wrap{display:flex;align-items:flex-end}
+.gw-af-switch{display:flex!important;align-items:center;gap:10px;cursor:pointer;margin:0 0 4px!important;font-weight:600!important}
+.gw-af-switch input{position:absolute;opacity:0;width:0;height:0}
+.gw-af-slider{position:relative;flex:0 0 40px;width:40px;height:22px;border-radius:999px!important;background:#d0d5dd;transition:background .2s}
+.gw-af-slider:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%!important;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .2s}
+.gw-af-switch input:checked+.gw-af-slider{background:#1f6feb}
+.gw-af-switch input:checked+.gw-af-slider:after{left:21px}
+.gw-af-switch input:focus+.gw-af-slider{box-shadow:0 0 0 3px rgba(31,111,235,.15)}
+.gw-af-switch-text{font-size:13px;color:#1d2939;line-height:1.3}
+.gw-af-switch-text small{display:block;font-weight:400;color:#667085;font-size:11.5px}
+.gw-af-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:16px 22px 20px}
+#gatewayLeadActivityForm.acd-form{padding:0!important;margin:0!important}
+.gw-af-grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gw-af-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 20px;border-radius:8px!important;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none!important;border:1px solid transparent;width:auto!important;margin:0!important}
+.gw-af-btn.ghost{background:#fff;border-color:#d0d5dd;color:#344054!important}
+.gw-af-btn.ghost:hover{background:#f9fafb}
+.gw-af-btn.primary{background:#1f6feb;border-color:#1f6feb;color:#fff!important;min-width:150px;box-shadow:0 2px 6px rgba(31,111,235,.25)}
+.gw-af-btn.primary:hover{background:#1858c4}
+.gw-af-btn.primary[disabled]{opacity:.7;cursor:wait}
+@media(max-width:1200px){.gw-af-grid,.gw-af-grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.gw-af-grid,.gw-af-grid.g3{grid-template-columns:1fr}.gw-af-foot{flex-direction:column-reverse;align-items:stretch}}
 @media(max-width:900px){.gw-lead-info dl.gw-lead-facts{padding-left:0;border-left:0}}
 @media(max-width:900px){dl.gw-lead-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.gw-act-tools input{min-width:0;width:100%}}
 @media(max-width:600px){.gw-lead-info{flex-direction:column;align-items:flex-start}dl.gw-lead-facts{grid-template-columns:1fr}#gwActModal dl.gw-act-dl{grid-template-columns:1fr}}
@@ -1127,7 +1214,7 @@ padding: 5px 15px;
         var initialActivityFloor = <?php echo (int)$floor; ?>;
         function loadActivityUnits(floorid, selectedUnits) {
           if (!floorid) {
-            $('#ddlUnitNo').html('<option value="">--Select Units--</option>');
+            $('#ddlUnitNo').html('');
             $('#ddlUnitNo').multiselect('rebuild');
             return;
           }
@@ -1136,7 +1223,7 @@ padding: 5px 15px;
             url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
             data: {floorid: floorid, all: 'all'},
             success: function(data) {
-              $('#ddlUnitNo').html(data);
+              $('#ddlUnitNo').html(data).find('option[value=""]').remove();
               $.each(selectedUnits || [], function(_, unitId) {
                 $('#ddlUnitNo option[value="' + unitId + '"]').prop('selected', true);
               });
@@ -1215,7 +1302,7 @@ padding: 5px 15px;
           
           data: {floorid : floorid},
           success: function(data) {
-            $('#ddlUnitNo').html(data);
+            $('#ddlUnitNo').html(data).find('option[value=""]').remove();
 
             $('#ddlUnitNo').multiselect('rebuild');
         }
@@ -1301,7 +1388,7 @@ padding: 5px 15px;
       show('<b>Please fix the following:</b><br>' + problems.join('<br>'), 'alert-danger', first);
       return false;
     }
-    $('#gwActSubmit').prop('disabled', true).val('Saving...');
+    $('#gwActSubmit').prop('disabled', true).find('span').text('Saving...');
   });
   $(function () {
     var err = <?php echo json_encode($activity_error ? $activity_error : ''); ?>;
