@@ -2846,24 +2846,10 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 				    		</h4>
 							<div class="box box-info">
 								<div class="insiderows">
-									<div class="col-xs-4 form-group">
-					            		<label>Deposit :</label>
-					           			<select name="deposit_avilable">
-					           				<option value="1" <?php if($row['deposit_avilable']=='1'){ echo 'selected'; } ?> >
-					           					Yes
-					           				</option>
-					           				<option value="2" <?php if($row['deposit_avilable']=='2'){ echo 'selected'; } ?>>
-					           					No
-					           				</option>
-					           			</select>
-							        </div>
-
-										 <div class="col-xs-4 form-group">
-								            		<label>Deposit Amount :</label>
-								           			<input type="text" class="gj_contract_deposit" readonly="" value="<?php echo $row['contract_deposit']; ?>" name="deposit_amount"  >
-								        </div>
-
-					        			<div class="col-xs-4 form-group">
+									<?php /* 2026-12-15: hidden on the edit screen; values are kept and saved unchanged. */ $gwKeep = function ($v, $allowed, $def) { $v = trim((string)$v); return in_array($v, $allowed, true) ? $v : $def; }; ?>
+<input type="hidden" name="deposit_avilable" value="<?php echo $gwKeep($row['deposit_avilable'], array('1','2'), '1'); ?>">
+<input type="hidden" name="deposit_amount" class="gj_contract_deposit" value="<?php echo htmlspecialchars(trim((string)$row['contract_deposit']) === '' ? '0.00' : $row['contract_deposit'], ENT_QUOTES, 'UTF-8'); ?>">
+<div class="col-xs-4 form-group">
 								            		<label>Contract Date :</label>
 								           			<input value="<?php echo $row['contract_date']; ?>" type="date" name="contract_date">
 								        </div>
@@ -2888,19 +2874,8 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 								        </div>
 
 
-								        <div class="col-xs-4 form-group">
-						            		<label>Contract Template Language :</label>
-						           			<select name="contract_template_lang">
-						           				<option value="1" <?php if($row['contract_template_lang']=='1'){ echo 'selected'; } ?> >
-						           					English
-						           				</option>
-						           				<option value="2" <?php if($row['contract_template_lang']=='2'){ echo 'selected'; } ?>>
-						           					Chinese 
-						           				</option>
-						           			</select>
-								        </div>
-
-								        <div class="col-xs-4 form-group">
+								        <input type="hidden" name="contract_template_lang" value="<?php echo $gwKeep($row['contract_template_lang'], array('1','2'), '1'); ?>">
+<div class="col-xs-4 form-group">
 						            		<label>Contract Status :</label>
 						           			<select name="contractstatus">
 						           				<option value="1" <?php if($row['contract_status']=='1'){ echo 'selected'; } ?> >
@@ -2931,48 +2906,14 @@ if ($row_contract = mysql_fetch_assoc($result)) {
                                     <small id="contract-status-help">Draft stays editable. Select Open when the contract is ready to become active. Expiry follows the contract end date.</small>
 								        </div>
 
-								        <div class="col-xs-4 form-group">
-						            		<label>Deposit Return :</label>
-						           			<select name="deposit_return">
-						           				<option <?php if($row['deposit_return']=='2'){ echo 'selected'; } ?> value="2">
-						           					No
-						           				</option>
-						           				<option <?php if($row['deposit_return']=='1'){ echo 'selected'; } ?> value="1">
-						           					Yes
-						           				</option>
-						           			</select>
-								        </div>
-
-								        <div class="col-xs-4 form-group sale" >
+								        <input type="hidden" name="deposit_return" value="<?php echo $gwKeep($row['deposit_return'], array('2','1'), '2'); ?>">
+<div class="col-xs-4 form-group sale" >
 						            		<label>Name of the Guest</label>
 						           			<input class="gj_guest_name" type="text" value="<?php echo $row['guest_name']; ?>" name="guest_name">
 								        </div>
-                                        <div class="col-xs-4 form-group">
-						            		<label>Tax Applicable :</label>
-						           			<select name="tax_applicable">
-						           			    <option value="1">
-						           					Yes
-						           				</option>
-						           				<option value="0">
-						           					No
-						           				</option>
-						           			
-						           			</select>
-								        </div>
-								        <div class="col-xs-4 form-group">
-						            		<label>RRM - Room Remark :</label>
-						           			<select name="rrm_sts_id" class="gj_rrm_sts_id">
-						           				<option value="0"> Select RRM</option>
-
-					           					<?php $rrm_ids = mysql_query("SELECT room_remak_status.* FROM room_remak_status",$link);
-						           				 						           				
-					           					while($rrms=mysql_fetch_object($rrm_ids)) { ?>
-														<option value="<?php echo $rrms->rrm_sts_id;?>" <?php if($rrms->rrm_sts_id==$row['rrm_sts_id']){ echo 'selected'; } ?>><?php echo $rrms->rrm_status_name.' - '.$rrms->rrm_status_code;?></option>
-												<?php }  ?>
-						           			</select>
-								        </div>
-								        
-								        <div class="col-xs-4  form-group">
+                                        <input type="hidden" name="tax_applicable" value="1">
+<input type="hidden" name="rrm_sts_id" class="gj_rrm_sts_id" value="<?php echo (int)$row['rrm_sts_id']; ?>">
+<div class="col-xs-4  form-group">
 								            <label for="Prsnttxtarea">Upload Image :</label>
 								            <img class="form-control" src="<?php echo $image_emp; ?>" style="height:100px;width:100px;" id="output"/>
 								            <input type="hidden" name="img_exist" value="<?php echo $img_track; ?>" />
@@ -2991,6 +2932,57 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 					</div>
 				</section>
 
+				<?php
+				/* Contract Unit History (placed below General Information, 2026-12-15). Shows only recorded
+				 * unit moves; when none are recorded the table shows an empty state. */
+				$gwUhContract = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
+				$gwUhRows = array();
+				$gwUhResult = mysql_query("SELECT cuh.date_from, cuh.date_to, cuh.active_unit, b.name AS complex_name, f.floor_no AS sub_division, u.unit_no
+					FROM contract_unit_history cuh
+					LEFT JOIN tbl_add_unit u ON u.uid=cuh.unit
+					LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=u.building_floor_id
+					LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id
+					LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id, NULLIF(cuh.complex,0))
+					WHERE cuh.contract_id='".$gwUhContract."' ORDER BY cuh.date_from ASC, cuh.cuh_id ASC", $link);
+				while ($gwUhResult && ($gwUh = mysql_fetch_assoc($gwUhResult))) $gwUhRows[] = $gwUh;
+				// Older records may have no row flagged active (active_unit=1); then the latest row is the current unit.
+				$gwUhHasActive = false;
+				foreach ($gwUhRows as $gwUh) if ((int)$gwUh['active_unit'] === 1) $gwUhHasActive = true;
+				$gwUhDate = function ($value) {
+					$value = substr((string)$value, 0, 10);
+					return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && $value !== '0000-00-00' ? $m[3].'-'.$m[2].'-'.$m[1] : '—';
+				};
+				$gwUhEsc = function ($value) { $value = trim((string)$value); return $value === '' ? '—' : htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); };
+				?>
+				<section class="content contractnewclass gj_unit_history_sec" style="float:none;">
+					<div class="row">
+				  		<div class="col-md-12 insidecolstyle">
+				    		<h4 class="box-title">Contract Unit History <span class="gw-uh-count"><?php echo count($gwUhRows); ?> record<?php echo count($gwUhRows) === 1 ? '' : 's'; ?></span></h4>
+							<div class="box box-info gw-uh-box">
+								<div class="table-responsive">
+									<table class="table gw-uh-table">
+										<thead><tr><th style="width:48px">#</th><th>Complex</th><th>Sub Division</th><th>Unit</th><th>From Date</th><th>To Date</th><th>Status</th></tr></thead>
+										<tbody>
+										<?php if (!$gwUhRows) { ?>
+											<tr><td colspan="7" class="gw-uh-empty"><i class="fa fa-history"></i>No unit history has been recorded for this contract.</td></tr>
+										<?php } foreach ($gwUhRows as $gwUhIndex => $gwUh) { $gwUhActive = $gwUhHasActive ? (int)$gwUh['active_unit'] === 1 : $gwUhIndex === count($gwUhRows) - 1; ?>
+											<tr<?php echo $gwUhActive ? ' class="is-active"' : ''; ?>>
+												<td><?php echo $gwUhIndex + 1; ?></td>
+												<td><?php echo $gwUhEsc($gwUh['complex_name']); ?></td>
+												<td><?php echo $gwUhEsc($gwUh['sub_division']); ?></td>
+												<td><strong><?php echo $gwUhEsc($gwUh['unit_no']); ?></strong></td>
+												<td><?php echo $gwUhDate($gwUh['date_from']); ?></td>
+												<td><?php echo $gwUhDate($gwUh['date_to']); ?></td>
+												<td><span class="gw-uh-badge <?php echo $gwUhActive ? 'on' : 'off'; ?>"><?php echo $gwUhActive ? 'Current unit' : 'Previous'; ?></span></td>
+											</tr>
+										<?php } ?>
+										</tbody>
+									</table>
+								</div>
+							</div>
+						</div>
+					</div>
+				</section>
 				<section class="content contractnewclass gj_msg_rems" style="float:none;">
 					<div class="row">
 				  		<div class="col-md-12 insidecolstyle">				    		
@@ -4422,57 +4414,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 				
 				
 
-				<?php
-				/* Contract Unit History (moved to the bottom of the form, 2026-12-14). Shows only recorded
-				 * unit moves; when none are recorded the table shows an empty state. */
-				$gwUhContract = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
-				$gwUhRows = array();
-				$gwUhResult = mysql_query("SELECT cuh.date_from, cuh.date_to, cuh.active_unit, b.name AS complex_name, f.floor_no AS sub_division, u.unit_no
-					FROM contract_unit_history cuh
-					LEFT JOIN tbl_add_unit u ON u.uid=cuh.unit
-					LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=u.building_floor_id
-					LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id
-					LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id, NULLIF(cuh.complex,0))
-					WHERE cuh.contract_id='".$gwUhContract."' ORDER BY cuh.date_from ASC, cuh.cuh_id ASC", $link);
-				while ($gwUhResult && ($gwUh = mysql_fetch_assoc($gwUhResult))) $gwUhRows[] = $gwUh;
-				// Older records may have no row flagged active (active_unit=1); then the latest row is the current unit.
-				$gwUhHasActive = false;
-				foreach ($gwUhRows as $gwUh) if ((int)$gwUh['active_unit'] === 1) $gwUhHasActive = true;
-				$gwUhDate = function ($value) {
-					$value = substr((string)$value, 0, 10);
-					return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && $value !== '0000-00-00' ? $m[3].'-'.$m[2].'-'.$m[1] : '—';
-				};
-				$gwUhEsc = function ($value) { $value = trim((string)$value); return $value === '' ? '—' : htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); };
-				?>
-				<section class="content contractnewclass gj_unit_history_sec" style="float:none;">
-					<div class="row">
-				  		<div class="col-md-12 insidecolstyle">
-				    		<h4 class="box-title">Contract Unit History <span class="gw-uh-count"><?php echo count($gwUhRows); ?> record<?php echo count($gwUhRows) === 1 ? '' : 's'; ?></span></h4>
-							<div class="box box-info gw-uh-box">
-								<div class="table-responsive">
-									<table class="table gw-uh-table">
-										<thead><tr><th style="width:48px">#</th><th>Complex</th><th>Sub Division</th><th>Unit</th><th>From Date</th><th>To Date</th><th>Status</th></tr></thead>
-										<tbody>
-										<?php if (!$gwUhRows) { ?>
-											<tr><td colspan="7" class="gw-uh-empty"><i class="fa fa-history"></i>No unit history has been recorded for this contract.</td></tr>
-										<?php } foreach ($gwUhRows as $gwUhIndex => $gwUh) { $gwUhActive = $gwUhHasActive ? (int)$gwUh['active_unit'] === 1 : $gwUhIndex === count($gwUhRows) - 1; ?>
-											<tr<?php echo $gwUhActive ? ' class="is-active"' : ''; ?>>
-												<td><?php echo $gwUhIndex + 1; ?></td>
-												<td><?php echo $gwUhEsc($gwUh['complex_name']); ?></td>
-												<td><?php echo $gwUhEsc($gwUh['sub_division']); ?></td>
-												<td><strong><?php echo $gwUhEsc($gwUh['unit_no']); ?></strong></td>
-												<td><?php echo $gwUhDate($gwUh['date_from']); ?></td>
-												<td><?php echo $gwUhDate($gwUh['date_to']); ?></td>
-												<td><span class="gw-uh-badge <?php echo $gwUhActive ? 'on' : 'off'; ?>"><?php echo $gwUhActive ? 'Current unit' : 'Previous'; ?></span></td>
-											</tr>
-										<?php } ?>
-										</tbody>
-									</table>
-								</div>
-							</div>
-						</div>
-					</div>
-				</section>
+				
 				<style>
 				.gj_unit_history_sec .gw-uh-count{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:12px;background:rgba(255,255,255,.18);font-size:11.5px;font-weight:600;vertical-align:middle}
 				.gw-uh-box{padding:0!important;overflow:hidden;margin-bottom:0!important}
@@ -4562,6 +4504,138 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 					});
 				}());
 				</script>
+				<style>
+/* Edit Contract - PMS layout (2026-12-15). Same colours; layout and spacing only. */
+#gatewayContractEditForm section.contractnewclass,#gatewayContractEditForm .gw-ud>.contractnewclass,#gatewayContractEditForm #gaAutoInvoice{border:1px solid #e3e8f0!important;border-radius:10px!important;box-shadow:0 1px 2px rgba(16,24,40,.04),0 2px 6px rgba(16,24,40,.05)!important;margin-bottom:16px!important;scroll-margin-top:140px}
+#gatewayContractEditForm .gw-ud>.contractnewclass h4.box-title,#gatewayContractEditForm section.contractnewclass h4.box-title{padding:11px 16px!important;font-size:15px!important;line-height:30px!important;letter-spacing:.2px;margin:0!important}
+#gatewayContractEditForm section.contractnewclass h4.box-title button{margin-top:1px!important}
+.gw-sec-ico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.14);margin-right:10px;font-size:14px;vertical-align:top}
+.gw-sec-ico i{line-height:1!important;margin:0!important;display:block}
+#gatewayContractEditForm section.contractnewclass .box.box-info{margin-bottom:0!important;padding:14px 6px 2px!important}
+#gatewayContractEditForm section.contractnewclass .box.box-info.gw-uh-box{padding:0!important}
+/* list headers (Other Charges, Extras, Meter Reading ...) */
+#gatewayContractEditForm .gw-list-head{display:flex;flex-wrap:wrap;width:100%;margin:-14px -6px 8px!important;padding:0 6px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;width:calc(100% + 12px)}
+#gatewayContractEditForm .gw-list-head>*{padding-top:10px!important;padding-bottom:10px!important;margin:0!important;font-size:11px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.5px;color:#475569!important;border:0!important;min-height:0!important}
+#gatewayContractEditForm .gw-empty-note{display:none;clear:both;margin:4px 10px 14px;padding:16px;border:1px dashed #cbd5e1;border-radius:8px;text-align:center;color:#64748b;font-size:13px;background:#fafbfc}
+#gatewayContractEditForm .gw-empty-note i{margin-right:6px;color:#94a3b8}
+#gatewayContractEditForm .gw-empty-note.on{display:block}
+/* radios */
+#gatewayContractEditForm input[type=radio]{accent-color:#364978;width:16px!important;height:16px!important;margin:0!important;position:static!important;cursor:pointer;flex:0 0 auto}
+#gatewayContractEditForm .gj_want_close_radio,#gatewayContractEditForm .gj_con_exten_span{display:inline-flex!important;align-items:center;gap:8px;margin:0 8px 6px 0!important;padding:7px 14px 7px 11px!important;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:#334155;cursor:pointer;line-height:1.2;float:none!important;width:auto!important;transition:border-color .15s,background .15s}
+#gatewayContractEditForm .gj_want_close_radio:hover,#gatewayContractEditForm .gj_con_exten_span:hover{border-color:#364978}
+#gatewayContractEditForm .gj_want_close_radio.is-on,#gatewayContractEditForm .gj_con_exten_span.is-on{border-color:#364978;background:#eef2f9;color:#364978}
+#gatewayContractEditForm .gj_want_close_radio:first-child{margin-left:10px!important}
+#gatewayContractEditForm .gj_con_exten_div{display:flex;flex-wrap:wrap;margin:6px 0 12px!important;padding:0!important}
+#gatewayContractEditForm .gj_con_ext_isdue{display:inline-block;margin:0 0 10px;padding:5px 12px;border-radius:6px;background:#f1f5f9;color:#334155;font-weight:600;font-size:12.5px}
+#gatewayContractEditForm .gj_want_close{font-size:13.5px;color:#334155;margin:4px 0 10px}
+/* nested sub-section header (Variable Utility Service) */
+#gatewayContractEditForm h4.newclassforutilheadr{background:#eef2f9!important;color:#364978!important;font-size:13.5px!important;padding:9px 16px!important;margin:12px -6px 0!important;border-radius:0!important;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;line-height:28px}
+#gatewayContractEditForm h4.newclassforutilheadr button{background:#fff!important;color:#364978!important;border:1px solid #cbd5e1!important}
+#gatewayContractEditForm .gw-ud>.contractnewclass{margin-right:15px}
+/* AdminLTE .wrapper is overflow:hidden, which disables sticky; clip keeps the same clipping without that side effect. */
+.wrapper{overflow:clip!important}
+/* section navigation */
+.gw-sec-nav{position:sticky;z-index:30;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;margin:0 0 16px;padding:8px 10px;background:#fff;border:1px solid #e3e8f0;border-radius:10px;box-shadow:0 2px 8px rgba(16,24,40,.06)}
+.gw-sec-nav a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:#475569;text-decoration:none!important;white-space:nowrap;border:1px solid transparent}
+.gw-sec-nav a i{color:#94a3b8}
+.gw-sec-nav a:hover{background:#f1f5f9;color:#364978}
+.gw-sec-nav a.on{background:#364978;color:#fff}.gw-sec-nav a.on i{color:#fff}
+/* Auto Invoice: same card language as the other sections */
+#gatewayContractEditForm #gaAutoInvoice{font-family:inherit;padding:0!important;margin-top:0!important;background:#fff;overflow:hidden}
+#gaAutoInvoice .ga-auto-header{background:#364978;border-radius:0;margin:0;padding:11px 16px;gap:18px;min-height:52px}
+#gaAutoInvoice .ga-auto-header h3{font-size:15px;line-height:30px;padding-right:18px;font-family:inherit}
+#gaAutoInvoice .ga-auto-header h3 i{display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:8px;background:rgba(255,255,255,.14);margin-right:10px;font-size:14px;vertical-align:top}
+#gaAutoInvoice .ga-enable{font-size:13px;font-weight:600!important}
+#gaAutoInvoice .ga-header-actions{gap:6px}
+#gaAutoInvoice .ga-header-actions .ga-button{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.55)!important;padding:5px 12px!important;font-size:12.5px!important;font-weight:600;border-radius:6px!important}
+#gaAutoInvoice .ga-header-actions .ga-button:hover{background:#fff!important;color:#364978!important}
+#gaAutoInvoice .ga-header-actions .ga-danger:hover{background:#fee2e2!important;color:#b91c1c!important;border-color:#fecaca!important}
+#gaAutoInvoice #gaInvoiceGroups{padding:14px 14px 2px}
+#gaAutoInvoice .ga-invoice-group{border-color:#e3e8f0;box-shadow:none}
+#gaAutoInvoice .ga-group-fields>label,#gaAutoInvoice .ga-summary>label{font-size:11px!important;text-transform:uppercase;letter-spacing:.5px;color:#64748b!important;font-weight:600!important;line-height:1.4}
+#gaAutoInvoice input:not([type=checkbox]),#gaAutoInvoice select,#gaAutoInvoice textarea{text-transform:none;letter-spacing:0;font-size:13px!important;color:#1e293b;border-color:#cbd5e1!important}
+#gaAutoInvoice .ga-items-heading{background:#f1f5f9}
+#gaAutoInvoice .ga-items-heading h4{font-size:13.5px;color:#1e293b}
+#gaAutoInvoice .ga-items-table th{background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#475569}
+#gaAutoInvoice .ga-summary{margin:0 14px 14px;background:#f8fafc;border-color:#e3e8f0;padding:16px;gap:18px}
+#gaAutoInvoice .ga-summary input{font-weight:700!important;font-size:14px!important}
+#gaAutoInvoice>.box{margin:0!important;border:0!important;border-top:1px solid #e3e8f0!important;border-radius:0!important;box-shadow:none!important}
+#gaAutoInvoice>.box .box-header{padding:12px 16px 4px}
+#gaAutoInvoice>.box .box-title{font-size:13.5px;font-weight:700;color:#1e293b}
+#gaAutoInvoice>.box .box-body{padding:4px 16px 16px}
+#gaAutoInvoice>.box table{margin:0;border:1px solid #e3e8f0}
+#gaAutoInvoice>.box th{background:#f8fafc!important;color:#475569!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.4px;font-weight:600!important;border-color:#e3e8f0!important;padding:9px 12px!important}
+#gaAutoInvoice>.box td{font-size:13px;color:#1e293b;border-color:#eef1f5!important;padding:9px 12px!important;vertical-align:middle!important}
+/* sticky action bar */
+#gatewayContractEditForm ~ .gw-form-actions,.gw-form-actions{position:sticky;bottom:0;z-index:25;padding:8px 0 14px!important;background:linear-gradient(rgba(247,247,247,0),#f7f7f7 35%)}
+</style>
+<script>
+(function () {
+	var form = document.getElementById('gatewayContractEditForm');
+	if (!form) return;
+	var icons = {'contract plan details':'file-text-o','unit details':'building-o','general information':'info-circle','contract unit history':'history','message and remarks':'comments-o','deposit history':'money','other charges':'list','variable utility service':'bolt','ocrm':'users','manage parking':'car','room occupants':'user','contract items (extras)':'cubes','contract clause':'gavel','witness':'pencil-square-o','close contract':'lock','contract extension':'refresh','notification':'bell-o','contract - meter reading':'tachometer','auto invoice':'file-text-o'};
+	function titleOf(h) { var t = ''; [].forEach.call(h.childNodes, function (n) { if (n.nodeType === 3) t += n.nodeValue; }); return t.replace(/\s+/g, ' ').trim(); }
+	var sections = [];
+	[].forEach.call(form.querySelectorAll('section'), function (sec, i) {
+		if (sec.id !== 'gaAutoInvoice' && !sec.querySelector(':scope > .row > .insidecolstyle > h4.box-title, :scope h4.box-title')) return;
+		if (sec.parentNode.closest && sec.parentNode.closest('section')) return;
+		var h = sec.id === 'gaAutoInvoice' ? sec.querySelector('.ga-auto-header h3') : sec.querySelector('h4.box-title');
+		if (!h) return;
+		var title = sec.id === 'gaAutoInvoice' ? 'Auto Invoice' : titleOf(h);
+		if (!title) return;
+		var icon = icons[title.toLowerCase()] || 'file-o';
+		if (sec.id !== 'gaAutoInvoice' && !h.querySelector('.gw-sec-ico')) { var s = document.createElement('span'); s.className = 'gw-sec-ico'; s.innerHTML = '<i class="fa fa-' + icon + '"></i>'; h.insertBefore(s, h.firstChild); }
+		if (!sec.id) sec.id = 'gw-sec-' + i;
+		sections.push({el: sec, title: title, icon: icon});
+		var box = sec.querySelector('.box.box-info');
+		if (!box || sec.id === 'gaAutoInvoice') return;
+		// List header rows: plain text columns, no fields.
+		var head = null;
+		[].forEach.call(box.querySelectorAll('.insiderows > div, .insiderows > .row'), function (d) {
+			if (d.querySelector('input,select,textarea,button,table,img,label,h4') ) return;
+			var cols = [].filter.call(d.children, function (c) { return /\bform-group\b|\bcol-/.test(c.className); });
+			if (cols.length >= 2 && d.textContent.replace(/\s+/g, ' ').trim().length < 200) { d.classList.add('gw-list-head'); head = head || d; }
+		});
+		// Drop the stray "/" text between Yes / No choices.
+		[].forEach.call(sec.querySelectorAll('.gj_want_close_radio'), function (p) { var n = p.nextSibling; if (n && n.nodeType === 3 && n.nodeValue.trim() === '/') n.nodeValue = ' '; });
+		// Empty-state for list sections (header buttons or list header).
+		if ((head || h.querySelector('button')) && !box.querySelector('h4')) {
+			var note = document.createElement('div'); note.className = 'gw-empty-note'; note.innerHTML = '<i class="fa fa-inbox"></i>No records yet.';
+			box.appendChild(note);
+			var check = function () { note.classList.toggle('on', !box.querySelector('input:not([type=hidden]),select,textarea,table,img')); };
+			check();
+			if (window.MutationObserver) new MutationObserver(check).observe(box, {childList: true, subtree: true});
+		}
+	});
+	// Choice pills: click anywhere on the pill selects its radio; highlight the checked one.
+	var pills = form.querySelectorAll('.gj_want_close_radio, .gj_con_exten_span');
+	function paint() { [].forEach.call(pills, function (p) { var r = p.querySelector('input[type=radio]'); p.classList.toggle('is-on', !!(r && r.checked)); }); }
+	[].forEach.call(pills, function (p) { p.addEventListener('click', function (e) { var r = p.querySelector('input[type=radio]'); if (r && e.target !== r && !r.checked) r.click(); setTimeout(paint, 0); }); });
+	form.addEventListener('change', function (e) { if (e.target && e.target.type === 'radio') paint(); });
+	paint();
+	if (sections.length < 3) return;
+	var nav = document.createElement('nav'); nav.className = 'gw-sec-nav'; nav.setAttribute('aria-label', 'Contract sections');
+	sections.forEach(function (s) { var a = document.createElement('a'); a.href = '#' + s.el.id; a.innerHTML = '<i class="fa fa-' + s.icon + '"></i>' + s.title; s.link = a; nav.appendChild(a); });
+	form.insertBefore(nav, form.querySelector('section') || form.firstChild);
+	var hdr = document.querySelector('.main-header'), top = 0;
+	if (hdr && /fixed|sticky/.test(getComputedStyle(hdr).position)) top = hdr.offsetHeight;
+	nav.style.top = (top + 6) + 'px';
+	nav.addEventListener('click', function (e) {
+		var a = e.target.closest ? e.target.closest('a') : null; if (!a) return;
+		var el = document.getElementById(a.getAttribute('href').slice(1)); if (!el) return;
+		e.preventDefault();
+		window.scrollTo({top: el.getBoundingClientRect().top + window.pageYOffset - top - nav.offsetHeight - 20, behavior: 'smooth'});
+	});
+	var current = null;
+	function spy() {
+		var y = top + nav.offsetHeight + 40, on = sections[0];
+		sections.forEach(function (s) { if (s.el.getBoundingClientRect().top <= y) on = s; });
+		if (on !== current) { if (current) current.link.classList.remove('on'); on.link.classList.add('on'); current = on; var l = on.link; if (l.offsetLeft < nav.scrollLeft || l.offsetLeft + l.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l.offsetLeft - 20; }
+	}
+	window.addEventListener('scroll', spy, {passive: true}); spy();
+}());
+</script>
+
 				<section class="gw-form-actions" style="float:none;">
 					<input style="display:none" type="submit" value="submit"  name="submitcontract" id="generatecntrct" class="pull-right">
 					<div class="gw-form-actions-inner">

@@ -1,6 +1,20 @@
 (function ($) {
     'use strict';
     var data = window.gatewayInvoiceEditorData, nextGroup = 0, nextItem = 0;
+    // Units of this contract and of its master / sub contracts, shown beside "Line Items".
+    function unitChips() {
+        var units = (data && data.units) || [], esc = function (v) { return $('<div>').text(v == null ? '' : String(v)).html(); };
+        if (!units.length) return '';
+        var limit = 6, more = units.length - limit;
+        return '<div class="ga-unitbar' + (more > 1 ? ' is-collapsed' : '') + '"><span class="ga-unitbar-label">' + (units.length > 1 ? 'Units (' + units.length + ')' : 'Unit') + '</span>' + units.map(function (u, i) {
+            var tip = (u.self ? 'This contract' : (u.role + ' contract')) + (u.ref ? ' ' + u.ref : '');
+            return '<span class="ga-unit' + (u.self ? ' is-self' : '') + (i >= limit ? ' ga-unit-extra' : '') + '" title="' + esc(tip) + '"><b>' + esc(u.unit || '—') + '</b>' + (u.role ? '<em>' + esc(u.role) + (u.self ? '' : ' · ' + esc(u.ref)) + '</em>' : '') + '</span>';
+        }).join('') + (more > 1 ? '<button type="button" class="ga-unitbar-toggle" data-more="' + more + '">+' + more + ' more</button>' : '') + '</div>';
+    }
+    $(document).on('click', '.ga-unitbar-toggle', function () {
+        var box = $(this).closest('.ga-unitbar').toggleClass('is-collapsed');
+        $(this).text(box.hasClass('is-collapsed') ? '+' + $(this).data('more') + ' more' : 'Show less');
+    });
     if (!data) return;
     var $editor = $('#gaAutoInvoice'), $groups = $('#gaInvoiceGroups');
     var savedBiller = {billerName: data.billerName, billerTax: data.billerTax, vatInclusive: data.vatInclusive, taxReady: data.taxReady};
@@ -252,7 +266,7 @@
         $group.data('invoiced',group.invoiced_total || 0);
         field($fields,'Auto Invoice Notes',$('<textarea rows="3">').attr('name','auto_invoice_notes['+id+']').val(group.invoice_notes || ''));
         if(group.schedule_uid){$fields.append($('<button type="button" class="ga-save-notes ga-button">Save Notes</button>').attr('data-uid',group.schedule_uid)).append('<span class="ga-notes-status" role="status"></span>');}
-        $group.append($fields).append('<div class="ga-items-heading"><h4><i class="fa fa-list"></i> Line Items</h4><button type="button" class="ga-add-item ga-button"><i class="fa fa-plus"></i> Add Line Item</button></div>');
+        $group.append($fields).append('<div class="ga-items-heading"><h4><i class="fa fa-list"></i> Line Items</h4>' + unitChips() + '<button type="button" class="ga-add-item ga-button"><i class="fa fa-plus"></i> Add Line Item</button></div>');
         $group.append('<div class="ga-items-wrap"><table class="ga-items-table"><thead><tr><th>#</th><th>Type</th><th>Item</th><th>Description</th><th>Units</th><th>Rate</th><th>Total</th><th>Action</th></tr></thead><tbody></tbody></table></div>');
         $group.append($('<div class="ga-invoice-totals">').append('Subtotal: ', $('<span class="ga-subtotal">'),' | Tax: ', $('<span class="ga-tax-amount">'),' | Invoice Total: ',input('',0,'number',true).removeAttr('name').addClass('ga-group-total')));
         $group.append($('<p class="ga-plan-help" aria-live="polite">'));

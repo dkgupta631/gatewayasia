@@ -13,3 +13,12 @@ width:18px !important;
 /* Schedule preview: says when the first invoice is created, and warns when nothing is billed today. */
 .ga-auto-invoice .ga-plan-help{margin:0 18px 14px;padding:8px 12px;border-left:3px solid #3c8dbc;background:#f4f8fb;font-size:12.5px;line-height:1.5;color:#333;border-radius:3px}
 .ga-auto-invoice .ga-plan-help.ga-plan-warn{border-left-color:#e08e0b;background:#fff8ec;color:#7a4a00}
+
+.ga-auto-invoice .ga-unitbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:18px;padding-left:16px;border-left:1px solid #d5deea;max-width:calc(100% - 330px)}
+.ga-auto-invoice .ga-unitbar-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-right:2px}
+.ga-auto-invoice .ga-unit{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;font-size:12.5px;color:#1e293b;white-space:nowrap}
+.ga-auto-invoice .ga-unit.is-self{border-color:#364978;background:#eef2f9;color:#364978}
+.ga-auto-invoice .ga-unit em{font-style:normal;font-size:11px;color:#64748b}
+.ga-auto-invoice .ga-unitbar.is-collapsed .ga-unit-extra{display:none}
+.ga-auto-invoice .ga-unitbar-toggle{border:0;background:none;color:#364978;font-size:12px;font-weight:600;padding:4px 6px;cursor:pointer;text-decoration:underline}
+.ga-auto-invoice .ga-unitbar:not(.is-collapsed){max-height:160px;overflow-y:auto}

@@ -21,6 +21,24 @@ $gaActualInvoices=mysql_query("SELECT COALESCE(SUM(invoice_net_total),0) AS tota
 if($gaActualInvoices && ($gaActualInvoiceRow=mysql_fetch_assoc($gaActualInvoices))){$gaTotals['total_invoice']=$gaActualInvoiceRow['total'];}
 $gaTaxOptions=array();$gaTaxResult=mysql_query('SELECT id,tax_name,tax_rate FROM taxes ORDER BY tax_name,id',$link);while($gaTaxResult && ($gaTax=mysql_fetch_assoc($gaTaxResult)))$gaTaxOptions[]=$gaTax;
 $gaBiller=gateway_contract_biller($_GET['contractid'],$link);
+// 2026-12-15: units shown beside "Line Items" - this contract's unit plus the units of its master / sub contracts.
+$gaUnits = array();
+$gaUnitSql = function ($where) use ($link) {
+    $rows = array();
+    $r = mysql_query("SELECT c.contract_id, c.contreact_ref_no, c.master_contract_id, u.unit_no FROM tbl_contract c LEFT JOIN tbl_add_unit u ON c.contract_entity_type='unit' AND u.uid=c.contract_entity_id WHERE ".$where." ORDER BY c.contract_id", $link);
+    while ($r && ($x = mysql_fetch_assoc($r))) $rows[] = $x;
+    return $rows;
+};
+$gaSelf = $gaUnitSql('c.contract_id='.(int)$_GET['contractid']);
+if ($gaSelf) {
+    $gaSelf = $gaSelf[0];
+    $gaOpen = function_exists('gateway_contract_finished_sql') ? ' AND NOT '.gateway_contract_finished_sql('c') : '';
+    $gaSubs = $gaUnitSql('c.master_contract_id='.(int)$gaSelf['contract_id'].$gaOpen);
+    $gaIsSub = (int)$gaSelf['master_contract_id'] > 0;
+    $gaUnits[] = array('unit'=>(string)$gaSelf['unit_no'], 'ref'=>(string)$gaSelf['contreact_ref_no'], 'role'=>$gaIsSub ? 'Sub' : ($gaSubs ? 'Master' : ''), 'self'=>1);
+    if ($gaIsSub) foreach ($gaUnitSql('c.contract_id='.(int)$gaSelf['master_contract_id']) as $x) $gaUnits[] = array('unit'=>(string)$x['unit_no'], 'ref'=>(string)$x['contreact_ref_no'], 'role'=>'Master', 'self'=>0);
+    foreach ($gaSubs as $x) $gaUnits[] = array('unit'=>(string)$x['unit_no'], 'ref'=>(string)$x['contreact_ref_no'], 'role'=>'Sub', 'self'=>0);
+}
 $gaBillerTaxProfile = gateway_contract_biller_tax_profile($gaBiller, $link);
 $gaEnabled = false;
 foreach ($gaGroups as $gaGroup) { if (isset($gaGroup['auto_enabled']) ? (int)$gaGroup['auto_enabled']===1 : $gaGroup['yes_no'] === 'Yes') { $gaEnabled = true; } }
@@ -50,6 +68,6 @@ while($gaIssued && ($gi=mysql_fetch_assoc($gaIssued))){ ?>
 <?php } ?></tbody></table></div></div>
 </section>
 <script>
-window.gatewayInvoiceEditorData = <?php echo json_encode(array_merge($gaBillerTaxProfile, array('notesUrl'=>WEB_URL.'ajax/save_auto_invoice_notes.php','notesCsrf'=>$_SESSION['auto_invoice_notes_csrf'],'groups' => $gaGroups, 'billerPreviewUrl' => WEB_URL.'contract/edit_contract.php?biller_preview=1&contractid='.(int)$_GET['contractid'], 'options' => $gaOptions, 'taxes'=>$gaTaxOptions, 'contractRef' => isset($contreact_ref_no) ? $contreact_ref_no : '', 'today' => gateway_invoice_business_date($link), 'contractEnd' => isset($row['contract_check_out']) ? $row['contract_check_out'] : '')), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+window.gatewayInvoiceEditorData = <?php echo json_encode(array_merge($gaBillerTaxProfile, array('units'=>$gaUnits,'notesUrl'=>WEB_URL.'ajax/save_auto_invoice_notes.php','notesCsrf'=>$_SESSION['auto_invoice_notes_csrf'],'groups' => $gaGroups, 'billerPreviewUrl' => WEB_URL.'contract/edit_contract.php?biller_preview=1&contractid='.(int)$_GET['contractid'], 'options' => $gaOptions, 'taxes'=>$gaTaxOptions, 'contractRef' => isset($contreact_ref_no) ? $contreact_ref_no : '', 'today' => gateway_invoice_business_date($link), 'contractEnd' => isset($row['contract_check_out']) ? $row['contract_check_out'] : '')), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>
 <script src="<?php echo WEB_URL; ?>assets/js/grouped-auto-invoice.js?v=<?php echo (int)filemtime(__DIR__.'/../assets/js/grouped-auto-invoice.js'); ?>"></script>
