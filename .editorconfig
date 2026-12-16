@@ -1,0 +1,6 @@
+# Save PHP files as plain UTF-8 (no BOM). A BOM before <?php is sent as output
+# and breaks session_start()/header() on servers with output_buffering off.
+root = true
+
+[*.php]
+charset = utf-8
