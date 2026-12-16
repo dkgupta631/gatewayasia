@@ -126,10 +126,14 @@ if ($invoice) {
     $biller = gateway_document_biller($invoice['invoice_developer'], $biller_unit_id, $biller_transaction,
         $invoice['gateway_document_developer'], $link, $booking ? $booking['history_type'] : '');
 }
+// All Templates preview: show this receipt with another biller profile's template (display only).
+require_once __DIR__.'/../templates/template_helpers.php';
+if ($gw_preview_biller = gateway_template_preview_biller($link)) $biller = $gw_preview_biller;
 $issuer_signature_src = gateway_receipt_signature_src(
     isset($biller['receipt_issuer_signature']) ? $biller['receipt_issuer_signature'] : null
 );
 $invoice_layout = gateway_biller_invoice_layout($biller);
+if ($gw_preview_layout = gateway_template_preview_layout()) $invoice_layout = $gw_preview_layout; // template preview (display only)
 $is_tax_receipt = gateway_invoice_uses_tax_receipt($invoice_layout, $has_invoice_tax);
 $invoice_company_names = gateway_biller_invoice_header_names(isset($biller['invoice_header']) ? $biller['invoice_header'] : '');
 $receipt_company_names = gateway_biller_invoice_header_names(isset($biller['receipt_header']) ? $biller['receipt_header'] : '');

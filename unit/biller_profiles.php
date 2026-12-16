@@ -4,6 +4,7 @@ include('../header.php');
 require_once __DIR__.'/../invoice/invoice_layouts.php';
 require_once __DIR__.'/../invoice/document_access.php';
 require_once __DIR__.'/../invoice/receipt_signature.php';
+require_once __DIR__.'/../templates/template_helpers.php';
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -239,6 +240,11 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
     } elseif (isset($previous_profile['invoice_payment_details'])) {
       $template_sql_values['invoice_payment_details'] = $previous_profile['invoice_payment_details'];
     }
+    // Templates this biller can use (Templates panel); kept inside the invoice_payment_details JSON.
+    $biller_templates = gateway_template_clean_selection(isset($_POST['biller_templates']) && is_array($_POST['biller_templates']) ? $_POST['biller_templates'] : array(), $template_sql_values['invoice_layout'], $link);
+    if (isset($_POST['biller_templates_posted'])) {
+      $template_sql_values['invoice_payment_details'] = gateway_template_store_selection($template_sql_values['invoice_payment_details'], $biller_templates);
+    }
     try {
       $signature = gateway_receipt_signature_change(
         isset($_FILES['receipt_issuer_signature']) ? $_FILES['receipt_issuer_signature'] : null,
@@ -322,6 +328,7 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
       
       $template_values['invoice_layout'] = gateway_invoice_layout_key($template_values['invoice_layout']);
       if ($save_error === '') $document_fields = gateway_biller_document_fields($row);
+      if ($save_error === '' || !isset($biller_templates)) $biller_templates = gateway_biller_templates($row, $link);
 
       if($row['logo'] != ''){
         $image_emp = gateway_biller_document_logo($row['logo']) ?: $image_emp;
@@ -483,7 +490,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
     <li class="active"><a href="<?php echo WEB_URL?>setting/setting.php">Settings</a></li>
     <li class="active">Biller Profiles</li>
   </ol>
-  <?php if ($profile_type_key === 'owner') { // Create Contract: Owner Biller page only ?>
+  <?php if ($profile_type_key === 'owner' && !$profile_id) { // Create Contract: Owner Biller list only (hidden while editing a profile) ?>
   <div class="topbackplusadd gw-cc">
     <div class="dropdown">
       <button type="button" class="btn gw-cc-btn dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -712,6 +719,185 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
           <div class="clearfix"></div>
           <hr>
           <h4 style="margin:15px 0 20px;">Document Templates</h4>
+          <?php /* Templates this biller can use, with previews (2026-12-15). Saved in invoice_payment_details JSON. */
+          if (!isset($biller_templates)) $biller_templates = gateway_biller_templates(array('invoice_layout' => $template_values['invoice_layout']), $link);
+          $gw_catalog = gateway_template_catalog($link);
+          $gw_samples = gateway_template_samples($hval, $link);
+          $gw_types = gateway_template_types();
+          $gw_icons = array('contract' => 'fa-file-text-o', 'invoice' => 'fa-file-o', 'receipt' => 'fa-check-square-o', 'deposit' => 'fa-money');
+          $gw_default_layout = gateway_invoice_layout_key($template_values['invoice_layout']);
+          ?>
+          <input type="hidden" name="biller_templates_posted" value="1">
+          <div class="panel panel-default gw-bt" id="gwBillerTemplates">
+            <div class="panel-heading gw-bt-head">
+              <strong><i class="fa fa-files-o"></i> Templates</strong>
+              <span>Tick every template this biller can use. Each selected template is previewed below.</span>
+              <a href="<?php echo WEB_URL; ?>templates/all_templates.php" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> All Templates</a>
+            </div>
+            <div class="gw-bt-tabs" role="tablist">
+              <?php $gw_first = true; foreach ($gw_types as $type => $type_label) { ?>
+                <button type="button" class="gw-bt-tab<?php echo $gw_first ? ' is-on' : ''; ?>" data-type="<?php echo $type; ?>" role="tab">
+                  <i class="fa <?php echo $gw_icons[$type]; ?>"></i> <?php echo $type_label; ?> <b class="gw-bt-count"><?php echo count($biller_templates[$type]); ?></b>
+                </button>
+              <?php $gw_first = false; } ?>
+            </div>
+            <?php $gw_first = true; foreach ($gw_types as $type => $type_label) { ?>
+              <div class="gw-bt-pane<?php echo $gw_first ? ' is-on' : ''; ?>" data-type="<?php echo $type; ?>">
+                <div class="gw-bt-opts">
+                  <?php foreach ($gw_catalog[$type] as $key => $label) {
+                    $is_default = ($type === 'invoice' || $type === 'receipt') && $key === $gw_default_layout; ?>
+                    <label class="gw-bt-opt<?php echo $is_default ? ' is-default' : ''; ?>">
+                      <input type="checkbox" name="biller_templates[<?php echo $type; ?>][]" value="<?php echo gateway_biller_profile_escape($key); ?>"<?php echo in_array($key, $biller_templates[$type], true) ? ' checked' : ''; ?><?php echo $is_default ? ' disabled' : ''; ?>>
+                      <span><?php echo gateway_biller_profile_escape($label); ?></span>
+                      <em class="gw-bt-def">Default</em>
+                    </label>
+                  <?php } ?>
+                </div>
+                <?php if ($type === 'invoice' || $type === 'receipt') { ?>
+                  <p class="gw-bt-hint"><i class="fa fa-info-circle"></i> The <b>Default</b> layout is the one set in Invoice Layout below and is used when printing.</p>
+                <?php } elseif ($type === 'deposit') { ?>
+                  <p class="gw-bt-hint"><i class="fa fa-info-circle"></i> Deposit receipts use the default deposit templates.</p>
+                <?php } ?>
+                <div class="gw-bt-grid">
+                  <?php foreach ($gw_catalog[$type] as $key => $label) {
+                    $url = gateway_template_preview_url($type, $key, $hval, $gw_samples); ?>
+                    <div class="gw-bt-card" data-key="<?php echo gateway_biller_profile_escape($key); ?>"<?php echo in_array($key, $biller_templates[$type], true) ? '' : ' hidden'; ?>>
+                      <div class="gw-bt-thumb"<?php if ($url) { ?> data-src="<?php echo gateway_biller_profile_escape($url); ?>" data-kind="<?php echo $type === 'contract' ? 'doc' : 'page'; ?>" data-title="<?php echo gateway_biller_profile_escape($label); ?>" title="Click to preview"<?php } ?>>
+                        <div class="gw-bt-load"><?php echo $url ? '<i class="fa fa-spinner fa-spin"></i>&nbsp;Loading preview…' : 'No sample document to preview yet'; ?></div>
+                      </div>
+                      <div class="gw-bt-cap"><span><?php echo gateway_biller_profile_escape($label); ?></span>
+                        <?php if ($url) { ?><button type="button" class="gw-bt-open" data-src="<?php echo gateway_biller_profile_escape($url); ?>" data-kind="<?php echo $type === 'contract' ? 'doc' : 'page'; ?>" data-title="<?php echo gateway_biller_profile_escape($label); ?>"><i class="fa fa-eye"></i> Preview</button><?php } ?>
+                      </div>
+                    </div>
+                  <?php } ?>
+                  <p class="gw-bt-none"<?php echo $biller_templates[$type] ? ' hidden' : ''; ?>>No <?php echo strtolower($type_label); ?> template selected.</p>
+                </div>
+              </div>
+            <?php $gw_first = false; } ?>
+          </div>
+          <div class="gw-bt-modal" id="gwBtModal" aria-hidden="true">
+            <div class="gw-bt-modal-box" role="dialog" aria-modal="true" aria-labelledby="gwBtModalTitle">
+              <div class="gw-bt-modal-bar"><h4 id="gwBtModalTitle"></h4>
+                <a id="gwBtModalNew" href="#" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> Open in new tab</a>
+                <button type="button" id="gwBtModalClose" aria-label="Close"><i class="fa fa-times"></i></button></div>
+              <iframe id="gwBtModalFrame" title="Template preview"></iframe>
+            </div>
+          </div>
+          <style>
+            #gwBillerTemplates{border-color:#d5deea;margin-bottom:22px}
+            #gwBillerTemplates .gw-bt-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:#364978;color:#fff;border-color:#364978}
+            #gwBillerTemplates .gw-bt-head span{color:#c9d3ea;font-size:12px;flex:1}
+            #gwBillerTemplates .gw-bt-head a{color:#fff;font-size:12px}
+            .gw-bt-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+            .gw-bt-tab{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:16px;border:1px solid #d5deea;background:#fff;color:#364978;font-weight:600;font-size:13px}
+            .gw-bt-tab b{font-size:11px;padding:0 7px;border-radius:9px;background:#eef2f9}
+            .gw-bt-tab.is-on{background:#364978;color:#fff;border-color:#364978}
+            .gw-bt-tab.is-on b{background:rgba(255,255,255,.2)}
+            .gw-bt-pane{display:none;padding:12px}
+            .gw-bt-pane.is-on{display:block}
+            .gw-bt-opts{display:flex;flex-wrap:wrap;gap:8px}
+            .gw-bt-opt{display:inline-flex!important;align-items:center;gap:7px;margin:0!important;padding:6px 12px;border:1px solid #d5deea;border-radius:6px;background:#fff;font-weight:500!important;cursor:pointer;font-size:13px}
+            .gw-bt-opt input{margin:0!important}
+            .gw-bt-opt:has(input:checked){border-color:#364978;background:#eef2f9;color:#364978}
+            .gw-bt-opt .gw-bt-def{display:none;font-style:normal;font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;background:#e8f5e9;color:#2e7d32;text-transform:uppercase}
+            .gw-bt-opt.is-default{cursor:default}
+            .gw-bt-opt.is-default .gw-bt-def{display:inline}
+            .gw-bt-hint{margin:8px 0 0;font-size:12px;color:#64748b}
+            .gw-bt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:12px}
+            .gw-bt-card{border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#fff}
+            .gw-bt-card[hidden],.gw-bt-none[hidden]{display:none!important}
+            .gw-bt-thumb{position:relative;height:250px;overflow:hidden;background:#e9edf3;cursor:zoom-in}
+            .gw-bt-thumb iframe{position:absolute;top:0;left:50%;width:1000px;height:1100px;border:0;transform:translateX(-50%) scale(.225);transform-origin:top center;pointer-events:none;background:#fff}
+            .gw-bt-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;text-align:center;padding:10px}
+            .gw-bt-cap{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid #e2e8f0;font-size:12.5px;font-weight:600;color:#1e293b}
+            .gw-bt-cap span{flex:1}
+            .gw-bt-open{border:1px solid #364978;background:#364978;color:#fff;border-radius:4px;padding:3px 9px;font-size:12px}
+            .gw-bt-none{grid-column:1/-1;margin:0;color:#64748b;font-style:italic}
+            .gw-bt-modal{position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.6);display:none;justify-content:center;padding:24px}
+            .gw-bt-modal.is-open{display:flex}
+            .gw-bt-modal-box{background:#fff;border-radius:8px;width:min(1100px,100%);display:flex;flex-direction:column;overflow:hidden}
+            .gw-bt-modal-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#364978;color:#fff}
+            .gw-bt-modal-bar h4{margin:0;font-size:16px;flex:1}
+            .gw-bt-modal-bar a,.gw-bt-modal-bar button{color:#fff;background:rgba(255,255,255,.15);border:0;border-radius:5px;padding:5px 10px;font-size:13px;text-decoration:none}
+            .gw-bt-modal iframe{flex:1;border:0;width:100%;background:#e9edf3}
+            @media (max-width:600px){.gw-bt-modal{padding:0}}
+          </style>
+          <script>
+          (function () {
+            var box = document.getElementById('gwBillerTemplates');
+            if (!box) return;
+            var CHROME = '.main-header,.main-sidebar,.main-footer,.content-header,#gw-bottom-nav,.gw-bottom-nav,.topbackplusadd,.breadcrumb{display:none!important}'
+              + '.content-wrapper,.right-side{margin-left:0!important;padding-top:0!important;min-height:0!important}body,.wrapper{background:#fff!important;padding:0!important;overflow-x:hidden}';
+            function strip(f, kind, thumb) {
+              try { var d = f.contentDocument, st = d.createElement('style');
+                st.textContent = (kind === 'page' ? CHROME : '') + (thumb ? 'html,body{overflow:hidden!important}' : '');
+                d.head.appendChild(st); } catch (e) {}
+            }
+            function load(t) {
+              if (t.dataset.loaded) return; t.dataset.loaded = 1;
+              var f = document.createElement('iframe');
+              f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true');
+              f.addEventListener('load', function () { strip(f, t.dataset.kind, true); var l = t.querySelector('.gw-bt-load'); if (l) l.parentNode.removeChild(l); });
+              f.src = t.dataset.src; t.appendChild(f);
+            }
+            var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+              es.forEach(function (x) { if (x.isIntersecting) { io.unobserve(x.target); load(x.target); } });
+            }, { rootMargin: '200px' }) : null;
+            Array.prototype.forEach.call(box.querySelectorAll('.gw-bt-thumb[data-src]'), function (t) { io ? io.observe(t) : load(t); });
+
+            function sync(pane) {
+              var n = 0;
+              Array.prototype.forEach.call(pane.querySelectorAll('.gw-bt-opt input'), function (c) {
+                var card = pane.querySelector('.gw-bt-card[data-key="' + c.value + '"]');
+                if (card) card.hidden = !c.checked;
+                if (c.checked) n++;
+              });
+              pane.querySelector('.gw-bt-none').hidden = n > 0;
+              box.querySelector('.gw-bt-tab[data-type="' + pane.dataset.type + '"] .gw-bt-count').textContent = n;
+            }
+            box.addEventListener('change', function (e) {
+              if (e.target.matches('.gw-bt-opt input')) sync(e.target.closest('.gw-bt-pane'));
+            });
+            box.addEventListener('click', function (e) {
+              var tab = e.target.closest('.gw-bt-tab');
+              if (!tab) return;
+              Array.prototype.forEach.call(box.querySelectorAll('.gw-bt-tab,.gw-bt-pane'), function (el) { el.classList.toggle('is-on', el.dataset.type === tab.dataset.type); });
+            });
+            // The Invoice Layout chosen below is the default invoice/receipt template: always selected.
+            var layout = document.getElementById('invoice_layout');
+            function lock() {
+              if (!layout) return;
+              ['invoice', 'receipt'].forEach(function (type) {
+                var pane = box.querySelector('.gw-bt-pane[data-type="' + type + '"]');
+                Array.prototype.forEach.call(pane.querySelectorAll('.gw-bt-opt'), function (opt) {
+                  var c = opt.querySelector('input'), on = c.value === layout.value;
+                  if (opt.classList.contains('is-default') && !on) c.disabled = false;
+                  opt.classList.toggle('is-default', on);
+                  if (on) { c.checked = true; c.disabled = true; }
+                });
+                sync(pane);
+              });
+            }
+            if (layout) layout.addEventListener('change', lock);
+            lock();
+
+            var modal = document.getElementById('gwBtModal'), frame = document.getElementById('gwBtModalFrame');
+            function close() { modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true'); frame.src = 'about:blank'; document.body.style.overflow = ''; }
+            document.addEventListener('click', function (e) {
+              var el = e.target.closest('#gwBillerTemplates .gw-bt-open, #gwBillerTemplates .gw-bt-thumb[data-src]');
+              if (!el) return;
+              e.preventDefault();
+              document.getElementById('gwBtModalTitle').textContent = el.dataset.title;
+              document.getElementById('gwBtModalNew').href = el.dataset.src;
+              frame.onload = function () { strip(frame, el.dataset.kind, false); };
+              frame.src = el.dataset.src;
+              modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
+            });
+            document.getElementById('gwBtModalClose').addEventListener('click', close);
+            modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('is-open')) close(); });
+          })();
+          </script>
           <?php foreach ($template_documents as $template_key => $template_label) { ?>
             <div class="panel panel-default biller-template-panel">
               <div class="panel-heading"><strong><?php echo $template_label; ?> Template</strong></div>

@@ -211,6 +211,9 @@ if (isset($_GET['id'])) {
     $biller_transaction = !empty($invoice_sale_type) ? $invoice_sale_type : (isset($rowcheck['type']) ? $rowcheck['type'] : '');
     $rows_biller = gateway_document_biller($invoice_developer, $invoice_unit, $biller_transaction,
         $rowcheck['gateway_document_developer'], $link, $invoice_booking ? $invoice_booking['history_type'] : '');
+    // All Templates preview: show this invoice with another biller profile's template (display only).
+    require_once __DIR__.'/../templates/template_helpers.php';
+    if ($gw_preview_biller = gateway_template_preview_biller($link)) $rows_biller = $gw_preview_biller;
     if($rows_biller) {
         $biller_company_name = gateway_biller_document_name($rows_biller);
     }
@@ -348,6 +351,8 @@ $invoice_net_total = is_numeric($invoice_net_total) ? (float)$invoice_net_total 
 $invoice_tax_amount = is_numeric($invoice_tax) ? (float)$invoice_tax : max(0, $invoice_net_total - $invoice_sub_total);
 $has_invoice_tax = $invoice_tax_amount != 0;
 $invoice_layout = gateway_biller_invoice_layout($rows_biller);
+require_once __DIR__.'/../templates/template_helpers.php';
+if ($gw_preview_layout = gateway_template_preview_layout()) $invoice_layout = $gw_preview_layout; // template preview (display only)
 $is_compact_layout = in_array($invoice_layout, array('pfm_scsf_rta', 'pfm_ot_non_tax', 'tacc_debit_note'), true);
 $is_pfm_tax_layout = $invoice_layout === 'pfm_ot_tax';
 $bank_fields = gateway_biller_document_fields($rows_biller);

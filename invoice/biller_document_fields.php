@@ -208,5 +208,9 @@ function gateway_biller_encode_document_fields($posted, $previous) {
     foreach ($fields as $key => $value) {
         if (isset($posted[$key]) && is_string($posted[$key])) $fields[$key] = trim($posted[$key]);
     }
-    return json_encode(array('fields'=>$fields, 'legacy_payment_text'=>$legacy), JSON_UNESCAPED_UNICODE);
+    $out = array('fields'=>$fields, 'legacy_payment_text'=>$legacy);
+    // keep the biller's selected templates (templates/template_helpers.php)
+    $stored = isset($previous['invoice_payment_details']) ? json_decode((string)$previous['invoice_payment_details'], true) : null;
+    if (is_array($stored) && isset($stored['templates']) && is_array($stored['templates'])) $out['templates'] = $stored['templates'];
+    return json_encode($out, JSON_UNESCAPED_UNICODE);
 }
