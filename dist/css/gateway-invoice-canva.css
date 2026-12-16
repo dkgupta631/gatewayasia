@@ -233,3 +233,26 @@
 @media print {
     #gateway-invoice-print.gw-invoice-alternate.gw-invoice-clean { border: 0 !important; background-image: none !important; box-shadow: none !important; }
 }
+
+/* 2026-12-16 invoice templates: Profit (blue) and Parking Fee (green) Debit Notes with Quantity /
+   Unit Price columns; SCSOF / SCSF RTA headings centred with room for "Owner /Tenant Name". */
+#gateway-invoice-print.gw-invoice-profit { --sheet-band: #9cc3e4; }
+#gateway-invoice-print.gw-invoice-parking_fee { --sheet-band: #a9d18e; }
+#gateway-invoice-print.gw-invoice-profit, #gateway-invoice-print.gw-invoice-parking_fee { --sheet-label-width: 18%; --sheet-amount-width: 18%; --sheet-signature-width: 36%; }
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax, #gateway-invoice-print.gw-invoice-pfm_scsf_rta { --sheet-label-width: 21%; }
+#gateway-invoice-print.gw-invoice-alternate:not(.gw-invoice-tacc_debit_note) .gw-sheet-issuer { text-align: center; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-col-no, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-col-no { width: 9%; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-col-description, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-col-description { width: auto; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-col-qty, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-col-qty { width: 12%; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-col-rate, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-col-rate { width: 13%; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-items thead th, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-items thead th { white-space: nowrap; }
+#gateway-invoice-print .gw-sheet-words .gw-sheet-total-label { text-align: right; white-space: nowrap; font-weight: normal; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-words .gw-sheet-total-label { background: var(--sheet-band); }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-signatures div, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-signatures div { text-decoration: none; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-signatures, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-signatures { margin: 35px 0 18px; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-debit-notes, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-debit-notes { margin: 24px 4px 0; }
+#gateway-invoice-print .gw-sheet-words .gw-sheet-fee-words span { margin-right: 12px; }
+#gateway-invoice-print.gw-invoice-profit .gw-sheet-signatures div:last-child, #gateway-invoice-print.gw-invoice-parking_fee .gw-sheet-signatures div:last-child { width: 30%; }
+@media print {
+    #gateway-invoice-print.gw-invoice-profit .gw-sheet-words .gw-sheet-total-label { background-color: var(--sheet-band) !important; }
+}

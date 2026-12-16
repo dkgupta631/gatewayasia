@@ -15387,7 +15387,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             } 
                         ?>
             <?php /* All Templates (2026-12-15): last item of every sidebar. */
-            require_once __DIR__ . '/templates/template_helpers.php';
+            require_once __DIR__ . '/templates/template_access.php';
             if (gateway_all_templates_allowed($link)) { ?>
             <ul class="sidebar-menu gw-all-templates-menu">
                 <li class="<?php echo $page_name == 'all_templates' ? 'active' : ''; ?>">

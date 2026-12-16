@@ -353,7 +353,7 @@ $has_invoice_tax = $invoice_tax_amount != 0;
 $invoice_layout = gateway_biller_invoice_layout($rows_biller);
 require_once __DIR__.'/../templates/template_helpers.php';
 if ($gw_preview_layout = gateway_template_preview_layout()) $invoice_layout = $gw_preview_layout; // template preview (display only)
-$is_compact_layout = in_array($invoice_layout, array('pfm_scsf_rta', 'pfm_ot_non_tax', 'tacc_debit_note'), true);
+$is_compact_layout = in_array($invoice_layout, gateway_invoice_non_tax_layouts(), true); // the five non-tax Debit Notes
 $is_pfm_tax_layout = $invoice_layout === 'pfm_ot_tax';
 $bank_fields = gateway_biller_document_fields($rows_biller);
 $document_address = gateway_biller_document_address($bank_fields);
@@ -592,10 +592,10 @@ font-weight:500 !important; text-decoration:none !important;}
     .gw-invoice-bottom, .gw-invoice-signatures, .gw-invoice-footer { break-inside: avoid; }
 }
 </style>
-<link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261207g">
+<link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261216a">
 <section class="content-header no-print"><h1>View Invoice</h1><ol class="breadcrumb"><li><a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i> Dashboard</a></li><li class="active">View Invoice</li></ol><div class="topbackplusadd"><a class="btn btn-primary" href="javascript:window.history.go(-1);"><i class="fa fa-reply"></i></a> <button class="btn btn-success" onclick="window.print()">Print</button> <?php if((int)$invoice_id > 0) { ?><button type="button" class="btn btn-info gateway-invoice-split-button" data-invoice-id="<?php echo (int)$invoice_id; ?>"><i class="fa fa-list"></i> Invoice Split</button> <button type="button" class="btn btn-primary" id="gateway-invoice-pdf">Download PDF</button> <span role="status" id="gateway-invoice-pdf-status"></span><?php } ?></div></section>
 <section class="content gw-invoice-stage">
-<article class="gw-invoice-page gw-invoice-<?php echo $invoice_layout; ?><?php echo $is_compact_layout ? ' gw-invoice-alternate' : ''; ?><?php echo in_array($invoice_layout, array('pfm_ot_non_tax', 'pfm_scsf_rta', 'tacc_debit_note'), true) ? ' gw-invoice-clean' : ''; ?>" id="gateway-invoice-print" aria-labelledby="gw-invoice-title" data-invoice-layout="<?php echo $invoice_layout; ?>">
+<article class="gw-invoice-page gw-invoice-<?php echo $invoice_layout; ?><?php echo $is_compact_layout ? ' gw-invoice-alternate' : ''; ?><?php echo $is_compact_layout ? ' gw-invoice-clean' : ''; ?>" id="gateway-invoice-print" aria-labelledby="gw-invoice-title" data-invoice-layout="<?php echo $invoice_layout; ?>">
     <?php if ($is_compact_layout) { require __DIR__.'/invoice_layout_compact.php'; } else { ?>
     <header class="gw-invoice-header">
         <div class="gw-invoice-logo-slot"><?php if ($invoice_has_profile_logo) { ?><img class="gw-invoice-logo" src="<?php echo invoice_view_escape($invoice_logo); ?>" alt="Biller logo"><?php } ?></div>

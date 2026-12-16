@@ -3,17 +3,9 @@
  * templates/template_preview.php and the read-only ?preview_biller= option of the invoice/receipt views. */
 
 require_once __DIR__ . '/../invoice/invoice_layouts.php';
+require_once __DIR__ . '/../invoice/receipt_templates.php';
 
-/* Who sees the "All Templates" menu and page: super admin, owner logins, and staff roles that may
- * list contract templates or invoices. */
-function gateway_all_templates_allowed($link) {
-    if (empty($_SESSION['objLogin']) || !isset($_SESSION['login_type'])) return false;
-    $type = (int)$_SESSION['login_type'];
-    if ($type === 5 || $type === 1) return true;
-    $result = mysql_query("SELECT 1 FROM privileges p JOIN modules m ON m.module_id=p.module
-        WHERE p.user_type=$type AND p.list=1 AND m.module_name IN ('Contract Templates','Invoice') LIMIT 1", $link);
-    return $result && mysql_num_rows($result) > 0;
-}
+require_once __DIR__ . '/template_access.php';
 
 /* Biller profiles the current login may preview: shared profiles plus the login's own developer profiles. */
 function gateway_template_biller_visible($biller, $link) {
@@ -61,15 +53,11 @@ function gateway_template_catalog($link) {
     if ($cache !== null) return $cache;
     $contract = array();
     foreach (gateway_template_contract_documents() as $key => $d) $contract[$key] = $d['name'];
-    $result = mysql_query("SELECT template_id, template_name FROM tbl_contract_template WHERE template_status=1 ORDER BY template_name", $link);
-    while ($result && ($t = mysql_fetch_assoc($result))) $contract['master_' . (int)$t['template_id']] = $t['template_name'];
+    // Masters contract templates (tbl_contract_template) are not offered: only these three are in use (2026-12-16).
     $invoice = $receipt = array();
-    foreach (gateway_invoice_layout_options() as $key => $label) {
-        $label = preg_replace('/\s*\(current layout\)/i', '', $label);
-        $invoice[$key] = $label;
-        $receipt[$key] = $label . ($key === 'pfm_ot_tax' ? ' – Tax Receipt' : ($key === 'standard' ? ' – Receipt / Tax Receipt' : ' – Receipt'));
-    }
-    $deposit = array('booking_deposit' => 'Booking Deposit Receipt', 'contract_deposit' => 'Contract Deposit Receipt');
+    $invoice = gateway_invoice_layout_choices(); // Tax Invoice + 5 non-tax Debit Notes (old Standard not offered)
+    $receipt = gateway_receipt_template_options(); // Tax / Non Tax / Voucher Receipt
+    $deposit = array('contract_deposit' => 'Contract Deposit Receipt'); // the only (default) deposit template
     return $cache = array('contract' => $contract, 'invoice' => $invoice, 'receipt' => $receipt, 'deposit' => $deposit);
 }
 
@@ -79,8 +67,8 @@ function gateway_template_defaults($invoice_layout) {
     return array(
         'contract' => array_keys(gateway_template_contract_documents()),
         'invoice' => array($layout),
-        'receipt' => array($layout),
-        'deposit' => array('booking_deposit', 'contract_deposit'),
+        'receipt' => $layout === 'pfm_ot_tax' ? array('tax', 'voucher') : array(gateway_receipt_default_template($layout)),
+        'deposit' => array('contract_deposit'),
     );
 }
 
@@ -91,7 +79,8 @@ function gateway_template_clean_selection($selection, $invoice_layout, $link) {
     $clean = array();
     foreach ($catalog as $type => $options) {
         $picked = isset($selection[$type]) && is_array($selection[$type]) ? array_map('strval', array_filter($selection[$type], 'is_scalar')) : array();
-        if ($type === 'invoice' || $type === 'receipt') $picked[] = $layout;
+        if ($type === 'invoice') $picked[] = $layout;
+        if ($type === 'receipt') $picked[] = gateway_receipt_default_template($layout);
         $clean[$type] = array_values(array_intersect(array_keys($options), $picked));
     }
     return $clean;
@@ -154,11 +143,11 @@ function gateway_template_preview_url($type, $key, $biller_id, $samples) {
         return $base . 'templates/template_preview.php?doc=' . rawurlencode($key);
     }
     if ($type === 'invoice') return $samples['invoice'] ? $base . 'invoice/view_invoice.php?id=' . $samples['invoice'] . $pb . '&preview_layout=' . rawurlencode($key) : '';
-    if ($type === 'receipt') return $samples['receipt'] ? $base . 'invoice/view_receipt.php?id=' . $samples['receipt'] . $pb . '&preview_layout=' . rawurlencode($key) : '';
-    if ($type === 'deposit' && $samples['contract_id']) {
-        return $key === 'booking_deposit'
-            ? $base . 'contract/deposit_receipt.php?his_id=' . $samples['booking_id'] . '&eid=' . $samples['contract_id']
-            : $base . 'contract/con_deposit_receipt.php?c_id=' . $samples['contract_id'];
+    if ($type === 'receipt') {
+        // tax / voucher: Tax Invoice layout; non_tax: a non-tax layout
+        $view = array('tax' => 'pfm_ot_tax&preview_receipt=tax', 'voucher' => 'pfm_ot_tax&preview_receipt=voucher', 'non_tax' => 'pfm_ot_non_tax');
+        return $samples['receipt'] && isset($view[$key]) ? $base . 'invoice/view_receipt.php?id=' . $samples['receipt'] . $pb . '&preview_layout=' . $view[$key] : '';
     }
+    if ($type === 'deposit' && $samples['contract_id']) return $base . 'contract/con_deposit_receipt.php?c_id=' . $samples['contract_id'];
     return '';
 }

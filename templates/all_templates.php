@@ -27,22 +27,9 @@ foreach (gateway_template_contract_documents() as $key => $d) {
         'url' => WEB_URL . 'templates/template_preview.php?doc=' . $key, 'kind' => 'doc',
     );
 }
-$own_only = isset($role_qu) && is_array($role_qu) && ((int)$role_qu['role_id'] === 15 || (int)$role_qu['asigned_role_id'] === 15);
-$tpl_result = mysql_query("SELECT template_id, template_name, template_type FROM tbl_contract_template WHERE template_status=1"
-    . ($own_only ? " AND user_id=" . (int)$_SESSION['objLogin']['user_id'] : '') . " ORDER BY template_name", $link);
-$type_names = array('rent' => 'Leasing', 'rental' => 'Leasing', 'lease' => 'Leasing', 'leasing' => 'Leasing',
-    'chinese_rent' => 'Leasing (Chinese)', 'sale' => 'Sales', 'deal' => 'Sales', 'scon' => 'Sales');
-while ($tpl_result && ($t = mysql_fetch_assoc($tpl_result))) {
-    $type = strtolower((string)$t['template_type']);
-    $contract_cards[] = array(
-        'name' => $t['template_name'], 'sub' => '', 'desc' => 'Template from Masters → Contract Templates.',
-        'badges' => array(isset($type_names[$type]) ? $type_names[$type] : ucfirst($type), 'Masters'),
-        'url' => WEB_URL . 'templates/template_preview.php?doc=master&id=' . (int)$t['template_id'], 'kind' => 'doc',
-        'edit' => WEB_URL . 'contract_template/contract_temp_add.php?id=' . (int)$t['template_id'],
-    );
-}
+// Only the three Create Contract templates are in use; Masters contract templates are not listed (2026-12-16).
 
-/* ---- Invoice / receipt templates: one per invoice layout, with the biller profiles using it ---- */
+/* ---- Invoice templates: one per invoice layout, with the biller profiles using it ---- */
 $layouts = gateway_invoice_layout_options();
 $layout_billers = array();
 foreach ($layouts as $k => $label) $layout_billers[$k] = array();
@@ -52,59 +39,70 @@ while ($bp && ($b = mysql_fetch_assoc($bp))) {
     $layout_billers[gateway_biller_invoice_layout($b)][] = $b;
 }
 $latest_invoice = $one("SELECT MAX(invoice_id) id FROM invoice WHERE COALESCE(is_delete,0)<>1");
-$latest_receipt = $one("SELECT MAX(r.receipt_id) id FROM receipt r JOIN invoice i ON i.invoice_id=r.invoice_no WHERE COALESCE(r.is_delete,0)<>1");
-$receipt_kind = function ($layout) {
-    if ($layout === 'pfm_ot_tax') return 'Tax Receipt';
-    if ($layout === 'standard') return 'Receipt / Tax Receipt';
-    return 'Receipt';
-};
 $invoice_cards = $receipt_cards = array();
-foreach ($layouts as $key => $label) {
+$invoice_desc = array(
+    'pfm_ot_tax' => 'Tax invoice with Khmer / English company header, VAT and the biller\'s own bank account.',
+    'profit' => 'Debit Note (blue) with Quantity and Unit Price, Total Amount USD and the NOT FOR DECLARATION notes.',
+    'parking_fee' => 'Debit Note (green) for parking, with Plate number, Quantity and Unit Price.',
+    'pfm_ot_non_tax' => 'Debit Note (green) headed THE GATEWAY CAMBODIA, for the SCSOF management fee, with bank details.',
+    'pfm_scsf_rta' => 'Debit Note (green) headed THE GATEWAY CAMBODIA, for the SCSF RTA management fee, with bank details.',
+    'tacc_debit_note' => 'Debit Note (blue) with Customer box, DN No / Office No / RTA No, Total and Grand Total.',
+);
+foreach (gateway_invoice_layout_choices() as $key => $label) { // Standard (old layout) is no longer listed
     $billers = $layout_billers[$key];
     $names = array();
     foreach ($billers as $b) $names[] = trim(gateway_biller_document_name($b)) . ' (' . $b['party_type'] . ')';
     // preview with the biller that has the newest invoice, else the first biller using this layout
     $pick = $billers ? $billers[0] : false;
-    $inv = $rec = false;
+    $inv = false;
     foreach ($billers as $b) {
         $bid = (int)$b['biller_profile_id'];
         $i = $one("SELECT MAX(invoice_id) id FROM invoice WHERE invoice_developer=$bid AND COALESCE(is_delete,0)<>1");
         if ($i && $i['id'] && (!$inv || $i['id'] > $inv)) { $inv = (int)$i['id']; $pick = $b; }
     }
-    if ($pick) {
-        $bid = (int)$pick['biller_profile_id'];
-        $r = $one("SELECT MAX(r.receipt_id) id FROM receipt r JOIN invoice i ON i.invoice_id=r.invoice_no WHERE i.invoice_developer=$bid AND COALESCE(r.is_delete,0)<>1");
-        $rec = $r && $r['id'] ? (int)$r['id'] : false;
-    }
     $sample_inv = $inv ? $inv : ($latest_invoice ? (int)$latest_invoice['id'] : 0);
-    $sample_rec = $rec ? $rec : ($latest_receipt ? (int)$latest_receipt['id'] : 0);
     $pb = $pick ? '&preview_biller=' . (int)$pick['biller_profile_id'] : '';
     $used = $billers ? 'Used by ' . count($billers) . ' biller' . (count($billers) > 1 ? 's' : '') : 'Not used by any biller';
-    $label = preg_replace('/\s*\(current layout\)/i', '', $label);
     $invoice_cards[] = array(
-        'name' => $label, 'sub' => $key === 'standard' ? 'Default' : '', 'billers' => $names,
-        'desc' => $pick ? 'Preview: ' . trim(gateway_biller_document_name($pick)) . ($inv ? '' : ' (sample data)') : 'No biller uses this layout yet.',
+        'name' => $label, 'sub' => $key === 'pfm_ot_tax' ? 'Tax' : 'Non-tax', 'billers' => $names,
+        'desc' => $invoice_desc[$key] . ' ' . ($pick ? 'Preview: ' . trim(gateway_biller_document_name($pick)) . ($inv ? '' : ' (sample data)') : 'Preview uses sample data.'),
         'badges' => array($used),
-        'url' => $pick && $sample_inv ? WEB_URL . 'invoice/view_invoice.php?id=' . $sample_inv . $pb : '', 'kind' => 'page',
-        'edit' => $pick ? WEB_URL . 'unit/biller_profiles.php?profile_type=' . strtolower($pick['party_type']) . '&spid=' . (int)$pick['biller_profile_id'] : '',
-    );
-    $receipt_cards[] = array(
-        'name' => $label . ' – ' . $receipt_kind($key), 'sub' => $key === 'standard' ? 'Default' : '', 'billers' => $names,
-        'desc' => $key === 'standard' ? 'A Tax Receipt is printed when the invoice has VAT.' : ($pick ? 'Preview: ' . trim(gateway_biller_document_name($pick)) . ($rec ? '' : ' (sample data)') : 'No biller uses this layout yet.'),
-        'badges' => array($used),
-        'url' => $pick && $sample_rec ? WEB_URL . 'invoice/view_receipt.php?id=' . $sample_rec . $pb : '', 'kind' => 'page',
+        'url' => $sample_inv ? WEB_URL . 'invoice/view_invoice.php?id=' . $sample_inv . $pb . '&preview_layout=' . $key : '', 'kind' => 'page',
         'edit' => $pick ? WEB_URL . 'unit/biller_profiles.php?profile_type=' . strtolower($pick['party_type']) . '&spid=' . (int)$pick['biller_profile_id'] : '',
     );
 }
 
-/* ---- Deposit templates: only the default templates exist ---- */
-$dep = $one("SELECT contract_id, contract_booking_id FROM tbl_contract WHERE contract_booking_id>0 ORDER BY contract_id DESC LIMIT 1");
+/* ---- Receipt templates: Tax / Non Tax / Voucher Receipt (2026-12-16) ---- */
+$receipt_desc = array(
+    'tax' => 'Official receipt with company header and VAT No. Printed for Tax Invoice invoices (and Standard invoices with VAT).',
+    'non_tax' => 'Plain official receipt. Printed for invoices without tax.',
+    'voucher' => 'Tax receipt layout titled Voucher Receipt, with Date Paid and Verified by. Staff choose it for Tax Invoice invoices when generating the receipt.',
+);
+foreach (gateway_receipt_template_options() as $key => $label) {
+    $names = array();
+    $pick = false;
+    foreach ($layout_billers as $billers) {
+        foreach ($billers as $b) {
+            $sel = gateway_biller_templates($b, $link);
+            if (!in_array($key, $sel['receipt'], true)) continue;
+            $names[] = trim(gateway_biller_document_name($b)) . ' (' . $b['party_type'] . ')';
+            if (!$pick || ($key !== 'non_tax' && gateway_biller_invoice_layout($b) === 'pfm_ot_tax' && gateway_biller_invoice_layout($pick) !== 'pfm_ot_tax')) $pick = $b;
+        }
+    }
+    $samples = gateway_template_samples($pick ? $pick['biller_profile_id'] : 0, $link);
+    $receipt_cards[] = array(
+        'name' => $label, 'sub' => $key === 'voucher' ? 'New' : '', 'billers' => $names,
+        'desc' => $receipt_desc[$key],
+        'badges' => array($names ? 'Used by ' . count($names) . ' biller' . (count($names) > 1 ? 's' : '') : 'Not selected by any biller'),
+        'url' => gateway_template_preview_url('receipt', $key, $pick ? $pick['biller_profile_id'] : 0, $samples), 'kind' => 'page',
+        'edit' => $pick ? WEB_URL . 'unit/biller_profiles.php?profile_type=' . strtolower($pick['party_type']) . '&spid=' . (int)$pick['biller_profile_id'] : '',
+    );
+}
+/* ---- Deposit templates: only the default Contract Deposit Receipt is in use (2026-12-16) ---- */
+$dep = $one("SELECT contract_id FROM tbl_contract WHERE contract_booking_id>0 ORDER BY contract_id DESC LIMIT 1");
 $cdep = $one("SELECT contract_id FROM tbl_contract WHERE CAST(COALESCE(NULLIF(contract_deposit,''),'0') AS DECIMAL(14,2))>0 ORDER BY contract_id DESC LIMIT 1");
 if (!$cdep) $cdep = $dep;
 $deposit_cards = array(
-    array('name' => 'Booking Deposit Receipt', 'sub' => 'Default', 'desc' => 'Printed from Bookings → Deposit Receipt.',
-        'badges' => array('Default template'), 'kind' => 'page',
-        'url' => $dep ? WEB_URL . 'contract/deposit_receipt.php?his_id=' . (int)$dep['contract_booking_id'] . '&eid=' . (int)$dep['contract_id'] : ''),
     array('name' => 'Contract Deposit Receipt', 'sub' => 'Default', 'desc' => 'Printed from Edit Contract and Deposit History.',
         'badges' => array('Default template'), 'kind' => 'page',
         'url' => $cdep ? WEB_URL . 'contract/con_deposit_receipt.php?c_id=' . (int)$cdep['contract_id'] : ''),
@@ -114,11 +112,11 @@ $sections = array(
     array('id' => 'contract', 'icon' => 'fa-file-text-o', 'title' => 'Contract Templates', 'cards' => $contract_cards,
         'note' => 'XXXX marks the values filled in from the booking when a contract is created.'),
     array('id' => 'invoice', 'icon' => 'fa-file-o', 'title' => 'Invoice Templates', 'cards' => $invoice_cards,
-        'note' => 'Each biller profile picks one of these layouts (Biller Profiles → Invoice Layout). Previews use a recent invoice.'),
+        'note' => 'Tax Invoice plus five non-tax Debit Notes. Each biller profile picks one (Biller Profiles → Invoice Layout); bank details come from the biller profile. Previews use a recent invoice.'),
     array('id' => 'receipt', 'icon' => 'fa-check-square-o', 'title' => 'Receipt Templates', 'cards' => $receipt_cards,
-        'note' => 'The receipt follows the invoice layout of its biller. Previews use a recent receipt.'),
+        'note' => 'Tax and Non Tax Receipt follow the invoice layout. For Tax Invoice invoices, staff choose Tax Receipt or Voucher Receipt when generating the receipt.'),
     array('id' => 'deposit', 'icon' => 'fa-money', 'title' => 'Deposit Templates', 'cards' => $deposit_cards,
-        'note' => 'No biller-specific deposit template is set up, so the default templates are shown.'),
+        'note' => 'No biller-specific deposit template is set up, so the default deposit template is shown.'),
 );
 ?>
 <style>

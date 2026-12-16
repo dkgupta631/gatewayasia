@@ -745,7 +745,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
               <div class="gw-bt-pane<?php echo $gw_first ? ' is-on' : ''; ?>" data-type="<?php echo $type; ?>">
                 <div class="gw-bt-opts">
                   <?php foreach ($gw_catalog[$type] as $key => $label) {
-                    $is_default = ($type === 'invoice' || $type === 'receipt') && $key === $gw_default_layout; ?>
+                    $is_default = ($type === 'invoice' && $key === $gw_default_layout) || ($type === 'receipt' && $key === gateway_receipt_default_template($gw_default_layout)); ?>
                     <label class="gw-bt-opt<?php echo $is_default ? ' is-default' : ''; ?>">
                       <input type="checkbox" name="biller_templates[<?php echo $type; ?>][]" value="<?php echo gateway_biller_profile_escape($key); ?>"<?php echo in_array($key, $biller_templates[$type], true) ? ' checked' : ''; ?><?php echo $is_default ? ' disabled' : ''; ?>>
                       <span><?php echo gateway_biller_profile_escape($label); ?></span>
@@ -754,9 +754,9 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                   <?php } ?>
                 </div>
                 <?php if ($type === 'invoice' || $type === 'receipt') { ?>
-                  <p class="gw-bt-hint"><i class="fa fa-info-circle"></i> The <b>Default</b> layout is the one set in Invoice Layout below and is used when printing.</p>
+                  <p class="gw-bt-hint"><i class="fa fa-info-circle"></i> <?php echo $type === 'invoice' ? 'The <b>Default</b> layout is the one set in Invoice Layout below and is used when printing.' : 'The <b>Default</b> receipt follows the Invoice Layout below. For the Tax Invoice layout, staff choose Tax Receipt or Voucher Receipt when they generate the receipt.'; ?></p>
                 <?php } elseif ($type === 'deposit') { ?>
-                  <p class="gw-bt-hint"><i class="fa fa-info-circle"></i> Deposit receipts use the default deposit templates.</p>
+                  <p class="gw-bt-hint"><i class="fa fa-info-circle"></i> Deposit receipts use the default deposit template.</p>
                 <?php } ?>
                 <div class="gw-bt-grid">
                   <?php foreach ($gw_catalog[$type] as $key => $label) {
@@ -870,7 +870,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
               ['invoice', 'receipt'].forEach(function (type) {
                 var pane = box.querySelector('.gw-bt-pane[data-type="' + type + '"]');
                 Array.prototype.forEach.call(pane.querySelectorAll('.gw-bt-opt'), function (opt) {
-                  var c = opt.querySelector('input'), on = c.value === layout.value;
+                  var c = opt.querySelector('input'), on = c.value === (type === 'invoice' ? layout.value : (layout.value === 'pfm_ot_tax' ? 'tax' : 'non_tax'));
                   if (opt.classList.contains('is-default') && !on) c.disabled = false;
                   opt.classList.toggle('is-default', on);
                   if (on) { c.checked = true; c.disabled = true; }
@@ -906,7 +906,10 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                     <div class="form-group biller-template-wide">
                         <label for="invoice_layout">Invoice Layout</label>
                         <select class="form-control" id="invoice_layout" name="invoice_layout">
-                          <?php foreach ($invoice_layout_options as $layout_key => $layout_label) { ?>
+                          <?php $gw_layout_options = gateway_invoice_layout_choices();
+                          // The old Standard layout is only listed for a biller that still uses it.
+                          if ($template_values['invoice_layout'] === 'standard' && $hval) $gw_layout_options['standard'] = 'Standard (old layout)';
+                          foreach ($gw_layout_options as $layout_key => $layout_label) { ?>
                             <option value="<?php echo $layout_key; ?>"<?php echo $template_values['invoice_layout'] === $layout_key ? ' selected' : ''; ?>><?php echo htmlspecialchars($layout_label, ENT_QUOTES, 'UTF-8'); ?></option>
                           <?php } ?>
                         </select>

@@ -1,13 +1,31 @@
 <?php
 
+/* Invoice templates (2026-12-16): Tax Invoice + 5 non-tax Debit Notes. The keys of the three older
+ * non-tax layouts are kept so their billers and invoices move to the matching new template without a
+ * data change (pfm_ot_non_tax = SCSOF, pfm_scsf_rta = SCSF RTA, tacc_debit_note = Apartment Rental Fee).
+ * 'standard' is the old layout: still valid for billers that use it, but no longer offered. */
 function gateway_invoice_layout_options() {
     return array(
-        'standard' => 'Standard (current layout)',
-        'pfm_ot_tax' => 'PFM OT Tax Invoice',
-        'pfm_scsf_rta' => 'PFM SCSF RTA',
-        'pfm_ot_non_tax' => 'PFM OT Non Tax Invoice',
-        'tacc_debit_note' => 'TACC Debit Note',
+        'pfm_ot_tax' => 'Tax Invoice',
+        'profit' => 'Profit',
+        'parking_fee' => 'Parking Fee',
+        'pfm_ot_non_tax' => 'SCSOF',
+        'pfm_scsf_rta' => 'SCSF RTA',
+        'tacc_debit_note' => 'Apartment Rental Fee',
+        'standard' => 'Standard (old layout)',
     );
+}
+
+/* Templates offered in pickers and lists: all except the old Standard layout. */
+function gateway_invoice_layout_choices() {
+    $options = gateway_invoice_layout_options();
+    unset($options['standard']);
+    return $options;
+}
+
+/* The five non-tax (Debit Note) templates, rendered by invoice_layout_compact.php. */
+function gateway_invoice_non_tax_layouts() {
+    return array('profit', 'parking_fee', 'pfm_ot_non_tax', 'pfm_scsf_rta', 'tacc_debit_note');
 }
 
 function gateway_invoice_layout_key($value) {

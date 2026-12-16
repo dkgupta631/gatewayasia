@@ -6,6 +6,7 @@ require_once __DIR__.'/biller_template_resolver.php';
 require_once __DIR__.'/biller_document_fields.php';
 require_once __DIR__.'/document_access.php';
 require_once __DIR__.'/receipt_signature.php';
+require_once __DIR__.'/receipt_templates.php';
 
 if (!isset($_SESSION['objLogin'])) {
     header('Location: '.WEB_URL.'logout.php');
@@ -135,6 +136,12 @@ $issuer_signature_src = gateway_receipt_signature_src(
 $invoice_layout = gateway_biller_invoice_layout($biller);
 if ($gw_preview_layout = gateway_template_preview_layout()) $invoice_layout = $gw_preview_layout; // template preview (display only)
 $is_tax_receipt = gateway_invoice_uses_tax_receipt($invoice_layout, $has_invoice_tax);
+// Tax Invoice receipts can be printed as a Voucher Receipt (receipt.receipt_template; ?preview_receipt=voucher previews it).
+$receipt_template = gateway_receipt_template_key($invoice_layout, $has_invoice_tax, isset($receipt['receipt_template']) ? $receipt['receipt_template'] : '');
+if (isset($_GET['preview_receipt']) && is_string($_GET['preview_receipt']) && $is_tax_receipt && gateway_receipt_allows_voucher($invoice_layout)) {
+    $receipt_template = $_GET['preview_receipt'] === 'voucher' ? 'voucher' : 'tax';
+}
+$is_voucher_receipt = $receipt_template === 'voucher';
 $invoice_company_names = gateway_biller_invoice_header_names(isset($biller['invoice_header']) ? $biller['invoice_header'] : '');
 $receipt_company_names = gateway_biller_invoice_header_names(isset($biller['receipt_header']) ? $biller['receipt_header'] : '');
 $khmer_company_lines = array_unique($invoice_company_names['khmer'] ?: $receipt_company_names['khmer']);
@@ -275,7 +282,7 @@ display:none !Important;}
     </div>
 </section>
 <section class="content gw-rec-stage">
-    <article class="gw-rec-page gj_vwrec_sec<?php echo $is_tax_receipt ? ' gw-rec-tax' : ''; ?>" id="gj_vwrec_sec" aria-labelledby="gw-rec-title">
+    <article class="gw-rec-page gj_vwrec_sec<?php echo $is_tax_receipt ? ' gw-rec-tax' : ''; ?><?php echo $is_voucher_receipt ? ' gw-rec-voucher' : ''; ?>" id="gj_vwrec_sec" aria-labelledby="gw-rec-title">
         <?php if ($is_tax_receipt) { ?>
             <header class="gw-rec-brand">
                 <?php if ($header_logo !== '') { ?><img src="<?php echo receipt_view_escape($header_logo); ?>" alt="Company logo"><?php } ?>
@@ -304,10 +311,10 @@ display:none !Important;}
                 <?php } ?>
             </div>
             <div class="gw-rec-fields">
-                <h1 class="gw-rec-title" id="gw-rec-title">Official Receipt</h1>
+                <h1 class="gw-rec-title" id="gw-rec-title"><?php echo $is_voucher_receipt ? 'Voucher Receipt' : 'Official Receipt'; ?></h1>
                 <dl>
                     <div><dt><?php echo $is_tax_receipt ? 'Receipt No.:' : 'No.:'; ?></dt><dd><?php echo receipt_view_escape($receipt['receipt_no']); ?></dd></div>
-                    <div><dt><?php echo $is_tax_receipt ? 'DATE:' : 'Date:'; ?></dt><dd><?php echo receipt_view_escape($receipt_date); ?></dd></div>
+                    <div><dt><?php echo $is_voucher_receipt ? 'Date Paid:' : ($is_tax_receipt ? 'DATE:' : 'Date:'); ?></dt><dd><?php echo receipt_view_escape($receipt_date); ?></dd></div>
                     <div><dt>Unit No.:</dt><dd><?php echo receipt_view_escape($unit_no); ?></dd></div>
                 </dl>
             </div>
@@ -373,7 +380,7 @@ display:none !Important;}
                     <img class="gw-rec-signature-image" src="<?php echo $issuer_signature_src; ?>" alt="Issuer signature">
                 <?php } ?>
             </div>
-            <div><strong>PAID BY:</strong></div>
+            <div><strong><?php echo $is_voucher_receipt ? 'VERIFIED BY:' : 'PAID BY:'; ?></strong></div>
         </div>
         <footer class="gw-rec-notes">
             <?php while ($adjustments && ($adjustment = mysql_fetch_assoc($adjustments))) { ?>

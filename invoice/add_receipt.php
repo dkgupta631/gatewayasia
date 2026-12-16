@@ -3,6 +3,7 @@
 include('../header.php');
 require_once __DIR__.'/../contract/grouped_invoice_helpers.php';
 require_once __DIR__.'/invoice_vat_helpers.php';
+require_once __DIR__.'/receipt_templates.php';
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -250,6 +251,13 @@ function gateway_receipt_save($posted, $receipt_id, $user_type, $user_id, $link)
                 VALUES ($receipt_id,$invoice_id,$payment_value)", $link);
             gateway_receipt_refresh_balances($invoice, $link);
             $receipt = $fields + array('receipt_id'=>$receipt_id, 'invoice_code'=>$invoice['invoice_no']);
+        }
+        // Receipt template: Voucher Receipt only for an invoice on the Tax Invoice layout, otherwise the normal receipt.
+        if (isset($posted['receipt_template_posted']) && gateway_receipt_template_supported($link)
+            && isset($invoice['invoice_id']) && (int)$invoice['invoice_id'] > 0) {
+            $voucher = isset($posted['receipt_template']) && $posted['receipt_template'] === 'voucher'
+                && gateway_receipt_allows_voucher(gateway_receipt_invoice_layout((int)$invoice['invoice_id'], $link));
+            gateway_receipt_query('UPDATE receipt SET receipt_template='.($voucher ? "'voucher'" : 'NULL').' WHERE receipt_id='.(int)$receipt_id, $link);
         }
         gateway_receipt_query('COMMIT', $link);
         $transaction = false;
@@ -703,7 +711,7 @@ if ($requested_receipt_id) {
                                         $invoice_key = (int)$value['invoice_id'];
                                         $recorded_paid = $requested_receipt_id ? (float)$value['amount_paid'] : 0;
                                         $available = round(max(0, (float)$value['invoice_net_total'] - (float)$value['allocated'] + $recorded_paid), 2); ?>
-                                        <tr>
+                                        <tr<?php echo gateway_receipt_allows_voucher(gateway_receipt_invoice_layout($invoice_key, $link)) ? ' data-voucher="1"' : ''; ?>>
                                             <td>
                                                 <?php if (!$legacy_receipt_allocations) { ?>
                                                     <input type="checkbox" <?php if ($requested_receipt_id || mysql_num_rows($result_ids) === 1) echo 'checked'; ?>
@@ -745,6 +753,53 @@ if ($requested_receipt_id) {
                         <p class="gj_note_inf">Note : Select the Invoices to get added on the Receipt</p>
                     </div>
                 </div>
+
+                <?php /* Receipt template (2026-12-16): Tax Receipt or Voucher Receipt for Tax Invoice invoices. */
+                if (gateway_receipt_template_supported($link)) {
+                    $gw_receipt_template = isset($_POST['receipt_template']) ? (string)$_POST['receipt_template']
+                        : (isset($rowcheck['receipt_template']) ? (string)$rowcheck['receipt_template'] : '');
+                    $gw_receipt_template = $gw_receipt_template === 'voucher' ? 'voucher' : 'tax'; ?>
+                <div class="row gw-rt" id="gwReceiptTemplate" hidden>
+                    <div class="col-md-12">
+                        <input type="hidden" name="receipt_template_posted" value="1">
+                        <label class="gw-rt-label">Receipt Template :</label>
+                        <div class="gw-rt-opts">
+                            <label class="gw-rt-opt"><input type="radio" name="receipt_template" value="tax"<?php echo $gw_receipt_template === 'tax' ? ' checked' : ''; ?>>
+                                <span><b>Tax Receipt</b><small>Official receipt with company header and VAT No.</small></span></label>
+                            <label class="gw-rt-opt"><input type="radio" name="receipt_template" value="voucher"<?php echo $gw_receipt_template === 'voucher' ? ' checked' : ''; ?>>
+                                <span><b>Voucher Receipt</b><small>Same layout titled Voucher Receipt, with Date Paid and Verified by</small></span></label>
+                        </div>
+                        <p class="gw-rt-note">Shown because the selected invoice uses the Tax Invoice template.</p>
+                    </div>
+                </div>
+                <style>
+                    .gw-rt[hidden]{display:none!important}
+                    .gw-rt{margin:6px 0 14px}
+                    .gw-rt-label{display:block;font-weight:600;margin-bottom:6px}
+                    .gw-rt-opts{display:flex;flex-wrap:wrap;gap:10px}
+                    .gw-rt-opt{display:flex!important;align-items:flex-start;gap:9px;margin:0!important;padding:10px 14px;border:1px solid #d5deea;border-radius:7px;background:#fff;cursor:pointer;font-weight:400!important;min-width:260px}
+                    .gw-rt-opt input{margin:3px 0 0!important}
+                    .gw-rt-opt b{display:block;color:#1e293b}
+                    .gw-rt-opt small{color:#64748b}
+                    .gw-rt-opt:has(input:checked){border-color:#364978;background:#eef2f9}
+                    .gw-rt-note{margin:6px 0 0;font-size:12px;color:#64748b}
+                </style>
+                <script>
+                (function () {
+                    var box = document.getElementById('gwReceiptTemplate');
+                    function sync() {
+                        var show = false;
+                        Array.prototype.forEach.call(document.querySelectorAll('.gj_recp_tbdy tr[data-voucher="1"]'), function (tr) {
+                            var c = tr.querySelector('.gj_recp_itm_id');
+                            if (!c || c.checked) show = true;
+                        });
+                        box.hidden = !show;
+                    }
+                    document.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('gj_recp_itm_id')) sync(); });
+                    sync();
+                })();
+                </script>
+                <?php } ?>
 
                 <div class="row">
                     <div class="col-md-6">
