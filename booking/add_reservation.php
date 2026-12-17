@@ -467,6 +467,15 @@ if (isset($_POST['submitreservation'])) {
     </select>
 </div>
 
+                                <div class="form-group"> 
+                                <label for="reserveType"><span style="color:red;">*</span>Reserve Type :</label>
+                                  <select name="reserveType" id="reserveType" class="form-control">
+                                      <option value="<?php echo $reservation_sale_value; ?>" <?php if($row['reservation_type'] == 'sale' || $row['reservation_type'] == 'deal') {echo 'selected';} ?>>Sale</option>
+                                      <option value="<?php echo $reservation_rental_value; ?>" <?php if($row['reservation_type'] == 'rental' || $row['reservation_type'] == 'rent') {echo 'selected';} ?>>Rental</option>
+                                      </select>
+                             
+                             </div>
+
 <div class="form-group">
     <input type="hidden" id="selected_unit" value="<?php echo $ddlUnitNo; ?>">
     <label for="unit"><span style="color:red;">*</span>Unit:</label>
@@ -499,14 +508,6 @@ if ($today >= $fromDate && $today <= $toDate) {
 </option>
                                   </select>
                               </div>
-                                <div class="form-group"> 
-                                <label for="reserveType"><span style="color:red;">*</span>Reserve Type :</label>
-                                  <select name="reserveType" class="form-control">
-                                      <option value="<?php echo $reservation_sale_value; ?>" <?php if($row['reservation_type'] == 'sale' || $row['reservation_type'] == 'deal') {echo 'selected';} ?>>Sale</option>
-                                      <option value="<?php echo $reservation_rental_value; ?>" <?php if($row['reservation_type'] == 'rental' || $row['reservation_type'] == 'rent') {echo 'selected';} ?>>Rental</option>
-                                      </select>
-                             
-                             </div>
                               <div class="form-group" id="rentalAmountGroup">
                                 <label for="rental_amount">Rental Amount :</label>
                                   <input class="form-control" type="number" step="0.01" min="0" id="rental_amount" name="rental_amount" placeholder="0.00" value="<?php echo htmlspecialchars((string)$rental_amount, ENT_QUOTES, 'UTF-8'); ?>">

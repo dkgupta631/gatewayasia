@@ -601,7 +601,7 @@ echo $modified_leadID;
                         <?php } ?>
 
                         <?php if (!$is_cancelled && !$is_completed) { ?>
-                            <button type="button" class="btn btn-danger" onclick="cancelReservation(<?php echo (int)$row['reserve_id']; ?>);" data-toggle="tooltip" data-original-title="Cancel Reservation">Cancel</button>
+                            <button type="button" class="btn btn-danger" onclick="cancelReservation(<?php echo (int)$row['reserve_id']; ?>, this);" data-toggle="tooltip" data-original-title="Cancel Reservation">Cancel</button>
                         <?php } ?>
 
                         <?php if ($deal_exists) { ?>
@@ -642,33 +642,81 @@ echo $modified_leadID;
   <!-- /.col -->
 </div>
 <!-- /.row -->
+<div id="gwCancelModal" class="gw-cm-overlay" role="dialog" aria-modal="true" aria-labelledby="gwCancelTitle">
+  <form id="gwCancelForm" class="gw-cm-box" method="post" action="<?php echo WEB_URL; ?>booking/cancel_reservation.php">
+    <div class="gw-cm-head">
+      <span class="gw-cm-icon"><i class="fa fa-ban"></i></span>
+      <div>
+        <div id="gwCancelTitle" class="gw-cm-title">Cancel Reservation</div>
+        <div class="gw-cm-sub"><span id="gwCancelRef"></span><span id="gwCancelName"></span></div>
+      </div>
+      <button type="button" class="gw-cm-x" onclick="gwCloseCancelModal()" aria-label="Close">&times;</button>
+    </div>
+    <div class="gw-cm-body">
+      <p class="gw-cm-note">This reservation will be marked as cancelled and its unit released. This cannot be undone.</p>
+      <label for="gwCancelReason" class="gw-cm-label">Cancellation reason <span style="color:#d9363e">*</span></label>
+      <textarea id="gwCancelReason" name="reason" rows="4" maxlength="500" placeholder="e.g. Customer changed plans"></textarea>
+      <div id="gwCancelErr" class="gw-cm-err">Please enter a cancellation reason.</div>
+      <input type="hidden" name="reserve_id" id="gwCancelId" value="">
+    </div>
+    <div class="gw-cm-foot">
+      <button type="button" class="gw-cm-btn gw-cm-btn-light" onclick="gwCloseCancelModal()">Keep Reservation</button>
+      <button type="submit" id="gwCancelSubmit" class="gw-cm-btn gw-cm-btn-danger">Cancel Reservation</button>
+    </div>
+  </form>
+</div>
+<style>
+.gw-cm-overlay{display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px}
+.gw-cm-box{background:#fff;border-radius:12px;width:100%;max-width:460px;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden;font-family:inherit;animation:gwCmIn .15s ease-out}
+@keyframes gwCmIn{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}
+.gw-cm-head{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid #eef0f4}
+.gw-cm-icon{width:40px;height:40px;border-radius:50%;background:#fdecec;color:#d9363e;display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 40px}
+.gw-cm-title{font-size:17px;font-weight:700;color:#1e2a4a;line-height:1.2}
+.gw-cm-sub{font-size:12.5px;color:#6b7280;margin-top:3px}
+.gw-cm-sub span+span:not(:empty):before{content:" \2022  "}
+.gw-cm-x{margin-left:auto;background:none!important;border:0!important;font-size:26px!important;line-height:1!important;color:#9ca3af!important;cursor:pointer;padding:0 4px!important;height:auto!important;box-shadow:none!important}
+.gw-cm-x:hover{color:#1e2a4a!important}
+.gw-cm-body{padding:18px 20px 6px}
+.gw-cm-note{margin:0 0 14px;font-size:13px;color:#4b5563;background:#fff8e6;border:1px solid #fde7b0;border-radius:8px;padding:9px 12px}
+.gw-cm-label{display:block;font-size:13px;font-weight:600;color:#1e2a4a;margin-bottom:6px}
+#gwCancelReason{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:10px 12px;font-size:14px;resize:vertical;min-height:96px;outline:none;transition:border-color .15s,box-shadow .15s}
+#gwCancelReason:focus{border-color:#1e2a4a;box-shadow:0 0 0 3px rgba(30,42,74,.12)}
+#gwCancelReason.gw-cm-invalid{border-color:#d9363e;box-shadow:0 0 0 3px rgba(217,54,62,.12)}
+.gw-cm-err{display:none;color:#d9363e;font-size:12.5px;margin-top:6px}
+.gw-cm-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px 18px}
+.gw-cm-btn{height:38px!important;line-height:normal!important;padding:0 18px!important;border-radius:8px!important;font-size:13.5px!important;font-weight:600!important;cursor:pointer;border:1px solid transparent!important;width:auto!important}
+.gw-cm-btn-light{background:#fff!important;color:#374151!important;border-color:#d1d5db!important}
+.gw-cm-btn-light:hover{background:#f3f4f6!important}
+.gw-cm-btn-danger{background:#d9363e!important;color:#fff!important}
+.gw-cm-btn-danger:hover{background:#b92d34!important}
+.gw-cm-btn-danger:disabled{opacity:.7;cursor:wait}
+@media (max-width:480px){.gw-cm-foot{flex-direction:column-reverse}.gw-cm-btn{width:100%!important}}
+</style>
 <script type="text/javascript">
-
-function cancelReservation(reservationId) {
-    var reason = window.prompt('Enter the cancellation reason:');
-    if (reason === null) {
-        return;
-    }
-    reason = reason.replace(/^\s+|\s+$/g, '');
-    if (!reason) {
-        alert('A cancellation reason is required.');
-        return;
-    }
-
-    var form = document.createElement('form');
-    form.method = 'post';
-    form.action = '<?php echo WEB_URL; ?>booking/cancel_reservation.php';
-    [['reserve_id', reservationId], ['reason', reason]].forEach(function(field) {
-        var input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = field[0];
-        input.value = field[1];
-        form.appendChild(input);
-    });
-    document.body.appendChild(form);
-    form.submit();
+function cancelReservation(reservationId, btn) {
+    var m = document.getElementById('gwCancelModal');
+    var row = btn ? $(btn).closest('tr') : $();
+    $('#gwCancelRef').text(row.length ? $.trim(row.children('td').eq(0).text()) : '');
+    $('#gwCancelName').text(row.length ? $.trim(row.children('td').eq(2).text()) : '');
+    $('#gwCancelId').val(reservationId);
+    $('#gwCancelReason').val('').removeClass('gw-cm-invalid');
+    $('#gwCancelErr').hide();
+    $('#gwCancelSubmit').prop('disabled', false).text('Cancel Reservation');
+    m.style.display = 'flex';
+    setTimeout(function(){ $('#gwCancelReason').focus(); }, 50);
 }
-
+function gwCloseCancelModal() { document.getElementById('gwCancelModal').style.display = 'none'; }
+$(function(){
+    $('#gwCancelModal').on('mousedown', function(e){ if (e.target === this) gwCloseCancelModal(); });
+    $(document).on('keydown', function(e){ if (e.key === 'Escape' && $('#gwCancelModal').is(':visible')) gwCloseCancelModal(); });
+    $('#gwCancelReason').on('input', function(){ if ($.trim(this.value)) { $(this).removeClass('gw-cm-invalid'); $('#gwCancelErr').hide(); } });
+    $('#gwCancelForm').on('submit', function(e){
+        var reason = $.trim($('#gwCancelReason').val());
+        if (!reason) { e.preventDefault(); $('#gwCancelReason').addClass('gw-cm-invalid').focus(); $('#gwCancelErr').show(); return; }
+        $('#gwCancelReason').val(reason);
+        $('#gwCancelSubmit').prop('disabled', true).text('Cancelling...');
+    });
+});
 function deleteUnitType(Id){
     var iAnswer = confirm("Are you sure you want to delete this Unit Type ?");
   if(iAnswer){

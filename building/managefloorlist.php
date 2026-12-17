@@ -395,15 +395,15 @@ background: transparent !important;
       </div>
       <!-- /.box-header -->
       <div class="box-body bdr-0 input-main bdr-table dt-none margin-top-50 " >
-        <table class="table sakotable table-bordered table-striped dt-responsive " style="border:0 !important;border:1px solid #cccccc2e !important;">
+        <table class="table sakotable table-bordered table-striped dt-responsive gw-fl-table" style="border:0 !important;border:1px solid #cccccc2e !important;">
           <thead>
             <tr>
-              <th><?php echo $_data['add_new_form_field_text_0'];?></th>
+              <th>#</th>
               <th><?php echo $_data['add_new_form_field_text_2'];?></th>
-              <th><?php //echo $_data['add_new_form_field_text_1'];?> Sub Division Name</th>
-              <th><?php echo $_data['add_new_form_field_text_3'];?></th>
-              <th><?php  //echo $_data['add_new_form_field_text_4'];?>Square Meter</th>
-              <th><?php echo $_data['add_new_form_field_text_14'];?></th>
+              <th>Floor</th>
+              <th>Sub Divisions</th>
+              <th>Units</th>
+              <th>Square Meter</th>
               <th><?php echo $_data['action_text'];?></th>
             </tr>
           </thead>
@@ -412,78 +412,190 @@ background: transparent !important;
 $branchids = $_SESSION['objLogin']['branch_id'];
 
 $usercondition = '';
-if ($_SESSION['login_type'] == '1' || $_SESSION['login_type'] == '3') {
-    //$usercondition = " AND tbl_building_floor.branch_id IN (" . $branchids . ")";
-}
 if ($branchids == 0) {
     $usercondition = '';
 }
 
 $idgetcondition = '';
 if (isset($_GET['id'])) {
-    $idgetcondition = " AND a.building_id='" . $_GET['id'] . "'";
-} else {
-    $idgetcondition = "";
+    $idgetcondition = " AND a.building_id='" . (int)$_GET['id'] . "'";
 }
 
 if (isset($_SESSION['developerProperty_code']) && $_SESSION['login_type'] != '5') {
-    $stringCode = $_SESSION['developerProperty_code'];
-    $parts = explode("_", $stringCode);
-    if (count($parts) >= 3) { 
-        $idgetcondition = " AND a.building_id='" . $parts[2] . "'";
+    $parts = explode("_", $_SESSION['developerProperty_code']);
+    if (count($parts) >= 3) {
+        $idgetcondition = " AND a.building_id='" . (int)$parts[2] . "'";
     }
 }
 
 if (isset($_SESSION['building_ids']) && !empty($_SESSION['building_ids']) && $_SESSION['login_type'] != '5') {
-    $building_ids = $_SESSION['building_ids'];
-    $idgetcondition = " AND a.building_id IN (" . implode(',', array_unique($building_ids)) . ")";
+    $gw_fl_ids = array_filter(array_map('intval', (array)$_SESSION['building_ids']));
+    $idgetcondition = $gw_fl_ids ? " AND a.building_id IN (" . implode(',', array_unique($gw_fl_ids)) . ")" : " AND 1=0";
 }
 
-$query = "SELECT a.*, b.name, c.floor_no 
-          FROM tbl_building_floor AS a 
-          INNER JOIN tbl_add_building_info AS b ON a.building_id = b.bldid 
-          INNER JOIN tbl_add_floor AS c ON a.floor_id = c.fid 
-          WHERE a.building_floor_id IS NOT NULL" . $usercondition . $idgetcondition;
-          //echo $query; die;
+$userc = ($role_qu['role_id'] == 15) ? " AND a.user_id='" . (int)$user_id . "'" : '';
+$result = mysql_query("SELECT a.*, b.name, c.floor_no
+          FROM tbl_building_floor AS a
+          INNER JOIN tbl_add_building_info AS b ON a.building_id = b.bldid
+          INNER JOIN tbl_add_floor AS c ON a.floor_id = c.fid
+          WHERE a.building_floor_id IS NOT NULL" . $userc . $usercondition . $idgetcondition, $link);
 
-$result = mysql_query($query);
-
-if ($role_qu['role_id'] == 15) {
-    $userc = " AND a.user_id='$user_id'";
-    $result = mysql_query("SELECT a.*, b.name, c.floor_no 
-                           FROM tbl_building_floor AS a 
-                           INNER JOIN tbl_add_building_info AS b ON a.building_id = b.bldid 
-                           INNER JOIN tbl_add_floor AS c ON a.floor_id = c.fid 
-                           WHERE a.building_floor_id IS NOT NULL" . $userc . $usercondition . $idgetcondition);
-}
-
-while ($row = mysql_fetch_array($result)) {
-    $image = WEB_URL . 'img/no_image.jpg';  
-    if (file_exists(ROOT_PATH . '/img/upload/' . $row['floor_image']) && $row['floor_image'] != '') {
-        $image = WEB_URL . 'img/upload/' . $row['floor_image'];
+if (!function_exists('gw_fl_e')) {
+    function gw_fl_e($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+    // "01" => "First Floor", "10M" => "10th Floor (Mezzanine)", "G" => "Ground Floor"
+    function gw_fl_label($token) {
+        $token = strtoupper(trim($token));
+        if ($token === 'G' || $token === 'GF' || $token === '00' || $token === '0') return 'Ground Floor';
+        if (!preg_match('/^(\d+)([A-Z]*)$/', $token, $m)) return 'Floor ' . $token;
+        $n = (int)$m[1];
+        $words = array(1=>'First',2=>'Second',3=>'Third',4=>'Fourth',5=>'Fifth',6=>'Sixth',7=>'Seventh',8=>'Eighth',9=>'Ninth',10=>'Tenth');
+        if (isset($words[$n])) $name = $words[$n];
+        else {
+            $suffix = 'th';
+            if ($n % 100 < 11 || $n % 100 > 13) { $r = $n % 10; $suffix = $r == 1 ? 'st' : ($r == 2 ? 'nd' : ($r == 3 ? 'rd' : 'th')); }
+            $name = $n . $suffix;
+        }
+        $label = $name . ' Floor';
+        if ($m[2] === 'M') $label .= ' (Mezzanine)';
+        elseif ($m[2] !== '') $label .= ' ' . $m[2];
+        return $label;
     }
+}
 
+// Units per sub division (unit.building_floor_id is stored as text).
+$gw_fl_units = array();
+$gw_fl_unit_q = mysql_query("SELECT u.uid, u.unit_no, u.rent_status, u.availability_status, CAST(TRIM(u.building_floor_id) AS UNSIGNED) AS fid
+    FROM tbl_add_unit u INNER JOIN tbl_building_floor a ON a.building_floor_id = CAST(TRIM(u.building_floor_id) AS UNSIGNED)
+    WHERE 1=1" . $userc . $idgetcondition . " ORDER BY u.unit_no", $link);
+if ($gw_fl_unit_q) {
+    while ($u = mysql_fetch_assoc($gw_fl_unit_q)) $gw_fl_units[(int)$u['fid']][] = $u;
+}
 
+// Group sub divisions by floor: RETAIL-01-05 => floor "RETAIL-01".
+$gw_fl_groups = array();
+while ($row = mysql_fetch_assoc($result)) {
+    $sub = trim($row['floor_no']);
+    if (preg_match('/^(.+-([^-]+))-[^-]+$/', $sub, $m)) { $code = $m[1]; $label = gw_fl_label($m[2]); }
+    else { $code = 'Other'; $label = 'Other Sub Divisions'; }
+    $key = $row['building_id'] . '|' . $code;
+    if (!isset($gw_fl_groups[$key])) $gw_fl_groups[$key] = array('building' => $row['name'], 'code' => $code, 'label' => $label, 'subs' => array(), 'units' => 0, 'sqm' => 0, 'has_sqm' => false);
+    $row['_units'] = isset($gw_fl_units[(int)$row['building_floor_id']]) ? $gw_fl_units[(int)$row['building_floor_id']] : array();
+    $gw_fl_groups[$key]['subs'][] = $row;
+    $gw_fl_groups[$key]['units'] += count($row['_units']);
+    if (is_numeric($row['sqft'])) { $gw_fl_groups[$key]['sqm'] += (float)$row['sqft']; $gw_fl_groups[$key]['has_sqm'] = true; }
+}
+uasort($gw_fl_groups, function ($a, $b) {
+    $c = strnatcasecmp($a['building'], $b['building']);
+    if ($c) return $c;
+    if ($a['code'] === 'Other') return 1;
+    if ($b['code'] === 'Other') return -1;
+    return strnatcasecmp($a['code'], $b['code']);
+});
 
+$gw_fl_seq = 0;
+$gw_fl_details = '';
+foreach ($gw_fl_groups as $g) {
+    $gw_fl_seq++;
+    usort($g['subs'], function ($a, $b) { return strnatcasecmp($a['floor_no'], $b['floor_no']); });
+    ob_start();
 ?>
-
-            <tr>
-              <td><img class="photo_img_round" style="width:50px;height:50px;" src="<?php echo $image;  ?>" /></td>
-              <td>
-        <?php echo $row['name']; ?>
+<div class="gw-fl-detail" id="gwFl<?php echo $gw_fl_seq; ?>" data-title="<?php echo gw_fl_e($g['code'] . ' · ' . $g['label']); ?>" data-sub="<?php echo gw_fl_e($g['building'] . ' — ' . count($g['subs']) . ' sub divisions, ' . $g['units'] . ' units'); ?>">
+  <div class="gw-fl-scroll">
+  <table class="gw-fl-subtable">
+    <thead><tr><th>Image</th><th>Sub Division</th><th>Price</th><th>Square Meter</th><th>Units</th><th>Action</th></tr></thead>
+    <tbody>
+<?php foreach ($g['subs'] as $row) {
+    $image = WEB_URL . 'img/no_image.jpg';
+    if ($row['floor_image'] != '' && file_exists(ROOT_PATH . '/img/upload/' . $row['floor_image'])) $image = WEB_URL . 'img/upload/' . $row['floor_image'];
+    $fid = (int)$row['building_floor_id']; ?>
+      <tr>
+        <td><img class="photo_img_round" style="width:42px;height:42px;" src="<?php echo gw_fl_e($image); ?>" alt=""></td>
+        <td><strong><?php echo gw_fl_e($row['floor_no']); ?></strong></td>
+        <td><?php echo $row['price'] !== null && $row['price'] !== '' ? gw_fl_e($row['price']) : '-'; ?></td>
+        <td><?php echo $row['sqft'] !== null && $row['sqft'] !== '' ? gw_fl_e($row['sqft']) : '-'; ?></td>
+        <td>
+          <?php if ($row['_units']) { foreach ($row['_units'] as $u) {
+              $st = in_array((int)$u['rent_status'], array(1, 2, 3), true) ? (int)$u['rent_status'] : (int)$u['availability_status']; ?>
+            <a class="gw-fl-unit <?php echo $st === 1 ? 'is-avail' : 'is-busy'; ?>" href="<?php echo WEB_URL; ?>unit/viewunit.php?id=<?php echo (int)$u['uid']; ?>" title="<?php echo $st === 1 ? 'Available' : 'Not available'; ?>"><?php echo gw_fl_e($u['unit_no']); ?></a>
+          <?php } } else { ?><span class="gw-fl-muted">No units</span><?php } ?>
+          <a class="gw-fl-all" href="<?php echo WEB_URL; ?>unit/unitlist.php?id=<?php echo $fid; ?>">View Units &rsaquo;</a>
         </td>
-              <td><?php echo $row['floor_no']; ?></td>
-              <td><?php echo $row['price']; ?></td>
-              <td><?php echo $row['sqft']; ?></h3>
-              <td><a class="" href="<?php echo WEB_URL;?>unit/unitlist.php?id=<?php echo $row['building_floor_id']; ?>"  >View Units</a></td>
-              <td><a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL;?>building/viewbuilding_floor.php?id=<?php echo $row['building_floor_id']; ?>" data-original-title="<?php echo $_data['view_text'];?>"><i class="fa fa-eye"></i></a> 
-        <a class="btn btn-primary" style="background :#5d7fd2 !important;" data-toggle="tooltip" href="<?php echo WEB_URL;?>building/edit_building_floor.php?id=<?php echo $row['building_floor_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a>
-         <a class="btn btn-danger" data-toggle="tooltip" onClick="deletefloor(<?php echo $row['building_floor_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>
-      </td>
+        <td class="gw-fl-actions">
+          <a class="btn btn-success" title="<?php echo gw_fl_e($_data['view_text']); ?>" href="<?php echo WEB_URL; ?>building/viewbuilding_floor.php?id=<?php echo $fid; ?>"><i class="fa fa-eye"></i></a>
+          <a class="btn btn-primary" style="background:#5d7fd2 !important;" title="<?php echo gw_fl_e($_data['edit_text']); ?>" href="<?php echo WEB_URL; ?>building/edit_building_floor.php?id=<?php echo $fid; ?>"><i class="fa fa-pencil"></i></a>
+          <a class="btn btn-danger" title="<?php echo gw_fl_e($_data['delete_text']); ?>" onclick="deletefloor(<?php echo $fid; ?>);" href="javascript:;"><i class="fa fa-trash-o"></i></a>
+        </td>
+      </tr>
+<?php } ?>
+    </tbody>
+  </table>
+  </div>
+</div>
+<?php
+    $gw_fl_details .= ob_get_clean();
+?>
+            <tr>
+              <td data-order="<?php echo 100000 - $gw_fl_seq; ?>"><?php echo $gw_fl_seq; ?></td>
+              <td><?php echo gw_fl_e($g['building']); ?></td>
+              <td><span class="gw-fl-code"><?php echo gw_fl_e($g['code']); ?></span><br><small class="gw-fl-muted"><?php echo gw_fl_e($g['label']); ?></small></td>
+              <td><?php echo count($g['subs']); ?></td>
+              <td><?php echo (int)$g['units']; ?></td>
+              <td><?php echo $g['has_sqm'] ? gw_fl_e(rtrim(rtrim(number_format($g['sqm'], 2, '.', ''), '0'), '.')) : '-'; ?></td>
+              <td><a href="javascript:;" class="gw-fl-open" data-target="gwFl<?php echo $gw_fl_seq; ?>"><i class="fa fa-eye"></i> View</a></td>
             </tr>
-            <?php } mysql_close($link); ?>
+<?php } mysql_close($link); ?>
           </tbody>
         </table>
+        <div id="gwFlStore" style="display:none"><?php echo $gw_fl_details; ?></div>
+        <div id="gwFlModal" class="gw-fl-overlay" role="dialog" aria-modal="true">
+          <div class="gw-fl-box">
+            <div class="gw-fl-head">
+              <div><div class="gw-fl-title" id="gwFlTitle"></div><div class="gw-fl-sub" id="gwFlSub"></div></div>
+              <span class="gw-fl-x" role="button" tabindex="0" aria-label="Close" title="Close"><i class="fa fa-times"></i></span>
+            </div>
+            <div class="gw-fl-body" id="gwFlBody"></div>
+          </div>
+        </div>
+        <style>
+        .gw-fl-code{font-weight:700;color:#1e2a4a}
+        .gw-fl-muted{color:#6b7280}
+        .gw-fl-open{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:6px;border:1px solid #1e2a4a;color:#1e2a4a!important;font-weight:600;font-size:12.5px;white-space:nowrap;text-decoration:none!important;transition:background .15s,color .15s}
+        .gw-fl-open:hover,.gw-fl-open:focus{background:#1e2a4a;color:#fff!important}
+        .gw-fl-overlay{display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px}
+        .gw-fl-box{background:#fff;border-radius:12px;width:100%;max-width:1000px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden}
+        .gw-fl-head{display:flex;align-items:flex-start;gap:12px;padding:16px 20px;border-bottom:1px solid #eef0f4}
+        .gw-fl-title{font-size:18px;font-weight:700;color:#1e2a4a}
+        .gw-fl-sub{font-size:13px;color:#6b7280;margin-top:3px}
+        .gw-fl-x{margin-left:auto;flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f1f3f7;color:#4b5563;font-size:15px;cursor:pointer;transition:background .15s,color .15s;outline:none}
+        .gw-fl-x:hover,.gw-fl-x:focus{background:#fdecec;color:#d9363e}
+        .gw-fl-body{padding:14px 20px 20px;overflow:auto}
+        .gw-fl-scroll{overflow-x:auto}
+        .gw-fl-subtable{width:100%;border-collapse:collapse;font-size:13px}
+        .gw-fl-subtable th{background:#1e2a4a!important;color:#fff!important;padding:9px 10px;text-align:left;font-weight:600;white-space:nowrap}
+        .gw-fl-subtable td{padding:9px 10px;border-bottom:1px solid #eef0f4;vertical-align:middle}
+        .gw-fl-subtable tbody tr:hover{background:#f8fafc}
+        .gw-fl-unit{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;text-decoration:none!important}
+        .gw-fl-unit.is-avail{background:#e7f7ee;color:#15803d;border:1px solid #bfe8cf}
+        .gw-fl-unit.is-busy{background:#fdecec;color:#b42318;border:1px solid #f6c9c9}
+        .gw-fl-all{display:inline-block;margin-left:4px;font-size:12px;font-weight:600;white-space:nowrap}
+        .gw-fl-actions{white-space:nowrap}
+        .gw-fl-actions .btn{padding:4px 9px!important;height:auto!important;line-height:1.4!important}
+        </style>
+        <script type="text/javascript">
+        (function(){
+          function closeFl(){ document.getElementById('gwFlModal').style.display='none'; document.getElementById('gwFlBody').innerHTML=''; }
+          $(document).on('click','.gw-fl-open',function(){
+            var src=document.getElementById($(this).data('target')); if(!src) return;
+            $('#gwFlTitle').text(src.getAttribute('data-title')); $('#gwFlSub').text(src.getAttribute('data-sub'));
+            document.getElementById('gwFlBody').innerHTML=src.innerHTML;
+            $('#gwFlModal').appendTo(document.body).css('display','flex');
+          });
+          $(document).on('click','#gwFlModal .gw-fl-x',closeFl);
+          $(document).on('keydown','#gwFlModal .gw-fl-x',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); closeFl(); } });
+          $(document).on('mousedown','#gwFlModal',function(e){ if(e.target===this) closeFl(); });
+          $(document).on('keydown',function(e){ if(e.key==='Escape' && $('#gwFlModal').is(':visible')) closeFl(); });
+        })();
+        </script>
       </div>
       <!-- /.box-body -->
     </div>

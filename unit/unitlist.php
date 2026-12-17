@@ -491,6 +491,48 @@ background: transparent !important;
           </div>
 
          <div class="box-body bdr-0 input-main bdr-table dt-none  " >
+              <div class="gw-asof" style="display:none">
+                <div class="gw-asof-left">
+                  <span class="gw-asof-icon"><i class="fa fa-clock-o"></i></span>
+                  <div>
+                    <div class="gw-asof-title">As of Now</div>
+                    <div class="gw-asof-sub">Current rental &amp; sales status of units</div>
+                  </div>
+                </div>
+                <div class="gw-asof-right">
+                  <span class="gw-asof-live"><span class="gw-asof-dot"></span>Live</span>
+                  <span class="gw-asof-when"><i class="fa fa-calendar"></i> <span class="gw-asof-date"></span></span>
+                  <span class="gw-asof-when"><i class="fa fa-clock-o"></i> <span class="gw-asof-time"></span></span>
+                </div>
+              </div>
+              <style>
+              .gw-asof{clear:both;display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:14px 18px;border-radius:10px;background:linear-gradient(90deg,#1e2a4a 0%,#2f4475 100%);color:#fff;box-shadow:0 4px 14px rgba(30,42,74,.18)}
+              .gw-asof-left{display:flex;align-items:center;gap:12px;min-width:0}
+              .gw-asof-icon{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff}
+              .gw-asof-title{font-size:18px;font-weight:700;letter-spacing:.3px;line-height:1.2;color:#fff}
+              .gw-asof-sub{font-size:12.5px;color:rgba(255,255,255,.75);margin-top:2px}
+              .gw-asof-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+              .gw-asof-live{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:20px;background:rgba(34,197,94,.18);color:#bbf7d0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+              .gw-asof-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:gwAsofPulse 1.8s infinite}
+              @keyframes gwAsofPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+              .gw-asof-when{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.12);font-size:13px;font-weight:600;white-space:nowrap;color:#fff}
+              .gw-asof-when .fa{opacity:.8}
+              @media (max-width:767px){.gw-asof{padding:12px 14px}.gw-asof-title{font-size:16px}.gw-asof-sub{font-size:11.5px}.gw-asof-right{width:100%;gap:6px;flex-wrap:nowrap}.gw-asof-live,.gw-asof-when{font-size:11px;padding:4px 8px}.gw-asof-when .fa{display:none}}
+              </style>
+              <script>
+              (function(){
+                var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],D=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+                function pad(n){return (n<10?"0":"")+n;}
+                function tick(a){var d=new Date(),h=d.getHours(),ap=h>=12?"PM":"AM";h=h%12||12;
+                  a.querySelector(".gw-asof-date").textContent=D[d.getDay()]+", "+pad(d.getDate())+" "+M[d.getMonth()]+" "+d.getFullYear();
+                  a.querySelector(".gw-asof-time").textContent=pad(h)+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())+" "+ap;}
+                function place(tries){var a=document.querySelector(".gw-asof");if(!a)return;
+                  var t=document.querySelector(".dt-none .dataTables_wrapper > table, .dt-none .dataTables_wrapper .dataTables_scroll");
+                  if(t){t.parentNode.insertBefore(a,t);}else if(tries<40){return setTimeout(function(){place(tries+1);},150);}
+                  a.style.display="";tick(a);setInterval(function(){tick(a);},1000);}
+                if(document.readyState==="complete")place(0);else window.addEventListener("load",function(){place(0);});
+              })();
+              </script>
               <table class="table sakotable table-bordered table-striped " style="border:0 !important;border:1px solid #cccccc2e !important;">
             <thead>
               <tr>
