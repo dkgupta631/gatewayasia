@@ -28,6 +28,7 @@ error_reporting(E_ERROR | E_PARSE | E_STRICT);
 ob_start();
 session_start();
 include(__DIR__ . "/config.php");
+require_once __DIR__ . '/gw_return.php'; // send Edit/Update saves back to the page they were opened from
 // The live host defaults to memory_limit=32M; the dashboard needs ~40MB (503 otherwise).
 if ((int)ini_get('memory_limit') > 0 && (int)ini_get('memory_limit') < 256) { @ini_set('memory_limit', '256M'); }
 // Users must never see raw PHP warnings; they still go to the PHP error log for debugging.
@@ -173,7 +174,8 @@ if (isset($_SESSION['objLogin']['user_id']) && $_SESSION['objLogin']['user_id'])
 }
 function redirectTo($url)
 {
-    echo "<script>window.location.href='$url';</script>";
+    if (function_exists('gw_return_resolve')) $url = gw_return_resolve($url);
+    echo "<script>window.location.href=".json_encode((string)$url).";</script>";
 }
 $loogedid = $_SESSION['objLogin']['user_id']; 
 $building_ids = [];

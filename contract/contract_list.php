@@ -19,6 +19,9 @@ function gateway_contract_listing_cells($contract, $client, $contact, $complex, 
         $referenceHtml = '<a href="'.$escape($viewUrl).'">'.$referenceHtml.'</a>';
     }
     $relationship = $hasContract ? '<span class="label '.(!empty($contract['master_contract_id']) ? 'label-info' : 'label-primary').'">'.(!empty($contract['master_contract_id']) ? 'SUB CONTRACT' : 'MASTER CONTRACT').'</span>' : '---';
+    if ($hasContract && empty($contract['master_contract_id']) && isset($contract['master_label']) && trim((string)$contract['master_label']) !== '') {
+        $relationship .= '<div style="margin-top:6px"><span title="Master contract label" style="display:inline-block;max-width:100%;padding:2px 8px;border-radius:12px;background:#fff4e5;border:1px solid #f6d7a7;color:#9a5b00;font-size:11px;font-weight:700;line-height:1.35;word-break:break-word"><i class="fa fa-tag"></i> '.$escape(trim((string)$contract['master_label'])).'</span></div>';
+    }
     if (!empty($contract['master_contract_id'])) {
         $relationship .= '<br><small>Master Contract: '.(!empty($contract['master_reference']) && !empty($contract['master_booking_id']) ? '<a target="_blank" rel="noopener" href="'.WEB_URL.'contract/edit_contract.php?id='.(int)$contract['master_booking_id'].'&amp;contractid='.(int)$contract['master_contract_id'].'">'.$escape($contract['master_reference']).'</a>' : 'Unavailable').'</small>';
     }

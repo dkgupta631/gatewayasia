@@ -216,7 +216,7 @@ if(isset($_POST['submitcontract'])){
                   $state = gateway_contract_unit_biller_state($billing_unit, $row['contract_type'], $link, $gatewayBillerChoice, false, false, gateway_contract_can_change_biller($link));
                   $gatewaySelectedBiller = $state['biller'];
                   // The already-assigned biller re-posted unchanged is not a change.
-                  if (!$gatewayDestination && $gatewayBillerChoice === (int)$state['assigned']) { $gatewayBillerChoice = 0; $gatewaySelectedBiller = false; }
+                  if (!$gatewayDestination && $gatewayBillerChoice === (int)$state['assigned']) { $gatewayBillerChoice = 0; $gatewaySelectedBiller = null; /* null = keep using the unit's assigned biller (false meant "no biller" and blocked Update) */ }
               }
           } catch (Exception $exception) {
               http_response_code(422);
@@ -461,6 +461,13 @@ if(mysql_query($sql,$link)){
 		$house_keep_days = isset($_POST['house_keep_days']) && is_array($_POST['house_keep_days']) ? implode(',', array_intersect($contract_service_days, $_POST['house_keep_days'])) : '';
 		$laundry_days = isset($_POST['laundry_days']) && is_array($_POST['laundry_days']) ? implode(',', array_intersect($contract_service_days, $_POST['laundry_days'])) : '';
 		mysql_query("UPDATE tbl_contract SET house_keep_days='" . mysql_real_escape_string($house_keep_days, $link) . "', laundry_status='" . (isset($_POST['laundry_status']) ? (int)$_POST['laundry_status'] : 2) . "', laundry_days='" . mysql_real_escape_string($laundry_days, $link) . "' WHERE contract_id='" . (int)$_GET['contractid'] . "'", $link);
+        // Master contract label: saved only for master contracts and only when the column exists.
+        $gwLabelColSave=mysql_query("SHOW COLUMNS FROM tbl_contract LIKE 'master_label'",$link);
+        if(isset($_POST['master_label']) && $gwLabelColSave && mysql_num_rows($gwLabelColSave)){
+            $gwLabelIn=trim(preg_replace('/\s+/u',' ',(string)$_POST['master_label']));
+            if(function_exists('mb_substr'))$gwLabelIn=mb_substr($gwLabelIn,0,100,'UTF-8');else $gwLabelIn=substr($gwLabelIn,0,100);
+            mysql_query("UPDATE tbl_contract SET master_label=".($gwLabelIn===''?'NULL':"'".mysql_real_escape_string($gwLabelIn,$link)."'")." WHERE contract_id=".(int)$_GET['contractid']." AND COALESCE(master_contract_id,0)=0",$link);
+        }
         if($gatewayLaundrySlots!==null && !mysql_query("UPDATE tbl_contract SET laundry_time_slots='".mysql_real_escape_string(json_encode($gatewayLaundrySlots),$link)."' WHERE contract_id=".(int)$_GET['contractid'],$link))gateway_invoice_db_failure($link);
 		$us_item_sql = "INSERT INTO `contract_user_stamp`(contract_id,created_user_type,created_user,module) VALUES ('".$_GET['contractid']."','$created_user_type','$created_user','Edit')";
         // echo $us_item_sql;die();
@@ -2351,6 +2358,10 @@ background-image:unset !important;}
 								            		<label>Template :</label>
 								           			<span id="Templatenameid"></span>
 								        </div>
+								        <div class="col-xs-4 form-group" id="masterlabelwrap" style="display:none">
+								            		<label>Master Contract Label :</label>
+								           			<span id="masterlabelid" style="display:inline-block;padding:2px 9px;border-radius:12px;background:#fff4e5;border:1px solid #f6d7a7;color:#9a5b00;font-size:12px;font-weight:700;line-height:1.35"></span>
+								        </div>
 								        
 
 				        		</div>
@@ -2923,6 +2934,71 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 
 								            <p class="gj_note_data">Image must be 200 * 120 dimension</p>
 							          	</div>
+
+<?php /* Master contract label (2026-12-16): only master contracts, only once tbl_contract.master_label exists. */
+$gwLabelCol = mysql_query("SHOW COLUMNS FROM tbl_contract LIKE 'master_label'", $link);
+if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id'])) {
+    $gwLabelValue = isset($row['master_label']) ? (string)$row['master_label'] : '';
+    $gwLabelUsed = array();
+    $gwLabelQ = mysql_query("SELECT master_label, COUNT(*) n FROM tbl_contract WHERE COALESCE(master_contract_id,0)=0 AND master_label IS NOT NULL AND TRIM(master_label)<>'' GROUP BY master_label ORDER BY n DESC, master_label LIMIT 12", $link);
+    while ($gwLabelQ && ($gwL = mysql_fetch_assoc($gwLabelQ))) $gwLabelUsed[] = $gwL['master_label'];
+?>
+<div class="col-xs-12 form-group gw-ml">
+  <div class="gw-ml-card">
+    <div class="gw-ml-head">
+      <span class="gw-ml-icon"><i class="fa fa-tag"></i></span>
+      <div>
+        <div class="gw-ml-title">Master Contract Label</div>
+        <div class="gw-ml-help">Shown under <b>MASTER CONTRACT</b> in the contract list. Leave empty for no label.</div>
+      </div>
+    </div>
+    <div class="gw-ml-row">
+      <div class="gw-ml-inputwrap">
+        <i class="fa fa-tag"></i>
+        <input type="text" id="gwMasterLabel" name="master_label" maxlength="100" list="gwMasterLabelList" placeholder="Office/Rental/Resident" value="<?php echo htmlspecialchars($gwLabelValue, ENT_QUOTES, 'UTF-8'); ?>" autocomplete="off">
+        <button type="button" class="gw-ml-clear" title="Clear label" aria-label="Clear label">&times;</button>
+      </div>
+      <div class="gw-ml-preview"><span class="gw-ml-badge" id="gwMasterLabelPreview"></span></div>
+    </div>
+    <datalist id="gwMasterLabelList"><?php foreach ($gwLabelUsed as $gwL) echo '<option value="' . htmlspecialchars($gwL, ENT_QUOTES, 'UTF-8') . '">'; ?></datalist>
+    <?php if ($gwLabelUsed) { ?>
+    <div class="gw-ml-chips"><span class="gw-ml-chips-t">Recently used:</span><?php foreach ($gwLabelUsed as $gwL) { ?><button type="button" class="gw-ml-chip"><?php echo htmlspecialchars($gwL, ENT_QUOTES, 'UTF-8'); ?></button><?php } ?></div>
+    <?php } ?>
+  </div>
+</div>
+<style>
+.gw-ml-card{border:1px solid #e3e8f2;border-radius:10px;background:#f8fafd;padding:14px 16px}
+.gw-ml-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.gw-ml-icon{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#1e2a4a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+.gw-ml-title{font-size:14px;font-weight:700;color:#1e2a4a;text-transform:none}
+.gw-ml-help{font-size:12px;color:#6b7280;margin-top:2px}
+.gw-ml-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.gw-ml-inputwrap{position:relative;flex:1 1 320px;max-width:520px}
+.gw-ml-inputwrap>.fa{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9ca3af}
+.gw-ml-inputwrap input{width:100%;height:40px!important;padding:0 34px 0 34px!important;border:1px solid #d1d5db!important;border-radius:8px!important;background:#fff!important;font-size:14px}
+.gw-ml-inputwrap input:focus{border-color:#1e2a4a!important;box-shadow:0 0 0 3px rgba(30,42,74,.12)!important;outline:none}
+.gw-ml-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px!important;height:26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#9ca3af!important;font-size:18px!important;line-height:26px!important;cursor:pointer;box-shadow:none!important}
+.gw-ml-clear:hover{background:#fdecec!important;color:#d9363e!important}
+.gw-ml-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gw-ml-prevlbl{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#9ca3af;font-weight:700}
+.gw-ml-badge,.gw-cl-mlabel{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 9px;border-radius:12px;background:#fff4e5;border:1px solid #f6d7a7;color:#9a5b00;font-size:11.5px;font-weight:700;line-height:1.3;word-break:break-word}
+.gw-ml-badge:before,.gw-cl-mlabel:before{content:"\f02b";font-family:FontAwesome;font-weight:normal}
+.gw-ml-badge:empty{display:none}
+.gw-ml-chips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:12px}
+.gw-ml-chips-t{font-size:12px;color:#6b7280;margin-right:2px}
+.gw-ml-chip{height:auto!important;line-height:1.3!important;padding:3px 10px!important;border-radius:14px!important;border:1px solid #d1d5db!important;background:#fff!important;color:#374151!important;font-size:12px!important;cursor:pointer;box-shadow:none!important;width:auto!important}
+.gw-ml-chip:hover{border-color:#1e2a4a!important;color:#1e2a4a!important;background:#eef2fa!important}
+</style>
+<script>
+(function(){
+  var i=document.getElementById('gwMasterLabel'),p=document.getElementById('gwMasterLabelPreview');if(!i)return;
+  function sync(){p.textContent=i.value.replace(/^\s+|\s+$/g,'');}
+  i.addEventListener('input',sync);sync();
+  document.querySelector('.gw-ml-clear').addEventListener('click',function(){i.value='';sync();i.focus();});
+  [].forEach.call(document.querySelectorAll('.gw-ml-chip'),function(c){c.addEventListener('click',function(){i.value=c.textContent;sync();});});
+})();
+</script>
+<?php } ?>
 				        		</div>
 
 
@@ -5081,6 +5157,7 @@ $(document).ready(function()
 			$("#contractplaceid").html($('[name=contract_place]').val());
 			
 			$("#Templatenameid").html($('[name=template] option:selected').text());
+			var gwMl=$.trim($('[name=master_label]').val()||'');$('#masterlabelid').text(gwMl);$('#masterlabelwrap').toggle(gwMl!=='');
 			
 
 			var utilitytype='';
