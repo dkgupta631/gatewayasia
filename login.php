@@ -49,7 +49,7 @@ if(isset($_SESSION['objLogin']) && !isset($_POST['developerLogintoSuperadmin']))
 
 }else{
 $msg = 'none';
-$error="Invalid Login Information";
+$error="Incorrect email or password. Please check and try again.";
 $sql = '';
 // echo "<pre>";print_r($_POST);die('Test');
 if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['password']) && $_POST['password'] != ''){
@@ -117,7 +117,7 @@ if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['passwo
     }
     
 	
-    else if($row && (($is_staff_login && $row['s_status'] == "0") || (!$is_staff_login && $row['status'] == "0"))){
+    else if($row && (($is_staff_login && in_array((string)$row['s_status'], array("0","2"), true)) || (!$is_staff_login && $row['status'] == "0"))){
                 $msg = 'block';
                 $error = 'The Account is Temporarily Locked by Admin. Please contact at admin@esmartpms.com';
                
@@ -324,6 +324,8 @@ function make_safe($variable)
   height: 1.7rem;
   accent-color: green;
 }
+.gw-login-error{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fdecea;border:1px solid #f3b4ab;color:#8a1f11;font-size:13.5px;line-height:1.4;text-align:left}
+.gw-login-error .fa{font-size:16px;margin-top:1px}
 .input-group input::placeholder{
     color:#000;
     font-size:14px;
@@ -346,11 +348,14 @@ function make_safe($variable)
             
             <form onSubmit="return validationForm();" role="form" id="form" method="post">
                 <img src="<?php echo WEB_URL; ?>img/l3.png" class="top-logo">
+                <?php if ($msg === 'block') { ?>
+                <div class="gw-login-error" role="alert"><i class="fa fa-exclamation-circle"></i> <span><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></span></div>
+                <?php } ?>
                 <div class="row">
                     <div class="col-lg-12 mb-3">
                         <div class="auth-field">
                              <label for="username">Username</label>
-                             <input type="text" name="username" id="username" class="form-control" placeholder="Enter Your Username" />
+                             <input type="text" name="username" id="username" class="form-control" placeholder="Enter Your Username" value="<?php echo isset($_POST['username']) ? htmlspecialchars(trim($_POST['username']), ENT_QUOTES, 'UTF-8') : ''; ?>" />
                         </div>
                     </div>
                     <div class="col-lg-12 mb-3">

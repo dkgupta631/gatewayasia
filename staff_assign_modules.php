@@ -3,42 +3,57 @@ include('header.php');
 
 error_reporting(0);
 
-if($_SESSION['login_type'] == 15){
-   include('footer.php');
-   
-}else{
+if ($_SESSION['login_type'] == 15) {
+    include('footer.php');
+} else {
 
-include(ROOT_PATH.'language/'.$lang_code_global.'/lang_admin_dashboard.php');
-/*count all sector for dashboard*/
+require_once __DIR__ . '/gw_staff_access.php';
 
+if (!function_exists('gwsam_h')) {
+    function gwsam_h($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+}
 
-$addinfo_accs = 'none';
+$staff_id = isset($_GET['spid']) ? (int)$_GET['spid'] : 0;
+$staff = null;
+if ($staff_id > 0) {
+    $staff_res = mysql_query("SELECT s.*, r.role_name FROM staff s LEFT JOIN roles r ON r.role_id = s.role_id WHERE s.staff_id = " . $staff_id . " LIMIT 1", $link);
+    $staff = $staff_res ? mysql_fetch_assoc($staff_res) : null;
+}
 
+/* Staff belong to the developer that (directly or through another staff
+   member) created them.  Only that developer's team, or Super Admin, may
+   change their modules. */
+$is_super_admin = ((int)$_SESSION['login_type'] === 5);
+$session_developer = gw_session_developer_id($link);
+$staff_developer = $staff ? gw_staff_owner_developer($link, $staff_id) : 0;
+$can_manage = $staff && ($is_super_admin || $session_developer <= 0 || $staff_developer <= 0 || $session_developer === $staff_developer);
 
+$module_developer = $staff_developer > 0 ? $staff_developer : $session_developer;
+$available_modules = gw_staff_available_modules($link, $module_developer);
+$catalog = gw_staff_module_catalog();
 
-if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_GET['spid'])) {
-    $staff_id = (int)$_GET['spid'];
+if ($_SERVER["REQUEST_METHOD"] == "POST" && $staff && $can_manage) {
     $assign_modules = isset($_POST['assign_modules']) && is_array($_POST['assign_modules'])
         ? $_POST['assign_modules']
         : array();
 
-    /* Replace the complete selection.  Redirecting inside the old loop meant
-       only the first checkbox (usually Report) was ever saved. */
-    mysql_query("DELETE FROM `staff_assign_modules` WHERE user_id = " . $staff_id, $link);
+    $clean_modules = array();
+    foreach ($assign_modules as $assign_module) {
+        $assign_module = trim((string)$assign_module);
+        if ($assign_module !== '' && strlen($assign_module) <= 100) $clean_modules[$assign_module] = true;
+    }
+    $assign_modules = array_keys($clean_modules);
 
-    foreach (array_unique($assign_modules) as $assign_module) {
-        $assign_module = mysql_real_escape_string(trim($assign_module), $link);
-        if ($assign_module !== '') {
-            mysql_query("INSERT INTO `staff_assign_modules`(`user_id`,`module_name`) VALUES ('" . $staff_id . "','" . $assign_module . "')", $link);
-        }
+    /* Replace the complete selection. */
+    mysql_query("DELETE FROM `staff_assign_modules` WHERE user_id = " . $staff_id, $link);
+    foreach ($assign_modules as $assign_module) {
+        mysql_query("INSERT INTO `staff_assign_modules`(`user_id`,`module_name`) VALUES ('" . $staff_id . "','" . mysql_real_escape_string($assign_module, $link) . "')", $link);
     }
 
     /*
-     * The legacy application checks page permissions by login_type, whereas
-     * this screen stores selections per staff member.  Give every staff
-     * member a dedicated generated role and refresh only that role's
-     * privileges.  This keeps Joseph's access independent from any other
-     * staff member who happens to have the Administrator role.
+     * Page guards check privileges by login_type, so every staff member gets a
+     * dedicated generated role ("Staff Permission - <staff_id>") whose
+     * privileges follow the modules ticked here.
      */
     $permission_role_id = 0;
     $permission_role_name = mysql_real_escape_string('Staff Permission - ' . $staff_id, $link);
@@ -46,7 +61,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_GET['spid'])) {
     if ($permission_role_result && ($permission_role = mysql_fetch_assoc($permission_role_result))) {
         $permission_role_id = (int)$permission_role['role_id'];
     }
-
     if ($permission_role_id <= 0) {
         mysql_query("INSERT INTO roles (role_name, is_active) VALUES ('" . $permission_role_name . "', 1)", $link);
         $permission_role_id = (int)mysql_insert_id($link);
@@ -73,7 +87,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_GET['spid'])) {
         foreach ($assign_modules as $assign_module) {
             if ($assign_module == 'Report') {
                 $report_modules = mysql_query("SELECT module_name FROM modules WHERE module_name LIKE '%Report%'", $link);
-                while ($report_module = mysql_fetch_assoc($report_modules)) {
+                while ($report_modules && ($report_module = mysql_fetch_assoc($report_modules))) {
                     $permission_module_names[] = $report_module['module_name'];
                 }
             } elseif (isset($module_groups[$assign_module])) {
@@ -90,778 +104,278 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_GET['spid'])) {
         }
     }
 
-    $rurl = WEB_URL . "setting/staff_users.php?m=add";
+    $_SESSION['gw_staff_flash'] = count($assign_modules) . ' module(s) saved for ' . $staff['s_name']
+        . '. The new menu shows the next time ' . $staff['s_name'] . ' logs in.';
+    $rurl = WEB_URL . "setting/staff_users.php?m=modules";
     header('Location: ' . $rurl);
     exit;
 }
 
-if(isset($_GET['spid']))
-{
-        
-        $sqlcheckreport = "SELECT * FROM staff_assign_modules WHERE user_id = " . intval($_GET['spid']) . " ORDER BY id DESC";
-        $sqlcheckreportResult = mysql_query($sqlcheckreport, $link);
-        
-        if (!$sqlcheckreportResult) {
-            die('Invalid query: ' . mysql_error());
-        }
-
-        $resultReportArray = array();
-        
-        while ($row = mysql_fetch_assoc($sqlcheckreportResult)) {
-            $resultReportArray[] = $row['module_name'];
-        }
-        
-        // echo "<pre/>";
-        // print_r($resultReportArray);
-        // die();
-      
+$assigned = $staff ? gw_staff_assigned_modules($link, $staff_id) : array();
+/* Modules already assigned but not offered by the developer are kept as-is. */
+$kept_hidden = array();
+foreach ($assigned as $name) {
+    if (!isset($available_modules[$name])) $kept_hidden[] = $name;
+}
+$assigned_visible = 0;
+foreach ($available_modules as $key => $meta) {
+    if (in_array($key, $assigned, true)) $assigned_visible++;
 }
 
-if(isset($_SESSION['objLogin']['user_id']))
-{
-        
-        $sqlcheckreport = "SELECT * FROM developer_assign_modules WHERE user_id = " . intval($_SESSION['objLogin']['user_id']) . " ORDER BY id DESC";
-        $sqlcheckreportResult = mysql_query($sqlcheckreport, $link);
-        
-        if (!$sqlcheckreportResult) {
-            die('Invalid query: ' . mysql_error());
-        }
-
-        $reports = array();
-        
-        while ($row = mysql_fetch_assoc($sqlcheckreportResult)) {
-            $reports[] = $row['module_name'];
-        }
-        
-        // echo "<pre/>";
-        // print_r($reports);
-        // die();
-      
+$created_by = '';
+if ($staff) {
+    $creator_type = (int)$staff['asigned_role_id'];
+    if ($creator_type === 1) {
+        $cr = mysql_query("SELECT name FROM tbl_add_admin WHERE aid = " . (int)$staff['user_id'] . " LIMIT 1", $link);
+        if ($cr && ($c = mysql_fetch_assoc($cr))) $created_by = $c['name'] . ' (Developer)';
+    } elseif ($creator_type === 5) {
+        $created_by = 'Super Admin';
+    } else {
+        $cr = mysql_query("SELECT s_name FROM staff WHERE staff_id = " . (int)$staff['user_id'] . " LIMIT 1", $link);
+        if ($cr && ($c = mysql_fetch_assoc($cr))) $created_by = $c['s_name'] . ' (Staff)';
+    }
 }
 
-// "All Templates" sidebar menu (templates/all_templates.php): offered for every staff member.
-if (!isset($reports)) $reports = array();
-if (!in_array('All Templates', $reports, true)) $reports[] = 'All Templates';
-
+$avatar = '';
+if ($staff && $staff['s_image'] != '' && file_exists(ROOT_PATH . 'img/upload/' . $staff['s_image'])) {
+    $avatar = WEB_URL . 'img/upload/' . $staff['s_image'];
+}
+$initials = '';
+if ($staff) {
+    foreach (preg_split('/\s+/', trim($staff['s_name'])) as $part) {
+        if ($part !== '' && strlen($initials) < 2) $initials .= strtoupper(substr($part, 0, 1));
+    }
+}
+$staff_list_url = WEB_URL . 'setting/staff_users.php';
 ?>
-<!-- Content Header (Page header) -->
-      <style type="text/css">
-        .top-buffer {
-            margin-top: 100px;
-        }
-        .bottom-buffer {
-            margin-bottom: 50px;
-        }
-
-        .button {
-            display: block;
-            width: 85px;
-            height: 20px;
-            background: #4E9CAF;
-            padding: 10px;
-            text-align: center;
-            border-radius: 5px;
-            color: white;
-            font-weight: bold;
-        }
-
-
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 50px;
-      height: 18px;
-    }
-
-    .switch input { 
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #ccc;
-      -webkit-transition: .4s;
-      transition: .4s;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 15px;
-      width: 15px;
-      left: 4px;
-      bottom: 2px;
-      background-color: white;
-      -webkit-transition: .4s;
-      transition: .4s;
-    }
-
-    input:checked + .slider {
-      background-color: #2196F3;
-    }
-
-    input:focus + .slider {
-      box-shadow: 0 0 1px #2196F3;
-    }
-
-    input:checked + .slider:before {
-      -webkit-transform: translateX(26px);
-      -ms-transform: translateX(26px);
-      transform: translateX(26px);
-    }
-
-    /* Rounded sliders */
-    .slider.round {
-      border-radius: 34px;
-    }
-
-    .slider.round:before {
-      border-radius: 50%;
-    }
-
-    .sr_head_item{
-      margin-top: 50px;
-    }
-    .dashboard-back-btn-bx{
-    width: 70px;
-    height: 40px;
-    padding:2px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
+<style type="text/css">
+.gwsam{padding-bottom:20px}
+.gwsam *{box-sizing:border-box}
+.gwsam-card{background:#fff;border:1px solid #e3e8f0;border-radius:14px;box-shadow:0 2px 10px rgba(16,38,84,.06);margin-bottom:18px}
+.gwsam-profile{display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding:20px 22px;background:linear-gradient(135deg,#132a5c 0%,#1f3f86 100%);color:#fff;border:0}
+.gwsam-avatar{width:74px;height:74px;border-radius:50%;flex:0 0 74px;background:#fff;color:#1f3f86;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;overflow:hidden;border:3px solid rgba(255,255,255,.35)}
+.gwsam-avatar img{width:100%;height:100%;object-fit:cover}
+.gwsam-who{flex:1 1 320px;min-width:0}
+.gwsam-name{font-size:22px;font-weight:700;margin:0 0 6px;line-height:1.2;word-break:break-word}
+.gwsam-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.gwsam-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(255,255,255,.16);color:#fff}
+.gwsam-badge.ok{background:#1fb576}.gwsam-badge.off{background:#e0533d}
+.gwsam-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:rgba(255,255,255,.85)}
+.gwsam-meta span{display:inline-flex;align-items:center;gap:6px;word-break:break-all}
+.gwsam-stat{flex:0 0 200px;background:rgba(255,255,255,.1);border-radius:12px;padding:12px 16px}
+.gwsam-stat b{font-size:28px;line-height:1}
+.gwsam-stat small{display:block;font-size:12px;color:rgba(255,255,255,.8);margin-top:4px}
+.gwsam-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.2);margin-top:10px;overflow:hidden}
+.gwsam-bar i{display:block;height:100%;background:#4fd1a0;border-radius:6px;transition:width .2s}
+.gwsam-alert{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-radius:12px;margin-bottom:18px;font-size:13px}
+.gwsam-alert.warn{background:#fff6e6;border:1px solid #f5d08a;color:#7a5200}
+.gwsam-alert.err{background:#fdecea;border:1px solid #f3b4ab;color:#8a1f11}
+.gwsam-alert .fa{font-size:18px;margin-top:1px}
+.gwsam-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #edf1f7}
+.gwsam-tools h3{margin:0;font-size:17px;font-weight:700;color:#132a5c}
+.gwsam-tools p{margin:3px 0 0;font-size:12.5px;color:#6b7a90}
+.gwsam-tools .gwsam-grow{flex:1 1 260px}
+.gwsam-search{position:relative;flex:0 1 240px}
+.gwsam-search input{width:100%;height:36px;border:1px solid #d6dde8;border-radius:8px;padding:0 10px 0 32px;font-size:13px}
+.gwsam-search .fa{position:absolute;left:11px;top:11px;color:#8a97ab}
+.gwsam .gwsam-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 15px!important;margin:0!important;border-radius:8px!important;border:1px solid #d6dde8!important;background:#fff!important;color:#1f3f86!important;font-size:13px!important;font-weight:600!important;line-height:1!important;cursor:pointer;text-decoration:none!important;white-space:nowrap;box-shadow:0 1px 2px rgba(16,38,84,.05)!important;transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .05s ease}
+.gwsam .gwsam-btn .fa{font-size:13px;color:inherit!important}
+.gwsam .gwsam-btn:hover,.gwsam .gwsam-btn:focus{background:#eef3ff!important;border-color:#8fa8de!important;color:#132a5c!important;box-shadow:0 2px 6px rgba(31,63,134,.12)!important;outline:none}
+.gwsam .gwsam-btn:focus-visible{box-shadow:0 0 0 3px rgba(31,63,134,.22)!important}
+.gwsam .gwsam-btn:active{transform:translateY(1px)}
+.gwsam .gwsam-btn.gwsam-all:hover,.gwsam .gwsam-btn.gwsam-all:focus{background:#e9f8f1!important;border-color:#7fd1ab!important;color:#16794a!important}
+.gwsam .gwsam-btn.gwsam-clear:hover,.gwsam .gwsam-btn.gwsam-clear:focus,.gwsam .gwsam-btn.gwsam-cancel:hover,.gwsam .gwsam-btn.gwsam-cancel:focus{background:#fdf0ee!important;border-color:#eeb1a7!important;color:#b23a26!important}
+.gwsam .gwsam-btn.primary{background:#1f3f86!important;border-color:#1f3f86!important;color:#fff!important}
+.gwsam .gwsam-btn.primary:hover,.gwsam .gwsam-btn.primary:focus{background:#132a5c!important;border-color:#132a5c!important;color:#fff!important;box-shadow:0 4px 12px rgba(19,42,92,.28)!important}
+.gwsam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;padding:18px 20px 20px}
+.gwsam-mod{position:relative;display:flex;gap:12px;align-items:flex-start;margin:0;padding:14px 14px 14px 14px;border:1.5px solid #e3e8f0;border-radius:12px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s;font-weight:400}
+.gwsam-mod:hover{border-color:#9fb3dc;box-shadow:0 3px 12px rgba(31,63,134,.08)}
+.gwsam-mod.on{border-color:#1f3f86;background:#f4f7fd}
+.gwsam-mod input{position:absolute;opacity:0;pointer-events:none}
+.gwsam-mod input:focus-visible ~ .gwsam-switch{box-shadow:0 0 0 3px rgba(31,63,134,.3)}
+.gwsam-ico{flex:0 0 40px;height:40px;border-radius:10px;background:#eef2fa;color:#1f3f86;display:flex;align-items:center;justify-content:center;font-size:17px}
+.gwsam-mod.on .gwsam-ico{background:#1f3f86;color:#fff}
+.gwsam-txt{flex:1;min-width:0}
+.gwsam-txt strong{display:block;font-size:14px;color:#132a5c;margin-bottom:3px}
+.gwsam-txt strong em{font-style:normal;font-size:11px;color:#8a97ab;font-weight:600;margin-right:4px}
+.gwsam-txt span{display:block;font-size:12px;color:#6b7a90;line-height:1.45}
+.gwsam-txt a{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;font-weight:600;color:#e07b00}
+.gwsam-switch{flex:0 0 38px;height:22px;border-radius:22px;background:#cfd7e4;position:relative;transition:background .15s;margin-top:2px}
+.gwsam-switch:after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.gwsam-mod.on .gwsam-switch{background:#1fb576}
+.gwsam-mod.on .gwsam-switch:after{left:19px}
+.gwsam-empty{display:none;padding:30px;text-align:center;color:#8a97ab;font-size:13px}
+.gwsam-kept{padding:0 20px 16px;font-size:12px;color:#6b7a90}
+.gwsam-actions{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:12px 20px;background:#f7f9fd}
+.gwsam-actions.top{border-bottom:1px solid #edf1f7}
+.gwsam-actions.bottom{border-top:1px solid #edf1f7;border-radius:0 0 14px 14px}
+.gwsam-actions .gwsam-count .fa{color:#1fb576;margin-right:4px}
+.gwsam-actions .gwsam-count{margin-right:auto;font-size:13px;color:#4a5870}
+.gwsam-actions .gwsam-count b{color:#132a5c}
+@media (max-width:767px){
+  .gwsam-profile{padding:16px;gap:14px}
+  .gwsam-avatar{width:58px;height:58px;flex-basis:58px;font-size:20px}
+  .gwsam-name{font-size:18px}
+  .gwsam-stat{flex:1 1 100%}
+  .gwsam-tools{padding:14px}
+  .gwsam-search{flex:1 1 100%}
+  .gwsam-grid{grid-template-columns:1fr;padding:14px}
+  .gwsam{padding-bottom:calc(var(--gw-bnav-h,62px) + 30px)}
+  .gwsam-actions{padding:12px 14px;flex-wrap:wrap}
+  .gwsam-actions .gwsam-count{flex:1 1 100%}
+  .gwsam-actions .gwsam-btn{flex:1 1 0;justify-content:center}
+  .gwsam-actions .gwsam-count{font-size:12px}
 }
-.dashboard-back-btn-bx a{
-    width: 55%;
-    height: 100% !important;
-    border-radius: 50%;
-    background-color: #cb4d4d;
-    color: #fff;
-    text-decoration: none;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+</style>
 
-}
-.input-main{
-padding: 20px;
-border-radius: 5px;
-background-color: rgb(62 97 140);
-border: 2px solid #fff;
-
-
-}
-.dash-inp-bx input{
-    border-radius: unset;
-}
-.dash-inp-bx label{
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    color: #fff;
-}
-.dash-upload-img-bx{
-    height: 180px;
-    width: 140px;
-    background: #fff;
-    padding: 5px;
-}
-.dash-upload-img-bx img{
-    width: 100%;
-    height: 80%;
-    object-fit: cover;
-}
-#file-input {
-    display: none;
-  }
-
-  #file-input-label {
-    background:#375d6e;
-  border-radius: 6px;
-  border: none;
-  box-sizing: border-box;
-  color: #fff;
-  cursor: pointer;
-  font-size: 100%;
-  height: 37px;
-  line-height: 1.15;
-  margin: 8px 0 0;
-  outline: none;
-  overflow: hidden;
-  padding: 0 25px;
-  text-align: center;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  }
-  .dash-upload-btn-bx{
-    /* width: 200px; */
-    display: flex;
-    gap: 10px;
-    margin-top: 20px;
-    flex-wrap: wrap;
-  }
-  .dash-upload-btn-bx-btn{
-    border: none !important;
-    outline: none !important;
-    padding:8px 15px !important;
-    background: rgb(62 97 140) !important;
-    color: #fff !important;
-    border-radius: 2px !important;
-    font-weight: 600 !important;
-  } 
-  .tble-cstm tr th{
-    background-color: rgb(62 97 140) ;
-    color: #fff;
-  }
-  .table-header{
-    width: 100%;
-    height: 100px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-top: 2px solid rgb(62 97 140);
-    background-color: rgb(62 97 140));
-    margin-bottom: 10px;
-    padding: 10px;
-    border-radius: 10px;
-  }
-  .table-btn-grp button{
-    border: none;
-    outline: none;
-    padding: 7px 15px;
-    background-color: #fff;
-    color: rgb(50, 85, 128);
-    font-weight: 600;
-    border-radius: 5px;
-    margin-left: 10px;
-  }
-  .table-search{
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    
-  }
-  .table-search input{
-    border-radius: 20px;
-  }
-  .table-search label{
-    font-size: 13px ;
-    font-weight: 700;
-    margin-right:10px;
-    color: #fff;
-  }
-  .bdr-0{
-      border:none !important;
-  }
-  .rw-dsh-upld{
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-wrap:wrap;
-      gap:10px;
-      padding:20px;
-  }
-  .model-detail-title{
-      font-weight:600;
-      color:#222;
-      position:relative;
-      
-  }
-  .model-detail-title::before{
-      content:'';
-      width:50px;
-      height:3px;
-      background:#364978 ;
-      position:absolute;
-      left:46%;
-      bottom:-13px;
-      
-      
-  }
-        div.dt-buttons {
-    position: relative;
-    float: left;
-    margin: 30px 0;
-}
-.dataTables_wrapper .dataTables_filter {
-    /* z-index: 99999; */
-    position: relative;
-    margin: 30px 0;
-}
-.row-model-cstm{
-    display:flex;
-    flex-direction:column;
-    justify-content:flex-start;
-    align-items:flex-start;
-}
-.row-model-cstm input , .row-model-cstm select{
-    height:38px;
-}
-.sub-btn-2{
-    border:none;
-    outline:none;
-    padding:7px 25px ;
-    border-radius:30px;
-    background:#364978 ;
-    color:#fff;
-    margin-top:150px !important;
-}
- .sub-btn{
-       border: none;
-    outline: none;
-    padding: 7px 15px;
-    background-color: #cb4d4d !important;
-    color: #fff !important;
-    font-weight: 600;
-    border-radius: 5px !important;
-  }
-
-.complex-inp{
-    padding:15px;
-    margin-top:25px;
-    display:flex;
-    flex-direction:column;
-    justify-content:flex-start;
-    align-items:flex-start; 
-    background: rgb(62 97 140) !important;
-    border-radius:4px;
-}
-.complex-inp input[type="checkbox"] {
-  width:14px;
-  height:14px;
-  background-color:transparent !important;
-  border:1px solid #fff;
-  
-  
-}
-.complex-inp-bx{
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:7px;
-    color:#fff;
-    font-size:13px;
-    font-weight:600;
-    text-transform:capitalize;
-    letter-spacing:0.5px;
-}
-.content-wrapper{
-    min-height:100vh !important;
-}
-
-
-    </style>
- 
-<section>
-    
-        <section class="content-header">
-        <h1 style="margin-left:40px;">Staff Assign Modules</h1>
-        <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL ?>dashboard.php"><i class="fa fa-dashboard"></i> Home</a></li>
-            <li class="active"><a href="<?php echo WEB_URL ?>setting/setting.php">Settings</a></li>
-            <li class="active">Satf Assign Modules</li>
-        </ol>
-        <div class="topbackplusadd">
-            <a class="btn btn-primary" title="" data-toggle="tooltip" href="<?php echo WEB_URL; ?>setting/setting.php"
-               data-original-title="Back"><i class="fa fa-reply"></i></a>
-        </div>
-    </section>
-    <!-- Main content -->
-    <section class="content">
-    <!-- Full Width boxes (Stat box) -->
-    <div class="row">
-        <div class="col-md-12">
-
-            <div class="box box-info">
-                <div class="box-header">
-                    <h3 class="box-title">Staff Assign Reports</h3>
-                </div>
-                <?php
-                
-                  
-                  
-                
-                    //  $reports = [
-                    //         "Dashboard",
-                    //         "PM(Property Management)",
-                    //         "Complex",
-                    //         "CRM - Rental",
-                    //         "CRM - Hotel",
-                    //         "Operation",
-                    //         "House Keeping Management",
-                    //         "Laundry Management",
-                    //         "Complaints",
-                    //         "Maintenance",
-                    //         "Concierge Management",
-                    //         "Accounts Module",
-                    //         "Biller Module",
-                    //         "Rate Plan Module",
-                    //         "User Account Management",
-                    //         "Management Committee",
-                    //         "Agency",
-                    //         "Report"
-                            
-                    //     ];
-                        
-                        
-               
-                ?>
-                <form action="staff_assign_modules.php?spid=<?php echo $_GET['spid']?>"  method="post" enctype="multipart/form-data" style='padding:5px 25px;'>
-                    <div class="box-body bdr-0" style="display:flex; justify-content:flex-start; flex-wrap:wrap; margin-top:30px;">
-                        <?php
-                           foreach($reports as $report)
-                           {
-                         
-                        ?>
-                        <label style="display:flex; align-items:center; gap:5px; width:25%;font-size:16px !important;"><input style="color: #fff !important; font-size: 14px !important; margin:0;" type="checkbox" name="assign_modules[]" value="<?php echo $report;?>" <?php if (in_array($report, $resultReportArray)) { echo 'checked';  }  ?>><?php echo $report?></label> &nbsp; &nbsp;<br><br>
-                        <?php }?>
-                    </div>
-
-                    <button type="submit" style="margin-top:20px;">  Submit</button>
-                </form>
-          </div>
-        </div>
+<section class="content-header">
+    <h1>Staff Assign Modules</h1>
+    <ol class="breadcrumb">
+        <li><a href="<?php echo WEB_URL ?>dashboard.php"><i class="fa fa-dashboard"></i> Home</a></li>
+        <li><a href="<?php echo $staff_list_url; ?>">Office Staff</a></li>
+        <li class="active">Assign Modules</li>
+    </ol>
+    <div class="topbackplusadd">
+        <a class="btn btn-primary" title="Back to staff list" data-toggle="tooltip" href="<?php echo $staff_list_url; ?>"><i class="fa fa-reply"></i></a>
+    </div>
 </section>
 
+<section class="content gwsam">
+<?php if (!$staff) { ?>
+    <div class="gwsam-alert err"><i class="fa fa-exclamation-circle"></i>
+        <div><b>Staff member not found.</b> Open this page from <a href="<?php echo $staff_list_url; ?>">Office Staff</a> using the <b>Modules</b> button.</div></div>
+<?php } elseif (!$can_manage) { ?>
+    <div class="gwsam-alert err"><i class="fa fa-lock"></i>
+        <div><b>Access denied.</b> <?php echo gwsam_h($staff['s_name']); ?> belongs to another developer account.</div></div>
+<?php } else {
+    $total_available = count($available_modules);
+    $pct = $total_available ? round($assigned_visible * 100 / $total_available) : 0;
+?>
+    <div class="gwsam-card gwsam-profile">
+        <div class="gwsam-avatar"><?php if ($avatar) { ?><img src="<?php echo gwsam_h($avatar); ?>" alt=""><?php } else { echo gwsam_h($initials ? $initials : '?'); } ?></div>
+        <div class="gwsam-who">
+            <div class="gwsam-name"><?php echo gwsam_h($staff['s_name']); ?></div>
+            <div class="gwsam-badges">
+                <span class="gwsam-badge"><i class="fa fa-user"></i> <?php echo gwsam_h(trim($staff['role_name']) !== '' ? trim($staff['role_name']) : 'No role'); ?></span>
+                <?php if ((int)$staff['s_status'] === 1) { ?>
+                    <span class="gwsam-badge ok"><i class="fa fa-check-circle"></i> Active</span>
+                <?php } else { ?>
+                    <span class="gwsam-badge off"><i class="fa fa-ban"></i> Inactive / Locked</span>
+                <?php } ?>
+                <span class="gwsam-badge"><i class="fa fa-tag"></i> Staff ID <?php echo (int)$staff['staff_id']; ?></span>
+            </div>
+            <div class="gwsam-meta">
+                <span><i class="fa fa-envelope-o"></i> <?php echo gwsam_h($staff['s_email']); ?></span>
+                <?php if (trim($staff['s_contact']) !== '') { ?><span><i class="fa fa-phone"></i> <?php echo gwsam_h($staff['s_contact']); ?></span><?php } ?>
+                <?php if ($created_by !== '') { ?><span><i class="fa fa-user"></i> Created by <?php echo gwsam_h($created_by); ?></span><?php } ?>
+            </div>
+        </div>
+        <div class="gwsam-stat">
+            <b id="gwsamCount"><?php echo $assigned_visible; ?></b> <span style="font-size:15px">/ <?php echo $total_available; ?></span>
+            <small>menus assigned</small>
+            <div class="gwsam-bar"><i id="gwsamBar" style="width:<?php echo $pct; ?>%"></i></div>
+        </div>
+    </div>
+
+    <?php if (!$assigned) { ?>
+    <div class="gwsam-alert warn"><i class="fa fa-exclamation-triangle"></i>
+        <div><b>No modules assigned yet.</b> <?php echo gwsam_h($staff['s_name']); ?> sees an empty side menu after login. Tick the menus below and press <b>Save Modules</b>.</div></div>
+    <?php } ?>
+    <?php if ((int)$staff['s_status'] !== 1) { ?>
+    <div class="gwsam-alert warn"><i class="fa fa-lock"></i>
+        <div>This account is <b>inactive</b>, so it cannot log in until its status is set to Active in Office Staff.</div></div>
+    <?php } ?>
+
+    <form id="gwsamForm" action="<?php echo WEB_URL; ?>staff_assign_modules.php?spid=<?php echo (int)$staff_id; ?>" method="post">
+        <div class="gwsam-card">
+            <div class="gwsam-tools">
+                <div class="gwsam-grow">
+                    <h3><i class="fa fa-th-list"></i> Menu access</h3>
+                    <p>Listed in the same order as the side menu. Each switch shows or hides that menu for this staff member.</p>
+                </div>
+                <div class="gwsam-search"><i class="fa fa-search"></i><input type="text" id="gwsamSearch" placeholder="Search menus..." aria-label="Search menus"></div>
+                <button type="button" class="gwsam-btn gwsam-all" id="gwsamAll"><i class="fa fa-check-square-o"></i> Select all</button>
+                <button type="button" class="gwsam-btn gwsam-clear" id="gwsamNone"><i class="fa fa-square-o"></i> Clear all</button>
+            </div>
+        <div class="gwsam-actions top">
+            <div class="gwsam-count"><i class="fa fa-check-circle"></i> <b class="gwsam-selcount"><?php echo $assigned_visible; ?></b> of <?php echo $total_available; ?> menus selected for <b><?php echo gwsam_h($staff['s_name']); ?></b></div>
+            <a class="gwsam-btn gwsam-cancel" href="<?php echo $staff_list_url; ?>"><i class="fa fa-times"></i> Cancel</a>
+            <button type="submit" class="gwsam-btn primary"><i class="fa fa-save"></i> Save Modules</button>
+        </div>
+
+            <div class="gwsam-grid" id="gwsamGrid">
+                <?php $n = 0; foreach ($available_modules as $key => $meta) { $n++; $on = in_array($key, $assigned, true); ?>
+                <label class="gwsam-mod<?php echo $on ? ' on' : ''; ?>" data-search="<?php echo gwsam_h(strtolower($meta['label'] . ' ' . $key . ' ' . $meta['items'])); ?>">
+                    <input type="checkbox" name="assign_modules[]" value="<?php echo gwsam_h($key); ?>"<?php echo $on ? ' checked' : ''; ?>>
+                    <span class="gwsam-ico"><i class="fa <?php echo gwsam_h($meta['icon']); ?>"></i></span>
+                    <span class="gwsam-txt">
+                        <strong><em><?php echo str_pad($n, 2, '0', STR_PAD_LEFT); ?></em><?php echo gwsam_h($meta['label']); ?></strong>
+                        <span><?php echo gwsam_h($meta['items']); ?></span>
+                        <?php if ($key === 'Report') { ?>
+                            <a href="<?php echo WEB_URL; ?>staff_assign_report.php?spid=<?php echo (int)$staff_id; ?>" onclick="event.stopPropagation();"><i class="fa fa-external-link"></i> Assign Reports</a>
+                        <?php } ?>
+                    </span>
+                    <span class="gwsam-switch" aria-hidden="true"></span>
+                </label>
+                <?php } ?>
+            </div>
+            <div class="gwsam-empty" id="gwsamEmpty"><i class="fa fa-search"></i> No menu matches your search.</div>
+
+            <?php if ($kept_hidden) { ?>
+            <div class="gwsam-kept"><i class="fa fa-info-circle"></i> Also kept (not offered for this developer):
+                <?php foreach ($kept_hidden as $name) { ?>
+                    <input type="hidden" name="assign_modules[]" value="<?php echo gwsam_h($name); ?>"><b><?php echo gwsam_h($name); ?></b>&nbsp;
+                <?php } ?>
+            </div>
+            <?php } ?>
+        <div class="gwsam-actions bottom">
+            <div class="gwsam-count"><i class="fa fa-check-circle"></i> <b class="gwsam-selcount"><?php echo $assigned_visible; ?></b> of <?php echo $total_available; ?> menus selected for <b><?php echo gwsam_h($staff['s_name']); ?></b></div>
+            <a class="gwsam-btn gwsam-cancel" href="<?php echo $staff_list_url; ?>"><i class="fa fa-times"></i> Cancel</a>
+            <button type="submit" class="gwsam-btn primary"><i class="fa fa-save"></i> Save Modules</button>
+        </div>
+        </div>
+    </form>
+
 <script>
-  $( "#dropdown" ).select2();
-  $( function() {
-    
-    $( "#slider-range" ).slider({
-      range: true,
-      min: <?php echo $minprices ?>,
-      max: <?php echo $maxprices ?>,
-      values: [<?php echo $minprices ?>, <?php echo $maxprices ?> ],
-      slide: function( event, ui ) {
-        $( "#amount" ).html( "$" + ui.values[ 0 ] + " - $" + ui.values[ 1 ] );
-        searchresults();
-      }
-    });
-    $( "#amount" ).html( "$" + $( "#slider-range" ).slider( "values", 0 ) +
-      " - $" + $( "#slider-range" ).slider( "values", 1 ) );
-
-  } );
-
-
+(function () {
+    var grid = document.getElementById('gwsamGrid');
+    if (!grid) return;
+    var total = <?php echo (int)$total_available; ?>;
+    function boxes() { return grid.querySelectorAll('input[type=checkbox]'); }
+    function refresh() {
+        var c = 0, list = boxes();
+        for (var i = 0; i < list.length; i++) {
+            var lab = list[i].parentNode;
+            if (list[i].checked) { c++; lab.className = lab.className.replace(/\s*\bon\b/, '') + ' on'; }
+            else { lab.className = lab.className.replace(/\s*\bon\b/, ''); }
+        }
+        document.getElementById('gwsamCount').textContent = c;
+        var sc = document.querySelectorAll('.gwsam-selcount'); for (var k = 0; k < sc.length; k++) sc[k].textContent = c;
+        document.getElementById('gwsamBar').style.width = (total ? Math.round(c * 100 / total) : 0) + '%';
+    }
+    grid.addEventListener('change', refresh);
+    function setVisible(state) {
+        var list = boxes();
+        for (var i = 0; i < list.length; i++) if (list[i].parentNode.style.display !== 'none') list[i].checked = state;
+        refresh();
+    }
+    document.getElementById('gwsamAll').onclick = function () { setVisible(true); };
+    document.getElementById('gwsamNone').onclick = function () { setVisible(false); };
+    document.getElementById('gwsamSearch').oninput = function () {
+        var q = this.value.toLowerCase().replace(/^\s+|\s+$/g, ''), shown = 0, list = boxes();
+        for (var i = 0; i < list.length; i++) {
+            var lab = list[i].parentNode, hit = !q || lab.getAttribute('data-search').indexOf(q) !== -1;
+            lab.style.display = hit ? '' : 'none';
+            if (hit) shown++;
+        }
+        document.getElementById('gwsamEmpty').style.display = shown ? 'none' : 'block';
+    };
+})();
 </script>
-
-<script type="text/javascript">
-    var usr_table=$('.usr_table').DataTable( {
-        dom: 'Bfrtip',
-        buttons: [
-          'csv', 'excel', 'pdf', 'print'
-        ],
-        aaSorting: [[0, 'desc']],
-        select: true,
-        
-    } );
-
-    $('#srh_complex').on( 'change', function () {
-      // alert(this.value);
-        usr_table
-            .columns( 1 )
-            .search( this.value )
-            .draw();
-    } );
-
-    /*$('.gj_sv_srh_complex').on( 'change', function () {
-      $(this).closest('form').submit();
-    } );
-
-    $('.gj_sv_srh_unit_profie').on( 'change', function () {
-      $(this).closest('form').submit();
-    } );
-
-    $('.gj_sv_srh_unit_status').on( 'change', function () {
-      $(this).closest('form').submit();
-    } );
-
-    $('.gj_sv_date').on( 'change', function () {
-      $(this).closest('form').submit();
-    } );*/
-
-
-    /*$('.gj_ov_srh_complex').on( 'change', function () {
-      $(this).closest('form').submit();
-    } );
-
-    $('.gj_ov_date').on( 'change', function () {
-      $(this).closest('form').submit();
-    } );*/
-</script>
-
-<?php if(isset($_GET['act_tab']) && $_GET['act_tab'] == 'Stay_View') { ?>
-  <script>
-    // $('a[href="#Stay_View"]').tab('show');
-    $(".tab-pane").removeClass("active in");
-    $("#Stay_View").addClass("active in");
-    $(".customclsassfornav li").removeClass("active");
-    $("#Stay_View_id").addClass("active");
-  </script>
-<?php } else if(isset($_GET['act_tab']) && $_GET['act_tab'] == 'Status_View') { ?>
-  <script>
-    // $('a[href="#Stay_View"]').tab('show');
-    $(".tab-pane").removeClass("active in");
-    $("#Status_View").addClass("active in");
-    $(".customclsassfornav li").removeClass("active");
-    $("#Status_View_id").addClass("active");
-  </script>
-<?php } else if(isset($_GET['act_tab']) && $_GET['act_tab'] == 'Occupancy_View') { ?>
-  <script>
-    // $('a[href="#Stay_View"]').tab('show');
-    $(".tab-pane").removeClass("active in");
-    $("#Occupancy_View").addClass("active in");
-    $(".customclsassfornav li").removeClass("active");
-    $("#Occupancy_View_id").addClass("active");
-  </script>
 <?php } ?>
-
-<script>
-  $('body').on('click', '.gj_ovw_prnt', function(){
-    var printContents = document.getElementById('gj_occp_vw_sec').innerHTML;
-    var originalContents = document.body.innerHTML;
-
-    document.body.innerHTML = printContents;
-
-    window.print();
-
-    document.body.innerHTML = originalContents;
-  });
-</script>
-
-<script>
-  $(document).ready(function(){
-    $('body').on('change', '#stv_srh_complex', function(){
-      var buildid = $(this).val();
-       $.ajax({
-      type: 'POST',
-      url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
-      
-      data: {buildid : buildid},
-      success: function(data){
-        $('#stv_srh_sub_divis').html(data);
-       
-      },
-     
-    });
-    });
-
-    $('body').on('change', '#stv_srh_sub_divis', function(){
-          var floorid = $(this).val();
-           $.ajax({
-          type: 'POST',
-          url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
-          
-          data: {floorid : floorid, all : 'all'},
-          success: function(data){
-            $('#stv_srh_unit').html(data);
-           
-          },
-         
-        });
-    });
-
-    if($('#stv_srh_complex').val()) {
-      var buildid = $('#stv_srh_complex').val();
-      var floor = $('.gj_stv_srh_sub_divis_hdn').val();
-      $.ajax({
-        type: 'POST',
-        url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
-        
-        data: {buildid : buildid, floor : floor},
-        success: function(data){
-          $('#stv_srh_sub_divis').html(data);
-          
-          if($('.gj_stv_srh_sub_divis_hdn').val()) {
-            var floorid = $('.gj_stv_srh_sub_divis_hdn').val();
-            var unit = $('.gj_stv_srh_unit_hdn').val();
-            $.ajax({
-              type: 'POST',
-              url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
-              
-              data: {floorid : floorid, unit : unit, all : 'all'},
-              success: function(data){
-                $('#stv_srh_unit').html(data);
-               
-              },
-             
-            });
-          }
-        },
-       
-      });
-    }
-  });
-</script>
-
-<script>
-  $(document).ready(function(){
-    $('body').on('change', '#sv_srh_complex', function(){
-      var buildid = $(this).val();
-       $.ajax({
-      type: 'POST',
-      url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
-      
-      data: {buildid : buildid},
-      success: function(data){
-        $('#sv_srh_sub_divis').html(data);
-       
-      },
-     
-    });
-    });
-
-    $('body').on('change', '#sv_srh_sub_divis', function(){
-          var floorid = $(this).val();
-           $.ajax({
-          type: 'POST',
-          url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
-          
-          data: {floorid : floorid, all : 'all'},
-          success: function(data){
-            $('#sv_srh_unit').html(data);
-           
-          },
-         
-        });
-    });
-
-    if($('#sv_srh_complex').val()) {
-      var buildid = $('#sv_srh_complex').val();
-      var floor = $('.gj_sv_srh_sub_divis_hdn').val();
-      $.ajax({
-        type: 'POST',
-        url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
-        
-        data: {buildid : buildid, floor : floor},
-        success: function(data){
-          $('#sv_srh_sub_divis').html(data);
-          
-          if($('.gj_sv_srh_sub_divis_hdn').val()) {
-            var floorid = $('.gj_sv_srh_sub_divis_hdn').val();
-            var unit = $('.gj_sv_srh_unit_hdn').val();
-            $.ajax({
-              type: 'POST',
-              url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
-              
-              data: {floorid : floorid, unit : unit, all : 'all'},
-              success: function(data){
-                $('#sv_srh_unit').html(data);
-               
-              },
-             
-            });
-          }
-        },
-       
-      });
-    }
-  });
-</script>
-
-<script>
-  $(document).ready(function(){
-    $('body').on('change', '#ov_srh_complex', function(){
-      var buildid = $(this).val();
-       $.ajax({
-      type: 'POST',
-      url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
-      
-      data: {buildid : buildid},
-      success: function(data){
-        $('#ov_srh_sub_divis').html(data);
-       
-      },
-     
-    });
-    });
-
-    $('body').on('change', '#ov_srh_sub_divis', function(){
-          var floorid = $(this).val();
-           $.ajax({
-          type: 'POST',
-          url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
-          
-          data: {floorid : floorid, all : 'all'},
-          success: function(data){
-            $('#ov_srh_unit').html(data);
-           
-          },
-         
-        });
-    });
-
-    if($('#ov_srh_complex').val()) {
-      var buildid = $('#ov_srh_complex').val();
-      var floor = $('.gj_ov_srh_sub_divis_hdn').val();
-      $.ajax({
-        type: 'POST',
-        url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
-        
-        data: {buildid : buildid, floor : floor},
-        success: function(data){
-          $('#ov_srh_sub_divis').html(data);
-          
-          if($('.gj_ov_srh_sub_divis_hdn').val()) {
-            var floorid = $('.gj_ov_srh_sub_divis_hdn').val();
-            var unit = $('.gj_ov_srh_unit_hdn').val();
-            $.ajax({
-              type: 'POST',
-              url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
-              
-              data: {floorid : floorid, unit : unit, all : 'all'},
-              success: function(data){
-                $('#ov_srh_unit').html(data);
-               
-              },
-             
-            });
-          }
-        },
-       
-      });
-    }
-  });
-</script>
-
-<script>
-  $('body').on('click', '.gj_ovm_send', function(){
-      if($('.gj_ov_mail').val()) {
-        var mail = $('.gj_ov_mail').val();
-
-        $.ajax({
-          type: 'POST',
-          url: '<?php echo WEB_URL."ajax/mail_send_occupancy_view.php"; ?>',
-          
-          data: {mail : mail, type : 'mail_send_occupancy_view'},
-          dataType:"json",
-          success: function(data){
-            if(data == 1) {
-              alert('Mail Send successfully!');
-              $('.gj_ov_mail').val('');
-            } else {
-              alert('Mail Send failed!');
-            }    
-
-            $('#gj_ov_mail_pop').modal('hide');
-          },     
-        });
-      }
-  });
-</script>
-
+</section>
 
 <!-- /.content -->
 <?php include('footer.php'); ?>
 
 <?php } ?>
-

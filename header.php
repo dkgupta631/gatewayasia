@@ -12875,6 +12875,9 @@ document.addEventListener('DOMContentLoaded', function () {
                   
                     
                    <ul class="sidebar-menu">
+                  <?php if (!$resultDevArray) { /* staff with no assigned modules (2026-12-17) */ ?>
+                      <li class="gw-no-modules" style="padding:16px 14px;margin:10px;border-radius:10px;background:rgba(255,255,255,.08);color:#dfe6f5;font-size:12.5px;line-height:1.5;white-space:normal;"><i class="fa fa-info-circle" style="color:#f5c26b;margin-right:6px;"></i><b style="color:#fff;">No menus assigned yet.</b><br>Please ask your administrator to assign modules to your account (Office Staff &rsaquo; Modules).</li>
+                  <?php } ?>
                   <?php if ($dash_mnu == 1) { ?>
                       <!---dashbord starts--->
                       <li class="<?php if ($page_name != '' && $page_name == 'dashboard') {
