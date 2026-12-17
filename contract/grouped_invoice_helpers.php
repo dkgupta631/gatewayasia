@@ -39,6 +39,20 @@ function gateway_sinking_fund_line($item,$date,$period) {
     return $item;
 }
 
+/* Line item statuses (2026-12-16). Add a value here to offer it in the editor; only 'Active' lines are billed. */
+function gateway_invoice_item_statuses() { return array('Active', 'Inactive'); }
+function gateway_invoice_item_is_active($item) { return !isset($item['status']) || $item['status'] === '' || $item['status'] === 'Active'; }
+/* contract_invoice_items gained unit_id / item_status; keep working on databases that do not have them yet. */
+function gateway_invoice_item_columns($link) {
+    static $cols = null;
+    if ($cols === null) {
+        $cols = array();
+        $r = mysql_query("SHOW COLUMNS FROM contract_invoice_items WHERE Field IN ('unit_id','item_status')", $link);
+        while ($r && ($c = mysql_fetch_assoc($r))) $cols[$c['Field']] = true;
+    }
+    return $cols;
+}
+
 function gateway_prepare_invoice_groups(&$post) {
     if (empty($post['grouped_invoice_editor'])) { return array(); }
     $groups = array();
@@ -61,8 +75,12 @@ function gateway_prepare_invoice_groups(&$post) {
         if ($due < $date) { throw new InvalidArgumentException('Invoice due date cannot precede invoice date.'); }
         $items = isset($post['invoice_items'][$index]) && is_array($post['invoice_items'][$index]) ? $post['invoice_items'][$index] : array();
         if (!$items) { throw new InvalidArgumentException('Each invoice must contain at least one item.'); }
-        $total = 0;
+        $total = 0; $firstActive = null;
         foreach ($items as $key => &$item) {
+            $item['unit_id'] = isset($item['unit_id']) && ctype_digit((string)$item['unit_id']) ? (int)$item['unit_id'] : 0;
+            $item['status'] = isset($item['status']) ? trim((string)$item['status']) : 'Active';
+            if ($item['status'] === '') $item['status'] = 'Active';
+            if (!in_array($item['status'], gateway_invoice_item_statuses(), true)) { throw new InvalidArgumentException('Choose a valid status for every line item.'); }
             if (!isset($item['type']) || !in_array($item['type'], array('Utility', 'Payment')) || empty($item['item']) || !ctype_digit((string)$item['item'])) {
                 throw new InvalidArgumentException('Select a type and invoice item for every line.');
             }
@@ -78,12 +96,13 @@ function gateway_prepare_invoice_groups(&$post) {
             if($item['units']<=0){throw new InvalidArgumentException('Item units must be at least 0.01.');}
             $item['total'] = round($item['units'] * $item['rate'], 2);
             $item['description'] = isset($item['description']) ? (string)$item['description'] : '';
-            $total += $item['total'];
+            if (gateway_invoice_item_is_active($item)) { $total += $item['total']; if ($firstActive === null) $firstActive = $item; }
         }
         unset($item);
         $items = array_values($items);
+        if ($firstActive === null && !empty($post['enable_auto_invoice'])) { throw new InvalidArgumentException('Each invoice needs at least one Active line item.'); }
         $groups[$index] = $items;
-        $first = $items[0];
+        $first = $firstActive !== null ? $firstActive : $items[0];
         $post['item_date'][$index] = $first['date'];
         $post['item_type'][$index] = $first['type'];
         $post['invoice_item'][$index] = $first['item'];
@@ -103,8 +122,13 @@ function gateway_invoice_group_items($row, $link) {
     $result = mysql_query('SELECT * FROM contract_invoice_items WHERE auto_invoice_id=' . (int)$row['auto_invoice_id'] . ' ORDER BY item_id', $link);
     $items = array();
     if ($result) { while ($item = mysql_fetch_assoc($result)) { $items[] = $item; } }
+    foreach ($items as &$loaded) {
+        $loaded['unit_id'] = isset($loaded['unit_id']) ? (int)$loaded['unit_id'] : 0;
+        $loaded['status'] = isset($loaded['item_status']) && $loaded['item_status'] !== '' ? $loaded['item_status'] : 'Active';
+    }
+    unset($loaded);
     if (!$items) {
-        $items[] = array('item_date' => $row['item_date'] ? $row['item_date'] : $row['invoice_date'],
+        $items[] = array('unit_id' => 0, 'status' => 'Active','item_date' => $row['item_date'] ? $row['item_date'] : $row['invoice_date'],
             'item_due_date' => $row['invoice_due_date'], 'item_type' => $row['item_type'],
             'item' => $row['item'], 'description' => $row['description'],
             'units' => $row['units'], 'rate' => $row['rate'], 'total' => $row['total']);
@@ -113,10 +137,14 @@ function gateway_invoice_group_items($row, $link) {
 }
 
 function gateway_store_schedule_items($scheduleId, $items, $link) {
+    $cols = gateway_invoice_item_columns($link);
     foreach ($items as $item) {
         $values = array((int)$scheduleId, $item['date'], $item['due_date'], $item['type'], $item['item'], $item['description'], $item['units'], $item['rate'], $item['total']);
+        $names = 'auto_invoice_id,item_date,item_due_date,item_type,item,description,units,rate,total';
+        if (isset($cols['unit_id'])) { $names .= ',unit_id'; $values[] = !empty($item['unit_id']) ? (int)$item['unit_id'] : 0; }
+        if (isset($cols['item_status'])) { $names .= ',item_status'; $values[] = isset($item['status']) && $item['status'] !== '' ? $item['status'] : 'Active'; }
         $values = array_map(function ($value) use ($link) { return "'" . mysql_real_escape_string((string)$value, $link) . "'"; }, $values);
-        if (!mysql_query('INSERT INTO contract_invoice_items (auto_invoice_id,item_date,item_due_date,item_type,item,description,units,rate,total) VALUES (' . implode(',', $values) . ')', $link)) {
+        if (!mysql_query('INSERT INTO contract_invoice_items (' . $names . ') VALUES (' . implode(',', $values) . ')', $link)) {
             throw new RuntimeException(mysql_error($link));
         }
     }
@@ -125,6 +153,7 @@ function gateway_store_schedule_items($scheduleId, $items, $link) {
 function gateway_store_generated_items($table, $invoiceId, $items, $link) {
     if (!in_array($table, array('invoice_details', 'cron_invoice_details'))) { throw new InvalidArgumentException('Invalid invoice table.'); }
     foreach ($items as $item) {
+        if (!gateway_invoice_item_is_active($item)) continue; // Inactive line items stay on the schedule but are not billed
         $values = array((int)$invoiceId, $item['date'], $item['due_date'], $item['type'], $item['item'], $item['description'], $item['units'], $item['rate'], $item['total']);
         $values = array_map(function ($value) use ($link) { return "'" . mysql_real_escape_string((string)$value, $link) . "'"; }, $values);
         if (!mysql_query('INSERT INTO ' . $table . ' (invoice_id,invoice_item_date,invoice_item_due_date,invoice_item_type,invoice_item,invoice_item_desc,invoice_item_unit,invoice_item_rate,invoice_item_total) VALUES (' . implode(',', $values) . ')', $link)) {

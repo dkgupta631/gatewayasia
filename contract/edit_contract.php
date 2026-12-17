@@ -182,8 +182,7 @@ if(isset($_POST['submitcontract'])){
                   $row['contract_type'], $row['contract_template_id'], $link
               );
           } catch (InvalidArgumentException $exception) {
-              http_response_code(422);
-              exit(htmlspecialchars($exception->getMessage(), ENT_QUOTES, 'UTF-8'));
+              gw_form_error($exception->getMessage());
           }
           
           $gatewayDestination = null;
@@ -219,14 +218,13 @@ if(isset($_POST['submitcontract'])){
                   if (!$gatewayDestination && $gatewayBillerChoice === (int)$state['assigned']) { $gatewayBillerChoice = 0; $gatewaySelectedBiller = null; /* null = keep using the unit's assigned biller (false meant "no biller" and blocked Update) */ }
               }
           } catch (Exception $exception) {
-              http_response_code(422);
-              exit(htmlspecialchars($exception->getMessage(), ENT_QUOTES, 'UTF-8'));
+              gw_form_error($exception->getMessage());
           }
 
           $contreact_ref_no = $row['contreact_ref_no'];
           if(!isset($_POST['c_status'])) { $_POST['c_status']=(string)(int)$row['c_status']; }
           if(!is_scalar($_POST['c_status']) || !in_array((string)$_POST['c_status'],array('0','1','2','3'),true)) {
-              http_response_code(422); exit('Choose a valid contract status.');
+              gw_form_error('Choose a valid contract status.');
           }
 
         //   echo $contreact_ref_no;
@@ -431,14 +429,14 @@ if(isset($_POST['submitcontract'])){
         if($periodStart!=='' || $periodEnd!=='') {
             foreach(array($periodStart,$periodEnd) as $periodDate) {
                 $parsedPeriod=DateTime::createFromFormat('!Y-m-d',$periodDate);
-                if(!$parsedPeriod || $parsedPeriod->format('Y-m-d')!==$periodDate) { http_response_code(422); exit('Choose valid contract start and end dates.'); }
+                if(!$parsedPeriod || $parsedPeriod->format('Y-m-d')!==$periodDate) { gw_form_error('Choose valid contract start and end dates.'); }
             }
-            if($periodStart>$periodEnd) { http_response_code(422); exit('Contract end date must not precede the start date.'); }
+            if($periodStart>$periodEnd) { gw_form_error('Contract end date must not precede the start date.'); }
             $gatewayPeriodUpdate="contract_checkin='".mysql_real_escape_string($periodStart,$link)."',contract_check_out='".mysql_real_escape_string($periodEnd,$link)."',";
         }
         $gatewayRecurringCopies=array();
         try { gateway_prepare_plan_ids($_POST,$_GET['contractid'],$link);gateway_plan_biller_tax($_POST,$contract_data,$link,$gatewayDestination,$row['contract_type'],$gatewaySelectedBiller);gateway_validate_invoice_taxes($_POST,$link);$gatewayLaundrySlots=gateway_laundry_validate($_POST,$link);$gatewayRecurringCopies=gateway_expand_invoice_months($_POST,$gatewayInvoiceGroups,$periodEnd!=='' ? $periodEnd : $row['contract_check_out']); }
-        catch(InvalidArgumentException $e) { http_response_code(422);exit(htmlspecialchars($e->getMessage(),ENT_QUOTES,'UTF-8')); }
+        catch(InvalidArgumentException $e) { gw_form_error($e->getMessage()); }
         $gatewayAutoActive=(int)$_POST['c_status']===1;
         $legacy_entity_update = $gatewayDestination || $row['contract_entity_type'] === 'unit'
             ? '' : "contract_entity_id='".(int)$_POST['entity_id']."',";
@@ -5208,7 +5206,7 @@ $(document).ready(function()
                 $('.ga-invoice-group').each(function(){
                     var group=$(this);
                     preview.append($('<p>').text('Invoice '+group.find('.ga-invoice-date').val()+' | Due '+group.find('.ga-invoice-due').val()+' | Total '+group.find('.ga-group-total').val()));
-                    group.find('.ga-item-row').each(function(){var row=$(this);preview.append($('<p>').text(row.find('select').last().find('option:selected').text()+' | '+row.find('input[name$="[description]"]').val()+' | '+row.find('.ga-units').val()+' × '+row.find('.ga-rate').val()+' = '+row.find('.ga-total').val()));});
+                    group.find('.ga-item-row').each(function(){var row=$(this);preview.append($('<p>').text((row.find('.ga-unit-select').val() ? row.find('.ga-unit-select option:selected').text()+' | ' : '')+row.find('.ga-item-select option:selected').text()+' | '+row.find('input[name$="[description]"]').val()+' | '+row.find('.ga-units').val()+' × '+row.find('.ga-rate').val()+' = '+row.find('.ga-total').val()+((row.find('.ga-status-select').val()||'Active')!=='Active' ? ' ('+row.find('.ga-status-select').val()+' - not billed)' : '')));});
                 });
                 $('.classforviewpayments').empty().append(preview);
             } else { $('.classforviewpayments').html(paymentcontent); }

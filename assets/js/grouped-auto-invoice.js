@@ -46,8 +46,8 @@
         var enabled=$editor.find('[name="enable_auto_invoice"]').prop('checked');
         $groups.find('.ga-invoice-group').each(function(){
             var group=$(this), blank=true;
-            group.find('.ga-item-row').each(function(){var row=$(this);if(row.find('select').first().val() || row.find('select').last().val() || row.find('input[name$="[description]"]').val() || Number(row.find('.ga-rate').val())){blank=false;}});
-            group.find('input[type="date"],input[type="number"]:not([readonly]),select[name^="invoice_items"]').prop('required',enabled || !blank);
+            group.find('.ga-item-row').each(function(){var row=$(this);if(row.find('.ga-type-select').val() || row.find('.ga-item-select').val() || row.find('input[name$="[description]"]').val() || Number(row.find('.ga-rate').val())){blank=false;}});
+            group.find('input[type="date"],input[type="number"]:not([readonly]),select[name^="invoice_items"]:not(.ga-unit-select)').prop('required',enabled || !blank);
             var mode=group.find('.ga-period').val();
             if(mode!=='legacy'){
                 group.find('.ga-frequency').prop('required',enabled && mode!=='standalone');
@@ -179,7 +179,7 @@
         return enabled && $select.prop('checked') ? count+1 : 1;
     }
     function sinkingFund($group,$row) {
-        if(Number($row.find('select').last().val())!==34 || $row.find('select').first().val()!=='Payment')return;
+        if(Number($row.find('.ga-item-select').val())!==34 || $row.find('.ga-type-select').val()!=='Payment')return;
         var period=$group.find('.ga-period').val(), date=$group.find('.ga-invoice-date').val();
         if(period==='quarterly' && Number($row.find('.ga-units').val())!==3){var amount=Math.round(Number($row.find('.ga-units').val())*Number($row.find('.ga-rate').val())*100)/100;$row.find('.ga-units').val(3);$row.find('.ga-rate').val((amount/3).toFixed(6));$row.find('.ga-rate-display').val((amount/3).toFixed(2));}
         if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
@@ -195,7 +195,7 @@
             var $group = $(this), total = 0; updatePlan($group);
             $group.find('.ga-item-row').each(function () {
                 var $row = $(this); sinkingFund($group,$row); var amount = Math.round((Number($row.find('.ga-units').val()) || 0) * (Number($row.find('.ga-rate').val()) || 0) * 100) / 100;
-                $row.find('.ga-total').val(amount.toFixed(2)); total += amount;
+                $row.find('.ga-total').val(amount.toFixed(2)); var active=($row.find('.ga-status-select').val() || 'Active')==='Active'; $row.toggleClass('ga-item-inactive',!active); if(active) total += amount;
             });
             var taxRate = Number($group.find('.ga-tax option:selected').attr('data-rate')) || 0;
             var includesVat = data.vatInclusive;
@@ -219,8 +219,15 @@
         function cell($control) { $row.append($('<td>').append($control)); }
         $row.append(input(prefix+'[date]',item.item_date || $group.find('.ga-invoice-date').val() || data.today,'hidden'));
         $row.append(input(prefix+'[due_date]',item.item_due_date || $group.find('.ga-invoice-due').val() || data.today,'hidden'));
-        var $type = $('<select>').attr('name',prefix+'[type]').prop('required',true).append('<option value="">Select Item Type</option><option>Utility</option><option>Payment</option>').val(item.item_type || ''); cell($type);
-        var $item = $('<select>').attr('name',prefix+'[item]').prop('required',true).append('<option value="">Select Invoice Item</option>');
+        var $type = $('<select class="ga-type-select">').attr('name',prefix+'[type]').prop('required',true).append('<option value="">Select Item Type</option><option>Utility</option><option>Payment</option>').val(item.item_type || ''); cell($type);
+        // Unit List: this contract's unit and its master / sub contract units (from window.gatewayInvoiceEditorData.units).
+        var $unit = $('<select class="ga-unit-select">').attr({name:prefix+'[unit_id]','aria-label':'Unit'}).append('<option value="">Select Unit</option>');
+        var selfUnit = '';
+        (data.units || []).forEach(function (u) { if (!u.uid) return; if (u.self && !selfUnit) selfUnit = String(u.uid); $unit.append($('<option>').val(u.uid).text(u.unit + (u.role ? ' (' + u.role + ')' : ''))); });
+        var wantUnit = item.unit_id ? String(item.unit_id) : (item.item_type ? '' : selfUnit);
+        if (wantUnit && !$unit.find('option[value="' + wantUnit + '"]').length) $unit.append($('<option>').val(wantUnit).text('Unit #' + wantUnit));
+        $unit.val(wantUnit); cell($unit);
+        var $item = $('<select class="ga-item-select">').attr('name',prefix+'[item]').prop('required',true).append('<option value="">Select Invoice Item</option>');
         data.options.forEach(function (option) { $item.append($('<option>').val(option.payment_type_id).text(option.type_name)); });
         $item.val(item.item || ''); cell($item);
         cell(input(prefix+'[description]',item.description));
@@ -228,6 +235,12 @@
         $row.append(input(prefix+'[rate]',item.rate == null ? 0 : item.rate,'hidden').addClass('ga-rate'));
         cell(input('',Number(item.rate || 0).toFixed(2),'number').removeAttr('name').addClass('ga-rate-display').attr({min:0,step:'0.01',required:true,'aria-label':'Rate'}));
         cell(input('',item.total || 0,'number',true).removeAttr('name').addClass('ga-total'));
+        // Status: options come from the server list (gateway_invoice_item_statuses), default Active. Only Active lines are billed.
+        var $status = $('<select class="ga-status-select">').attr({name:prefix+'[status]','aria-label':'Status'});
+        (data.itemStatuses && data.itemStatuses.length ? data.itemStatuses : ['Active','Inactive']).forEach(function (st) { $status.append($('<option>').val(st).text(st)); });
+        var wantStatus = item.status || item.item_status || 'Active';
+        if (!$status.find('option').filter(function(){return this.value===wantStatus;}).length) $status.append($('<option>').val(wantStatus).text(wantStatus));
+        $status.val(wantStatus); cell($status);
         cell($('<button type="button" class="ga-item-remove" aria-label="Delete line item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>'));
         $group.find('.ga-items-table > tbody').append($row); recalculate();
     }
@@ -266,8 +279,8 @@
         $group.data('invoiced',group.invoiced_total || 0);
         field($fields,'Auto Invoice Notes',$('<textarea rows="3">').attr('name','auto_invoice_notes['+id+']').val(group.invoice_notes || ''));
         if(group.schedule_uid){$fields.append($('<button type="button" class="ga-save-notes ga-button">Save Notes</button>').attr('data-uid',group.schedule_uid)).append('<span class="ga-notes-status" role="status"></span>');}
-        $group.append($fields).append('<div class="ga-items-heading"><h4><i class="fa fa-list"></i> Line Items</h4>' + unitChips() + '<button type="button" class="ga-add-item ga-button"><i class="fa fa-plus"></i> Add Line Item</button></div>');
-        $group.append('<div class="ga-items-wrap"><table class="ga-items-table"><thead><tr><th>#</th><th>Type</th><th>Item</th><th>Description</th><th>Units</th><th>Rate</th><th>Total</th><th>Action</th></tr></thead><tbody></tbody></table></div>');
+        $group.append($fields).append('<div class="ga-items-heading"><h4><i class="fa fa-list"></i> Line Items</h4><button type="button" class="ga-add-item ga-button"><i class="fa fa-plus"></i> Add Line Item</button></div>');
+        $group.append('<div class="ga-items-wrap"><table class="ga-items-table"><thead><tr><th>#</th><th>Type</th><th>Unit List</th><th>Item</th><th>Description</th><th>Units</th><th>Rate</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table></div>');
         $group.append($('<div class="ga-invoice-totals">').append('Subtotal: ', $('<span class="ga-subtotal">'),' | Tax: ', $('<span class="ga-tax-amount">'),' | Invoice Total: ',input('',0,'number',true).removeAttr('name').addClass('ga-group-total')));
         $group.append($('<p class="ga-plan-help" aria-live="polite">'));
         $groups.append($group); (group.items && group.items.length ? group.items : [{}]).forEach(function (item) { addItem($group,item); });

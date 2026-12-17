@@ -90,6 +90,24 @@ function gw_return_header_hook() {
     }
 }
 
+/* A save that cannot continue: show a clear message with a way back to the form (the browser keeps the
+ * typed values on Back) instead of a bare line of text on a white page. Escapes $message itself. */
+function gw_form_error($message, $status = 422) {
+    if (!headers_sent()) http_response_code((int)$status);
+    $msg = htmlspecialchars(html_entity_decode((string)$message, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8');
+    echo '<div style="max-width:640px;margin:40px auto;padding:0 16px;font-family:inherit">'
+       . '<div style="background:#fff;border:1px solid #f3c2c2;border-left:5px solid #d9363e;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.08);padding:22px 24px">'
+       . '<div style="display:flex;gap:14px;align-items:flex-start">'
+       . '<span style="flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#fdecec;color:#d9363e;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700">!</span>'
+       . '<div><div style="font-size:17px;font-weight:700;color:#1e2a4a;margin-bottom:6px">The changes were not saved</div>'
+       . '<div style="font-size:14px;color:#374151;line-height:1.5">' . $msg . '</div>'
+       . '<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">'
+       . '<a href="javascript:history.back()" style="display:inline-block;padding:8px 18px;border-radius:8px;background:#1e2a4a;color:#fff;font-weight:600;text-decoration:none">&larr; Back to form</a>'
+       . (gw_return_url() !== '' ? '<a href="' . htmlspecialchars(gw_return_url(), ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;padding:8px 18px;border-radius:8px;border:1px solid #d1d5db;color:#374151;font-weight:600;text-decoration:none">Cancel</a>' : '')
+       . '</div></div></div></div></div>';
+    exit;
+}
+
 gw_return_remember();
 if (function_exists('header_register_callback')) header_register_callback('gw_return_header_hook');
 }
