@@ -466,6 +466,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
     <script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
     <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-lang-switcher.css?v=3">
     <script src="<?php echo WEB_URL; ?>dist/js/gw-lang-switcher.js?v=5" data-flag-base="<?php echo WEB_URL; ?>dist/img/flags/"></script>
+<script src="<?php echo WEB_URL; ?>dist/js/gw-back.js?v=20261216" defer></script>
 </head>
 
 <body class="skin-blue sidebar-mini">

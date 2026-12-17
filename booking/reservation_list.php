@@ -475,6 +475,7 @@ background: transparent !important;
             <th>Added On</th>
             <th>From Date</th>
             <th>To Date</th>
+            <th>Rental Amount</th>
             <th>Status</th>
             <th>Remarks</th>
             <th class="all">Actions</th>
@@ -582,6 +583,7 @@ echo $modified_leadID;
                 <td><?php echo $row['added_on']; ?></td>
                 <td><?php echo $row['historydate']; ?></td>
                 <td><?php echo $row['history_to_date']; ?></td>
+                <td style="text-align:right;white-space:nowrap;"><?php echo (isset($row['rental_amount']) && $row['rental_amount'] !== null && $row['rental_amount'] !== '') ? number_format((float)$row['rental_amount'], 2) : '-'; ?></td>
                 <td>
                     <span class="label <?php echo $status_class; ?>"><?php echo $display_status; ?></span>
                     <?php if ($days_to_expire !== null) { ?>

@@ -22,6 +22,10 @@ if ($reservation_type_column && ($reservation_type_row = mysql_fetch_assoc($rese
 }
 $reservation_sale_value = in_array('deal', $reservation_type_values) ? 'deal' : 'sale';
 $reservation_rental_value = in_array('rental', $reservation_type_values) ? 'rental' : 'rent';
+// Rental Amount is stored only once the reservation.rental_amount column exists.
+$gw_res_amount_col = mysql_query("SHOW COLUMNS FROM reservation LIKE 'rental_amount'", $link);
+$gw_res_has_amount = $gw_res_amount_col && mysql_num_rows($gw_res_amount_col) > 0;
+$rental_amount = '';
 
 $last_resv_no = '';
 $last_resv_no_res = mysql_query("SELECT * FROM reservation Order By reserve_id DESC LIMIT 1", $link);
@@ -78,6 +82,7 @@ if (isset($_GET['reserve_no']) && isset($_GET['lead_id'])) {
         $ddlUnitNo = $row['ddlUnitNo'];
         $reserveType = $row['reservation_type'];
         $remarkhistory = $row['remarkhistory'];
+        $rental_amount = isset($row['rental_amount']) && $row['rental_amount'] !== null ? $row['rental_amount'] : '';
         $edit_mode = true;
     }
 } elseif (isset($_GET['lead_id'])) {
@@ -157,6 +162,14 @@ if (isset($_POST['submitreservation'])) {
     }
     $reserve_type_value_escaped = mysql_real_escape_string($reserve_type_value);
     $reservation_history_type=$reserve_type_value===$reservation_sale_value ? 'deal' : 'rental';
+    $rental_amount = isset($_POST['rental_amount']) ? trim((string)$_POST['rental_amount']) : '';
+    $rental_amount_sql = 'NULL';
+    if ($rental_amount !== '') {
+        $rental_amount = str_replace(',', '', $rental_amount);
+        if (!is_numeric($rental_amount) || (float)$rental_amount < 0) throw new InvalidArgumentException('Rental Amount must be a valid amount.');
+        $rental_amount_sql = "'" . sprintf('%.2f', (float)$rental_amount) . "'";
+    }
+    $rental_amount_set = $gw_res_has_amount ? "rental_amount = " . $rental_amount_sql . ",\n" : '';
 
     if(!empty($_POST['unit'])) {
         if(!ctype_digit((string)$_POST['unit']) || !ctype_digit((string)$_POST['subdivision'])) throw new InvalidArgumentException('Choose a valid unit and subdivision.');
@@ -189,6 +202,7 @@ if (isset($_POST['submitreservation'])) {
                 ddlFloorNo = '" . mysql_real_escape_string($_POST['subdivision']) . "',
                 reservation_type = '" . $reserve_type_value_escaped . "',
                 ddlUnitNo = $unit,
+                " . $rental_amount_set . "
                 historystatus = '" . mysql_real_escape_string($_POST['historystatus']) . "',
                 remarkhistory = '" . mysql_real_escape_string($_POST['remarkhistory']) . "',
                 status = 'active'
@@ -270,6 +284,7 @@ if (isset($_POST['submitreservation'])) {
                             ddlUnitNo, 
                             historystatus,
                             reservation_type,
+                            ".($gw_res_has_amount ? "rental_amount," : "")."
                             remarkhistory,
                             lead_id,
                             status,
@@ -287,6 +302,7 @@ if (isset($_POST['submitreservation'])) {
                             $unit,
                             '$historystatus',
                             '$reserveType',
+                            ".($gw_res_has_amount ? $rental_amount_sql."," : "")."
                             '$remarkhistory',
                             '$lead_id',
                             '$status',
@@ -491,6 +507,10 @@ if ($today >= $fromDate && $today <= $toDate) {
                                       </select>
                              
                              </div>
+                              <div class="form-group" id="rentalAmountGroup">
+                                <label for="rental_amount">Rental Amount :</label>
+                                  <input class="form-control" type="number" step="0.01" min="0" id="rental_amount" name="rental_amount" placeholder="0.00" value="<?php echo htmlspecialchars((string)$rental_amount, ENT_QUOTES, 'UTF-8'); ?>">
+                              </div>
 
                               <div class="form-group">
                                 <label for="txtFBuilding">Remarks :</label>
@@ -619,6 +639,7 @@ $(document).ready(function() {
     function populateUnits(subdivisionId, selectedUnitId) {
         if (subdivisionId) {
             if(unitRequest) unitRequest.abort();
+            if(!$('#historydate').val() || !$('#history_to_date').val()) { unitLoading=false; $('#unit').prop('disabled',false).empty().append($('<option>').val('').text('Select From Date and To Date first')); return; }
             unitLoading=true;
             $('#unit').empty().prop('disabled',true).append($('<option>').val('').text('Loading available units...'));
             unitRequest=$.ajax({

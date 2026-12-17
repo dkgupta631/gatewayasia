@@ -117,6 +117,41 @@ if ((int)$_SESSION['login_type'] !== 5) {
         extract_building_ids_from_property_codes(extract_property_codes_from_session())
     );
     $dashboard_building_ids = array_values(array_unique($dashboard_building_ids));
+    // Staff logins (login_type = their role id, above 5) carry no complexes in the session (2026-12-16):
+    // use the staff member's assigned complexes, otherwise the complexes of the developer who created
+    // them (staff.asigned_role_id 1 = created by developer staff.user_id; another role = created by the
+    // staff member staff.user_id, so follow that chain up to the developer; 5 = super admin: all).
+    if (empty($dashboard_building_ids) && (int)$_SESSION['login_type'] > 5 && !empty($_SESSION['objLogin']['user_id'])) {
+        $staff_lookup_id = (int)$_SESSION['objLogin']['user_id'];
+        $staff_seen = array();
+        while ($staff_lookup_id > 0 && !isset($staff_seen[$staff_lookup_id]) && count($staff_seen) < 6) {
+            $staff_seen[$staff_lookup_id] = true;
+            $staff_lookup = mysql_query("SELECT user_id, asigned_role_id, assign_complex FROM staff WHERE staff_id = " . $staff_lookup_id . " LIMIT 1", $link);
+            $staff_lookup_row = $staff_lookup ? mysql_fetch_assoc($staff_lookup) : false;
+            if (!$staff_lookup_row) break;
+            if (count($staff_seen) === 1 && trim((string)$staff_lookup_row['assign_complex']) !== '') {
+                preg_match_all('/\d+/', $staff_lookup_row['assign_complex'], $staff_complex_ids);
+                foreach ($staff_complex_ids[0] as $staff_complex_id) if ((int)$staff_complex_id > 0) $dashboard_building_ids[] = (int)$staff_complex_id;
+                if ($dashboard_building_ids) break;
+            }
+            $staff_creator_role = (int)$staff_lookup_row['asigned_role_id'];
+            $staff_creator_id = (int)$staff_lookup_row['user_id'];
+            if ($staff_creator_role === 5) {
+                $staff_all = mysql_query("SELECT bldid FROM tbl_add_building_info", $link);
+                while ($staff_all && ($staff_all_row = mysql_fetch_row($staff_all))) $dashboard_building_ids[] = (int)$staff_all_row[0];
+                break;
+            }
+            if ($staff_creator_role === 1) {
+                $staff_dev_props = mysql_query("SELECT property_code FROM dev_properties WHERE developer_id = " . $staff_creator_id . " AND property_code REGEXP '^PMS_DEV[0-9]+_[0-9]+$'", $link);
+                while ($staff_dev_props && ($staff_dev_prop = mysql_fetch_row($staff_dev_props))) {
+                    if (preg_match('/^PMS_DEV' . $staff_creator_id . '_([0-9]+)$/', $staff_dev_prop[0], $staff_prop_match)) $dashboard_building_ids[] = (int)$staff_prop_match[1];
+                }
+                break;
+            }
+            $staff_lookup_id = $staff_creator_id; // created by another staff member
+        }
+        $dashboard_building_ids = array_values(array_unique($dashboard_building_ids));
+    }
 }
 $dashboard_building_condition = (int)$_SESSION['login_type'] === 5
     ? '1=1'

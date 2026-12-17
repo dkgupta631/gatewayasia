@@ -139,6 +139,10 @@ if(isset($_SESSION['objLogin']['user_id']))
       
 }
 
+// "All Templates" sidebar menu (templates/all_templates.php): offered for every staff member.
+if (!isset($reports)) $reports = array();
+if (!in_array('All Templates', $reports, true)) $reports[] = 'All Templates';
+
 ?>
 <!-- Content Header (Page header) -->
       <style type="text/css">

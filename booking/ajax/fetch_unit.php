@@ -16,6 +16,9 @@ function gateway_reservation_available_units($subdivision,$from,$to,$reservation
     $reservationType=strtolower(trim((string)$reservationType));
     if(!in_array($reservationType,array('sale','deal','rental','rent'),true)) throw new InvalidArgumentException('Choose a valid reservation type.');
     $isSale=in_array($reservationType,array('sale','deal'),true);
+    // Rental and sale availability are independent: a sold unit can still be
+    // rented out, so only reservations/contracts of the same kind block it.
+    $sameTypes=$isSale ? "'sale','deal'" : "'rental','rent'";
     foreach(array($from,$to) as $value) {
         $date=DateTime::createFromFormat('!Y-m-d',(string)$value);
         if(!$date || $date->format('Y-m-d')!==$value) throw new InvalidArgumentException('Choose valid reservation dates.');
@@ -43,12 +46,12 @@ function gateway_reservation_available_units($subdivision,$from,$to,$reservation
     $availableStatus=$isSale ? "LOWER(TRIM(u.sale_status))='available for sale'" : "(CASE WHEN u.rent_status IN (1,2,3) THEN u.rent_status ELSE u.availability_status END)=1";
     $sql.=" AND ((".$availableStatus.") OR u.uid=".$ownSelectedUnit.")
       AND NOT EXISTS (SELECT 1 FROM reservation r WHERE r.ddlUnitNo=u.uid AND r.reserve_id<>".(int)$reservation."
-      AND LOWER(r.status)='active' AND r.historydate<='$to' AND r.history_to_date>='$from')
+      AND LOWER(r.status)='active' AND LOWER(r.reservation_type) IN (".$sameTypes.") AND r.historydate<='$to' AND r.history_to_date>='$from')
       AND NOT EXISTS (SELECT 1 FROM tbl_contract c
         LEFT JOIN tbl_checklist_history h ON h.checlist_his_id=c.contract_booking_id
         LEFT JOIN contract_unit_history ch ON ch.cuh_id=(SELECT MAX(cx.cuh_id) FROM contract_unit_history cx WHERE cx.contract_id=c.contract_id)
         WHERE COALESCE(NULLIF(ch.unit,0),NULLIF(c.contract_entity_id,0),NULLIF(h.history_unit,0))=u.uid
-        AND c.c_status=1 AND COALESCE(c.contract_extension,0)<>2
+        AND c.c_status=1 AND LOWER(c.contract_type) IN (".$sameTypes.") AND COALESCE(c.contract_extension,0)<>2
         AND c.contract_checkin<='$to' AND (c.contract_check_out IS NULL OR c.contract_check_out='0000-00-00' OR c.contract_check_out>='$from'))
       ORDER BY u.uid";
     $result=mysql_query($sql,$link);

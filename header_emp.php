@@ -87,6 +87,7 @@ if($rowx = mysql_fetch_array($resultx)){
     <link rel="stylesheet" href="<?php echo WEB_URL; ?>dist/css/gw-app-shell.css?v=21">
     <script src="<?php echo WEB_URL; ?>dist/js/gw-app-shell.js?v=10"></script>
     <script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
+<script src="<?php echo WEB_URL; ?>dist/js/gw-back.js?v=20261216" defer></script>
 </head>
 <body class="skin-blue sidebar-mini">
 <!-- Site wrapper -->
