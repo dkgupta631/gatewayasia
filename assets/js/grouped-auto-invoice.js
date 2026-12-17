@@ -222,9 +222,8 @@
         var $type = $('<select class="ga-type-select">').attr('name',prefix+'[type]').prop('required',true).append('<option value="">Select Item Type</option><option>Utility</option><option>Payment</option>').val(item.item_type || ''); cell($type);
         // Unit List: this contract's unit and its master / sub contract units (from window.gatewayInvoiceEditorData.units).
         var $unit = $('<select class="ga-unit-select">').attr({name:prefix+'[unit_id]','aria-label':'Unit'}).append('<option value="">Select Unit</option>');
-        var selfUnit = '';
-        (data.units || []).forEach(function (u) { if (!u.uid) return; if (u.self && !selfUnit) selfUnit = String(u.uid); $unit.append($('<option>').val(u.uid).text(u.unit + (u.role ? ' (' + u.role + ')' : ''))); });
-        var wantUnit = item.unit_id ? String(item.unit_id) : (item.item_type ? '' : selfUnit);
+        (data.units || []).forEach(function (u) { if (!u.uid) return; $unit.append($('<option>').val(u.uid).text(u.unit + (u.role ? ' (' + u.role + ')' : ''))); });
+        var wantUnit = item.unit_id ? String(item.unit_id) : ''; // new lines start empty ("Select Unit"), like the other columns
         if (wantUnit && !$unit.find('option[value="' + wantUnit + '"]').length) $unit.append($('<option>').val(wantUnit).text('Unit #' + wantUnit));
         $unit.val(wantUnit); cell($unit);
         var $item = $('<select class="ga-item-select">').attr('name',prefix+'[item]').prop('required',true).append('<option value="">Select Invoice Item</option>');
