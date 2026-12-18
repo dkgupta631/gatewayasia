@@ -475,6 +475,7 @@ background: transparent !important;
             <th>Added On</th>
             <th>From Date</th>
             <th>To Date</th>
+            <th>Unit No</th>
             <th>Rental Amount</th>
             <th>Status</th>
             <th>Remarks</th>
@@ -583,6 +584,16 @@ echo $modified_leadID;
                 <td><?php echo $row['added_on']; ?></td>
                 <td><?php echo $row['historydate']; ?></td>
                 <td><?php echo $row['history_to_date']; ?></td>
+                <td style="white-space:nowrap;"><?php
+                    $gw_unit_no = '';
+                    if ((int)$row['ddlUnitNo'] > 0) {
+                        $gw_unit_res = mysql_query("SELECT unit_no FROM tbl_add_unit WHERE uid = " . (int)$row['ddlUnitNo'] . " LIMIT 1", $link);
+                        if ($gw_unit_res && ($gw_unit_row = mysql_fetch_assoc($gw_unit_res))) {
+                            $gw_unit_no = (string)$gw_unit_row['unit_no'];
+                        }
+                    }
+                    echo $gw_unit_no !== '' ? htmlspecialchars($gw_unit_no, ENT_QUOTES, 'UTF-8') : '-';
+                ?></td>
                 <td style="text-align:right;white-space:nowrap;"><?php echo (isset($row['rental_amount']) && $row['rental_amount'] !== null && $row['rental_amount'] !== '') ? number_format((float)$row['rental_amount'], 2) : '-'; ?></td>
                 <td>
                     <span class="label <?php echo $status_class; ?>"><?php echo $display_status; ?></span>
