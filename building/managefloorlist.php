@@ -433,6 +433,12 @@ if (isset($_SESSION['building_ids']) && !empty($_SESSION['building_ids']) && $_S
     $idgetcondition = $gw_fl_ids ? " AND a.building_id IN (" . implode(',', array_unique($gw_fl_ids)) . ")" : " AND 1=0";
 }
 
+// "View Floor" from the Complex list passes ?id=<complex>: show only that
+// complex, still limited to the complexes this login may access.
+if (isset($_GET['id']) && (int)$_GET['id'] > 0) {
+    $idgetcondition .= " AND a.building_id='" . (int)$_GET['id'] . "'";
+}
+
 $userc = ($role_qu['role_id'] == 15) ? " AND a.user_id='" . (int)$user_id . "'" : '';
 $result = mysql_query("SELECT a.*, b.name, c.floor_no
           FROM tbl_building_floor AS a
