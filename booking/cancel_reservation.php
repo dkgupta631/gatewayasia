@@ -12,7 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $reserve_id = isset($_POST['reserve_id']) ? (int)$_POST['reserve_id'] : 0;
 $reason = trim(isset($_POST['reason']) ? $_POST['reason'] : '');
-$user_id = (int)$_SESSION['objLogin']['user_id'];
+require_once dirname(__DIR__) . '/gw_staff_access.php'; 
+$user_id = (int)gw_crm_user_id($link);
 $cancelled = false;
 $cancel_transaction = false;
 

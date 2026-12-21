@@ -8,7 +8,8 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "booking/add_reservation.php";
 
 $session = $_SESSION['objLogin'];
-$user_id = $session['user_id'];
+require_once dirname(__DIR__) . '/gw_staff_access.php'; 
+$user_id = gw_crm_user_id($link); // staff work on their developer's reservations
 
 // Reservation type names differ between older client schemas. Resolve the
 // values supported by this database while keeping Sale/Rental as the labels.
@@ -255,7 +256,7 @@ if (isset($_POST['submitreservation'])) {
             if (empty($missing_fields)) {
 
                 $reservation_no = mysql_real_escape_string($_POST['reservation_no']);
-                $user_id = mysql_real_escape_string($session['user_id']);
+                $user_id = (int)gw_crm_user_id($link);
                 $txtchecklistname = mysql_real_escape_string($_POST['txtchecklistname']);
                 $txtchecklisthistory_company = mysql_real_escape_string($_POST['txtchecklisthistory_company']);
                 $historytypes = mysql_real_escape_string($reservation_history_type);

@@ -72,6 +72,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $staff && $can_manage) {
         $module_groups = array(
             'Complex' => array('Complex'),
             'CRM - Rental' => array('Leads', 'Contract', 'Contract Templates', 'Lead Source', 'Lead Status', 'Lead Type', 'Utility', 'Lead Stage Types', 'Lead Sub Types', 'Lead Objection Types', 'Lead Requirement Types', 'Lead Customer Purpose Types', 'Lead Location Types', 'Invoice', 'Receipt', 'Adjustment Receipt', 'Deposit History', 'Discperancy  Records'),
+            'Rental Contracts (RCON)' => array('Contract', 'Invoice', 'Void Invoice', 'Receipt', 'Adjustment Receipt', 'Deposit History'),
+            'Sales Contracts (SCON)' => array('Contract', 'Invoice', 'Void Invoice', 'Receipt', 'Adjustment Receipt', 'Deposit History'),
             'PM(Property Management)' => array('PM-Category', 'PM-Sub Category', 'PM-Parking Slot', 'PM-Asset Management', 'Complex', 'Sub Division', 'Sub Division Settings', 'Unit', 'Unit Profiles', 'Unit Directions', 'Unit Types'),
             'Biller Module' => array('Biller', 'Bill', 'Biller Profiles', 'Tax Settings', 'Payment Types', 'Payment Modes', 'Invoice', 'Receipt', 'Void Invoice', 'Adjustment Receipt', 'Deposit History'),
             'User Account Management' => array('Roles', 'Staff Users', 'Employee Management', 'Owner Management', 'Renter Management', 'Member Management', 'Employee Position'),

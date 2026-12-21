@@ -25,7 +25,9 @@ function gw_staff_module_catalog()
         'Dashboard'                => array('label' => 'Dashboard',                'icon' => 'fa-dashboard',      'items' => 'Home dashboard, Stay / Status / Occupancy views'),
         'PM(Property Management)'  => array('label' => 'PMS',                      'icon' => 'fa-building',       'items' => 'Complex list, Sub Division, Sub Division Settings, Unit'),
         'Complex'                  => array('label' => 'PMS › Complex',            'icon' => 'fa-building-o',     'items' => 'Page access for Complex records (used with PMS)'),
-        'CRM - Rental'             => array('label' => 'CRM',                      'icon' => 'fa-male',           'items' => 'Leads, Reservations, Rentals, Deals, Rental Contracts (RCON), Sales Contracts (SCON), Invoices, Receipts'),
+        'CRM - Rental'             => array('label' => 'CRM',                      'icon' => 'fa-male',           'items' => 'Leads, Reservations, Rentals, Deals'),
+        'Rental Contracts (RCON)'  => array('label' => 'Rental Contracts (RCON)',  'icon' => 'fa-file-text-o',    'items' => 'Rental contracts, Invoices, Receipts, Adjustment receipts, Deposit history'),
+        'Sales Contracts (SCON)'   => array('label' => 'Sales Contracts (SCON)',   'icon' => 'fa-file-text',      'items' => 'Sales contracts, Invoices, Receipts, Adjustment receipts, Deposit history'),
         'CRM - Hotel'              => array('label' => 'CRM - Hotel',              'icon' => 'fa-h-square',       'items' => 'Hotel CRM: leads, bookings, contracts, invoices'),
         'Operation'                => array('label' => 'Operation',                'icon' => 'fa-cogs',           'items' => 'House Keeping [HK], Manage Front Office, Lost & Found'),
         'Concierge Management'     => array('label' => 'Concierge',                'icon' => 'fa-shield',         'items' => 'Security staff & module, Visitors, Parking, Guest requests & messages'),
@@ -81,6 +83,22 @@ function gw_session_developer_id($link)
     return 0;
 }
 
+/* User id that owns CRM data for the current session (tbl_call_checklist.user_id,
+   reservation.user_id). Staff work on their developer's records, so a staff
+   login maps to the owning developer; everyone else keeps their own id. */
+function gw_crm_user_id($link)
+{
+    static $cache = null;
+    if ($cache !== null) return $cache;
+    $uid = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
+    if (gw_is_staff_session()) {
+        $dev = gw_staff_owner_developer($link, $uid);
+        if ($dev > 0) $uid = $dev;
+    }
+    $cache = $uid;
+    return $cache;
+}
+
 /* All staff_ids that belong to a developer, including staff created by staff. */
 function gw_developer_staff_ids($link, $developer_id)
 {
@@ -113,7 +131,9 @@ function gw_staff_available_modules($link, $developer_id)
     }
     $out = array();
     foreach ($catalog as $key => $meta) {
-        if (!$owned || isset($owned[$key]) || $key === 'All Templates') $out[$key] = $meta;
+        /* RCON / SCON come with the developer's CRM - Rental module. */
+        $via_crm = (($key === 'Rental Contracts (RCON)' || $key === 'Sales Contracts (SCON)') && isset($owned['CRM - Rental']));
+        if (!$owned || isset($owned[$key]) || $via_crm || $key === 'All Templates') $out[$key] = $meta;
     }
     return $out;
 }

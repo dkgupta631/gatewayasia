@@ -550,7 +550,8 @@ if (isset($_GET['dlid']) && !empty($_GET['dlid'])) {
     $id = mysql_real_escape_string($_GET['dlid']);
     $idTypeQuery = " AND call_checklist_id='{$id}'";
 }
-$user_id = $_SESSION['objLogin']['user_id'];
+require_once dirname(__DIR__) . '/gw_staff_access.php'; 
+$user_id = gw_crm_user_id($link); // staff see their developer's CRM records
 $checklist_columns = 'DISTINCT a.*, b.floor_no, b.fid';
 if (isset($_GET['srh_show_type']) && $_GET['srh_show_type'] == 'Deal') {
     $checklist_columns = 'a.*, b.floor_no, b.fid, u.unit_no, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no';

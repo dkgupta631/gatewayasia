@@ -484,7 +484,8 @@ background: transparent !important;
     </thead>
     <tbody>
         <?php
-$user_id = $_SESSION['objLogin']['user_id'];
+require_once dirname(__DIR__) . '/gw_staff_access.php'; 
+$user_id = gw_crm_user_id($link); // staff see their developer's reservations
 $reservation_type_filter = '';
 $has_reservation_type_filter = false;
 if (isset($_GET['reservation_type'])) {

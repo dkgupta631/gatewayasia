@@ -76,7 +76,8 @@ $gatewayComplaintsMenuShown=false;
 
 // Counts are available before every role-specific CRM menu is rendered.
 $deal_menu_counts=array('rental'=>0,'deal'=>0);
-$deal_menu_user_id=isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
+require_once __DIR__ . '/gw_staff_access.php';
+$deal_menu_user_id=(int)gw_crm_user_id($link); // staff count their developer's deals
 $deal_menu_delete_scope=!empty($_SESSION['login_type']) && (int)$_SESSION['login_type']!==5 ? ' AND a.is_delete<>1' : '';
 $deal_complex_scope=get_complex_query('b');
 $deal_scope=' AND ('.$deal_complex_scope.')';
@@ -729,7 +730,13 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                         } else if ($_SESSION['login_type'] == '5') {
                                             echo 'Super Admin';
                                         } else {
-                                            echo 'Developer';
+                                            // Staff login: show the staff member's own role, not "Developer".
+                                            $gw_hdr_role = 'Staff';
+                                            $gw_hdr_rq = mysql_query("SELECT r.role_name FROM staff s INNER JOIN roles r ON r.role_id = s.role_id WHERE s.staff_id = " . (int)$_SESSION['objLogin']['user_id'] . " LIMIT 1", $link);
+                                            if ($gw_hdr_rq && ($gw_hdr_rr = mysql_fetch_assoc($gw_hdr_rq)) && trim($gw_hdr_rr['role_name']) !== '' && stripos($gw_hdr_rr['role_name'], 'Staff Permission - ') !== 0) {
+                                                $gw_hdr_role = $gw_hdr_rr['role_name'];
+                                            }
+                                            echo htmlspecialchars($gw_hdr_role, ENT_QUOTES, 'UTF-8');
                                         } ?>
                                         <?php //echo $_SESSION['objLogin']['branch_name']; ?></small></p>
                             </li>
@@ -3607,128 +3614,7 @@ $crm_link_counts = array(
         </ul>
     </li>
     <?php
-$types = [
-    'RCON' => 'rental',
-    'SCON' => 'deal'
-];
-
-/*
- * RCON/SCON counts must use the same contract type and complex access scope as
- * their list pages.  Keep this here, beside the menu definition, so the count
- * badges cannot accidentally show the other contract category.
- */
-function gateway_contract_menu_count($sql, $link) {
-    $result = mysql_query($sql, $link);
-    if (!$result || !($row = mysql_fetch_array($result))) {
-        return 0;
-    }
-    return (int)$row['record_count'];
-}
-
-$contract_menu_scope = get_complex_query('b');
-$invoice_menu_filter = $_SESSION['login_type'] != 5 ? ' AND a.is_delete<>1' : '';
-if (isset($role_qu['role_id']) && $role_qu['role_id'] == 15 || isset($role_qu['asigned_role_id']) && $role_qu['asigned_role_id'] == 15) {
-    $invoice_menu_filter .= ' AND a.user_id=' . (int)$user_id;
-}
-if (!empty($_SESSION['login_type']) && ((int)$_SESSION['login_type'] > 5 || (int)$_SESSION['login_type'] == 1) && !empty($_SESSION['building_id'])) {
-    $invoice_menu_filter .= ' AND a.invoice_complex=' . (int)$_SESSION['building_id'];
-}
-$rcon_scon_menu_counts = array();
-foreach ($types as $count_type => $count_param) {
-    $count_type_sql = mysql_real_escape_string($count_param, $link);
-$rcon_scon_menu_counts[$count_type] = array(
-        'Contracts' => gateway_contract_menu_count("SELECT COUNT(DISTINCT t.contract_id) AS record_count FROM tbl_contract t INNER JOIN tbl_checklist_history h ON h.checlist_his_id=t.contract_booking_id LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(t.contract_entity_id, 0), h.history_unit) INNER JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id, h.histor_building) WHERE t.contract_type='" . $count_type_sql . "' AND " . $contract_menu_scope, $link),
-        'Invoices' => gateway_contract_menu_count("SELECT COUNT(DISTINCT a.invoice_id) AS record_count FROM invoice a  LEFT JOIN tbl_checklist_history gateway_current_booking ON gateway_current_booking.checlist_his_id=a.lead_id AND (a.deal_id=gateway_current_booking.checklist_forin_id OR a.deal_id=gateway_current_booking.checlist_his_id OR COALESCE(a.deal_id,0)=0) LEFT JOIN tbl_checklist_history gateway_legacy_booking ON gateway_legacy_booking.checlist_his_id=a.deal_id AND (COALESCE(a.lead_id,0)=0 OR a.lead_id=gateway_legacy_booking.checklist_forin_id)  INNER JOIN tbl_checklist_history h ON h.checlist_his_id=COALESCE(gateway_current_booking.checlist_his_id,gateway_legacy_booking.checlist_his_id) LEFT JOIN tbl_add_unit u ON u.uid=a.invoice_unit LEFT JOIN tbl_add_building_info b ON b.bldid=u.building_id WHERE h.history_type='" . $count_type_sql . "' AND " . $contract_menu_scope . $invoice_menu_filter, $link),
-        'Receipts' => gateway_contract_menu_count("SELECT COUNT(DISTINCT a.receipt_id) AS record_count FROM receipt a INNER JOIN tbl_checklist_history h ON h.checlist_his_id=a.deal_id LEFT JOIN tbl_add_unit u ON u.uid=a.receipt_unit INNER JOIN tbl_add_building_info b ON b.bldid=u.building_id WHERE h.history_type='" . $count_type_sql . "' AND " . $contract_menu_scope, $link),
-        'Adjustment Receipts' => gateway_contract_menu_count("SELECT COUNT(DISTINCT rd.receipt_detail_id) AS record_count FROM receipt_details rd INNER JOIN receipt r ON r.receipt_id=rd.receipt_id INNER JOIN tbl_checklist_history h ON h.checlist_his_id=r.deal_id INNER JOIN invoice i ON i.invoice_id=rd.invoice_id LEFT JOIN tbl_add_unit u ON u.uid=r.receipt_unit INNER JOIN tbl_add_building_info b ON b.bldid=u.building_id WHERE h.history_type='" . $count_type_sql . "' AND i.status IN (1,2,3) AND ROUND(rd.amount_paid-i.invoice_net_total, 2) != 0 AND " . $contract_menu_scope, $link),
-        'Deposit History' => gateway_contract_menu_count("SELECT COUNT(DISTINCT d.deposit_id) AS record_count FROM deposit_history d INNER JOIN tbl_contract t ON t.contract_id=d.contract_id LEFT JOIN tbl_add_unit u ON u.uid=t.contract_entity_id INNER JOIN tbl_add_building_info b ON b.bldid=u.building_id WHERE d.type='" . $count_type_sql . "' AND " . $contract_menu_scope, $link)
-    );
-}
-
-$rcon_scon_count_badge = function ($count) {
-    return ' <small class="label pull-right bg-blue">' . (int)$count . '</small>';
-};
-
-$current_contract_type = isset($_GET['type']) ? strtolower(trim($_GET['type'])) : '';
-
-/*
- * Listing pages carry type in the URL. Contract detail/edit pages do not, so
- * resolve their type from the selected contract to keep the parent menu and
- * the Contracts child highlighted.
- */
-if ($current_contract_type === '' && isset($_GET['contractid'])) {
-    $current_contract_id = (int) $_GET['contractid'];
-    if ($current_contract_id > 0) {
-        $current_contract_query = mysql_query(
-            "SELECT contract_type FROM tbl_contract WHERE contract_id = " . $current_contract_id,
-            $link
-        );
-        if ($current_contract_row = mysql_fetch_array($current_contract_query)) {
-            $current_contract_type = strtolower(trim($current_contract_row['contract_type']));
-        }
-    }
-}
-
-// Invoice and receipt list links carry the contract type as ?dealtype=.
-if ($current_contract_type === '' && isset($_GET['dealtype']) && is_string($_GET['dealtype'])) {
-    $current_contract_type = strtolower(trim($_GET['dealtype']));
-}
-
-/*
- * Invoice / receipt detail pages carry only ?id=. Read the contract type the
- * same way the RCON/SCON Invoices and Receipts lists filter (booking
- * history_type), so a directly opened page highlights the right menu.
- */
-if ($current_contract_type === '' && isset($_GET['id']) && (int)$_GET['id'] > 0
-    && in_array($page_name, array('view_invoice', 'view_receipt', 'add_receipt'), true)) {
-    $current_document_id = (int)$_GET['id'];
-    $current_document_sql = $page_name === 'view_invoice'
-        ? "SELECT che.history_type FROM invoice a
-            LEFT JOIN tbl_checklist_history cur ON cur.checlist_his_id=a.lead_id
-                AND (a.deal_id=cur.checklist_forin_id OR a.deal_id=cur.checlist_his_id OR COALESCE(a.deal_id,0)=0)
-            LEFT JOIN tbl_checklist_history leg ON leg.checlist_his_id=a.deal_id
-                AND (COALESCE(a.lead_id,0)=0 OR a.lead_id=leg.checklist_forin_id)
-            LEFT JOIN tbl_checklist_history che ON che.checlist_his_id=COALESCE(cur.checlist_his_id,leg.checlist_his_id)
-            WHERE a.invoice_id=$current_document_id LIMIT 1"
-        : "SELECT che.history_type FROM receipt a
-            LEFT JOIN tbl_checklist_history che ON che.checlist_his_id=a.deal_id
-            WHERE a.receipt_id=$current_document_id LIMIT 1";
-    $current_document_query = mysql_query($current_document_sql, $link);
-    if ($current_document_query && ($current_document_row = mysql_fetch_array($current_document_query))) {
-        $current_contract_type = strtolower(trim((string)$current_document_row['history_type']));
-    }
-}
-if ($current_contract_type === 'rent') $current_contract_type = 'rental';
-
-$rcon_menu_page_map = array(
-    'Contracts' => array('contract_list', 'edit_contract', 'view_contract', 'generate_contract'),
-    'Invoices' => array('all_invoice', 'add_invoice', 'view_invoice', 'generate_invoice'),
-    'Receipts' => array('all_receipt', 'add_receipt', 'view_receipt'),
-    'Adjustment Receipts' => array('receipt_adjustment', 'set_adjustment', 'adj_receipt_list'),
-    'Deposit History' => array('deposit_history', 'con_deposit_receipt', 'deposit_receipt')
-);
-
-foreach ($types as $type => $param) {
-    $active_menu_item = '';
-    foreach ($rcon_menu_page_map as $menu_label => $menu_pages) {
-        if (in_array($page_name, $menu_pages)) {
-            $active_menu_item = $menu_label;
-            break;
-        }
-    }
-    $is_rcon_active = $active_menu_item !== '' && $current_contract_type === $param;
-    $contract_menu_label = $type === 'RCON' ? 'Rental Contracts (RCON)' : 'Sales Contracts (SCON)';
-    echo '<li id="sidebar-' . strtolower($type) . '-menu" class="treeview ' . ($is_rcon_active ? 'active' : '') . '">';
-    echo '<a href="#"><i class="fa fa-building-o"></i> <span>' . $contract_menu_label . '</span> <i class="fa fa-angle-left pull-right"></i></a>';
-    echo '<ul class="treeview-menu">';
-    echo '<li class="' . ($active_menu_item === 'Contracts' && $current_contract_type === $param ? 'active' : '') . '"><a href="' . WEB_URL . 'contract/contract_list.php?type=' . $param . '"><i class="fa fa-arrow-circle-right"></i> Contracts' . $rcon_scon_count_badge($rcon_scon_menu_counts[$type]['Contracts']) . '</a></li>';
-    echo '<li class="' . ($active_menu_item === 'Invoices' && $current_contract_type === $param ? 'active' : '') . '"><a href="' . WEB_URL . 'invoice/all_invoice.php?dealtype=' . $param . '"><i class="fa fa-arrow-circle-right"></i> Invoices' . $rcon_scon_count_badge($rcon_scon_menu_counts[$type]['Invoices']) . '</a></li>';
-    echo '<li class="' . ($active_menu_item === 'Receipts' && $current_contract_type === $param ? 'active' : '') . '"><a href="' . WEB_URL . 'invoice/all_receipt.php?dealtype=' . $param . '"><i class="fa fa-arrow-circle-right"></i> Receipts' . $rcon_scon_count_badge($rcon_scon_menu_counts[$type]['Receipts']) . '</a></li>';
-    echo '<li class="' . ($active_menu_item === 'Adjustment Receipts' && $current_contract_type === $param ? 'active' : '') . '"><a href="' . WEB_URL . 'invoice/receipt_adjustment.php?dealtype=' . $param . '"><i class="fa fa-arrow-circle-right"></i> Adjustment Receipts' . $rcon_scon_count_badge($rcon_scon_menu_counts[$type]['Adjustment Receipts']) . '</a></li>';
-    echo '<li class="' . ($active_menu_item === 'Deposit History' && $current_contract_type === $param ? 'active' : '') . '"><a href="' . WEB_URL . 'invoice/deposit_history.php?type=' . $param . '"><i class="fa fa-arrow-circle-right"></i> Deposit History' . $rcon_scon_count_badge($rcon_scon_menu_counts[$type]['Deposit History']) . '</a></li>';
-    echo '</ul>';
-    echo '</li>';
-}
+include __DIR__ . '/gw_contract_menus.php';
 ?>
 <?php if ($role_qu['role_id'] == 5) { ?>
 <li class="">
@@ -12952,188 +12838,41 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   <?php if ($crm_rental_mnu == 1) { ?>
                       <!---CRM Rental management starts ---->
-                      <li class="treeview <?php if ($page_name != '' && $page_name == 'Bookings' || $page_name == 'booking_list' || $page_name == 'employee_target' || $page_name == 'booking_list_final' || $page_name == 'lead_type_setup' || $page_name == 'leadstatus' || $page_name == 'leadsource' || $page_name == 'contract_temp_list' || $page_name == 'contract_list' || $page_name == 'all_invoice' || $page_name == 'void_invoice' || $page_name == 'all_receipt' || $page_name == 'receipt_adjustment' || $page_name == 'utility' || $page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage' || $page_name == 'checklist' || $page_name == 'add_checklist' || $page_name == 'deposit_history' || $page_name == 'discperancy_records' || $page_name == 'other_revenue_list' || $page_name == 'all_revenue_receipt') {
-                          echo 'active';
-                      } ?>" <?php if (!in_array("CRM - Rental", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>><a href="#"> <i class="fa fa-male"></i> <?php if ($role_qu['role_id'] == 15) { ?>
-                                  <span><?php echo 'CRM'; ?></span> <?php } else { ?>
-                                  <span><?php echo 'CRM - Rental'; ?></span> <?php } ?> <i
-                                      class="fa fa-angle-left pull-right"></i> </a>
+                      <?php
+                      // Staff CRM shows the same 4 links as the admin CRM menu (2026-12-21).
+                      if (!isset($crm_link_counts) || !is_array($crm_link_counts)) {
+                          $gw_crm_uid = (int)gw_crm_user_id($link);
+                          $gw_crm_scope = get_complex_query('b');
+                          $gw_crm_hfilter = ($gw_crm_scope !== '1=1') ? ' AND (h.histor_building IS NULL OR ' . $gw_crm_scope . ')' : '';
+                          $gw_crm_q = mysql_query("SELECT COUNT(DISTINCT a.call_checklist_id) AS c FROM tbl_call_checklist a LEFT JOIN tbl_checklist_history h ON h.checklist_forin_id = a.call_checklist_id LEFT JOIN tbl_add_building_info b ON b.bldid = h.histor_building WHERE a.user_id=" . $gw_crm_uid . " AND a.direct_deal=2 AND a.is_delete<>1 AND a.checklist_status='active' " . $gw_crm_hfilter, $link);
+                          $gw_crm_leads = ($gw_crm_q && ($gw_crm_r = mysql_fetch_assoc($gw_crm_q))) ? (int)$gw_crm_r['c'] : 0;
+                          $gw_crm_q = mysql_query("SELECT COUNT(*) AS c FROM reservation r INNER JOIN tbl_add_building_info b ON b.bldid = r.complex WHERE r.status='active' AND r.user_id=" . $gw_crm_uid . " AND " . $gw_crm_scope, $link);
+                          $gw_crm_res = ($gw_crm_q && ($gw_crm_r = mysql_fetch_assoc($gw_crm_q))) ? (int)$gw_crm_r['c'] : 0;
+                          $crm_link_counts = array('leads' => $gw_crm_leads, 'reservations' => $gw_crm_res);
+                      }
+                      ?>
+                      <li class="treeview <?php echo in_array($page_name, array('checklist', 'add_checklist', 'reservation_list', 'add_reservation', 'add_deal')) ? 'active' : ''; ?>" <?php if (!in_array("CRM - Rental", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                          <a href="#"> <i class="fa fa-male"></i> <span><?php echo 'CRM'; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
                           <ul class="treeview-menu">
-                              <li class="<?php if ($page_name == 'checklist' || $page_name == 'add_checklist') {
-                                  echo 'active';
-                              } ?>"><a href="<?php echo WEB_URL; ?>booking/checklist.php"><i
-                                              class="fa fa-arrow-circle-right"></i><?php echo 'Leads/Enquiries'; ?><small class="label pull-right bg-blue"><?php echo $crm_link_counts['leads']; ?></small>
-                                  </a></li>
-
-                            
-                                  <li><a href="<?php echo WEB_URL; ?>booking/checklist.php?srh_show_type=Deal&type=rental"><i class="fa fa-arrow-circle-right"></i> Rentals<small class="label pull-right bg-blue"><?php echo $deal_menu_counts['rental']; ?></small></a></li>
-<li class="<?php if ($page_name == 'checklist' || $page_name == 'add_checklist') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>booking/checklist.php?srh_show_type=Deal&type=deal"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Deals'; ?><small class="label pull-right bg-blue"><?php echo $crm_total_deal_count; ?></small></a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
-                                      echo 'active';
-                                  } ?>">
-                                      <a href="<?php echo WEB_URL; ?>booking/booking_list_final.php?his_type=rental"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Rental Contracts'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
-                                      echo 'active';
-                                  } ?>">
-                                      <a href="<?php echo WEB_URL; ?>booking/booking_list_final.php?his_type=deal"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Sale Contracts'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>booking/booking_list_final.php?con_sts=Closed"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Close Contracts'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'all_invoice') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>invoice/all_invoice.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Invoices'; ?></a>
-                                  </li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'void_invoice') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>invoice/void_invoice.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Void Invoices'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'all_receipt') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>invoice/all_receipt.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Receipts'; ?></a>
-                                  </li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'receipt_adjustment') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>invoice/receipt_adjustment.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Adjustment Receipts'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'other_revenue_list') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>invoice/other_revenue_list.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Other Revenues'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'all_revenue_receipt') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>invoice/all_revenue_receipt.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Other Revenue Receipt'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'deposit_history') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>invoice/deposit_history.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Deposit History'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'discperancy_records') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>invoice/discperancy_records.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Discrepancy  Records'; ?>
-                                      </a></li>
-
-                                  <li class="<?php if ($page_name != '' && $page_name == 'contract_temp_list') {
-                                      echo 'active';
-                                  } ?>"><a href="<?php echo WEB_URL; ?>contract_template/contract_temp_list.php"><i
-                                                  class="fa fa-arrow-circle-right"></i><?php echo 'Contract Templates'; ?>
-                                      </a></li>
-                              
-
-                              <li class="<?php if ($page_name != '' && $page_name == 'employee_target') {
-                                  echo 'active';
-                              } ?>"><a href="<?php echo WEB_URL; ?>employee/employee_target.php"><i
-                                              class="fa fa-arrow-circle-right"></i><?php echo 'Employee Target Overview'; ?>
-                                  </a></li>
-
-                              <li class="treeview <?php if ($page_name == 'leadsource' || $page_name == 'leadstatus' || $page_name == 'lead_type_setup' || $page_name == 'utility') {
-                                  echo 'active';
-                              } ?>"><a href="#"> <i class="fa fa-building"></i> <span><?php echo 'Setting'; ?></span>
-                                      <i class="fa fa-angle-left pull-right"></i> </a>
-                                  <ul class="treeview-menu">
-                                      <li class="<?php if ($page_name != '' && $page_name == 'leadsource') {
-                                          echo 'active';
-                                      } ?>"><a href="<?php echo WEB_URL; ?>setting/leadsource.php"><i
-                                                      class="fa fa-arrow-circle-right"></i><?php echo "Lead Source"; ?>
-                                          </a></li>
-
-                                      <li class="<?php if ($page_name != '' && $page_name == 'leadstatus') {
-                                          echo 'active';
-                                      } ?>"><a href="<?php echo WEB_URL; ?>setting/leadstatus.php"><i
-                                                      class="fa fa-arrow-circle-right"></i><?php echo 'Lead Status'; ?>
-                                          </a></li>
-
-                                      <li class="<?php if ($page_name != '' && $page_name == 'lead_type_setup') {
-                                          echo 'active';
-                                      } ?>"><a href="<?php echo WEB_URL; ?>setting/lead_type_setup.php"><i
-                                                      class="fa fa-arrow-circle-right"></i>Lead Type </a></li>
-
-                                      <li class="<?php if ($page_name != '' && $page_name == 'utility') {
-                                          echo 'active';
-                                      } ?>"><a href="<?php echo WEB_URL; ?>setting/utility.php"><i
-                                                      class="fa fa-arrow-circle-right"></i> Utility </a></li>
-
-                                  </ul>
+                              <li class="<?php echo ($page_name == 'checklist' && !isset($_GET['srh_show_type'])) ? 'active' : ''; ?>">
+                                  <a href="<?php echo WEB_URL; ?>booking/checklist.php"><i class="fa fa-arrow-circle-right"></i> <?php echo 'Leads'; ?><small class="label pull-right bg-blue"><?php echo (int)$crm_link_counts['leads']; ?></small></a>
                               </li>
-
-
-                              <li class="treeview <?php if ($page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage') {
-                                  echo 'active';
-                              } ?>"><a href="#"> <i class="fa fa-building"></i> <span>Lead History settings</span> <i
-                                              class="fa fa-angle-left pull-right"></i> </a>
-                                  <ul class="treeview-menu">
-                                      <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_main_stage') {
-                                          echo 'active';
-                                      } ?>">
-                                          <a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_main_stage.php"><i
-                                                      class="fa fa-arrow-circle-right"></i><?php echo "Stage Types"; ?>
-                                          </a></li>
-
-                                      <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_sub_stage') {
-                                          echo 'active';
-                                      } ?>">
-                                          <a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_sub_stage.php"><i
-                                                      class="fa fa-arrow-circle-right"></i><?php echo 'Sub Types'; ?>
-                                          </a></li>
-
-                                      <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_objection_types') {
-                                          echo 'active';
-                                      } ?>">
-                                          <a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_objection_types.php"><i
-                                                      class="fa fa-arrow-circle-right"></i>Objection Types </a></li>
-
-                                      <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_rquirement_types') {
-                                          echo 'active';
-                                      } ?>">
-                                          <a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_rquirement_types.php"><i
-                                                      class="fa fa-arrow-circle-right"></i> Requirement Types </a>
-                                      </li>
-
-                                      <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_customerpurpose_types') {
-                                          echo 'active';
-                                      } ?>">
-                                          <a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_customerpurpose_types.php"><i
-                                                      class="fa fa-arrow-circle-right"></i> Customer Purpose Types
-                                          </a></li>
-
-                                      <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_location_types') {
-                                          echo 'active';
-                                      } ?>">
-                                          <a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_location_types.php"><i
-                                                      class="fa fa-arrow-circle-right"></i> Location Types </a></li>
-                                  </ul>
+                              <li class="<?php echo ($page_name == 'reservation_list') ? 'active' : ''; ?>">
+                                  <a href="<?php echo WEB_URL; ?>booking/reservation_list.php"><i class="fa fa-arrow-circle-right"></i> <?php echo 'Reservations'; ?><small class="label pull-right bg-blue"><?php echo (int)$crm_link_counts['reservations']; ?></small></a>
                               </li>
+                              <li class="<?php echo ($page_name === 'checklist' && isset($_GET['type']) && $_GET['type'] === 'rental') ? 'active' : ''; ?>"><a href="<?php echo WEB_URL; ?>booking/checklist.php?srh_show_type=Deal&type=rental"><i class="fa fa-arrow-circle-right"></i> Rentals<small class="label pull-right bg-blue"><?php echo (int)$deal_menu_counts['rental']; ?></small></a></li>
+                              <li class="<?php echo ($page_name === 'checklist' && isset($_GET['srh_show_type']) && (!isset($_GET['type']) || $_GET['type'] === 'deal')) ? 'active' : ''; ?>"><a href="<?php echo WEB_URL; ?>booking/checklist.php?srh_show_type=Deal&type=deal"><i class="fa fa-arrow-circle-right"></i> Deals<small class="label pull-right bg-blue"><?php echo (int)$deal_menu_counts['deal']; ?></small></a></li>
                           </ul>
                       </li>
                       <!---CRM Rental ends ---->
                   <?php } ?>
+                  <?php
+                  // Staff: Rental / Sales Contracts menus, one module each (2026-12-21).
+                  $gw_contract_menu_types = array();
+                  if (in_array('Rental Contracts (RCON)', $resultDevArray)) $gw_contract_menu_types[] = 'RCON';
+                  if (in_array('Sales Contracts (SCON)', $resultDevArray)) $gw_contract_menu_types[] = 'SCON';
+                  if ($gw_contract_menu_types) { include __DIR__ . '/gw_contract_menus.php'; } else { unset($gw_contract_menu_types); }
+                  ?>
 
 
                   <?php if ($role_qu['role_id'] == 15) { ?>
