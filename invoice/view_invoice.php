@@ -356,6 +356,20 @@ if ($gw_preview_layout = gateway_template_preview_layout()) $invoice_layout = $g
 $is_compact_layout = in_array($invoice_layout, gateway_invoice_non_tax_layouts(), true); // the five non-tax Debit Notes
 $is_pfm_tax_layout = $invoice_layout === 'pfm_ot_tax';
 $bank_fields = gateway_biller_document_fields($rows_biller);
+if (($gw_fixed_account = gateway_invoice_layout_account_number($invoice_layout)) !== '') {
+    $bank_fields['bank_account_number'] = $gw_fixed_account; // account fixed by template
+    $bank_fields['legacy_payment_text'] = ''; // biller's old free-text bank block repeats an outdated account number
+}
+// Bank details live only in the "Bank Details" block (account fixed above). Older invoices
+// carry a typed copy (Account Holder Name / Bank Name / Account Number) in their notes, which
+// printed a second, outdated account number; drop those lines on every template, keep other remarks.
+$gw_note_lines = preg_split('/\r\n|\r|\n/',(string)$invoice_notes);
+$gw_note_keep = array();
+foreach ($gw_note_lines as $gw_note_line) {
+    if (preg_match('/^\s*(account\s*holder\s*name|bank\s*account\s*name|account\s*name|bank\s*name|beneficiary\s*bank|account\s*(number|no\.?)|swift(\s*code)?)\s*:/i', $gw_note_line)) continue;
+    $gw_note_keep[] = $gw_note_line;
+}
+$invoice_notes = trim(implode("\n", $gw_note_keep));
 $document_address = gateway_biller_document_address($bank_fields);
 $bank_address = gateway_biller_document_address($bank_fields, 'bank_address_');
 $biller_vatin = trim((string)(isset($rows_biller['vat_tin_no']) ? $rows_biller['vat_tin_no'] : ''));
@@ -592,7 +606,7 @@ font-weight:500 !important; text-decoration:none !important;}
     .gw-invoice-bottom, .gw-invoice-signatures, .gw-invoice-footer { break-inside: avoid; }
 }
 </style>
-<link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261216a">
+<link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261221b">
 <section class="content-header no-print"><h1>View Invoice</h1><ol class="breadcrumb"><li><a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i> Dashboard</a></li><li class="active">View Invoice</li></ol><div class="topbackplusadd"><a class="btn btn-primary" href="javascript:window.history.go(-1);"><i class="fa fa-reply"></i></a> <button class="btn btn-success" onclick="window.print()">Print</button> <?php if((int)$invoice_id > 0) { ?><button type="button" class="btn btn-info gateway-invoice-split-button" data-invoice-id="<?php echo (int)$invoice_id; ?>"><i class="fa fa-list"></i> Invoice Split</button> <button type="button" class="btn btn-primary" id="gateway-invoice-pdf">Download PDF</button> <span role="status" id="gateway-invoice-pdf-status"></span><?php } ?></div></section>
 <section class="content gw-invoice-stage">
 <article class="gw-invoice-page gw-invoice-<?php echo $invoice_layout; ?><?php echo $is_compact_layout ? ' gw-invoice-alternate' : ''; ?><?php echo $is_compact_layout ? ' gw-invoice-clean' : ''; ?>" id="gateway-invoice-print" aria-labelledby="gw-invoice-title" data-invoice-layout="<?php echo $invoice_layout; ?>">

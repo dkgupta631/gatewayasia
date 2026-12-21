@@ -41,9 +41,14 @@ $debit_notes = function () use ($bank_fields, $bank_address) {
         <div>*** Note: The above not include Withholding tax.</div>
         <div>If pay in cheque please crossed or payable to:</div>
         <?php
-        $bank_labels = array('bank_account_name'=>'Account Name', 'bank_account_number'=>'Account Number', 'bank_name'=>'Bank Name');
+        ?>
+        <div class="gw-sheet-bank-title">Bank Details:</div>
+        <?php
+        // Same bank block as the Tax Invoice (2026-12-21): name, fixed account number, Swift, bank, type, address.
+        $bank_labels = array('bank_account_name'=>'Bank Account Name', 'bank_account_number'=>'Account Number',
+            'bank_swift'=>'Swift code', 'bank_name'=>'Beneficiary Bank', 'bank_account_type'=>'Account Type');
         $show_bank_address_label = false;
-        $show_unlabelled_bank_address = false;
+        $show_unlabelled_bank_address = true;
         require __DIR__.'/invoice_bank_details.php';
         ?>
         <div>Thanks you in advance for your prompt and settlement.</div>
@@ -155,9 +160,9 @@ $signatures = function () use ($is_debit_note, $is_fee_note) {
 </div>
 
 <?php
-if ($is_debit_note || $is_parking) { $debit_notes(); $signatures(); }   // Apartment / Parking: notes, then signatures
-elseif ($is_fee_note) { $signatures(); $debit_notes(); }                 // Profit: signatures, then notes
-else { $signatures(); ?>
+// All five non-tax templates (2026-12-21): bank details first, signatures at the bottom (as Parking Fee).
+if ($is_debit_note || $is_fee_note) { $debit_notes(); $signatures(); }   // Apartment / Parking / Profit
+else { ?>
     <div class="gw-sheet-bank">
         <?php
         $bank_labels = array('bank_account_name'=>'Account Holder Name', 'bank_account_number'=>'Account Number',
@@ -171,4 +176,4 @@ else { $signatures(); ?>
         require __DIR__.'/invoice_bank_details.php';
         ?>
     </div>
-<?php } ?>
+<?php $signatures(); } ?>

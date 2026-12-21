@@ -63,3 +63,13 @@ function gateway_invoice_uses_tax_receipt($layout, $has_invoice_tax) {
     $layout = gateway_invoice_layout_key($layout);
     return $layout === 'standard' ? $has_invoice_tax : $layout === 'pfm_ot_tax';
 }
+
+/* Bank account printed on invoices, fixed by template (2026-12-21, requested):
+ * Tax Invoice -> tax account; the five non-tax Debit Notes (SCSF RTA, SCSF OT / SCSOF,
+ * DN / Apartment Rental Fee, Parking, Profit) -> non-tax account. Other layouts
+ * keep the account from their biller profile (returns ''). */
+function gateway_invoice_layout_account_number($layout) {
+    if ($layout === 'pfm_ot_tax') return '00007/02/00068602';
+    if (in_array($layout, gateway_invoice_non_tax_layouts(), true)) return '00007/02/00024502';
+    return '';
+}
