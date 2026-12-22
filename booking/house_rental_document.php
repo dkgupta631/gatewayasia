@@ -279,6 +279,168 @@ function hr_render_document($data, $final = false) {
     return ob_get_clean();
 }
 
+/* ---------- House Rental (Khmer & English) – doc type house_rental_ke (2026-12-22) ----------
+ * The same agreement without any Chinese: Khmer lines from hr_khmer(), English text word for word
+ * as in hr_render_document(). Packed into 4 A4 pages (3 of text + the attachments page). */
+function hr_ke_text_fields() {
+    return array_values(array_diff(hr_text_fields(), array('tenant_name_cn', 'tenant_nationality_cn', 'deposit_words_cn')));
+}
+function hr_ke_required_fields() {
+    return array_values(array_diff(hr_required_fields(), array('tenant_name_cn', 'tenant_nationality_cn', 'deposit_words_cn')));
+}
+
+function hr_ke_document_css() {
+    return <<<CSS
+.hrdoc.hrdoc-ke .tf-page{padding:40px 68px 52px}
+.hrdoc-ke p{margin:0 0 .5em}
+.hrdoc-ke .hr-head{margin-bottom:.15em}
+.hrdoc-ke .hr-title{margin:1.1em 0 .9em}
+.hrdoc-ke .hr-gap{height:.5em}
+.hrdoc-ke .hr-sec{margin:1.15em 0 .25em}
+.hrdoc-ke .hr-sec-en{margin:0 0 .3em}
+.hrdoc-ke ul.hr-ul{margin:0 0 .25em}
+.hrdoc-ke ul.hr-ul li{margin:0 0 .15em}
+.hrdoc-ke .hr-terms{margin:.2em 0}
+.hrdoc-ke .hr-terms-gap{margin-bottom:.4em}
+.hrdoc-ke .hr-copies{margin-top:1.1em}
+.hrdoc-ke .hr-date{margin-top:1.6em}
+.hrdoc-ke .hr-sign{margin-top:2.2em}
+.hrdoc-ke .hr-sign-line{height:5.5em}
+.hrdoc-ke .hr-attach-t{margin:.6em 0 0}
+.hrdoc-ke .tf-attach{margin:.7em 0 1.2em}
+.hrdoc-ke .tf-attach-img{max-height:285px}
+CSS;
+}
+
+function hr_ke_render_document($data, $final = false) {
+    $v = function ($k, $fmt = 'text', $ph = 'XXXX') use ($data) { return tf_v($data, $k, $fmt, $ph); };
+    $km = hr_khmer();
+    $k = function ($key, $tag = 'p', $cls = '') use ($km, $data) {
+        if ($km[$key] === '') return '';
+        return '<' . $tag . ' class="hr-km' . ($cls ? ' ' . $cls : '') . '">' . tf_km_html($km[$key], $data) . '</' . $tag . '>';
+    };
+    // one clause: Khmer bullet, then the English text
+    $clause = function ($kmkey, $en) use ($k) {
+        $li = $k($kmkey, 'li');
+        return ($li !== '' ? '<ul class="hr-ul">' . $li . '</ul>' : '') . '<p>' . $en . '</p>';
+    };
+    $section = function ($kmkey, $n, $en) use ($k) {
+        return '<div class="hr-sec">' . $k($kmkey, 'div')
+            . '<div class="hr-sec-en"><u>Section ' . $n . '</u>:&nbsp;&nbsp;&nbsp;' . $en . '</div></div>';
+    };
+    $total = 4;
+    $foot = function ($n) use ($total) { return '<div class="tf-foot">Page ' . $n . ' of ' . $total . '</div>'; };
+    ob_start();
+?>
+<div class="tfdoc hrdoc hrdoc-ke<?php echo $final ? ' tf-final' : ''; ?>" data-fit-base="14">
+  <!-- Page 1: parties, Sections 1–2 -->
+  <section class="tf-page">
+    <div class="hr-c hr-head hr-km"><?php echo tf_e($km['kingdom']); ?></div>
+    <div class="hr-c hr-head hr-km"><?php echo tf_e($km['nation']); ?></div>
+    <div class="hr-c hr-head">Kingdom of Cambodia</div>
+    <div class="hr-c hr-head">Nation Religion King</div>
+    <div class="hr-title"><span class="hr-km"><?php echo tf_e($km['title']); ?></span> / HOUSE RENTAL AGREEMENT</div>
+
+    <?php echo $k('party_a'); ?>
+    <p>The Lessor, Mr. YIV YICHHAI, Male, Current address at The Gateway Residential Tower <b>Unit #<?php echo $v('lessor_unit', 'text', 'XX-XX'); ?></b>, Russian Federation Boulevard (110), Phum 10, Sangkat Phsar Depo 3, Khan Toul Kork, Phnom Penh, Cambodian Nationality, holding ID Card no. 010489647(01), herein after refer to as "Party A"</p>
+    <div class="hr-gap"></div>
+
+    <?php echo $k('party_b'); ?>
+    <p>The lessee/tenant, <b>Name</b>: <?php echo $v('tenant_title', 'text', 'Mr.'); ?> <?php echo $v('tenant_name'); ?>, <?php echo $v('tenant_gender', 'text', 'Male'); ?>, <b>Nationality</b>: <?php echo $v('tenant_nationality', 'text', 'Chinese'); ?>, Holding <b>Passport No.</b> <?php echo $v('passport_no'); ?>, herein after refer to as "Party B"</p>
+    <div class="hr-gap"></div>
+
+    <?php echo $k('agreed', 'div', 'hr-terms'); ?>
+    <div class="hr-terms hr-terms-gap">Both parties have mutually agreed to the following terms:</div>
+
+    <?php echo $section('s1', 1, 'Conditions'); ?>
+    <?php echo $clause('s1_1',
+        'Party A agree to lease Condo Unit ' . $v('unit_no', 'text', 'XX-XX') . ' located on The Gateway Residential Tower, St. Russian Federation Boulevard (110), Phum 10, Sangkat Phsar, Depo 3, Khan Toul Kork, Phnom Penh to Party B. Party B does not have the right to sub-lease this condo to any third party.'); ?>
+
+    <?php echo $section('s2', 2, 'Rental Fee'); ?>
+    <?php echo $clause('s2_1',
+        'Party A agrees to lease this condo to Party B at $' . $v('rent_amount', 'money') . ' per month (inclusive of management fees and weekly cleaning service and wifi)'); ?>
+    <?php echo $clause('s2_2', 'Party B shall pay the parking fees, Electric, Water, at its own expense.'); ?>
+    <?php echo $clause('s2_3',
+        'Party B agrees to pay the above stated rental fee on the 15th of each month. If Party B fails to follow the agreed schedule and doesn\'t pay the rental fee by the 22th of the month, Party A has the right to unitarily terminate this rental agreement.'); ?>
+
+    <?php echo $foot(1); ?>
+  </section>
+
+  <!-- Page 2: Sections 3–7 (first clause) -->
+  <section class="tf-page">
+    <?php echo $section('s3', 3, 'Rental Term'); ?>
+    <?php echo $clause('s3_1',
+        'The rental term for this contract is ' . $v('term_months', 'text', '6') . ' months starting <b>from date to date</b> ' . $v('start_date', 'endl', '15 / July / 2026') . ' To ' . $v('end_date', 'endl', '14 / January / 2027')); ?>
+
+    <?php echo $section('s4', 4, 'Rental Deposit'); ?>
+    <?php echo $clause('s4_1',
+        'Party B shall make One-month rental deposit equivalent to USD' . $v('deposit_amount', 'money') . ' (' . $v('deposit_words_en') . ' dollars) to Party A. The rental deposit shall be returned to Party B at the end of the contract term after confirming that all utility fees, clean aircon and other fees has been fully settled by Party B.'); ?>
+    <?php echo $clause('s4_2',
+        'In the case that Party B wishes to pre-maturely end the rental contract or is late in paying the monthly rental fee as stated in Section 2, the rental deposit shall be forfeited.'); ?>
+    <?php echo $clause('s4_3',
+        'In the case that Party A wishes to pre-maturely end the rental contract, Party A shall be liable to compensate Party B equivalent to the rental deposit value.'); ?>
+
+    <?php echo $section('s5', 5, 'Utility Fees and Other Services and Fees'); ?>
+    <?php echo $clause('s5_1',
+        'Party B is responsible to pay utility fees (electricity, water, waste collection), Cable TV, Clean aircon.&nbsp; Parking Fees etc...'); ?>
+
+    <?php echo $section('s6', 6, 'Taxes'); ?>
+    <?php echo $clause('s6_1', 'Party B is responsible to pay taxes such as withholding tax, VAT where applicable'); ?>
+    <?php echo $clause('s6_2', 'Party A is responsible to pay annual property tax.'); ?>
+
+    <?php echo $section('s7', 7, 'Responsibilities'); ?>
+    <?php echo $clause('s7_1',
+        'Party B and all members that come to reside in this house must not possess or conduct dealings of any weapons, drugs or any illegal substances in this house.'); ?>
+    <?php echo $foot(2); ?>
+  </section>
+
+  <!-- Page 3: Section 7 (rest), 8, 9, copies, date and signatures -->
+  <section class="tf-page">
+    <?php echo $clause('s7_2',
+        'In the event that Party B and/or all members that come to reside in this house are engage or link to any illegal activity, Party B is solely responsible for its action.'); ?>
+    <?php echo $clause('s7_3',
+        'Party B is solely responsible for its own actions in the event that there is any complain or lawsuit from any third party concerning its profession or its daily conduct during its residency in this house.'); ?>
+    <?php echo $clause('s7_4',
+        'During the tenancy period, Party A has the right to do spot check on the property by giving Party B one day advance notice.'); ?>
+    <?php echo $clause('s7_5',
+        'Party B is responsible for its own action in causing any damage made to equipments, furnitures inside or outside the property.'); ?>
+
+    <?php echo $section('s8', 8, 'Renovation'); ?>
+    <?php echo $clause('s8_1', 'Party B is not allowed to make any renovation on this property.'); ?>
+
+    <?php echo $section('s9', 9, 'Disputes'); ?>
+    <?php echo $clause('s9_1',
+        'Both parties shall do its best to settle any disputes in an amicable manner. In the event that there is no agreement between the parties, the parties shall file the complaint to the court of Cambodia.'); ?>
+
+    <div class="hr-copies"><?php echo $k('copies'); ?>
+    <p>This contract is printed with two copies of equivalent value.</p></div>
+
+    <div class="hr-date">
+      <div><?php echo $k('date', 'div'); ?></div>
+      <div class="hr-date-r"><div>Date:</div></div>
+    </div>
+
+    <div class="hr-sign">
+      <div><div class="hr-km"><?php echo tf_e($km['party_a_sign']); ?></div><div>Party A</div><div class="hr-sign-line"></div></div>
+      <div><div class="hr-km"><?php echo tf_e($km['party_b_sign']); ?></div><div>Party B</div><div class="hr-sign-line"></div></div>
+    </div>
+    <?php echo $foot(3); ?>
+  </section>
+
+  <!-- Page 4: tenant identity and room photos -->
+  <section class="tf-page">
+    <div class="hr-attach-t">Insert tenant identity details</div>
+    <?php echo cd_attachment($data, 'tenant_identity', 'Tenant identity (passport / ID)'); ?>
+    <div class="hr-attach-t">Insert room photos</div>
+    <?php echo cd_attachment($data, 'room_photo_1', 'Room photo 1'); ?>
+    <?php echo cd_attachment($data, 'room_photo_2', 'Room photo 2'); ?>
+    <?php echo $foot(4); ?>
+  </section>
+</div>
+<?php
+    return ob_get_clean();
+}
+
 // Same markup as tf_attachment(), files from the contract documents folder.
 function cd_attachment($data, $key, $placeholder) {
     $file = isset($data[$key]) ? (string)$data[$key] : '';

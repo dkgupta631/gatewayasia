@@ -9,7 +9,9 @@
      * taller, the page's font size (all spacing is in em) is reduced step by step until it
      * fits. The page must be visible (laid out) when this runs. */
     window.gwFitPages = function (root, base, min) {
-        base = base || 12.5; min = min || 8.5;
+        // a document may set its own starting size: <div class="tfdoc" data-fit-base="14">
+        var own = root && root.getAttribute ? parseFloat(root.getAttribute('data-fit-base')) : 0;
+        base = base || own || 12.5; min = min || 8.5;
         Array.prototype.forEach.call((root || document).querySelectorAll('.tf-page'), function (page) {
             var fs = base;
             page.style.fontSize = fs + 'px';

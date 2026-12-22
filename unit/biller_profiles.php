@@ -552,6 +552,9 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
         <li><a href="#" data-cc-url="booking/house_rental_form.php?checklist_id=" data-cc-title="House Rental Agreement">
           <span class="gw-cc-ico gw-cc-ico-2"><i class="fa fa-home"></i></span>
           <span class="gw-cc-txt"><b>House Rental Agreement</b><small>Residential rental of a house or apartment</small></span></a></li>
+        <li><a href="#" data-cc-url="booking/house_rental_ke_form.php?checklist_id=" data-cc-title="House Rental (Khmer &amp; English)">
+          <span class="gw-cc-ico gw-cc-ico-2"><i class="fa fa-home"></i></span>
+          <span class="gw-cc-txt"><b>House Rental (Khmer &amp; English)</b><small>House rental agreement without Chinese, 4 pages</small></span></a></li>
         <li><a href="#" data-cc-url="booking/tenancy_agreement_form.php?checklist_id=" data-cc-title="Tenancy Agreement">
           <span class="gw-cc-ico gw-cc-ico-3"><i class="fa fa-building"></i></span>
           <span class="gw-cc-txt"><b>Tenancy Agreement</b><small>Formal lease for office or commercial space</small></span></a></li>

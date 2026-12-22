@@ -36,6 +36,8 @@ function gateway_template_contract_documents() {
             'desc' => 'Standard tenancy agreement in English, Chinese and Khmer.'),
         'house_rental' => array('name' => 'House Rental Agreement', 'cn' => '房屋租赁合同', 'pages' => 6,
             'desc' => 'Full house rental agreement in English, Chinese and Khmer.'),
+        'house_rental_ke' => array('name' => 'House Rental (Khmer & English)', 'cn' => 'កិច្ចសន្យាជួលផ្ទះ', 'pages' => 4,
+            'desc' => 'House rental agreement in Khmer and English only (no Chinese).'),
     );
 }
 

@@ -1,6 +1,6 @@
 <?php
 /* All Templates: blank preview of a contract template (XXXX = value filled in on the booking).
- *   ?doc=tenancy_form | tenancy_agreement | house_rental   fixed Create Contract documents
+ *   ?doc=tenancy_form | tenancy_agreement | house_rental | house_rental_ke   fixed Create Contract documents
  *   ?doc=master&id=N                                       template from Masters -> Contract Templates */
 session_start();
 include(__DIR__ . '/../config.php');
@@ -23,6 +23,7 @@ if (isset($docs[$doc])) {
     $css = tf_document_css();
     if ($doc === 'tenancy_form') $body = tf_render_document(array());
     if ($doc === 'house_rental') { $css .= hr_document_css(); $body = hr_render_document(array()); }
+    if ($doc === 'house_rental_ke') { $css .= hr_document_css() . hr_ke_document_css(); $body = hr_ke_render_document(array()); }
     if ($doc === 'tenancy_agreement') { $css .= ta_document_css(); $body = ta_render_document(array()); }
 } elseif ($doc === 'master') {
     $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -58,7 +59,7 @@ body{padding:24px 0;font-family:"Source Sans Pro",Arial,sans-serif}
 </head>
 <body>
 <?php echo $body; ?>
-<script src="<?php echo WEB_URL; ?>dist/js/gw-contract-pdf.js?v=2"></script>
+<script src="<?php echo WEB_URL; ?>dist/js/gw-contract-pdf.js?v=3"></script>
 <script>
 (function () {
     var doc = document.querySelector('.tfdoc');
