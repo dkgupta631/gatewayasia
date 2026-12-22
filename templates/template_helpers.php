@@ -32,7 +32,7 @@ function gateway_template_contract_documents() {
     return array(
         'tenancy_form' => array('name' => 'Tenancy Form', 'cn' => '租赁意向书', 'pages' => 4,
             'desc' => 'Letter of intent signed before the tenancy agreement.'),
-        'tenancy_agreement' => array('name' => 'Tenancy Agreement', 'cn' => '租赁协议', 'pages' => 3,
+        'tenancy_agreement' => array('name' => 'Tenancy Office', 'cn' => '租赁协议', 'pages' => 3,
             'desc' => 'Standard tenancy agreement in English, Chinese and Khmer.'),
         'house_rental' => array('name' => 'House Rental Agreement', 'cn' => '房屋租赁合同', 'pages' => 6,
             'desc' => 'Full house rental agreement in English, Chinese and Khmer.'),

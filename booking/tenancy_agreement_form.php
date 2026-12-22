@@ -48,11 +48,11 @@ function tai($form, $key, $label, $opts = array()) {
 <style><?php echo tf_document_css() . ta_document_css(); ?></style>
 
 <section class="content-header">
-    <h1>Tenancy Agreement <small>កិច្ចព្រមព្រៀងជួល</small></h1>
+    <h1>Tenancy Office <small>កិច្ចព្រមព្រៀងជួល</small></h1>
     <ol class="breadcrumb">
         <li><a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i> Home</a></li>
         <li><a href="<?php echo WEB_URL; ?>unit/biller_profiles.php?profile_type=owner">Biller Profiles</a></li>
-        <li class="active">Tenancy Agreement</li>
+        <li class="active">Tenancy Office</li>
     </ol>
 </section>
 
@@ -128,7 +128,7 @@ function tai($form, $key, $label, $opts = array()) {
 
 <div class="tfp" id="tfPreview" role="dialog" aria-modal="true" aria-labelledby="tfPreviewTitle" hidden>
   <div class="tfp-bar">
-    <div class="tfp-title" id="tfPreviewTitle"><i class="fa fa-file-text-o"></i> Tenancy Agreement – Preview <span id="tfEmptyNote"></span></div>
+    <div class="tfp-title" id="tfPreviewTitle"><i class="fa fa-file-text-o"></i> Tenancy Office – Preview <span id="tfEmptyNote"></span></div>
     <div class="tfp-tools">
       <button type="button" class="tfb-btn tfb-btn-primary" id="tfPdfBtn2"><i class="fa fa-file-pdf-o"></i> Generate PDF</button>
       <button type="button" class="tfp-close" id="tfPreviewClose" aria-label="Close preview">&times;</button>
@@ -143,8 +143,8 @@ window.TF_CONFIG = {
     closed: false,
     required: <?php echo json_encode(ta_required_fields()); ?>,
     fileKey: 'tenant_company',
-    filePrefix: 'TenancyAgreement',
-    fileName: <?php echo json_encode(tf_pdf_name('TenancyAgreement', $form['tenant_company'], $checklist_id)); ?>,
+    filePrefix: 'TenancyOffice',
+    fileName: <?php echo json_encode(tf_pdf_name('TenancyOffice', $form['tenant_company'], $checklist_id)); ?>,
     calc: function (name, api) {
         if (name === 'start_date' || name === 'end_date') {
             var m = api.monthsBetween(api.val('start_date'), api.val('end_date'));

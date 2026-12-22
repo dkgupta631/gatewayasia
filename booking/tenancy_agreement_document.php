@@ -1,5 +1,5 @@
 <?php
-/* Tenancy Agreement (កិច្ចព្រមព្រៀងជួល) – template text with the biller's values. Fixed at 3 A4 pages.
+/* Tenancy Office (formerly Tenancy Agreement, renamed 2026-12-22; key stays tenancy_agreement) (កិច្ចព្រមព្រៀងជួល) – template text with the biller's values. Fixed at 3 A4 pages.
  * Shares styles, value spans and the PDF/fit tools with the Tenancy Form and House Rental Agreement.
  * Khmer lines come from ta_khmer(): a line is printed only when its text is filled in. */
 require_once __DIR__ . '/tenancy_form_document.php';
@@ -117,7 +117,7 @@ function ta_render_document($data, $final = false) {
     <div class="ta-c ta-head hr-km" style="font-size:1.1em"><?php echo tf_e($km['nation']); ?></div>
     <div class="ta-c ta-head">Nation Religion King</div>
     <div class="ta-c hr-km ta-title-km"><?php echo tf_e($km['title']); ?></div>
-    <div class="ta-c ta-title-en">Tenancy Agreement</div>
+    <div class="ta-c ta-title-en">Tenancy Office</div>
 
     <?php echo $k('made_on', 'div', 'ta-c'); ?>
     <div class="ta-c">AN AGREEMENT is made on <?php echo $v('agreement_date', 'agree', '1st day of July 2026'); ?></div>

@@ -12,7 +12,7 @@ if (!isset($_SESSION['objLogin'])) { header('Location: ' . WEB_URL . 'logout.php
 
 $docs = array(
     'house_rental' => array('title' => 'House Rental Agreement', 'prefix' => 'HRA', 'kh' => 'កិច្ចសន្យាជួលផ្ទះ'),
-    'tenancy_agreement' => array('title' => 'Tenancy Agreement', 'prefix' => 'TA', 'kh' => 'កិច្ចសន្យាជួល'),
+    'tenancy_agreement' => array('title' => 'Tenancy Office', 'prefix' => 'TA', 'kh' => 'កិច្ចសន្យាជួល'),
 );
 $doc_key = isset($_GET['doc']) && isset($docs[$_GET['doc']]) ? $_GET['doc'] : '';
 $checklist_id = isset($_GET['checklist_id']) ? (int)$_GET['checklist_id'] : 0;
