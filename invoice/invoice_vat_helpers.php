@@ -209,6 +209,22 @@ function gateway_invoice_submitted_lines($post, $stored, $invoice_date) {
     return array($lines, array_diff_key($stored, $submitted_ids));
 }
 
+/* Due days of an invoice (2026-12-23): an invoice from a contract's Auto Invoice plan uses that plan's
+ * Due Days (7-15); every other invoice (manual, utility bill, etc.) is due 7 days after its invoice date.
+ * The DB triggers trg_invoice_due_7d_* enforce the same rule. */
+function gateway_invoice_due_days($invoice, $link) {
+    $uid = isset($invoice['invoice_schedule_uid']) ? trim((string)$invoice['invoice_schedule_uid']) : '';
+    if ($uid === '') return 7;
+    $result = mysql_query("SELECT due_days FROM contract_invoice WHERE schedule_uid='" . mysql_real_escape_string($uid, $link) . "' LIMIT 1", $link);
+    $plan = $result ? mysql_fetch_assoc($result) : false;
+    if ($plan && $plan['due_days'] !== null && $plan['due_days'] !== '') return min(15, max(7, (int)$plan['due_days']));
+    // Plan not found: keep the gap the invoice was issued with.
+    $from = strtotime((string)$invoice['invoice_date']);
+    $to = strtotime((string)$invoice['invoice_due_date']);
+    $gap = ($from && $to) ? (int)round(($to - $from) / 86400) : 7;
+    return $gap >= 0 ? $gap : 7;
+}
+
 function gateway_invoice_edit_existing($post, $user_type, $user_id, $link) {
     $id = filter_var($post['invoice_id'], FILTER_VALIDATE_INT, array('options'=>array('min_range'=>1)));
     if ($id === false) throw new InvalidArgumentException('The invoice could not be found.');
@@ -232,6 +248,12 @@ function gateway_invoice_edit_existing($post, $user_type, $user_id, $link) {
     foreach (array('invoice_date','invoice_due_date','invoice_contact_no','invoice_billing_period_start',
         'invoice_billing_period_end','invoice_payment_method','invoice_notes') as $field) {
         if (isset($post[$field])) $header[$field] = $post[$field];
+    }
+    // The due date is never typed in: invoice date + this invoice's due days (Auto Invoice plan, else 7).
+    unset($header['invoice_due_date']);
+    if (isset($header['invoice_date']) || !empty($invoice['invoice_schedule_uid'])) {
+        $base = isset($header['invoice_date']) ? $header['invoice_date'] : $invoice['invoice_date'];
+        if (strtotime($base)) $header['invoice_due_date'] = date('Y-m-d', strtotime($base . ' +' . gateway_invoice_due_days($invoice, $link) . ' days'));
     }
     $amount_changed = false;
     if (isset($post['invoice_item_type']) || !empty($post['invoice_lines_version'])) {

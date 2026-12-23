@@ -770,8 +770,9 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <div class="form-group">
                                     <label for="invoice_due_date">Due Date :</label>
 
-                                    <input type="date" name="invoice_due_date" id="invoice_due_date" value="<?php echo $invoice_due_date; ?>" readonly title="Always 7 days after the invoice date">
-                                    <small class="text-muted">7 days after the invoice date</small>
+                                    <?php $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 7; /* Auto Invoice plan Due Days, else 7 */ ?>
+                                    <input type="date" name="invoice_due_date" id="invoice_due_date" value="<?php echo $invoice_due_date; ?>" readonly data-due-days="<?php echo (int)$gw_due_days; ?>" title="<?php echo (int)$gw_due_days; ?> days after the invoice date">
+                                    <small class="text-muted"><?php echo (int)$gw_due_days; ?> days after the invoice date<?php echo !empty($rowcheck['invoice_schedule_uid']) ? ' (Auto Invoice Due Days)' : ''; ?></small>
                                 </div>
                             </div>
                         </div>
@@ -1421,11 +1422,13 @@ if(isset($_GET['id']) && $_GET['id']){
         }
     });
 
-    // Due date = invoice date + 7 days (read-only; the server works it out the same way).
+    // Due date = invoice date + due days (7, or the Auto Invoice plan's Due Days); read-only, the server works it out the same way.
     function gwSetDueDate() {
         var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($('#invoice_date').val() || '');
         if (!m) return;
-        var d = new Date(+m[1], +m[2] - 1, +m[3] + 7);
+        var days = parseInt($('#invoice_due_date').attr('data-due-days'), 10);
+        if (isNaN(days) || days < 0) days = 7;
+        var d = new Date(+m[1], +m[2] - 1, +m[3] + days);
         $('#invoice_due_date').val(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2));
     }
     $('body').on('change input', '#invoice_date', gwSetDueDate);

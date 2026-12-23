@@ -65,8 +65,9 @@ function gateway_prepare_invoice_groups(&$post) {
         if(empty($post['enable_auto_invoice']) && $blank){unset($post['invoice_date'][$index]);continue;}
         $period=isset($post['invoice_period'][$index]) ? (string)$post['invoice_period'][$index] : 'legacy';
         if($period!=='legacy' || isset($post['due_days'][$index])) {
-            $dueDays=isset($post['due_days'][$index]) ? (string)$post['due_days'][$index] : '0';
-            if(!ctype_digit($dueDays) || $dueDays>3650)throw new InvalidArgumentException('Due days must be between 0 and 3650.');
+            // Auto invoice Due Days: 7 to 15 days after the invoice date (2026-12-23).
+            $dueDays=isset($post['due_days'][$index]) ? trim((string)$post['due_days'][$index]) : '7';
+            if(!ctype_digit($dueDays) || $dueDays<7 || $dueDays>15)throw new InvalidArgumentException('Due Days must be between 7 and 15.');
             $post['invoice_due_date'][$index]=DateTime::createFromFormat('!Y-m-d',gateway_invoice_date($date,'Invoice date'))->modify('+'.(int)$dueDays.' days')->format('Y-m-d');
             if($period!=='legacy')foreach($candidateItems as $key=>$candidate) {$post['invoice_items'][$index][$key]['date']=$date;$post['invoice_items'][$index][$key]['due_date']=$post['invoice_due_date'][$index];}
         }
@@ -370,7 +371,13 @@ function gateway_store_plan($id,$post,$index,$link) {
 function gateway_plan_generated($table,$id,$post,$index,$link) {
     if(!in_array($table,array('invoice','cron_invoice'),true))return;
     $set=array("invoice_notes='".mysql_real_escape_string(isset($post['auto_invoice_notes'][$index]) ? (string)$post['auto_invoice_notes'][$index] : '',$link)."'");
-    if(!empty($post['schedule_uid'][$index]))$set[]="invoice_schedule_uid='".mysql_real_escape_string($post['schedule_uid'][$index],$link)."'";
+    if(!empty($post['schedule_uid'][$index])){
+        $set[]="invoice_schedule_uid='".mysql_real_escape_string($post['schedule_uid'][$index],$link)."'";
+        // Auto invoice plans: due date = invoice date + the plan's Due Days (worked out in gateway_prepare_invoice_groups).
+        // The DB due-date triggers keep this value for rows linked to a plan; other invoices stay at invoice date + 7.
+        if(!empty($post['invoice_due_date'][$index]) && preg_match('/^\d{4}-\d{2}-\d{2}$/D',(string)$post['invoice_due_date'][$index]))
+            $set[]="invoice_due_date='".mysql_real_escape_string($post['invoice_due_date'][$index],$link)."'";
+    }
     if(!mysql_query('UPDATE '.$table.' SET '.implode(',',$set).' WHERE invoice_id='.(int)$id,$link))gateway_invoice_db_failure($link);
     if($table==='invoice'){gateway_capture_invoice_rate($id,$link);gateway_auto_invoice_log($id,'Generated','Generated from contract auto invoice setup',$link);}
 }

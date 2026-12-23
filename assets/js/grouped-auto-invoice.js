@@ -35,12 +35,18 @@
         return $('<input>').attr({name:name,type:type || 'text'}).val(value == null ? '' : value).prop('readonly', !!readonly);
     }
     function field($target, label, $control) { $target.append($('<label>').text(label).append($control)); }
+    // Auto invoice Due Days: 7 to 15 (2026-12-23). Older plans outside that range open at the nearest limit.
+    var DUE_DAYS_MIN=7, DUE_DAYS_MAX=15;
     function initialDueDays(group) {
         var legacy=!!group.auto_invoice_id && (!group.invoice_period || group.invoice_period==='legacy');
-        if(!legacy && group.due_days != null && group.due_days !== '')return group.due_days;
-        var start=new Date(group.invoice_date+'T00:00:00Z'), due=new Date(group.invoice_due_date+'T00:00:00Z');
-        var days=(due.getTime()-start.getTime())/86400000;
-        return isFinite(days) && days>=0 && days<=3650 ? days : 0;
+        var days;
+        if(!legacy && group.due_days != null && group.due_days !== '')days=Number(group.due_days);
+        else {
+            var start=new Date(group.invoice_date+'T00:00:00Z'), due=new Date(group.invoice_due_date+'T00:00:00Z');
+            days=(due.getTime()-start.getTime())/86400000;
+        }
+        if(!isFinite(days))days=DUE_DAYS_MIN;
+        return Math.min(DUE_DAYS_MAX,Math.max(DUE_DAYS_MIN,Math.round(days)));
     }
     function refreshRequired() {
         var enabled=$editor.find('[name="enable_auto_invoice"]').prop('checked');
@@ -103,7 +109,7 @@
             $tax.val($tax.data('manualTax')).removeData('manualTax');
         }
         var d=new Date(date+'T00:00:00Z'), offset=Number($group.find('.ga-due-days').val());
-        if(!isNaN(d.getTime()) && offset>=0 && offset<=3650 && Math.floor(offset)===offset){d.setUTCDate(d.getUTCDate()+offset);$group.find('.ga-invoice-due').val(d.toISOString().slice(0,10));}
+        if(!isNaN(d.getTime()) && offset>=DUE_DAYS_MIN && offset<=DUE_DAYS_MAX && Math.floor(offset)===offset){d.setUTCDate(d.getUTCDate()+offset);$group.find('.ga-invoice-due').val(d.toISOString().slice(0,10));}
         var previousDate=$group.data('date-anchor') || date;
         var delta=(new Date(date+'T00:00:00Z').getTime()-new Date(previousDate+'T00:00:00Z').getTime())/86400000;
         $group.find('.ga-item-row').each(function(){
@@ -258,7 +264,7 @@
         var periods={legacy:'Existing monthly schedule',standalone:'Standalone',daily:'Daily',weekly:'Weekly (7 days)',fortnightly:'Biweekly (14 days)',semimonthly:'Every 15 days',monthly:'Monthly',two_months:'Every 2 months',quarterly:'Quarterly (3 months)',trimester:'Every 4 months',semester:'Semester (6 months)',yearly:'Yearly',custom:'Custom Days'};
         var $period=$('<select class="ga-period">').attr('name','invoice_period['+id+']');
         Object.keys(periods).forEach(function(k){$period.append($('<option>').val(k).text(periods[k]).prop('hidden',k==='legacy' || k==='standalone'));});$period.val(mode);field($fields,'Period',$period);
-        field($fields,'Due days',input('due_days['+id+']',initialDueDays(group),'number').addClass('ga-due-days').attr({min:0,max:3650,step:1}));
+        field($fields,'Due days',input('due_days['+id+']',initialDueDays(group),'number').addClass('ga-due-days').attr({min:DUE_DAYS_MIN,max:DUE_DAYS_MAX,step:1,title:'Due Days: 7 to 15 days after the invoice date'}));
         $fields.append(input('plan_active['+id+']',1,'hidden'));
         var $weekday=$('<select class="ga-weekday">').attr('name','start_weekday['+id+']');
         ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].forEach(function(d,i){$weekday.append($('<option>').val(i).text(d));});$weekday.val(group.start_weekday == null ? 0 : group.start_weekday);field($fields,'Start weekday',$weekday);
