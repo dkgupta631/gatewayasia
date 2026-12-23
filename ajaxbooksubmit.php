@@ -7,7 +7,7 @@ session_start();
 
 $last_chk_list = '';
 $date = '';
-    $checkin_date = '';
+    $checkin_date = ''; 
     
     $date1 = '';
     $checkout_date = '';
