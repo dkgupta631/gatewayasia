@@ -1036,8 +1036,10 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('is-open')) close(); });
           })();
           </script>
-          <?php // Invoice / Receipt / Deposit Payment template forms are not shown on owner biller profiles.
-          foreach (($profile_type_key === 'owner' ? array() : $template_documents) as $template_key => $template_label) { ?>
+          <?php // Invoice / Receipt / Deposit Payment template forms are not shown on any biller profile
+          // (owner first, tenant too since 2026-12-22). Their saved values are kept: the save code keeps any
+          // template field, logo, document field and signature that is not posted.
+          foreach (array() as $template_key => $template_label) { ?>
             <div class="panel panel-default biller-template-panel">
               <div class="panel-heading"><strong><?php echo $template_label; ?> Template</strong></div>
               <div class="panel-body">
