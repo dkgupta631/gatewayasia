@@ -254,7 +254,24 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
     // Templates this biller can use (Templates panel); kept inside the invoice_payment_details JSON.
     $biller_templates = gateway_template_clean_selection(isset($_POST['biller_templates']) && is_array($_POST['biller_templates']) ? $_POST['biller_templates'] : array(), $template_sql_values['invoice_layout'], $link);
     if (isset($_POST['biller_templates_posted'])) {
+      // The selection lives in the invoice_payment_details JSON. A new profile (or a database where the column
+      // was just added) has NULL there, and an old profile plain text: convert it to the JSON first, keeping the
+      // existing text, otherwise the selection is silently dropped and the defaults keep showing.
+      $stored_details = json_decode((string)$template_sql_values['invoice_payment_details'], true);
+      if (!is_array($stored_details) || !isset($stored_details['fields'])) {
+        $details_source = is_array($previous_profile) ? $previous_profile : array();
+        $details_source['invoice_payment_details'] = (string)$template_sql_values['invoice_payment_details'];
+        $converted_details = gateway_biller_encode_document_fields(array(), $details_source);
+        if ($converted_details !== false && strlen($converted_details) <= 65535) {
+          $template_sql_values['invoice_payment_details'] = $converted_details;
+        }
+      }
       $template_sql_values['invoice_payment_details'] = gateway_template_store_selection($template_sql_values['invoice_payment_details'], $biller_templates);
+    }
+    // Readable copy of the selection (contract_templates, invoice_templates, ...); skipped where the columns are missing.
+    foreach (gateway_biller_template_names(array('invoice_layout' => $template_sql_values['invoice_layout'],
+        'invoice_payment_details' => $template_sql_values['invoice_payment_details']), $link) as $name_column => $name_value) {
+      $template_sql_values[$name_column] = $name_value;
     }
     try {
       $signature = gateway_receipt_signature_change(
@@ -1549,6 +1566,7 @@ background: transparent !important;
                 <tbody>
                   <?php
                    $uid=$_SESSION['objLogin']['user_id'];
+                    gateway_biller_fill_missing_template_names($link); // first visit after the name columns were added
                     $list_scope = $is_super_admin ? $profile_scope . ' AND a.user_id=' . (int)$uid : $profile_scope;
                     $result = mysql_query("SELECT a.*,a.created_at as p_addted_date FROM biller_profiles a WHERE $list_scope ORDER BY a.biller_profile_id DESC", $link);
                     while($row = mysql_fetch_array($result)){
@@ -1566,6 +1584,7 @@ background: transparent !important;
                     <td class="gw-bl-tpl"><?php // Templates selected for this biller (Document Templates panel)
                       if (!isset($gw_list_catalog)) { $gw_list_catalog = gateway_template_catalog($link); $gw_list_types = gateway_template_types(); }
                       $gw_row_tpl = gateway_biller_templates($row, $link);
+                      gateway_biller_sync_template_names($row, $link); // keep contract_templates / invoice_templates / ... columns current
                       $gw_row_layout = gateway_invoice_layout_key(isset($row['invoice_layout']) ? $row['invoice_layout'] : 'standard');
                       foreach ($gw_list_types as $gw_t => $gw_t_label) {
                         $gw_names = array();

@@ -108,6 +108,58 @@ function gateway_template_store_selection($payment_details, $selection) {
     return $encoded !== false && strlen($encoded) <= 65535 ? $encoded : $payment_details;
 }
 
+/* ---------- Readable copy of the selection (2026-12-24) ----------
+ * The selection itself stays in the invoice_payment_details JSON. These biller_profiles columns hold the
+ * template names, comma separated, so the database shows which templates each biller uses:
+ *   contract_templates, invoice_templates, receipt_templates, deposit_templates
+ * Written on every save and refreshed by the Biller Profiles list (install/20261224_biller_templates_server_sync.sql). */
+function gateway_template_name_columns() {
+    return array('contract' => 'contract_templates', 'invoice' => 'invoice_templates',
+        'receipt' => 'receipt_templates', 'deposit' => 'deposit_templates');
+}
+
+/* column => "Name, Name (Default)" for one biller profile row (same names as the Biller Profiles list). */
+function gateway_biller_template_names($profile, $link) {
+    $catalog = gateway_template_catalog($link);
+    $selection = gateway_biller_templates($profile, $link);
+    $layout = gateway_invoice_layout_key(isset($profile['invoice_layout']) ? $profile['invoice_layout'] : 'standard');
+    $out = array();
+    foreach (gateway_template_name_columns() as $type => $column) {
+        $names = array();
+        foreach ($selection[$type] as $key) {
+            $names[] = $catalog[$type][$key] . ($type === 'invoice' && $key === $layout ? ' (Default)' : '');
+        }
+        if ($type === 'invoice' && $layout === 'standard') $names[] = 'Standard (old layout) (Default)';
+        $out[$column] = substr(implode(', ', $names), 0, 1000);
+    }
+    return $out;
+}
+
+/* Bring a row's name columns up to date (only the columns this database has; only when they differ). */
+function gateway_biller_sync_template_names($profile, $link) {
+    static $columns = null;
+    if ($columns === null) {
+        $columns = array();
+        $result = mysql_query("SHOW COLUMNS FROM biller_profiles", $link);
+        while ($result && ($c = mysql_fetch_assoc($result))) $columns[$c['Field']] = true;
+    }
+    $id = isset($profile['biller_profile_id']) ? (int)$profile['biller_profile_id'] : 0;
+    if ($id <= 0) return;
+    $set = array();
+    foreach (gateway_biller_template_names($profile, $link) as $column => $value) {
+        if (!isset($columns[$column])) continue;
+        if (isset($profile[$column]) && (string)$profile[$column] === $value) continue;
+        $set[] = "`$column`='" . mysql_real_escape_string($value, $link) . "'";
+    }
+    if ($set) mysql_query('UPDATE biller_profiles SET ' . implode(',', $set) . " WHERE biller_profile_id=$id LIMIT 1", $link);
+}
+
+/* Fill the name columns of every profile not filled yet (NULL right after the columns are added), whoever owns it. */
+function gateway_biller_fill_missing_template_names($link) {
+    $result = @mysql_query("SELECT * FROM biller_profiles WHERE contract_templates IS NULL LIMIT 500", $link);
+    while ($result && ($row = mysql_fetch_assoc($result))) gateway_biller_sync_template_names($row, $link);
+}
+
 /* ?preview_layout=<invoice layout key> on view_invoice.php / view_receipt.php (display only). */
 function gateway_template_preview_layout() {
     if (!isset($_GET['preview_layout']) || !is_string($_GET['preview_layout'])) return '';

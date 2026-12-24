@@ -119,7 +119,7 @@ $gatewayUnitScope = (($gatewayEditorRole === 1 && empty($_SESSION['building_ids'
     || ($gatewayEditorRole > 5 && empty($_SESSION['building_id']))) ? '1=0' : get_complex_query('b');
 
 if (isset($_GET['biller_preview']) && $_GET['biller_preview'] === '1') {
-    ob_clean();
+    while (ob_get_level() > 0) { ob_end_clean(); } // all of header.php's nested buffers, so only JSON is sent
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     $token = isset($_POST['csrf']) ? $_POST['csrf'] : '';
@@ -158,6 +158,15 @@ if (isset($_GET['biller_preview']) && $_GET['biller_preview'] === '1') {
         http_response_code(503);
         echo json_encode(array('message' => 'The unit’s biller could not be loaded. Please try again.'));
     }
+    exit;
+}
+
+// Contract template choice (Unit Details): list a biller's contract templates / save one (asks for login).
+if (isset($_GET['ct_choice']) && $_GET['ct_choice'] === '1') {
+    // header.php opens nested output buffers (its <style> block is in an outer one): drop them all so only JSON is sent.
+    while (ob_get_level() > 0) { ob_end_clean(); }
+    require_once __DIR__ . '/contract_template_choice.php';
+    gateway_ct_choice_ajax($link, $gatewayUnitScope, gateway_contract_can_change_biller($link));
     exit;
 }
 
@@ -2180,6 +2189,15 @@ background-image:unset !important;}
 									</div>
 								</div>
 							</div>
+							<?php /* Contract template saved in Unit Details → Contract Template; filled by contract_template_choice.php's script. */ ?>
+							<div class="contractnewclass gw-cv-template">
+								<h4 class="box-title"><i class="fa fa-file-text-o"></i> Contract Template</h4>
+								<div class="box box-info">
+									<div class="insiderows" id="gwct-review">
+										<div class="col-xs-12 form-group"><span class="gwct-rv-none">Not selected</span></div>
+									</div>
+								</div>
+							</div>
 						</div>
 
 					</div>
@@ -2830,6 +2848,10 @@ if ($row_contract = mysql_fetch_assoc($result)) {
                                             : 'Only roles with Biller Profiles edit permission can change the biller.'; ?></small>
                                         <?php } ?>
                                     </div>
+                                    <?php
+                                    require_once __DIR__ . '/contract_template_choice.php';
+                                    gateway_ct_choice_render((int)$_GET['contractid'], $unitBiller, $link);
+                                    ?>
                                     <div class="col-xs-12 gw-ud-group"><i class="fa fa-phone"></i> Complex Contacts</div>
                                     <div class="col-xs-6 form-group">
 								            		<label>Secretary Name</label>

@@ -6,7 +6,14 @@ session_start();
 include(__DIR__ . '/../config.php');
 require_once __DIR__ . '/template_helpers.php';
 if (!isset($_SESSION['objLogin'])) { header('Location: ' . WEB_URL . 'logout.php'); exit; }
-if (!gateway_all_templates_allowed($link)) { http_response_code(403); exit('Access denied.'); }
+/* Also open to roles that may edit contracts: the contract template picker on edit_contract.php previews here. */
+function gateway_template_preview_contract_editor($link) {
+    if (!isset($_SESSION['login_type'])) return false;
+    $result = mysql_query("SELECT 1 FROM privileges p JOIN modules m ON m.module_id=p.module
+        WHERE p.user_type=" . (int)$_SESSION['login_type'] . " AND p.edit=1 AND m.module_name='Contract' LIMIT 1", $link);
+    return $result && mysql_num_rows($result) > 0;
+}
+if (!gateway_all_templates_allowed($link) && !gateway_template_preview_contract_editor($link)) { http_response_code(403); exit('Access denied.'); }
 
 require_once __DIR__ . '/../booking/tenancy_form_document.php';
 require_once __DIR__ . '/../booking/house_rental_document.php';
