@@ -1841,18 +1841,81 @@ min-height: 100px;
 
 .contractnewclass select{
 background-image:unset !important;}
+
+/* ---- Contract review popup (Generate Contract): same look as the Auto Invoice card (2026-12-23) ---- */
+.modal-backdrop.show{opacity:.5}
+#contractviewmodal{padding-right:0!important}
+#contractviewmodal .modal-dialog{width:min(1040px,94vw);max-width:none;margin:28px auto}
+#contractviewmodal .modal-content{border:0;border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,.28)}
+#contractviewmodal .modal-header{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;background:#364978;color:#fff;padding:13px 20px;border:0;min-height:0}
+#contractviewmodal .modal-header:before,#contractviewmodal .modal-header:after{display:none}
+#contractviewmodal .modal-title{display:flex;align-items:center;gap:10px;margin:0;font-size:16px;font-weight:600;color:#fff;line-height:30px}
+#contractviewmodal .modal-title small{color:rgba(255,255,255,.72);font-size:12px;font-weight:400}
+#contractviewmodal .gw-cv-ico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.14);font-size:14px}
+#contractviewmodal .modal-header .close{float:none;margin:0;padding:0 4px;color:#fff;opacity:.85;text-shadow:none;font-size:28px;font-weight:300;line-height:1;cursor:pointer}
+#contractviewmodal .modal-header .close:hover{opacity:1}
+#contractviewmodal .modal-body{background:#f4f6fa;padding:18px;max-height:calc(100vh - 190px);overflow-y:auto}
+#contractviewmodal section.contractnewclass{float:none!important;width:100%!important;min-height:0!important;height:auto!important;padding:0!important;margin:0 0 14px!important;background:#fff;border:1px solid #e3e8f0;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,.05)}
+#contractviewmodal section.contractnewclass:last-child{margin-bottom:0!important}
+#contractviewmodal section.contractnewclass>.row{margin:0!important}
+#contractviewmodal .insidecolstyle{float:none;width:100%;padding:0!important;margin:0!important}
+#contractviewmodal section.contractnewclass h4.box-title{background:#364978!important;color:#fff!important;font-size:14px!important;font-weight:600!important;line-height:1.4!important;padding:11px 16px!important;margin:0!important;border:0!important;border-radius:0!important;height:auto!important}
+#contractviewmodal .box{border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;background:#fff!important;min-height:0!important}
+#contractviewmodal section.contractnewclass>.row>.insidecolstyle>.box{padding:12px 16px 8px}
+#contractviewmodal .box .box{padding:0}
+#contractviewmodal .insiderows{overflow:hidden;padding:0!important}
+#contractviewmodal .insiderows>.form-group,#contractviewmodal .insiderows .form-group{margin-bottom:12px;font-size:13px;color:#1e293b;min-height:0!important}
+#contractviewmodal label{display:block;margin:0 0 2px;font-size:11px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.4px;color:#64748b!important}
+/* inner cards (Unit Details / Owner / Renter) */
+#contractviewmodal .alignmentinside2{padding:0 6px!important}
+#contractviewmodal div.contractnewclass{border:1px solid #e3e8f0;border-radius:8px;overflow:hidden;margin:0 0 12px;min-height:0!important;height:auto!important;background:#fff}
+#contractviewmodal div.contractnewclass h4.box-title{background:#eef2f9!important;color:#364978!important;font-size:13px!important;font-weight:700!important;padding:9px 14px!important;margin:0!important;border:0!important;border-bottom:1px solid #e3e8f0!important;border-radius:0!important}
+#contractviewmodal div.contractnewclass .box{padding:10px 14px 4px}
+/* list sections: header row + data rows in the same equal-width columns */
+#contractviewmodal .gw-pv-head,#contractviewmodal [class*="classforview"]>div:not(.gw-ai-preview){display:flex;flex-wrap:nowrap;align-items:flex-start;width:100%;margin:0!important;float:none!important}
+#contractviewmodal .gw-pv-head{background:#f8fafc;border:1px solid #e3e8f0;border-radius:6px 6px 0 0}
+#contractviewmodal .gw-pv-head>*,#contractviewmodal [class*="classforview"]>div:not(.gw-ai-preview)>*{flex:1 1 0;min-width:0;width:auto!important;float:none!important;margin:0!important;padding:8px 10px!important;min-height:0!important;word-break:break-word}
+#contractviewmodal .gw-pv-head>*{font-size:11px!important;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:#475569!important}
+#contractviewmodal [class*="classforview"]>div:not(.gw-ai-preview){border:1px solid #eef1f5;border-top:0;font-size:13px;color:#1e293b;background:#fff}
+#contractviewmodal [class*="classforview"]>div:not(.gw-ai-preview):last-child{border-radius:0 0 6px 6px}
+#contractviewmodal .gw-pv-head+[class*="classforview"]:empty:after,#contractviewmodal .gw-pv-empty:empty:after{content:"No records";display:block;padding:10px;border:1px solid #eef1f5;border-top:0;border-radius:0 0 6px 6px;text-align:center;color:#94a3b8;font-size:12.5px}
+#contractviewmodal .classforviewpayments{clear:both}
+/* Auto Invoice preview inside the popup */
+#contractviewmodal .gw-ai-preview{padding:0}
+#contractviewmodal .gw-ai-group{border:1px solid #e3e8f0;border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fff}
+#contractviewmodal .gw-ai-group h5{margin:0 0 8px;font-size:13px;font-weight:700;color:#364978}
+#contractviewmodal .gw-ai-summary{gap:6px 10px}
+#contractviewmodal .gw-ai-summary span{display:inline-block;padding:4px 10px;border-radius:6px;background:#f1f5f9;color:#1e293b;font-size:12.5px}
+#contractviewmodal .gw-ai-summary b{font-weight:600;color:#475569}
+#contractviewmodal .gw-ai-cap{margin:12px 0 6px;font-size:11px;font-weight:600;letter-spacing:.4px;color:#64748b}
+#contractviewmodal .gw-ai-preview table{margin:0;border:1px solid #e3e8f0;background:#fff}
+#contractviewmodal .gw-ai-preview th{background:#f8fafc!important;color:#475569!important;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;border-color:#e3e8f0!important;padding:8px 10px!important}
+#contractviewmodal .gw-ai-preview td{font-size:12.5px;color:#1e293b;border-color:#eef1f5!important;padding:8px 10px!important}
+#contractviewmodal .gw-ai-off{margin:0 0 8px;padding:8px 12px;border-radius:6px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12.5px}
+/* footer */
+#contractviewmodal .modal-footer{display:flex;justify-content:flex-end;gap:8px;background:#fff;border-top:1px solid #e3e8f0;padding:12px 20px}
+#contractviewmodal .modal-footer:before,#contractviewmodal .modal-footer:after{display:none}
+#contractviewmodal .modal-footer .btn{margin:0!important;min-width:104px;height:38px;padding:0 18px;border-radius:7px;font-size:13px;font-weight:600}
+#contractviewmodal .modal-footer .btn i{margin-right:6px}
+#contractviewmodal .modal-footer .btn-default{background:#fff;border:1px solid #cbd5e1;color:#334155}
+#contractviewmodal .modal-footer .btn-default:hover{border-color:#364978;color:#364978;background:#f8fafc}
+#contractviewmodal .modal-footer .btn-success{background:#16a34a;border-color:#16a34a;color:#fff}
+#contractviewmodal .modal-footer .btn-success:hover{background:#15803d;border-color:#15803d}
+@media (max-width:767px){#contractviewmodal .modal-dialog{width:auto;margin:10px}#contractviewmodal .modal-body{padding:10px}}
 </style>
 
 
 
-	<div id="contractviewmodal" class="modal fade" role="dialog" style="opacity:1">
+	<?php /* Review popup. No "fade": this page loads Bootstrap 3 and 5, and their fade styles conflict.
+	         Opened / closed only through gwContractModal() so whichever Bootstrap owns it can also close it. */ ?>
+	<div id="contractviewmodal" class="modal gw-cv-modal" role="dialog" tabindex="-1" aria-labelledby="contractviewmodalTitle" aria-hidden="true">
   <div class="modal-dialog">
 
     <!-- Modal content-->
     <div class="modal-content">
       <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
-        <h4 class="modal-title">Contract Details</h4>
+        <button type="button" class="close gw-cv-close" aria-label="Close">&times;</button>
+        <h4 class="modal-title" id="contractviewmodalTitle"><span class="gw-cv-ico"><i class="fa fa-file-text-o"></i></span>Contract Details <small>Review before updating</small></h4>
       </div>
       <div class="modal-body">
         
@@ -2171,7 +2234,7 @@ background-image:unset !important;}
 					        	</div>
 					        </div>
 
-`                           </div>
+                            </div>
 
 				    </div>
 				</section>
@@ -2190,7 +2253,7 @@ background-image:unset !important;}
 							<div class="box box-info">
 								<div class="" id="">
 
-									<div class="">
+									<div class="" id="gwInstallmentPreviewHead">
 
 										<div class="gj_col_div form-group">
 						            		Payment type
@@ -2435,8 +2498,8 @@ background-image:unset !important;}
 
       </div>
       <div class="modal-footer">
-      	<button type="submit" form="gatewayContractEditForm" name="submitcontract" value="submit" class="btn btn-success" id="submitcontractform">Update</button>
-        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-default gw-cv-close"><i class="fa fa-times"></i> Close</button>
+      	<button type="submit" form="gatewayContractEditForm" name="submitcontract" value="submit" class="btn btn-success" id="submitcontractform"><i class="fa fa-check"></i> Update</button>
       </div>
     </div>
 
@@ -4640,6 +4703,15 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 #gaAutoInvoice>.box table{margin:0;border:1px solid #e3e8f0}
 #gaAutoInvoice>.box th{background:#f8fafc!important;color:#475569!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.4px;font-weight:600!important;border-color:#e3e8f0!important;padding:9px 12px!important}
 #gaAutoInvoice>.box td{font-size:13px;color:#1e293b;border-color:#eef1f5!important;padding:9px 12px!important;vertical-align:middle!important}
+/* Generate Contract review popup: Auto Invoice preview */
+.gw-ai-preview{clear:both;padding:8px 12px}
+.gw-ai-group{margin-bottom:14px}
+.gw-ai-group h5{font-weight:700;margin:4px 0 8px;color:#1e2d5a}
+.gw-ai-summary{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px;font-size:13px}
+.gw-ai-cap{font-weight:600;margin:8px 0 4px;font-size:12px;text-transform:uppercase;color:#475569}
+.gw-ai-preview table{width:100%;margin-bottom:6px;font-size:12px}
+.gw-ai-preview th{background:#f1f5f9}
+.gw-ai-off{color:#b45309;font-size:13px}
 /* sticky action bar */
 #gatewayContractEditForm ~ .gw-form-actions,.gw-form-actions{position:sticky;bottom:0;z-index:25;padding:8px 0 14px!important;background:linear-gradient(rgba(247,247,247,0),#f7f7f7 35%)}
 </style>
@@ -5043,7 +5115,7 @@ function billcxy(id,cla){
 			var el = firstInvalid();
 			if (!el) return true;
 			var $modal = $('#contractviewmodal');
-			if ($modal.is(':visible')) { $modal.one('hidden.bs.modal', function () { show(el); }).modal('hide'); }
+			if ($modal.is(':visible')) { gwContractModal('hide', function () { show(el); }); }
 			else show(el);
 			return false;
 		};
@@ -5051,6 +5123,59 @@ function billcxy(id,cla){
 
 	$(document).on('click', '#submitcontractform', function (event) {
 		if (!gwContractCheck()) event.preventDefault();
+	});
+
+	/* Contract review popup open / close (2026-12-23). This page loads Bootstrap 3 (footer) and Bootstrap 5
+	 * (parking QR popups); $.fn.modal ends up as either one, and Bootstrap 5 ignores data-dismiss, so the
+	 * Close / x buttons sometimes did nothing. Always go through the same Bootstrap, with a forced fallback. */
+	function gwContractModal(action, afterHide) {
+		var el = document.getElementById('contractviewmodal');
+		if (!el) return;
+		var bs5 = window.bootstrap && window.bootstrap.Modal;
+		if (action === 'show') {
+			if (bs5) window.bootstrap.Modal.getOrCreateInstance(el, {backdrop: true, keyboard: true}).show();
+			else $(el).modal('show');
+			return;
+		}
+		var done = false, finish = function () {
+			if (done) return; done = true;
+			$(el).off('hidden.bs.modal', finish);
+			// Clean up anything a half-finished hide left behind.
+			if ($(el).is(':visible')) $(el).removeClass('in show').hide().attr('aria-hidden', 'true');
+			if (!$('.modal:visible').length) { $('.modal-backdrop').remove(); $('body').removeClass('modal-open').css({overflow: '', paddingRight: ''}); }
+			if (afterHide) afterHide();
+		};
+		$(el).one('hidden.bs.modal', finish);
+		try {
+			var inst = bs5 ? window.bootstrap.Modal.getInstance(el) : null;
+			if (inst) inst.hide(); else $(el).modal('hide');
+		} catch (e) {}
+		setTimeout(finish, 450);
+	}
+	$(document).on('click', '#contractviewmodal .gw-cv-close', function (event) {
+		event.preventDefault();
+		gwContractModal('hide');
+	});
+	// Mark the static column-title rows of the popup's list sections (Utilities, OCRM, Room Occupants,
+	// Meter Reading, Auto Invoice) so they line up with the rows filled in by the Generate Contract click.
+	$(function () {
+		var groups = [];
+		$('#contractviewmodal').find('.col-xs-2,.col-xs-3,.col-xs-4,.gj_col_div').each(function () {
+			var $c = $(this);
+			if ($c.closest('[class*="classforview"]').length || $c.find('label,span,input,select,textarea,img,table').length) return;
+			if (!$.trim($c.text())) return;
+			var p = this.parentNode, g = null;
+			for (var i = 0; i < groups.length; i++) if (groups[i].p === p) g = groups[i];
+			if (!g) { g = {p: p, cols: []}; groups.push(g); }
+			g.cols.push(this);
+		});
+		$.each(groups, function (_, g) {
+			if (g.cols.length < 2) return;
+			var $head, others = $(g.p).children().not(g.cols);
+			if (!others.length) $head = $(g.p).addClass('gw-pv-head');
+			else { $(g.cols).wrapAll('<div class="gw-pv-head"></div>'); $head = $(g.cols[0]).parent(); }
+			$head.nextAll('[class*="classforview"]').first().addClass('gw-pv-empty');
+		});
 	});
 
 	// For Adding and Deleting New Row start -----------------------------------------------------------
@@ -5202,14 +5327,36 @@ $(document).ready(function()
 			  paymentcontent+='<div class="gj_col_div form-group">'+paynote+'</div></div>';
 			});
             if ($('#gaAutoInvoice').length) {
-                var preview=$('<div>');
-                $('.ga-invoice-group').each(function(){
-                    var group=$(this);
-                    preview.append($('<p>').text('Invoice '+group.find('.ga-invoice-date').val()+' | Due '+group.find('.ga-invoice-due').val()+' | Total '+group.find('.ga-group-total').val()));
-                    group.find('.ga-item-row').each(function(){var row=$(this);preview.append($('<p>').text((row.find('.ga-unit-select').val() ? row.find('.ga-unit-select option:selected').text()+' | ' : '')+row.find('.ga-item-select option:selected').text()+' | '+row.find('input[name$="[description]"]').val()+' | '+row.find('.ga-units').val()+' × '+row.find('.ga-rate').val()+' = '+row.find('.ga-total').val()+((row.find('.ga-status-select').val()||'Active')!=='Active' ? ' ('+row.find('.ga-status-select').val()+' - not billed)' : '')));});
+                // Auto Invoice review (2026-12-23): plan summary, every invoice the plan creates with its
+                // invoice date + due date (invoice date + Due Days), and the line items.
+                $('#gwInstallmentPreviewHead').hide();
+                var preview=$('<div class="gw-ai-preview">');
+                var enabled=$('#gaAutoInvoice [name="enable_auto_invoice"]').prop('checked');
+                function gwIsoPlus(iso,days){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return '';var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]+days));return d.toISOString().slice(0,10);}
+                function gwDmy(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m ? m[3]+'-'+m[2]+'-'+m[1] : (iso||'-');}
+                function gwTable(head,rows){var t=$('<table class="table table-bordered table-condensed">'),tr=$('<tr>');head.forEach(function(h){tr.append($('<th>').text(h));});t.append($('<thead>').append(tr));var tb=$('<tbody>');rows.forEach(function(r){var row=$('<tr>');r.forEach(function(c){row.append($('<td>').text(c));});tb.append(row);});return t.append(tb);}
+                if(!enabled)preview.append($('<p class="gw-ai-off">').text('Auto Invoice is turned off: no invoices will be created from this plan.'));
+                $('#gaAutoInvoice .ga-invoice-group').each(function(n){
+                    var group=$(this), mode=group.find('.ga-period').val(), legacy=mode==='legacy';
+                    var dueDays=parseInt(group.find('.ga-due-days').val(),10), total=group.find('.ga-group-total').val();
+                    var dates=(!legacy && window.gatewayAutoInvoicePlanDates) ? window.gatewayAutoInvoicePlanDates(group) : [group.find('.ga-invoice-date').val()];
+                    var summary=[['Auto Invoice ID',group.find('input[name^="schedule_uid"]').val()||'Assigned when saved'],['Invoice Type',group.find('.ga-plan-type option:selected').text()||'-'],
+                        ['Period',legacy?'Existing schedule':group.find('.ga-period option:selected').text()],['Due Days',isNaN(dueDays)?'-':dueDays+' days after the invoice date']];
+                    if(/^(monthly|two_months|quarterly|trimester|semester|yearly)$/.test(mode))summary.push(['Start Month / Invoice Day',group.find('.ga-start-month').val()+' / '+group.find('.ga-invoice-day').val()]);
+                    summary.push(['Amount per invoice',total]);
+                    var box=$('<div class="gw-ai-group">').append($('<h5>').text('Plan '+(n+1)));
+                    var dl=$('<div class="gw-ai-summary">');summary.forEach(function(s){dl.append($('<span>').append($('<b>').text(s[0]+': ')).append(document.createTextNode(s[1])));});box.append(dl);
+                    var schedule=[];
+                    dates.forEach(function(d,i){if(!d)return;schedule.push([String(i+1),gwDmy(d),gwDmy(legacy||isNaN(dueDays) ? group.find('.ga-invoice-due').val() : gwIsoPlus(d,dueDays)),total]);});
+                    if(schedule.length)box.append($('<p class="gw-ai-cap">').text('Invoices ('+schedule.length+')')).append(gwTable(['#','Invoice Date','Due Date','Amount'],schedule));
+                    else box.append($('<p class="gw-ai-off">').text('Fill in Invoice Date, Period, Start Month, Invoice Day and Recurring Frequency to see the invoice dates.'));
+                    var items=[];
+                    group.find('.ga-item-row').each(function(){var row=$(this),st=row.find('.ga-status-select').val()||'Active';items.push([row.find('.ga-unit-select').val()?row.find('.ga-unit-select option:selected').text():'-',row.find('.ga-type-select option:selected').text()||'-',row.find('.ga-item-select option:selected').text()||'-',row.find('input[name$="[description]"]').val()||'',row.find('.ga-units').val()+' × '+row.find('.ga-rate').val(),row.find('.ga-total').val(),st==='Active'?st:st+' (not billed)']);});
+                    if(items.length)box.append($('<p class="gw-ai-cap">').text('Line Items')).append(gwTable(['Unit','Type','Item','Description','Units × Rate','Total','Status'],items));
+                    preview.append(box);
                 });
                 $('.classforviewpayments').empty().append(preview);
-            } else { $('.classforviewpayments').html(paymentcontent); }
+            } else { $('#gwInstallmentPreviewHead').show(); $('.classforviewpayments').html(paymentcontent); }
 			
 			
 			
@@ -5232,7 +5379,9 @@ $(document).ready(function()
 			    billing_type = $(this).find('.billing_type').val();
 			    
 			    
-			    readingcontent+='<div class="gj_col_div form-group">'+meter_no+'</div><div class="gj_col_div form-group">'+meter_type+'</div><div class="gj_col_div form-group">'+reading_at+'</div><div class="gj_col_div form-group">'+reading_rate+'</div><div class="gj_col_div form-group">'+duedate+'</div><div class="gj_col_div form-group">'+billing_type+'</div>';
+			    // One row per meter, same 7 columns as the header (Billing Option included).
+			    var billing_option = $(this).find('select[name*="billing_option"],input[name*="billing_option"]').first().val() || '';
+			    readingcontent+='<div><div class="gj_col_div form-group">'+meter_no+'</div><div class="gj_col_div form-group">'+meter_type+'</div><div class="gj_col_div form-group">'+reading_at+'</div><div class="gj_col_div form-group">'+reading_rate+'</div><div class="gj_col_div form-group">'+duedate+'</div><div class="gj_col_div form-group">'+billing_type+'</div><div class="gj_col_div form-group">'+$('<span>').text(billing_option).html()+'</div></div>';
 			});
 			
 			$('.classforviewreadings').html(readingcontent);
@@ -5276,7 +5425,7 @@ $(document).ready(function()
 
 
 
-			$('#contractviewmodal').modal('show');
+			gwContractModal('show');
 		}
 
 

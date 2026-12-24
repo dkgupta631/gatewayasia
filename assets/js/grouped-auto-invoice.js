@@ -84,6 +84,9 @@
         for(var n=0;n<count;n++){dates.push(iso(base));if(months[period])base.setUTCMonth(base.getUTCMonth()+months[period]);else base.setUTCDate(base.getUTCDate()+days[period]);}
         return dates;
     }
+    // Used by the Generate Contract review popup (edit_contract.php) to list each invoice the plan will create.
+    window.gatewayAutoInvoicePlanDates=planDates;
+    window.gatewayAutoInvoiceDueDays={min:DUE_DAYS_MIN,max:DUE_DAYS_MAX};
     function showPlanField($field,visible) {$field.each(function(){if(visible)this.style.removeProperty('display');else this.style.setProperty('display','none','important');});}
     function updatePlan($group) {
         var mode=$group.find('.ga-period').val(), legacy=mode==='legacy', standalone=mode==='standalone', monthly=/^(monthly|two_months|quarterly|trimester|semester|yearly)$/.test(mode), date=$group.find('.ga-invoice-date').val();
