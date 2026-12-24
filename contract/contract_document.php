@@ -276,6 +276,12 @@ if ($file_base === '') $file_base = 'contract-'.$contract_id;
 <body>
     <nav class="gw-contract-actions">
         <a href="<?php echo $escape($details_url); ?>">Contract Details</a>
+        <?php // The contract's chosen template (Edit Contract → Unit Details → Contract Template), when it has one.
+        $gw_tpl_cid = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
+        $gw_tpl_res = $gw_tpl_cid > 0 ? @mysql_query('SELECT 1 FROM tbl_contract_template_choice WHERE contract_id=' . $gw_tpl_cid . ' LIMIT 1', $link) : false;
+        if ($gw_tpl_res && mysql_num_rows($gw_tpl_res) > 0) { ?>
+            <a href="<?php echo $escape(WEB_URL . 'contract/contract_template_view.php?contractid=' . $gw_tpl_cid); ?>">Contract Template</a>
+        <?php } ?>
         <?php if ($document_html !== '') { ?>
             <button type="button" onclick="window.print()">Print</button>
             <button type="button" id="gateway-contract-pdf">Download PDF</button>

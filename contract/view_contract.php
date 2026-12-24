@@ -35,6 +35,16 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
     }
   }
 
+  /* View Contract (document=1): a contract with a template chosen in Edit Contract → Unit Details → Contract
+   * Template opens that template (contract_template_view.php). &default=1 keeps this standard view. */
+  if (isset($_GET['document']) && !isset($_GET['pdf']) && !isset($_GET['doc']) && empty($_GET['default'])) {
+    $template_choice = @mysql_query('SELECT 1 FROM tbl_contract_template_choice WHERE contract_id=' . $readonly_contract_id . ' LIMIT 1', $link);
+    if ($template_choice && mysql_num_rows($template_choice) > 0) {
+      header('Location: ' . WEB_URL . 'contract/contract_template_view.php?contractid=' . $readonly_contract_id);
+      exit;
+    }
+  }
+
   $readonly_query_errors = array();
   function readonly_contract_query($sql, $context) {
     global $link, $readonly_query_errors;

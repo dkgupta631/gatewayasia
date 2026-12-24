@@ -68,7 +68,25 @@ CREATE TABLE IF NOT EXISTS tbl_contract_template_choice_log (
     KEY contract_id (contract_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
--- 3) Check: should list all 8 columns and both tables.
+-- 2b) Saved values of Tenancy Office / House Rental Agreement / House Rental (Khmer & English)
+--     (booking/contract_doc_lib.php; same as C:\wamp\gatewayasia-backups\contract-document-table-20261208.sql).
+--     Without it Edit Template can fill these in, preview and make the PDF, but cannot save the values.
+CREATE TABLE IF NOT EXISTS tbl_contract_document (
+    contract_document_id INT NOT NULL AUTO_INCREMENT,
+    checklist_id INT NOT NULL,
+    doc_type VARCHAR(40) NOT NULL,
+    unit_id INT NOT NULL DEFAULT 0,
+    doc_number VARCHAR(100) NOT NULL DEFAULT '',
+    form_data LONGTEXT NOT NULL,
+    created_by INT NOT NULL DEFAULT 0,
+    created_date DATETIME NOT NULL,
+    updated_by INT NOT NULL DEFAULT 0,
+    updated_date DATETIME NOT NULL,
+    PRIMARY KEY (contract_document_id),
+    UNIQUE KEY uniq_contract_document (checklist_id, doc_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3) Check: should list all 8 columns and the three tables.
 SELECT DATABASE() AS gatewayasia_database, COLUMN_NAME AS biller_profiles_column
 FROM INFORMATION_SCHEMA.COLUMNS
 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'biller_profiles'
@@ -76,7 +94,7 @@ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'biller_profiles'
                       'contract_templates', 'invoice_templates', 'receipt_templates', 'deposit_templates')
 ORDER BY COLUMN_NAME;
 SELECT TABLE_NAME AS contract_template_table FROM INFORMATION_SCHEMA.TABLES
-WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('tbl_contract_template_choice', 'tbl_contract_template_choice_log');
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('tbl_contract_template_choice', 'tbl_contract_template_choice_log', 'tbl_contract_document');
 
 -- After opening Biller → Owner Biller once, see each biller's templates with:
 --   SELECT biller_profile_id, company_name, party_type, contract_templates, invoice_templates, receipt_templates, deposit_templates
