@@ -273,24 +273,41 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
           if ($uploaded_logo !== '') $template_sql_values[$template_field] = $uploaded_logo;
         }
       }
-      $template_insert_columns = implode(',', array_keys($template_sql_values));
+      // Only write columns this installation's biller_profiles table actually has, so a database
+      // without the optional columns (profile_category, invoice_layout, invoice_payment_details,
+      // template/signature columns) can still save and update profiles.
+      $present_columns = billerProfileColumns($link);
+      $has_column = function ($column) use ($present_columns) {
+        return $present_columns === null || isset($present_columns[$column]);
+      };
+      $template_insert_cols = array();
       $template_insert_values = array();
       $template_update_values = array();
       foreach ($template_sql_values as $template_field => $template_value) {
+        if (!$has_column($template_field)) continue;
         $template_value = mysql_real_escape_string($template_value, $link);
+        $template_insert_cols[] = "`" . $template_field . "`";
         $template_insert_values[] = "'" . $template_value . "'";
         $template_update_values[] = "`" . $template_field . "`='" . $template_value . "'";
       }
-      if ($signature !== null) {
+      if ($signature !== null && $has_column('receipt_issuer_signature')) {
         $signature_sql = $signature === '' ? 'NULL' : "UNHEX('".bin2hex($signature)."')";
-        $template_insert_columns .= ',receipt_issuer_signature';
+        $template_insert_cols[] = 'receipt_issuer_signature';
         $template_insert_values[] = $signature_sql;
         $template_update_values[] = 'receipt_issuer_signature='.$signature_sql;
       }
+      if ($has_column('profile_category')) {
+        $template_insert_cols[] = '`profile_category`';
+        $template_insert_values[] = "'" . mysql_real_escape_string($profile_category, $link) . "'";
+        $template_update_values[] = "`profile_category`='" . mysql_real_escape_string($profile_category, $link) . "'";
+      }
+      $template_insert_columns_sql = $template_insert_cols ? ',' . implode(',', $template_insert_cols) : '';
+      $template_insert_values_sql = $template_insert_values ? ',' . implode(',', $template_insert_values) : '';
+      $template_update_sql = $template_update_values ? ',' . implode(',', $template_update_values) : '';
       if ($profile_id === 0) {
         $image_url = mysql_real_escape_string(uploadImage(), $link);
         $user_id = (int)$_SESSION['objLogin']['user_id'];
-        $sql="INSERT INTO `biller_profiles`(`developer_id`,`party_type`,`profile_category`,`complex`,`sub_division`,`unit`,`user_id`,`company_name`,`reg_no`,`full_name`,`nationality`,`address`,`street`,`city`,`mob_code`,`contact_no`,`phone_no`,`company_reg_no`,`vat_tin_no`,`email`,`web`,`logo`,`tax_id`," . $template_insert_columns . ") VALUES ('$developer_id','$profile_type','" . mysql_real_escape_string($profile_category, $link) . "','0','0','0','$user_id','{$profile_sql['company_name']}','{$profile_sql['reg_no']}','{$profile_sql['full_name']}','{$profile_sql['nationality']}','{$profile_sql['address']}','{$profile_sql['street']}','{$profile_sql['city']}','{$profile_sql['mob_code']}','{$profile_sql['contact_no']}','{$profile_sql['phone_no']}','{$profile_sql['company_reg_no']}','{$profile_sql['vat_tin_no']}','{$profile_sql['email']}','{$profile_sql['web']}','$image_url','".(int)$_POST['tax_id']."'," . implode(',', $template_insert_values) . ")"; 
+        $sql="INSERT INTO `biller_profiles`(`developer_id`,`party_type`,`complex`,`sub_division`,`unit`,`user_id`,`company_name`,`reg_no`,`full_name`,`nationality`,`address`,`street`,`city`,`mob_code`,`contact_no`,`phone_no`,`company_reg_no`,`vat_tin_no`,`email`,`web`,`logo`,`tax_id`" . $template_insert_columns_sql . ") VALUES ('$developer_id','$profile_type','0','0','0','$user_id','{$profile_sql['company_name']}','{$profile_sql['reg_no']}','{$profile_sql['full_name']}','{$profile_sql['nationality']}','{$profile_sql['address']}','{$profile_sql['street']}','{$profile_sql['city']}','{$profile_sql['mob_code']}','{$profile_sql['contact_no']}','{$profile_sql['phone_no']}','{$profile_sql['company_reg_no']}','{$profile_sql['vat_tin_no']}','{$profile_sql['email']}','{$profile_sql['web']}','$image_url','".(int)$_POST['tax_id']."'" . $template_insert_values_sql . ")";
         if (mysql_query($sql, $link)) {
           redirectTo(WEB_URL . 'unit/biller_profiles.php?' . $profile_type_url . '&m=add');
           exit;
@@ -305,7 +322,7 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
         $image_url = mysql_real_escape_string($image_url, $link);
     //  $branch = implode(',',$_POST['ddlBranch']);
          // '".$image_url."'
-        $sql_update="UPDATE `biller_profiles` set developer_id='$developer_id',party_type='$profile_type',profile_category='" . mysql_real_escape_string($profile_category, $link) . "',company_name='{$profile_sql['company_name']}',reg_no='{$profile_sql['reg_no']}',full_name='{$profile_sql['full_name']}',nationality='{$profile_sql['nationality']}',address='{$profile_sql['address']}',street='{$profile_sql['street']}',city='{$profile_sql['city']}',mob_code='{$profile_sql['mob_code']}',contact_no='{$profile_sql['contact_no']}',phone_no='{$profile_sql['phone_no']}',company_reg_no='{$profile_sql['company_reg_no']}',vat_tin_no='{$profile_sql['vat_tin_no']}',email='{$profile_sql['email']}',web='{$profile_sql['web']}',logo='$image_url',tax_id='".(int)$_POST['tax_id']."'," . implode(',', $template_update_values) . " WHERE biller_profile_id=$profile_id AND $profile_scope LIMIT 1";
+        $sql_update="UPDATE `biller_profiles` set developer_id='$developer_id',party_type='$profile_type',company_name='{$profile_sql['company_name']}',reg_no='{$profile_sql['reg_no']}',full_name='{$profile_sql['full_name']}',nationality='{$profile_sql['nationality']}',address='{$profile_sql['address']}',street='{$profile_sql['street']}',city='{$profile_sql['city']}',mob_code='{$profile_sql['mob_code']}',contact_no='{$profile_sql['contact_no']}',phone_no='{$profile_sql['phone_no']}',company_reg_no='{$profile_sql['company_reg_no']}',vat_tin_no='{$profile_sql['vat_tin_no']}',email='{$profile_sql['email']}',web='{$profile_sql['web']}',logo='$image_url',tax_id='".(int)$_POST['tax_id']."'" . $template_update_sql . " WHERE biller_profile_id=$profile_id AND $profile_scope LIMIT 1";
         if (mysql_query($sql_update, $link)) {
           redirectTo(WEB_URL . 'unit/biller_profiles.php?' . $profile_type_url . '&m=up');
           exit;
@@ -354,6 +371,15 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
       $form_url = WEB_URL . "unit/biller_profiles.php?" . $profile_type_url . "&spid=" . $profile_id;
       $hval = $row['biller_profile_id'];
   }
+  // Columns of biller_profiles as a set, or null if they cannot be read (then every column is written).
+  function billerProfileColumns($link) {
+    $result = mysql_query("SHOW COLUMNS FROM biller_profiles", $link);
+    if (!$result) return null;
+    $columns = array();
+    while ($column = mysql_fetch_assoc($result)) $columns[$column['Field']] = true;
+    return $columns ?: null;
+  }
+
   function billerProfileSaveError($link) {
     $error_code = (int)mysql_errno($link);
     if ($error_code === 1054) {
