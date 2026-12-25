@@ -330,16 +330,18 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
           $hs_type_qry = " AND receipt.type IN ('deal','sale')";
         } elseif(isset($_GET['srh_type']) && $_GET['srh_type'] === 'rental'){
           $hs_type_qry = " AND receipt.type IN ('rental','rent')";
+        } elseif(isset($_GET['srh_type']) && $_GET['srh_type'] === 'hotel'){ // Hotel had no condition and showed everything (2026-12-25)
+          $hs_type_qry = " AND receipt.type IN ('hotel')";
         }
 
         if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
-          $hs_clx_qry=" AND tbl_add_building_info.bldid='".$_GET['srh_complex']."'";
+          $hs_clx_qry=" AND tbl_add_building_info.bldid='".(int)$_GET['srh_complex']."'";
         }else{
             if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESSION['login_type']==1)){
                 if(!empty($_SESSION['building_id'])){
                     $hs_clx_qry = " AND tbl_add_building_info.bldid=".$_SESSION['building_id'];
                 }else{
-                    $hs_clx_qry = " AND tbl_add_building_info.bldid=0";
+                    $hs_clx_qry = (int)$_SESSION['login_type'] == 1 ? " AND (" . get_complex_query('tbl_add_building_info') . ")" : " AND tbl_add_building_info.bldid=0"; // developers see all their complexes when none is chosen (2026-12-25)
                 }
             }
         }

@@ -390,8 +390,9 @@ mail($to,$subject,$message,$headers);
   <div style="display:flex; width:40%; justify-content: flex-end;">
       <ol class="breadcrumb" style="background:transparent;">
     <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i><?php echo $_data['home_breadcam'];?></a></li>
-    <li class="active"><?php echo $_data['add_new_renter_information_breadcam'];?></li>
-	<li class="active"><?php echo $_data['renter_list'];?></li>
+    <?php /* breadcrumb follows the RCON / SCON menu (2026-12-25); it used to say Renter Information / Renter List */ ?>
+    <li class="active"><?php echo (isset($_GET['type']) && strtolower(trim($_GET['type'])) === 'deal') ? 'Sales Contracts (SCON)' : 'Rental Contracts (RCON)'; ?></li>
+	<li class="active">Contracts</li>
   </ol>
    <div  >
     <div id="me" class="alert alert-danger alert-dismissable" style="display:<?php echo $delinfo; ?>">
@@ -430,6 +431,28 @@ mail($to,$subject,$message,$headers);
       $filter_renter_profile_id = isset($_GET['renter_profile_id']) && ctype_digit((string)$_GET['renter_profile_id']) ? (int)$_GET['renter_profile_id'] : 0;
       $filter_owner_profile_id = isset($_GET['owner_profile_id']) && ctype_digit((string)$_GET['owner_profile_id']) ? (int)$_GET['owner_profile_id'] : 0;
       $requested_type = isset($_GET['type']) ? trim($_GET['type']) : '';
+      // Keep Complex > Sub Division > Unit consistent (2026-12-25). A Sub Division or
+      // Unit left over from another Complex used to stay in the URL and empty the list.
+      if ($filter_sub_division_id) {
+          $sub_division_check = mysql_query("SELECT building_id FROM tbl_building_floor WHERE building_floor_id=" . $filter_sub_division_id, $link);
+          $sub_division_row = $sub_division_check ? mysql_fetch_assoc($sub_division_check) : false;
+          if (!$sub_division_row || ($filter_building_id && (int)$sub_division_row['building_id'] !== $filter_building_id)) {
+              $filter_sub_division_id = 0;
+              $filter_unit_id = 0;
+          } elseif (!$filter_building_id) {
+              $filter_building_id = (int)$sub_division_row['building_id'];
+          }
+      }
+      if ($filter_unit_id) {
+          $unit_check = mysql_query("SELECT u.building_floor_id, COALESCE(NULLIF(u.building_id,0), bf.building_id) AS building_id FROM tbl_add_unit u LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=u.building_floor_id WHERE u.uid=" . $filter_unit_id, $link);
+          $unit_row = $unit_check ? mysql_fetch_assoc($unit_check) : false;
+          if (!$unit_row || ($filter_building_id && (int)$unit_row['building_id'] !== $filter_building_id) || ($filter_sub_division_id && (int)$unit_row['building_floor_id'] !== $filter_sub_division_id)) {
+              $filter_unit_id = 0;
+          } else {
+              if (!$filter_building_id) { $filter_building_id = (int)$unit_row['building_id']; }
+              if (!$filter_sub_division_id) { $filter_sub_division_id = (int)$unit_row['building_floor_id']; }
+          }
+      }
       $is_deal_contract_list = strtolower($requested_type) === 'deal';
       $listing_biller_joins = $is_deal_contract_list
           ? "LEFT JOIN biller_profiles bp_unit ON bp_unit.biller_profile_id=u.owner_biller_profile_id AND bp_unit.party_type='Owner' LEFT JOIN biller_profiles bp_developer ON 1=0"
@@ -502,7 +525,7 @@ mail($to,$subject,$message,$headers);
       </div>
       <div class="col-sm-3">
         <label for="buildingDropdown">Complex</label>
-        <select name="building_id" id="buildingDropdown" class="form-control" onchange="this.form.submit()">
+        <select name="building_id" id="buildingDropdown" class="form-control" onchange="this.form.sub_division_id.value='';this.form.unit_id.value='';this.form.submit()">
           <option value="">-- All Complexes --</option>
           <?php
             $buildings = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info b WHERE " . $complex_scope . " ORDER BY b.name ASC", $link);
@@ -513,14 +536,14 @@ mail($to,$subject,$message,$headers);
       </div>
       <div class="col-sm-3">
         <label for="subDivisionDropdown">Sub Division</label>
-        <select name="sub_division_id" id="subDivisionDropdown" class="form-control" onchange="this.form.submit()">
+        <select name="sub_division_id" id="subDivisionDropdown" class="form-control" onchange="this.form.unit_id.value='';this.form.submit()">
           <option value="">-- All Sub Divisions --</option>
           <?php
             $floor_where = $complex_scope;
             if ($filter_building_id) { $floor_where .= " AND bf.building_id=" . $filter_building_id; }
-            $floors = mysql_query("SELECT bf.building_floor_id, f.floor_no FROM tbl_building_floor bf INNER JOIN tbl_add_floor f ON f.fid=bf.floor_id INNER JOIN tbl_add_building_info b ON b.bldid=bf.building_id WHERE " . $floor_where . " ORDER BY f.floor_no ASC", $link);
+            $floors = mysql_query("SELECT bf.building_floor_id, f.floor_no, b.name AS complex_name FROM tbl_building_floor bf INNER JOIN tbl_add_floor f ON f.fid=bf.floor_id INNER JOIN tbl_add_building_info b ON b.bldid=bf.building_id WHERE " . $floor_where . " ORDER BY " . ($filter_building_id ? '' : 'b.name ASC, ') . "f.floor_no ASC", $link);
             while ($floor = mysql_fetch_array($floors)) { ?>
-              <option value="<?php echo (int)$floor['building_floor_id']; ?>"<?php echo $filter_sub_division_id === (int)$floor['building_floor_id'] ? ' selected' : ''; ?>><?php echo htmlspecialchars($floor['floor_no'], ENT_QUOTES, 'UTF-8'); ?></option>
+              <option value="<?php echo (int)$floor['building_floor_id']; ?>"<?php echo $filter_sub_division_id === (int)$floor['building_floor_id'] ? ' selected' : ''; ?>><?php echo htmlspecialchars(($filter_building_id ? '' : $floor['complex_name'] . ' / ') . $floor['floor_no'], ENT_QUOTES, 'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>
@@ -532,9 +555,9 @@ mail($to,$subject,$message,$headers);
             $unit_where = $complex_scope;
             if ($filter_building_id) { $unit_where .= " AND u.building_id=" . $filter_building_id; }
             if ($filter_sub_division_id) { $unit_where .= " AND u.building_floor_id=" . $filter_sub_division_id; }
-            $units = mysql_query("SELECT u.uid, u.unit_no FROM tbl_add_unit u INNER JOIN tbl_add_building_info b ON b.bldid=u.building_id WHERE " . $unit_where . " ORDER BY u.unit_no ASC", $link);
+            $units = mysql_query("SELECT u.uid, u.unit_no, b.name AS complex_name FROM tbl_add_unit u INNER JOIN tbl_add_building_info b ON b.bldid=u.building_id WHERE " . $unit_where . " ORDER BY " . ($filter_building_id ? '' : 'b.name ASC, ') . "u.unit_no ASC", $link);
             while ($unit = mysql_fetch_array($units)) { ?>
-              <option value="<?php echo (int)$unit['uid']; ?>"<?php echo $filter_unit_id === (int)$unit['uid'] ? ' selected' : ''; ?>><?php echo htmlspecialchars($unit['unit_no'], ENT_QUOTES, 'UTF-8'); ?></option>
+              <option value="<?php echo (int)$unit['uid']; ?>"<?php echo $filter_unit_id === (int)$unit['uid'] ? ' selected' : ''; ?>><?php echo htmlspecialchars(($filter_building_id ? '' : $unit['complex_name'] . ' / ') . $unit['unit_no'], ENT_QUOTES, 'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>

@@ -403,7 +403,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                     if(isset($_GET['srh_complex']) && $_GET['srh_complex']) {
                      
-                      $c_qry = " AND tbl_add_building_info.bldid='".$_GET['srh_complex']."'";
+                      $c_qry = " AND tbl_add_building_info.bldid='".(int)$_GET['srh_complex']."'";
                     }else{
                         
                         if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESSION['login_type']==1)){
@@ -411,7 +411,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                             if(!empty($_SESSION['building_id'])){
                                 $c_qry = " AND tbl_add_building_info.bldid=".$_SESSION['building_id'];
                             }else{
-                                $c_qry = " AND tbl_add_building_info.bldid=0";
+                                $c_qry = (int)$_SESSION['login_type'] == 1 ? " AND (" . get_complex_query('tbl_add_building_info') . ")" : " AND tbl_add_building_info.bldid=0"; // developers see all their complexes when none is chosen (2026-12-25)
                             }
                         }
                     }
@@ -509,7 +509,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
       type: 'POST',
       url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
       
-      data: {floorid : floorid},
+      data: {floorid : floorid, all : 'all'}, // filter lists every unit, not only available ones (2026-12-25)
       success: function(data){
         $('.gj_srh_unit').html(data);           
       },

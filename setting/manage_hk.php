@@ -511,7 +511,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
       type: 'POST',
       url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
       
-      data: {floorid : floorid},
+      data: {floorid : floorid, all : 'all'}, // filter lists every unit, not only available ones (2026-12-25)
       success: function(data){
         $('.gj_srh_unit').html(data);           
       },

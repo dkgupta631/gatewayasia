@@ -380,7 +380,7 @@ var tablecomplain=$('.complaintlist').DataTable( {
       type: 'POST',
       url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
       
-      data: {floorid : subdiv},
+      data: {floorid : subdiv, all : 'all'}, // filter lists every unit, not only available ones (2026-12-25)
       success: function(data){
         $('#unitselectnew').html(data);
        

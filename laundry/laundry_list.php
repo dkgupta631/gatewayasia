@@ -188,8 +188,8 @@ $form_url = WEB_URL . 'laundry/laundry_list.php';
                   <option value="">All</option>
                   <option <?php if(isset($_GET['srh_ldy_status']) && $_GET['srh_ldy_status'] == 1) { echo "selected"; } ?> value="1">Pending</option>
                   <option <?php if(isset($_GET['srh_ldy_status']) && $_GET['srh_ldy_status'] == 2) { echo "selected"; } ?> value="2">In Progress</option>
-                  <option <?php if(isset($_GET['srh_ldy_status']) && $_GET['srh_ldy_status'] == 2) { echo "selected"; } ?> value="3">Returned to Customer</option>
-                  <option <?php if(isset($_GET['srh_ldy_status']) && $_GET['srh_ldy_status'] == 2) { echo "selected"; } ?> value="4">Complete</option>
+                  <option <?php if(isset($_GET['srh_ldy_status']) && $_GET['srh_ldy_status'] == 3) { echo "selected"; } ?> value="3">Returned to Customer</option>
+                  <option <?php if(isset($_GET['srh_ldy_status']) && $_GET['srh_ldy_status'] == 4) { echo "selected"; } ?> value="4">Complete</option>
                 </select>
               </div>
 
@@ -223,13 +223,13 @@ $form_url = WEB_URL . 'laundry/laundry_list.php';
               $hs_sts_qry='';
 
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
-                $hs_clx_qry=" AND tbl_add_building_info.bldid='".$_GET['srh_complex']."'";
+                $hs_clx_qry=" AND tbl_add_building_info.bldid='".(int)$_GET['srh_complex']."'";
               }else{
                   if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESSION['login_type']==1)){
                       if(!empty($_SESSION['building_id'])){
                           $hs_clx_qry = " AND tbl_add_building_info.bldid=".$_SESSION['building_id'];
                       }else{
-                          $hs_clx_qry = " AND tbl_add_building_info.bldid=0";
+                          $hs_clx_qry = (int)$_SESSION['login_type'] == 1 ? " AND (" . get_complex_query('tbl_add_building_info') . ")" : " AND tbl_add_building_info.bldid=0"; // developers see all their complexes when none is chosen (2026-12-25)
                       }
                   }
               }
@@ -243,7 +243,7 @@ $form_url = WEB_URL . 'laundry/laundry_list.php';
               }
 
               if(isset($_GET['srh_ldy_status']) && $_GET['srh_ldy_status']){
-                $hs_sts_qry=" AND a.ldy_status='".$_GET['srh_ldy_status']."'";
+                $hs_sts_qry=" AND a.ldy_status='".(int)$_GET['srh_ldy_status']."'";
               }
 
               if(isset($_GET['srh_ldy_date']) && $_GET['srh_ldy_date']){

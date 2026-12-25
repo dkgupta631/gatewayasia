@@ -129,7 +129,13 @@ if ($srh_show_type==='Deal' && !$_POST && !isset($_GET['id']) && !isset($_GET['v
     foreach(array('lead_id'=>'lead_id','dlid'=>'deal_id','srh_complex'=>'building_id','srh_floor'=>'sub_division_id','srh_unit'=>'unit_id') as $old=>$new) {
         if(isset($_GET[$old]) && ctype_digit((string)$_GET[$old]) && (int)$_GET[$old]>0) $contract_filters[$new]=(int)$_GET[$old];
     }
-    redirectTo(WEB_URL.'contract/contract_list.php?'.http_build_query($contract_filters));
+    // Real HTTP redirect (2026-12-25). header.php buffers its output, so drop
+    // the half-built page instead of painting the sidebar and then jumping
+    // with JavaScript (users saw that as an unexpected redirect).
+    $contract_list_url = WEB_URL.'contract/contract_list.php?'.http_build_query($contract_filters);
+    while (ob_get_level() > 0) { ob_end_clean(); }
+    if (!headers_sent()) { header('Location: '.$contract_list_url, true, 302); }
+    else { redirectTo($contract_list_url); }
     exit;
 }
 

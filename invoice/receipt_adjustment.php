@@ -107,6 +107,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
 
     <div class="gj_filt_invoice">
       <form action="<?php echo $form_url; ?>" method="get" enctype="multipart/form-data" style="display:flex; gap:15px; flex-wrap:wrap; " class="table-form input-main margin-top-50"> 
+        <?php /* keep RCON / SCON type when filtering (2026-12-25) */ if(isset($_GET['dealtype']) && in_array($_GET['dealtype'],array('rental','deal'),true)) { ?><input type="hidden" name="dealtype" value="<?php echo $_GET['dealtype']; ?>"><?php } ?>
         <!--<div class="gj_srh_complex_sec">--> 
           <select id="buildingselect" name="srh_complex" class="gj_srh_complex" style="width:20%;">
               <option value="">Select Complex</option>

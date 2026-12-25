@@ -254,9 +254,10 @@ $form_url = WEB_URL . "new_reports/invoice_report.php";
                     <div class="table-form-inp">
             <label for="tax_type">Tax Type :</label>
             <select id="tax_type" name="tax_type" class="gj_srh_tax_type form-control">
+                <?php $tax_type_selected = isset($_GET['tax_type']) ? (int)$_GET['tax_type'] : 0; /* keep choice after Search (2026-12-25) */ ?>
                 <option value="0">All</option>
-                <option value="1">With Tax</option>
-                <option value="2">Without Tax</option>
+                <option value="1"<?php echo $tax_type_selected === 1 ? ' selected' : ''; ?>>With Tax</option>
+                <option value="2"<?php echo $tax_type_selected === 2 ? ' selected' : ''; ?>>Without Tax</option>
                 
             </select>
           </div>
@@ -360,6 +361,8 @@ $form_url = WEB_URL . "new_reports/invoice_report.php";
           $hs_type_qry = " AND invoice.invoice_sale_type IN ('Sale','Sales','deal')";
         } elseif(isset($_GET['srh_type']) && $_GET['srh_type'] === 'rental'){
           $hs_type_qry = " AND invoice.invoice_sale_type IN ('Rent','Rental','rental')";
+        } elseif(isset($_GET['srh_type']) && $_GET['srh_type'] === 'hotel'){ // Hotel had no condition and showed everything (2026-12-25)
+          $hs_type_qry = " AND invoice.invoice_sale_type IN ('Hotel','hotel')";
         }
 
         $hs_clx_qry = ' AND (' . get_complex_query() . ')';

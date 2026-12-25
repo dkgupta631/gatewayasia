@@ -460,13 +460,13 @@ div.dataTables_filter label {
         }
 
         if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
-          $hs_clx_qry=" AND bi.bldid='".$_GET['srh_complex']."'";
+          $hs_clx_qry=" AND bi.bldid='".(int)$_GET['srh_complex']."'";
         }else{
             if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESSION['login_type']==1)){
                 if(!empty($_SESSION['building_id'])){
                     $hs_clx_qry = " AND bi.bldid=".$_SESSION['building_id'];
                 }else{
-                    $hs_clx_qry = " AND bi.bldid=0";
+                    $hs_clx_qry = (int)$_SESSION['login_type'] == 1 ? " AND (" . get_complex_query('bi') . ")" : " AND bi.bldid=0"; // developers see all their complexes when none is chosen (2026-12-25)
                 }
             }
         }

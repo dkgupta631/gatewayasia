@@ -66,8 +66,12 @@ if (isset($_GET['to_date']) && $_GET['to_date'] != '') {
     $filter_conditions[] = "v.indate <= '$to_date'";
 }
 if (isset($_GET['complex_id']) && $_GET['complex_id'] != '') {
-    $cid = $_GET['complex_id'];
+    $cid = (int)$_GET['complex_id'];
     $filter_conditions[] = "v.complex_id = '$cid'";
+}
+// Subdivision was shown but never applied (2026-12-25).
+if (isset($_GET['subdivision_id']) && (int)$_GET['subdivision_id'] > 0) {
+    $filter_conditions[] = "u.building_floor_id = " . (int)$_GET['subdivision_id'];
 }
 
 if (isset($_GET['unit_id']) && $_GET['unit_id'] != '') {
@@ -175,7 +179,7 @@ if (!empty($filter_conditions)) {
         
 
         while ($row_complex = mysql_fetch_array($result_complex)) { ?>
-            <option <?php if ($complex == $row_complex['bldid']) { echo 'selected'; } ?> value="<?php echo $row_complex['bldid']; ?>">
+            <option <?php if (isset($_GET['complex_id']) && (int)$_GET['complex_id'] === (int)$row_complex['bldid']) { echo 'selected'; } ?> value="<?php echo $row_complex['bldid']; ?>">
                 <?php echo $row_complex['name']; ?>
             </option>
         <?php }
@@ -222,8 +226,8 @@ if (!empty($filter_conditions)) {
               <input type="date" id="to_date" name="to_date" class="form-control" value="<?php echo isset($_GET['to_date']) ? $_GET['to_date'] : ''; ?>">
             </div>
             <div class="col-xs-3">
-              <label for="unit_id">Unit:</label>
-              <select id="unit_id" name="unit_id" class="form-control">
+              <label for="unit_id_legacy">Unit:</label>
+              <select id="unit_id_legacy" name="unit_id" class="form-control">
                 <option value="">--Select Unit--</option>
                 <?php
                 $unit_query = mysql_query("SELECT uid, unit_no FROM tbl_add_unit  ORDER BY unit_no ASC", $link);
@@ -440,6 +444,8 @@ $(document).ready(function() {
         }
     });
 });
+var gwVisitorFloor = <?php echo isset($_GET['subdivision_id']) ? (int)$_GET['subdivision_id'] : 0; ?>;
+var gwVisitorUnit = <?php echo isset($_GET['unit_id']) ? (int)$_GET['unit_id'] : 0; ?>;
 $(document).ready(function() {
     $('#complex_id').change(function() {
         var complexId = $(this).val();
@@ -447,10 +453,12 @@ $(document).ready(function() {
             $.ajax({
                 url: '<?php echo WEB_URL; ?>unit/ajaxselectbuild.php',
                 type: 'POST',
-                data: {buildid: complexId},
+                data: {buildid: complexId, floor: gwVisitorFloor},
                 success: function(response) {
                     $('#subdivision_id').html(response);
                     $('#unit_id').html('<option value="">--Select Unit--</option>'); 
+                    // after a filter, restore the chosen subdivision and unit (2026-12-25)
+                    if (gwVisitorFloor) { gwVisitorFloor = 0; $('#subdivision_id').trigger('change'); }
                 }
             });
         } else {
@@ -465,9 +473,10 @@ $(document).ready(function() {
             $.ajax({
                 url: '<?php echo WEB_URL; ?>unit/ajaxselectunit.php',
                 type: 'POST',
-                data: {floorid: subdivisionId},
+                data: {floorid: subdivisionId, unit: gwVisitorUnit, all: 'all'},
                 success: function(response) {
                     $('#unit_id').html(response);
+                    gwVisitorUnit = 0;
                 }
             });
         } else {
@@ -475,7 +484,7 @@ $(document).ready(function() {
         }
     });
 
-    <?php if (isset($_GET['complex_id'])) { ?>
+    <?php if (!empty($_GET['complex_id'])) { ?>
         $('#complex_id').trigger('change');
     <?php } ?>
 });

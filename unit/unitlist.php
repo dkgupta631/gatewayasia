@@ -27,6 +27,7 @@ $delinfo = 'none';
 $addinfo = 'none';
 $srh_complex = '';
 $srh_section = '';
+$srh_unit_status = '';
 $msg = "";
 if(isset($_GET['duid']) && $_GET['duid'] != '' && $_GET['duid'] > 0){
   if($_SESSION['login_type'] != 5) {
@@ -69,7 +70,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 }
 
 if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
-  $srh_complex = $_GET['srh_complex'];
+  $srh_complex = (int)$_GET['srh_complex'];
 }else{
     if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESSION['login_type']==1)){
         if(!empty($_SESSION['building_id'])){
@@ -81,11 +82,11 @@ if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
 }
 
 if(isset($_GET['srh_section']) && $_GET['srh_section']){
-  $srh_section = $_GET['srh_section'];
+  $srh_section = (int)$_GET['srh_section'];
 }
 
-if(isset($_GET['srh_unit_status']) && $_GET['srh_unit_status']){
-  $srh_unit_status = $_GET['srh_unit_status'];
+if(isset($_GET['srh_unit_status']) && in_array((string)$_GET['srh_unit_status'], array('1','2','Ina'), true)){
+  $srh_unit_status = (string)$_GET['srh_unit_status'];
 }
 
 $form_url = WEB_URL . "unit/unitlist.php";
@@ -439,21 +440,21 @@ background: transparent !important;
                        }
                //     $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                       while($buildrow = mysql_fetch_array($buildings)){ ?>
-                      <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
+                      <option value="<?= $buildrow['bldid'] ?>"<?php echo (int)$srh_complex === (int)$buildrow['bldid'] ? ' selected' : ''; ?>><?= $buildrow['name'] ?></option>
                     <?php
                       }
                       ?>
               </select>
 
               <select id="floorselect" name="srh_section" class="srh_section" style="width:20%;">
-                <option value="">Select Section</option>
+                <?php if ($srh_complex) { require_once __DIR__ . '/building_subdivision_options.php'; echo gateway_building_subdivision_options($srh_complex, $srh_section, $link); } else { ?><option value="">Select Section</option><?php } ?>
               </select>
 
               <select id="unit_status" name="srh_unit_status" class="srh_unit_status" style="width:20%;">
                 <option value="">Select Unit Status</option>
-                <option value="1">Active</option>
-                <option value="Ina">Inactive</option>
-                <option value="2">OOO</option>
+                <option value="1"<?php echo $srh_unit_status === '1' ? ' selected' : ''; ?>>Active</option>
+                <option value="Ina"<?php echo $srh_unit_status === 'Ina' ? ' selected' : ''; ?>>Inactive</option>
+                <option value="2"<?php echo $srh_unit_status === '2' ? ' selected' : ''; ?>>OOO</option>
               </select>
               <?php $unit_booking_type = isset($_GET['unit_booking_type']) && in_array($_GET['unit_booking_type'], array('rent', 'sale'), true) ? $_GET['unit_booking_type'] : ''; ?>
               <select id="unit_booking_type" name="unit_booking_type" class="unit_booking_type" style="width:20%;">
@@ -601,10 +602,13 @@ $biller_profile_condition = '';
 if ($biller_type_filter === 'rent') {
     $biller_type_condition = " AND bp.party_type = 'Tenant'";
 } elseif ($biller_type_filter === 'owner') {
-    $biller_type_condition = " AND bp.party_type = 'Owner'";
+    // Owner billers live in u.owner_biller_profile_id (2026-12-25); bp joins the rental biller.
+    $biller_type_condition = " AND EXISTS (SELECT 1 FROM biller_profiles owner_bp WHERE owner_bp.biller_profile_id = u.owner_biller_profile_id AND owner_bp.party_type = 'Owner')";
 }
 if ($biller_type_filter !== '' && $biller_profile_filter > 0) {
-    $biller_profile_condition = " AND u.biller_profile_id = " . (int)$biller_profile_filter;
+    $biller_profile_condition = $biller_type_filter === 'owner'
+        ? " AND u.owner_biller_profile_id = " . (int)$biller_profile_filter
+        : " AND u.biller_profile_id = " . (int)$biller_profile_filter;
 }
 
 $result = mysql_query("
