@@ -152,8 +152,8 @@ if($_SESSION['login_type'] != 5) {
 }
 
 $gatewayCreatorRole = (int)$_SESSION['login_type'];
-$gatewayCreateUnitScope = (($gatewayCreatorRole === 1 && empty($_SESSION['building_ids']))
-    || ($gatewayCreatorRole > 5 && empty($_SESSION['building_id']))) ? '1=0' : get_complex_query('b');
+$gatewayCreateUnitScope = ($gatewayCreatorRole === 1 && empty($_SESSION['building_ids'])) ? '1=0'
+    : ($gatewayCreatorRole > 5 ? gw_staff_building_scope('b.bldid') : get_complex_query('b'));
 
 $gatewayCreateContractType = function($lead) {
     $history_type = isset($lead['history_type']) ? strtolower(trim((string)$lead['history_type'])) : '';
@@ -5921,7 +5921,7 @@ $('table').on('click', '.RemoveRow', function(){
 	$('body').on('change', '.gj_billing_to', function(event){
         var billingTo = $(this).val();
         var billingFrom = $(this).closest('.gj_mul_bill_cyc_div').find('.gj_billing_from').val();
-        var today = new Date().toISOString().slice(0, 10);
+        var today = gwTodayYmd();
 
         if(billingTo && billingFrom && billingTo <= billingFrom) {
             alert('Billing To Date Greater than of From Date');

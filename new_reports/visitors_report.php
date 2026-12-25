@@ -606,7 +606,7 @@ div.dataTables_filter label {
   });
   // alert(ttttt);
 
-  var d = new Date(),
+  var d = gwNow(),
     month = '' + (d.getMonth() + 1),
     day = '' + d.getDate(),
     year = d.getFullYear();

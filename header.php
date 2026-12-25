@@ -255,6 +255,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 <!DOCTYPE html>
 <html>
 <head>
+<?php include __DIR__ . '/gw_time_js.php'; ?>
     <meta charset="UTF-8">
     <title>Gatewayasia</title>
     <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
@@ -13626,19 +13627,25 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---Account Module ends ---->
 
                   <!---Biller Module Starts ---->
-                  <?php if ($bill_mdl_mnu == 1) { ?>
-                      <li class="treeview <?php if ($page_name != '' && $page_name == 'biller') {
+                  <?php if ($bill_mdl_mnu == 1) { // same Biller menu as the developer sidebar ?>
+                      <li class="treeview <?php if ($page_name != '' && ($page_name == 'biller' || $page_name == 'biller_profiles')) {
                           echo 'active';
                       } ?>" <?php if (!in_array("Biller Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
-                          <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Biller Module'; ?></span> <i
+                          <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Biller'; ?></span> <i
                                       class="fa fa-angle-left pull-right"></i> </a>
 
                           <ul class="treeview-menu">
-                              <li class="<?php if ($page_name != '' && $page_name == 'biller') {
+                              <li class="<?php if ($page_name != '' && $page_name == 'biller_profiles' && (!isset($_GET['profile_type']) || $_GET['profile_type'] === 'owner')) {
                                   echo 'active';
                               } ?>">
-                                  <a href="<?php echo WEB_URL; ?>setting/biller.php"> <i class="fa fa-user"></i>
-                                      <span>Biller</span> </a>
+                                  <a href="<?php echo WEB_URL; ?>unit/biller_profiles.php?profile_type=owner"> <i class="fa fa-user"></i>
+                                      <span>Owner Biller</span> </a>
+                              </li>
+                              <li class="<?php if ($page_name != '' && $page_name == 'biller_profiles' && isset($_GET['profile_type']) && $_GET['profile_type'] === 'tenant') {
+                                  echo 'active';
+                              } ?>">
+                                  <a href="<?php echo WEB_URL; ?>unit/biller_profiles.php?profile_type=tenant"> <i class="fa fa-user"></i>
+                                      <span>Tenant Biller</span> </a>
                               </li>
                           </ul>
                       </li>
@@ -15278,7 +15285,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const displayTime = document.querySelector(".display-time");
 // Time
 function showTime() {
-  let time = new Date();
+  let time = gwNow();
   displayTime.innerText = time.toLocaleTimeString("en-US", { hour12: false });
   setTimeout(showTime, 1000);
 }
@@ -15287,7 +15294,7 @@ showTime();
 
 // Date
 function updateDate() {
-  let today = new Date();
+  let today = gwNow();
 
   // return number
   let dayName = today.getDay(),

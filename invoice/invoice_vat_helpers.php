@@ -232,7 +232,8 @@ function gateway_invoice_edit_existing($post, $user_type, $user_id, $link) {
     if (!$invoice) throw new InvalidArgumentException('The invoice could not be found.');
     $role = (int)$_SESSION['login_type'];
     $scope = get_complex_query('b');
-    if (($role === 1 && empty($_SESSION['building_ids'])) || ($role > 5 && empty($_SESSION['building_id']))) $scope = '1=0';
+    if ($role === 1 && empty($_SESSION['building_ids'])) $scope = '1=0';
+    if ($role > 5) { require_once __DIR__.'/../gw_staff_access.php'; $scope = gw_staff_building_scope('b.bldid'); }
     $allowed = gateway_invoice_save_query("SELECT i.invoice_id FROM invoice i
         LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
         LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(i.invoice_complex,0),u.building_id)

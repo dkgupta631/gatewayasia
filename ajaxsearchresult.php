@@ -38,6 +38,13 @@ if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESS
         $_g_cmplx_qry = "tbl_add_building_info.ownername =".$_SESSION['objLogin']['user_id'];
     }
 }
+// Staff (login_type > 5) carry no complexes in the session and their user_id is a staff_id,
+// not a developer: show the complexes of the developer who owns the staff record.
+if (!empty($_SESSION['login_type']) && (int)$_SESSION['login_type'] > 5) {
+    require_once __DIR__ . '/gw_staff_access.php';
+    $_g_cmplx_qry = gw_staff_building_scope('tbl_add_building_info.bldid');
+    if (empty($dashboard_building_ids)) $dashboard_building_condition = $_g_cmplx_qry;
+}
 //echo $_g_cmplx_qry; die;
 $minprice = isset($_POST['minprice']) ? $_POST['minprice'] : '';
 $maxprice = isset($_POST['maxprice']) ? $_POST['maxprice'] : '';

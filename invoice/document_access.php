@@ -24,8 +24,8 @@ function gateway_document_complex_scope($column) {
         return $ids ? $column.' IN ('.implode(',', $ids).')' : '1=0';
     }
     if ($type > 5) {
-        $id = isset($_SESSION['building_id']) ? (int)$_SESSION['building_id'] : 0;
-        return $id > 0 ? $column.'='.$id : '1=0';
+        require_once dirname(__DIR__).'/gw_staff_access.php';
+        return gw_staff_building_scope($column);
     }
     return in_array($type, array(2, 3, 4, 5), true) ? '1=1' : '1=0';
 }
@@ -104,7 +104,12 @@ function gateway_biller_profile_developer_id($link) {
     if ($type <= 5) return 0;
 
     $building_id = isset($_SESSION['building_id']) ? (int)$_SESSION['building_id'] : 0;
-    if ($building_id <= 0) return 0;
+    if ($building_id <= 0) {
+        // Staff log in without a complex: use the developer who owns the staff record.
+        require_once dirname(__DIR__).'/gw_staff_access.php';
+        $user_id = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
+        return $user_id > 0 ? (int)gw_staff_owner_developer($link, $user_id) : 0;
+    }
     $result = mysql_query("SELECT ownername FROM tbl_add_building_info WHERE bldid=$building_id LIMIT 1", $link);
     $building = $result ? mysql_fetch_assoc($result) : false;
     return $building ? (int)$building['ownername'] : 0;

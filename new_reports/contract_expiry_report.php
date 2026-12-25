@@ -712,7 +712,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
   });
   // alert(ttttt);
 
-  var d = new Date(),
+  var d = gwNow(),
     month = '' + (d.getMonth() + 1),
     day = '' + d.getDate(),
     year = d.getFullYear();

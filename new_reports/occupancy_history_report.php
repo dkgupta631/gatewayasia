@@ -467,7 +467,7 @@ $occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_com
     // bot_msg=$('.gj_tot_occpan_div').text();
   }
 
-  var d = new Date(),
+  var d = gwNow(),
     month = '' + (d.getMonth() + 1),
     day = '' + d.getDate(),
     year = d.getFullYear();

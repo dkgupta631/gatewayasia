@@ -115,8 +115,8 @@ if($_SESSION['login_type'] != 5) {
 }
 
 $gatewayEditorRole = (int)$_SESSION['login_type'];
-$gatewayUnitScope = (($gatewayEditorRole === 1 && empty($_SESSION['building_ids']))
-    || ($gatewayEditorRole > 5 && empty($_SESSION['building_id']))) ? '1=0' : get_complex_query('b');
+$gatewayUnitScope = ($gatewayEditorRole === 1 && empty($_SESSION['building_ids'])) ? '1=0'
+    : ($gatewayEditorRole > 5 ? gw_staff_building_scope('b.bldid') : get_complex_query('b'));
 
 if (isset($_GET['biller_preview']) && $_GET['biller_preview'] === '1') {
     while (ob_get_level() > 0) { ob_end_clean(); } // all of header.php's nested buffers, so only JSON is sent
@@ -6827,7 +6827,7 @@ $('table').on('click', '.RemoveRow', function(){
 
 <script>
 	$('body').on('change', '.gj_billing_to', function(event){
-		var today = new Date();
+		var today = gwNow();
 		var to_date = new Date($(this).val());
 
         if($(this).val() && $(this).val() <= $(this).closest('.gj_mul_bill_cyc_div').find('.gj_billing_from').val()) {

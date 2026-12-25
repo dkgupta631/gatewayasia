@@ -664,7 +664,7 @@ $form_url = WEB_URL . "new_reports/invoice_detail_report.php";
     bot_msg=$('.gj_tot_col_amt').text();
   }
 
-  var d = new Date(),
+  var d = gwNow(),
     month = '' + (d.getMonth() + 1),
     day = '' + d.getDate(),
     year = d.getFullYear();

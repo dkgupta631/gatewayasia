@@ -55,6 +55,7 @@ if($rowx = mysql_fetch_array($resultx)){
 <!DOCTYPE html>
 <html>
 <head>
+<?php include __DIR__ . '/gw_time_js.php'; ?>
 <meta charset="UTF-8">
 <title>SAKO AMS</title>
 <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>

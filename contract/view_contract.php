@@ -103,7 +103,8 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
     $readonly_building_ids = array_values(array_unique(array_filter($readonly_building_ids)));
     $readonly_complex_scope = $readonly_building_ids ? 'bc.bldid IN (' . implode(',', $readonly_building_ids) . ')' : '1=0';
   } elseif($readonly_login_type > 5) {
-    $readonly_complex_scope = !empty($_SESSION['building_id']) ? 'bc.bldid=' . (int)$_SESSION['building_id'] : '1=0';
+    require_once __DIR__ . '/../gw_staff_access.php';
+    $readonly_complex_scope = gw_staff_building_scope('bc.bldid');
   }
 
   /* contract_entity_id is authoritative after a contract unit move.  The

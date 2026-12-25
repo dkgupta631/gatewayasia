@@ -523,7 +523,7 @@ background: transparent !important;
               (function(){
                 var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],D=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
                 function pad(n){return (n<10?"0":"")+n;}
-                function tick(a){var d=new Date(),h=d.getHours(),ap=h>=12?"PM":"AM";h=h%12||12;
+                function tick(a){var d=gwNow(),h=d.getHours(),ap=h>=12?"PM":"AM";h=h%12||12;
                   a.querySelector(".gw-asof-date").textContent=D[d.getDay()]+", "+pad(d.getDate())+" "+M[d.getMonth()]+" "+d.getFullYear();
                   a.querySelector(".gw-asof-time").textContent=pad(h)+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())+" "+ap;}
                 function place(tries){var a=document.querySelector(".gw-asof");if(!a)return;

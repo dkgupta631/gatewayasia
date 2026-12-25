@@ -38,7 +38,8 @@ if ($login_type === 1) {
     $ids = array_values(array_unique(array_filter($ids)));
     $scope = $ids ? 'bc.bldid IN (' . implode(',', $ids) . ')' : '1=0';
 } elseif ($login_type > 5) {
-    $scope = !empty($_SESSION['building_id']) ? 'bc.bldid=' . (int)$_SESSION['building_id'] : '1=0';
+    require_once __DIR__ . '/../gw_staff_access.php';
+    $scope = gw_staff_building_scope('bc.bldid');
 }
 $r = mysql_query("SELECT c.contract_id, c.contreact_ref_no, c.contract_type, h.checklist_forin_id AS checklist_id,
         COALESCE(bc.name,'') AS complex_name, COALESCE(uc.unit_no,'') AS unit_no

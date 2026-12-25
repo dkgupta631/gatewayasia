@@ -1616,6 +1616,103 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
     </div>
     <!-- /.row -->
        <?php }
+        else if ((int)$_SESSION['login_type'] > 5) {
+            // Staff dashboard (2026-12-25): who is signed in, whose complexes they work on, and their modules.
+            require_once __DIR__ . '/gw_staff_access.php';
+            $sd_esc = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+            $sd_staff_id = (int)$_SESSION['objLogin']['user_id'];
+            $sd_staff_q = mysql_query("SELECT s.s_name, s.s_email, s.s_contact, r.role_name FROM staff s LEFT JOIN roles r ON r.role_id=s.role_id WHERE s.staff_id=" . $sd_staff_id . " LIMIT 1", $link);
+            $sd_staff = $sd_staff_q ? mysql_fetch_assoc($sd_staff_q) : false;
+            $sd_name = $sd_staff && trim($sd_staff['s_name']) !== '' ? trim($sd_staff['s_name']) : (string)$_SESSION['objLogin']['email'];
+            $sd_role = $sd_staff && trim((string)$sd_staff['role_name']) !== '' ? trim($sd_staff['role_name']) : 'Staff';
+            $sd_initials = '';
+            foreach (array_slice(preg_split('/\s+/', $sd_name), 0, 2) as $sd_part) $sd_initials .= strtoupper(substr($sd_part, 0, 1));
+            $sd_dev_id = (int)gw_staff_owner_developer($link, $sd_staff_id);
+            $sd_dev_name = '';
+            $sd_codes = array();
+            $sd_fy = 'Not configured';
+            if ($sd_dev_id > 0) {
+                $sd_q = mysql_query("SELECT name FROM tbl_add_admin WHERE aid=" . $sd_dev_id . " LIMIT 1", $link);
+                if ($sd_q && ($sd_r = mysql_fetch_assoc($sd_q))) $sd_dev_name = $sd_r['name'];
+                $sd_q = mysql_query("SELECT property_code FROM dev_properties WHERE developer_id=" . $sd_dev_id . " ORDER BY property_code", $link);
+                while ($sd_q && ($sd_r = mysql_fetch_assoc($sd_q))) {
+                    if (preg_match('/^PMS_DEV' . $sd_dev_id . '_([0-9]+)$/', $sd_r['property_code'], $sd_m) && in_array((int)$sd_m[1], $dashboard_building_ids, true)) $sd_codes[] = $sd_r['property_code'];
+                }
+                $sd_q = mysql_query("SELECT year_label FROM financial_year_settings WHERE developer_id=" . $sd_dev_id . " AND is_active=1 ORDER BY financial_year_id DESC LIMIT 1", $link);
+                if ($sd_q && ($sd_r = mysql_fetch_assoc($sd_q))) $sd_fy = $sd_r['year_label'];
+            }
+            $sd_modules = gw_staff_assigned_modules($link, $sd_staff_id);
+            $sd_links = array(
+                'PM(Property Management)' => array(array('Complexes', 'fa-building', 'building/addbuildinglist.php'), array('Units', 'fa-home', 'unit/unitlist.php')),
+                'CRM - Rental'            => array(array('Leads', 'fa-user-plus', 'booking/checklist.php'), array('Reservations', 'fa-calendar-check-o', 'booking/reservation_list.php')),
+                'Rental Contracts (RCON)' => array(array('Rental Contracts', 'fa-file-text-o', 'contract/contract_list.php?type=rental'), array('Rental Invoices', 'fa-file-o', 'invoice/all_invoice.php?dealtype=rental')),
+                'Sales Contracts (SCON)'  => array(array('Sales Contracts', 'fa-file-text', 'contract/contract_list.php?type=deal'), array('Sales Invoices', 'fa-file-o', 'invoice/all_invoice.php?dealtype=deal')),
+                'Biller Module'           => array(array('Owner Biller', 'fa-money', 'unit/biller_profiles.php?profile_type=owner'), array('Tenant Biller', 'fa-money', 'unit/biller_profiles.php?profile_type=tenant')),
+                'All Templates'           => array(array('All Templates', 'fa-files-o', 'templates/all_templates.php')),
+            );
+            $sd_quick = array();
+            foreach ($sd_links as $sd_module => $sd_items) if (in_array($sd_module, $sd_modules, true)) $sd_quick = array_merge($sd_quick, $sd_items);
+            ?>
+            <style>
+              .gw-sd{width:100%;text-align:left}
+              .gw-sd-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:22px 24px;margin-bottom:14px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#364978 0%,#1e2a4a 100%);box-shadow:0 10px 28px -14px rgba(30,42,74,.55)}
+              .gw-sd-avatar{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;letter-spacing:.03em;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45)}
+              .gw-sd-who{flex:1;min-width:220px}
+              .gw-sd-who small{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+              .gw-sd-who h2{margin:2px 0 8px;font-size:24px;font-weight:700;color:#fff}
+              .gw-sd-tags{display:flex;flex-wrap:wrap;gap:8px}
+              .gw-sd-tags span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.13)}
+              .gw-sd-date{text-align:right;font-size:13px;opacity:.85}
+              .gw-sd-date b{display:block;font-size:20px;opacity:1}
+              .gw-sd .dashboard-card{height:100%}
+              .gw-sd-stats{margin-bottom:6px}
+              .gw-sd-stats>div{margin-bottom:12px}
+              .gw-sd-panel{background:#fff;border:1px solid #dbe3ee;border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+              .gw-sd-panel h4{margin:0 0 12px;font-size:15px;font-weight:700;color:#1e2a4a}
+              .gw-sd-panel h4 .fa{color:#364978;margin-right:6px}
+              .gw-sd-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+              .gw-sd-quick a{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;color:#1e293b;font-weight:600;font-size:13px;text-decoration:none!important;transition:border-color .15s,box-shadow .15s,transform .15s}
+              .gw-sd-quick a .fa{flex:none;width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#e9eff9;color:#364978;font-size:15px}
+              .gw-sd-quick a:hover{border-color:#364978;box-shadow:0 4px 14px -8px rgba(54,73,120,.6);transform:translateY(-1px)}
+              @media (max-width:767px){.gw-sd-date{text-align:left;width:100%}}
+            </style>
+            <div class="gw-sd">
+              <div class="gw-sd-hero">
+                <div class="gw-sd-avatar" aria-hidden="true"><?php echo $sd_esc($sd_initials !== '' ? $sd_initials : 'S'); ?></div>
+                <div class="gw-sd-who">
+                  <small>Welcome back</small>
+                  <h2><?php echo $sd_esc($sd_name); ?></h2>
+                  <div class="gw-sd-tags">
+                    <span><i class="fa fa-id-badge"></i> <?php echo $sd_esc($sd_role); ?></span>
+                    <span><i class="fa fa-envelope-o"></i> <?php echo $sd_esc($_SESSION['objLogin']['email']); ?></span>
+                    <?php if ($sd_dev_name !== '') { ?><span><i class="fa fa-briefcase"></i> <?php echo $sd_esc($sd_dev_name); ?></span><?php } ?>
+                  </div>
+                </div>
+                <div class="gw-sd-date"><b><?php echo date('l'); ?></b><?php echo date('d F Y'); ?></div>
+              </div>
+
+              <div class="row gw-sd-stats">
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card code-card ds-card-cs"><div class="card-icon"><i class="fas fa-barcode"></i></div><div><h3>Property Code</h3><p><?php echo $sd_codes ? $sd_esc(implode(', ', $sd_codes)) : 'No property assigned'; ?></p></div></div></div>
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card finance-card ds-card-cs"><div class="card-icon"><i class="fas fa-calendar-alt"></i></div><div><h3>Financial Year</h3><p><?php echo $sd_esc($sd_fy); ?></p></div></div></div>
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card property-card ds-card-cs"><div class="card-icon"><i class="fas fa-building"></i></div><div><h3>Complexes (<?php echo count($dashboard_building_ids); ?>)</h3><p><?php echo $propertyTitle !== '' ? $sd_esc($propertyTitle) : 'None'; ?></p></div></div></div>
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card subdivision-card ds-card-cs"><div class="card-icon"><i class="fas fa-layer-group"></i></div><div><h3>Total Sub Division</h3><p><?php echo (int)$totalRowsSubDev; ?></p></div></div></div>
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card units-card ds-card-cs"><div class="card-icon"><i class="fas fa-home"></i></div><div><h3>Total Active Units</h3><p><?php echo (int)$totalRowsUnit; ?></p></div></div></div>
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card user-card ds-card-cs"><div class="card-icon"><i class="fas fa-th-large"></i></div><div><h3>Modules Assigned</h3><p><?php echo count($sd_modules); ?> menu<?php echo count($sd_modules) === 1 ? '' : 's'; ?> enabled</p></div></div></div>
+              </div>
+
+              <?php if ($sd_quick) { ?>
+              <div class="gw-sd-panel">
+                <h4><i class="fa fa-bolt"></i> Quick access</h4>
+                <div class="gw-sd-quick">
+                  <?php foreach ($sd_quick as $sd_item) { ?>
+                    <a href="<?php echo $sd_esc(WEB_URL . $sd_item[2]); ?>"><i class="fa <?php echo $sd_item[1]; ?>"></i><?php echo $sd_esc($sd_item[0]); ?></a>
+                  <?php } ?>
+                </div>
+              </div>
+              <?php } ?>
+            </div>
+         <?php
+        }
         else{
             ?>
             

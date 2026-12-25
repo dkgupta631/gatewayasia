@@ -440,7 +440,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
       // Validate future date
       var scheduleDate = new Date($('#schedule_date').val());
-      var today = new Date();
+      var today = gwNow();
       today.setHours(0,0,0,0);
 
       if(scheduleDate <= today) {

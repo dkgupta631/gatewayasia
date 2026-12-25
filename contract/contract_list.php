@@ -1026,7 +1026,7 @@ $(document).on('click','.gateway-generate-sub',function(){
     masters.forEach(function(m){modal.data('masters')[m.id]=m;});
     modal.find('[name="contract_id"]').val(current);modal.find('[name="master_contract_id"]').val('');
     modal.find('.gateway-action-reference').text(button.data('reference'));
-    var yr=(String(button.data('reference')||'').match(/\/(\d{4})[-\/]/)||[])[1]||String(new Date().getFullYear());
+    var yr=(String(button.data('reference')||'').match(/\/(\d{4})[-\/]/)||[])[1]||String(gwNow().getFullYear());
     modal.find('.gw-ss-src-ref').text(button.data('reference'));modal.find('.gw-ss-src-client').text(button.data('client')||'—');modal.find('.gw-ss-src-unit').text(button.data('unit')||'—');
     modal.find('.gw-ss-new-ref').text('SUB_'+(String(button.data('type'))==='deal'?'SCON':'RCON')+'/'+yr+'-'+String(current).padStart(3,'0'));
     modal.find('.gw-ss-master-ref').text('the selected master');
@@ -1082,7 +1082,7 @@ $(document).on('submit','#gwSwitchSubForm',function(e){
     if(!window.confirm('Final confirmation: switch '+modal.data('src').ref+' to a Sub contract of '+modal.find('.gw-ss-master-ref').first().text()+'? This cannot be undone.')){e.preventDefault();e.stopImmediatePropagation();return false;}
     modal.find('.gw-ss-submit').prop('disabled',true).html('<i class="fa fa-spinner fa-spin"></i> Switching...');
 });
-setInterval(function(){var c=document.getElementById('gwSsClock');if(c){var d=new Date(),p=function(x){return String(x).padStart(2,'0');};c.textContent=p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}},1000);
+setInterval(function(){var c=document.getElementById('gwSsClock');if(c){var d=gwNow(),p=function(x){return String(x).padStart(2,'0');};c.textContent=p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}},1000);
 </script>
 <style>
 .gw-subs-btn{background:#1e3c63;border-color:#1e3c63;color:#fff}
@@ -1201,7 +1201,7 @@ setInterval(function(){var c=document.getElementById('gwSsClock');if(c){var d=ne
       +'.meta th{background:#f1f5f9;text-align:left;width:11%;font-weight:600}.meta th,.meta td{border:1px solid #cbd5e1;padding:5px 7px}'
       +'.grid th{background:#1e3c63;color:#fff;text-align:left}.grid th,.grid td{border:1px solid #cbd5e1;padding:5px 7px}.grid tr:nth-child(even) td{background:#f8fafc}'
       +'.foot{margin-top:12px;color:#64748b;font-size:11px}@page{size:A4 landscape;margin:12mm}thead{display:table-header-group}tr{page-break-inside:avoid}'
-      +'</style></head><body>'+reportHtml(list)+'<p class="foot">Printed '+new Date().toLocaleString()+'</p></body></html>');
+      +'</style></head><body>'+reportHtml(list)+'<p class="foot">Printed '+gwNow().toLocaleString()+'</p></body></html>');
     w.document.close();w.focus();setTimeout(function(){w.print();},300);
   }
   function doPdf(list,btn){

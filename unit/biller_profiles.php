@@ -980,9 +980,9 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
             .gw-bt-card:not(.is-on) .gw-bt-setdef{opacity:.45;cursor:not-allowed}
             .gw-bt-open{height:auto!important;line-height:1.4!important;border:1px solid #cfd8e6;background:#fff;color:#364978;border-radius:5px;padding:4px 10px;font-size:12px;font-weight:600}
             .gw-bt-open:hover{background:#364978;border-color:#364978;color:#fff}
-            .gw-bt-modal{position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.6);display:none;justify-content:center;padding:24px}
+            .gw-bt-modal{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.6);display:none;justify-content:center;padding:24px}
             .gw-bt-modal.is-open{display:flex}
-            .gw-bt-modal-box{background:#fff;border-radius:8px;width:min(1100px,100%);display:flex;flex-direction:column;overflow:hidden}
+            .gw-bt-modal-box{background:#fff;border-radius:8px;width:min(1100px,100%);height:100%;display:flex;flex-direction:column;overflow:hidden}
             .gw-bt-modal-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#364978;color:#fff}
             .gw-bt-modal-bar h4{margin:0;font-size:16px;flex:1}
             .gw-bt-modal-bar a,.gw-bt-modal-bar button{color:#fff;background:rgba(255,255,255,.15);border:0;border-radius:5px;padding:5px 10px;font-size:13px;text-decoration:none}
@@ -1063,6 +1063,9 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
             sync();
 
             var modal = document.getElementById('gwBtModal'), frame = document.getElementById('gwBtModalFrame');
+            // The page section has a transform entrance animation (gw-app-shell.css), which makes it the
+            // containing block of position:fixed children: the modal would sit under the top bar. Move it to body.
+            document.body.appendChild(modal);
             function close() { modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true'); frame.src = 'about:blank'; document.body.style.overflow = ''; }
             box.addEventListener('click', function (e) {
               var el = e.target.closest('.gw-bt-open');

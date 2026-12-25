@@ -454,7 +454,7 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
   // alert(ttttt);
 
   
-  var d = new Date(),
+  var d = gwNow(),
     month = '' + (d.getMonth() + 1),
     day = '' + d.getDate(),
     year = d.getFullYear();

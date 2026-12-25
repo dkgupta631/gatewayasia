@@ -956,7 +956,7 @@ function validateWorkOrder() {
 
   var dateOfIssue = new Date(document.getElementById('date_of_issue').value);
   var scheduledDate = new Date(document.getElementById('scheduled_date').value);
-  var today = new Date();
+  var today = gwNow();
   today.setHours(0,0,0,0);
 
   if(dateOfIssue < today) {

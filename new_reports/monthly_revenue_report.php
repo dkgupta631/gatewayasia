@@ -1423,7 +1423,7 @@ $form_url = WEB_URL . "new_reports/monthly_revenue_report.php";
     bot_msg=$('.gj_rep_rev_nctot').text();
   }
 
-  var d = new Date(),
+  var d = gwNow(),
     month = '' + (d.getMonth() + 1),
     day = '' + d.getDate(),
     year = d.getFullYear();

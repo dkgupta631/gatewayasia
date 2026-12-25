@@ -99,6 +99,36 @@ function gw_crm_user_id($link)
     return $cache;
 }
 
+/* SQL condition limiting a staff session to its complexes; $column is a building id
+   column such as 'b.bldid'. Staff logins never choose a complex (login.php leaves
+   $_SESSION['building_id'] at 0), so without one the staff member works on the
+   buildings of the developer who owns their staff record. Staff created by Super
+   Admin have no developer and keep the unrestricted list scope (1=1), as in
+   get_complex_query(). */
+function gw_staff_building_scope($column)
+{
+    global $link;
+    static $developer_id = null, $building_ids = array();
+    $building_id = isset($_SESSION['building_id']) ? (int)$_SESSION['building_id'] : 0;
+    if ($building_id > 0) return $column . '=' . $building_id;
+    if ($developer_id === null) {
+        $uid = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
+        $developer_id = $uid > 0 ? (int)gw_staff_owner_developer($link, $uid) : 0;
+        if ($developer_id > 0) {
+            // Same complexes as the developer's own login (login.php: dev_properties PMS_DEV<dev>_<bldid>).
+            $res = mysql_query("SELECT property_code FROM dev_properties WHERE developer_id = " . $developer_id, $link);
+            while ($res && ($r = mysql_fetch_assoc($res))) {
+                if (preg_match('/^PMS_DEV' . $developer_id . '_([0-9]+)$/', (string)$r['property_code'], $m)) $building_ids[] = (int)$m[1];
+            }
+            $building_ids = array_values(array_unique(array_filter($building_ids)));
+        }
+    }
+    if ($developer_id <= 0) return '1=1';
+    return $building_ids
+        ? $column . ' IN (' . implode(',', $building_ids) . ')'
+        : $column . ' IN (SELECT bldid FROM tbl_add_building_info WHERE ownername=' . $developer_id . ')';
+}
+
 /* All staff_ids that belong to a developer, including staff created by staff. */
 function gw_developer_staff_ids($link, $developer_id)
 {

@@ -9,7 +9,7 @@ function gateway_reservation_unit_scope($alias) {
         $ids=array_filter(array_map('intval',isset($_SESSION['building_ids']) ? (array)$_SESSION['building_ids'] : array()));
         return $ids ? $alias.'.bldid IN ('.implode(',',$ids).')' : '1=0';
     }
-    if($role>5) return !empty($_SESSION['building_id']) ? $alias.'.bldid='.(int)$_SESSION['building_id'] : '1=0';
+    if($role>5) { require_once __DIR__.'/../../gw_staff_access.php'; return gw_staff_building_scope($alias.'.bldid'); }
     return $role>0 ? '1=1' : '1=0';
 }
 function gateway_reservation_available_units($subdivision,$from,$to,$reservation,$lead,$link,$unit=0,$lock=false,$reservationType='rental') {

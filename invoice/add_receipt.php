@@ -35,7 +35,8 @@ function gateway_receipt_booking_context($booking,$party,$invoice,$link) {
 
 function gateway_receipt_building_scope($alias) {
     $role = (int)$_SESSION['login_type'];
-    if (($role === 1 && empty($_SESSION['building_ids'])) || ($role > 5 && empty($_SESSION['building_id']))) return '1=0';
+    if ($role === 1 && empty($_SESSION['building_ids'])) return '1=0';
+    if ($role > 5) { require_once __DIR__.'/../gw_staff_access.php'; return gw_staff_building_scope($alias.'.bldid'); }
     return get_complex_query($alias);
 }
 

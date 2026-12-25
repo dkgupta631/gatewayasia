@@ -44,7 +44,12 @@ function gateway_legacy_contract_destination($get,$link) {
         $filters['type']=count($types)===1 ? (string)key($types) : '';
         if(!isset($get['con_sts']))$filters['status']='';
     }
-    foreach(array('lead_id'=>'lead_id','dlid'=>'deal_id','srh_complex'=>'building_id','srh_floor'=>'sub_division_id','srh_unit'=>'unit_id') as $old=>$new) { if(isset($get[$old]) && ctype_digit((string)$get[$old]) && (int)$get[$old]>0)$filters[$new]=(int)$get[$old]; }
+    foreach(array('lead_id'=>'lead_id','checklist_id'=>'lead_id','dlid'=>'deal_id','srh_complex'=>'building_id','srh_floor'=>'sub_division_id','srh_unit'=>'unit_id') as $old=>$new) { if(isset($get[$old]) && ctype_digit((string)$get[$old]) && (int)$get[$old]>0)$filters[$new]=(int)$get[$old]; }
+    // "View Contracts" links carry only checklist_id: open that lead's contracts, of its one type when it has one.
+    if($filters['type']==='' && !empty($filters['lead_id'])) {
+        $leadTypes=mysql_query('SELECT DISTINCT t.contract_type FROM tbl_contract t INNER JOIN tbl_checklist_history h ON h.checlist_his_id=t.contract_booking_id INNER JOIN tbl_call_checklist l ON l.call_checklist_id=h.checklist_forin_id WHERE (l.call_checklist_id='.(int)$filters['lead_id'].' OR l.lead_id='.(int)$filters['lead_id'].") AND t.contract_type IN ('rental','deal')",$link);
+        if($leadTypes && mysql_num_rows($leadTypes)===1) { $leadType=mysql_fetch_assoc($leadTypes);$filters['type']=$leadType['contract_type']; }
+    }
     if(in_array($status,array('generate','reserved','adjustment'),true)) {
         $bookingFilters=array('srh_show_type'=>'Deal','con_sts'=>ucfirst($status),'type'=>$filters['type']==='rental'?'rental':'deal');
         foreach(array('lead_id'=>'lead_id','deal_id'=>'dlid','building_id'=>'srh_complex','sub_division_id'=>'srh_floor','unit_id'=>'srh_unit') as $old=>$new) { if(isset($filters[$old]))$bookingFilters[$new]=$filters[$old]; }

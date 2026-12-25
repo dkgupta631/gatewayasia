@@ -619,7 +619,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
 <script type="text/javascript">
     $('body').on('change', '#end_date', function(event){
-      var today = new Date();
+      var today = gwNow();
       var to_date = new Date($(this).val());
       // alert($(this).val());
       if($(this).val() && $(this).val() <= $('#start_date').val()) {
