@@ -436,10 +436,6 @@ $invoice_totals = array(
         ($invoice_includes_vat ? 'VAT included' : 'VAT').' ('.$tax_percentage.'%)', $invoice_tax_amount),
     array('តម្លៃសរុបរួមទាំងអាករ៖', 'Grand Total', $invoice_net_total),
 );
-$billing_start = gateway_invoice_format_date($invoice_billing_period_start, 'j-F-Y');
-$billing_end = gateway_invoice_format_date($invoice_billing_period_end, 'j-F-Y');
-$billing_period = $billing_start !== '-----' && $billing_end !== '-----'
-    ? 'From '.$billing_start.' to '.$billing_end : '';
 $invoice_due_date_en = gateway_invoice_format_date($invoice_due_date, 'j-M-Y');
 if ($invoice_due_date_en === '-----') $invoice_due_date_en = '';
 if ($invoice_date_en === '-----') $invoice_date_en = '';
@@ -713,22 +709,15 @@ font-weight:500 !important; text-decoration:none !important;}
                 <?php $row_number = 0; ?>
                 <?php while ($detail_result && ($detail = mysql_fetch_assoc($detail_result))) {
                     $item = invoice_view_item_name($detail, $invoice_unit, $link);
-                    $item_date = gateway_invoice_format_date($detail['invoice_item_date'], 'd-M-Y');
                 ?>
                     <tr>
                         <td><?php echo ++$row_number; ?></td>
-                        <td><span class="gw-invoice-description"><?php echo invoice_view_escape($item); ?></span><?php if ($item_date !== '-----') { ?><br><small><?php echo $item_date; ?></small><?php } ?></td>
+                        <td><span class="gw-invoice-description"><?php echo invoice_view_escape($item); ?></span></td>
                         <td><?php echo invoice_view_escape($detail['invoice_item_unit']); ?></td>
                         <td class="gw-invoice-money">$ <?php echo invoice_view_money($detail['invoice_item_rate']); ?></td>
                         <td class="gw-invoice-money">$ <?php echo invoice_view_money($detail['invoice_item_total']); ?></td>
                         <td class="gw-invoice-money"><?php echo invoice_view_khr($detail['invoice_item_total'], $usd_to_khr_rate, $is_pfm_tax_layout ? 2 : 0); ?></td>
                     </tr>
-                <?php } ?>
-                <?php if ($billing_period !== '') { $row_number++; ?>
-                    <tr><td></td><td><?php echo $billing_period; ?></td><td></td><td></td><td></td><td></td></tr>
-                <?php } ?>
-                <?php if ($is_pfm_tax_layout && $unit_name !== '') { $row_number++; ?>
-                    <tr><td></td><td><?php echo invoice_view_escape($unit_name); ?></td><td></td><td></td><td></td><td></td></tr>
                 <?php } ?>
                 <?php for ($row = $row_number; $row < 10; $row++) { ?>
                     <tr aria-hidden="true"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
