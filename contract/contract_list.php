@@ -579,10 +579,14 @@ mail($to,$subject,$message,$headers);
       </div>
       <div class="col-sm-1" style="padding-top:25px;">
         <a class="btn btn-default" href="<?php echo WEB_URL; ?>contract/contract_list.php<?php echo $requested_type !== '' ? '?type=' . urlencode($requested_type) : ''; ?>">Reset</a>
-        <?php $booking_filters=array('srh_show_type'=>'Deal','con_sts'=>'Generate','type'=>$requested_type==='rental' ? 'rental' : 'deal');
+        <?php // Developer (login_type 1) and staff roles (login_type > 5) do not get the Bookings shortcut (2026-12-26).
+          $gw_login_type=(int)$_SESSION['login_type'];
+          if($gw_login_type!==1 && $gw_login_type<=5){
+          $booking_filters=array('srh_show_type'=>'Deal','con_sts'=>'Generate','type'=>$requested_type==='rental' ? 'rental' : 'deal');
           if($filter_lead_id) $booking_filters['lead_id']=$filter_lead_id;
           if($filter_deal_id) $booking_filters['dlid']=$filter_deal_id; ?>
         <a class="btn btn-primary" href="<?php echo WEB_URL.'booking/checklist.php?'.htmlspecialchars(http_build_query($booking_filters),ENT_QUOTES,'UTF-8'); ?>">Bookings / Generate Contract</a>
+        <?php } ?>
       </div>
     </form>
 </div>

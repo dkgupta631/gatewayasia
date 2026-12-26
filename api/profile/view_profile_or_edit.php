@@ -9,23 +9,32 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $data = json_decode(file_get_contents("php://input"));
-$user_id = $data->user_id;
-$edit = $data->is_editable;
+// 2026-12-26: user_id was concatenated into SQL unescaped; an injected user_id rewrote the
+// name/email/password of every lead in one request. Only a positive integer id is accepted now.
+$user_id = (is_object($data) && isset($data->user_id) && ctype_digit((string)$data->user_id)) ? (int)$data->user_id : 0;
+$edit = is_object($data) && isset($data->is_editable) ? $data->is_editable : false;
 
 $result=[];
 
- if(empty($user_id)){
+ if($user_id < 1){
     $msg = "Userid is requiered ";
     echo api_json($result,$msg);
     die();
  }
 if($edit == true){
     
-    $name = $data->name;
-    $email = $data->email;
-    $pass = $data->password;
-    
-     $update = "UPDATE `tbl_call_checklist` set checklist_password = '$pass', checklist_name = '$name', checklist__email = '$email'  where  call_checklist_id= '".$user_id."'";  
+    $name = isset($data->name) ? trim((string)$data->name) : '';
+    $email = isset($data->email) ? trim((string)$data->email) : '';
+    $pass = isset($data->password) ? (string)$data->password : '';
+    if($name === ''){
+        echo api_json([],"Name is required");
+        die();
+    }
+    $name = mysql_real_escape_string($name, $link);
+    $email = mysql_real_escape_string($email, $link);
+    $pass = mysql_real_escape_string($pass, $link);
+
+     $update = "UPDATE `tbl_call_checklist` set checklist_password = '$pass', checklist_name = '$name', checklist__email = '$email'  where  call_checklist_id= ".$user_id." LIMIT 1";
      $query= mysql_query($update, $link);
      mysql_close($link); 
      if($query){
@@ -39,7 +48,7 @@ if($edit == true){
 }
 
  
- $sql=mysql_query("SELECT * FROM tbl_call_checklist WHERE call_checklist_id = '".$user_id."'",$link);
+ $sql=mysql_query("SELECT * FROM tbl_call_checklist WHERE call_checklist_id = ".$user_id,$link);
  $row = mysql_fetch_array($sql);
  
   //echo api_json($row);
