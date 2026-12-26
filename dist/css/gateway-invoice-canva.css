@@ -21,13 +21,12 @@
     background-position: var(--sheet-label-width) 0, var(--sheet-signature-width) 0, calc(100% - var(--sheet-amount-width)) 0, 0 0;
     background-repeat: no-repeat;
 }
-#gateway-invoice-print.gw-invoice-pfm_ot_non_tax {
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax, #gateway-invoice-print.gw-invoice-pfm_scsf_rta {
     --sheet-amount-width: 20%;
     border-top-color: transparent;
     border-right-color: transparent;
     border-bottom-color: transparent;
 }
-#gateway-invoice-print.gw-invoice-pfm_scsf_rta { border-right: 3px solid #111182; border-bottom: 3px solid #111182; }
 #gateway-invoice-print .gw-sheet-issuer { padding: 6px 3px 20px; }
 #gateway-invoice-print .gw-sheet-issuer strong { display: block; font-size: 19px; }
 #gateway-invoice-print .gw-sheet-issuer div { margin-top: 8px; }
@@ -232,6 +231,21 @@
 #gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items tbody tr:last-child td,
 #gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items td.gw-sheet-period { border-bottom-color: var(--dn-line); }
 #gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-summary-spacer td { border-color: transparent; }
+/* 2026-12-26 (Canva): Qty right-aligned like the money columns; Total / Amount in words / VAT /
+   Grand Total in bordered cells right under the item table; notes and bank details in a box. */
+#gateway-invoice-print.gw-invoice-tacc_debit_note .gw-sheet-items td.gw-sheet-qty { text-align: right; }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items tfoot th,
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-items tfoot td { height: 25px; padding: 3px 5px; border: 1px solid var(--dn-line); vertical-align: middle; }
+#gateway-invoice-print.gw-invoice-tacc_debit_note .gw-sheet-items tfoot th { text-align: right; white-space: nowrap; }
+#gateway-invoice-print.gw-invoice-tacc_debit_note .gw-sheet-subtotal th,
+#gateway-invoice-print.gw-invoice-tacc_debit_note .gw-sheet-subtotal td:last-child { font-weight: bold; }
+#gateway-invoice-print.gw-invoice-tacc_debit_note .gw-sheet-items tfoot td.gw-sheet-words-cell { vertical-align: bottom; text-align: left; }
+#gateway-invoice-print.gw-invoice-tacc_debit_note .gw-sheet-words-label { margin-right: 8px; font-weight: bold; }
+#gateway-invoice-print.gw-invoice-tacc_debit_note .gw-sheet-grand th,
+#gateway-invoice-print.gw-invoice-tacc_debit_note .gw-sheet-grand td:last-child { font-weight: bold; }
+#gateway-invoice-print.gw-invoice-clean.gw-invoice-tacc_debit_note .gw-sheet-debit-notes {
+    width: fit-content; max-width: 100%; margin: 22px 0 0; padding: 8px 12px; border: 1px solid var(--dn-line); box-sizing: border-box;
+}
 @media print {
     #gateway-invoice-print.gw-invoice-alternate.gw-invoice-clean { border: 0 !important; background-image: none !important; box-shadow: none !important; }
 }
@@ -258,3 +272,20 @@
 @media print {
     #gateway-invoice-print.gw-invoice-profit .gw-sheet-words .gw-sheet-total-label { background-color: var(--sheet-band) !important; }
 }
+/* 2026-12-26 SCSOF / SCSF RTA (Canva): "Bill To:" left in its band like "Debit Note", company name in
+   capitals, signatures above the bank details,
+   which close the page. */
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax .gw-sheet-issuer strong,
+#gateway-invoice-print.gw-invoice-pfm_scsf_rta .gw-sheet-issuer strong { text-transform: uppercase; letter-spacing: .3px; }
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax .gw-sheet-customer h2,
+#gateway-invoice-print.gw-invoice-pfm_scsf_rta .gw-sheet-customer h2 { padding: 2px 3px; text-align: left; font-size: 15px; }
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax .gw-sheet-words th,
+#gateway-invoice-print.gw-invoice-pfm_scsf_rta .gw-sheet-words th { white-space: nowrap; }
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax .gw-sheet-signatures,
+#gateway-invoice-print.gw-invoice-pfm_scsf_rta .gw-sheet-signatures { margin: 30px 0 0; }
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax .gw-sheet-signatures div,
+#gateway-invoice-print.gw-invoice-pfm_scsf_rta .gw-sheet-signatures div { min-height: 95px; }
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax .gw-sheet-bank,
+#gateway-invoice-print.gw-invoice-pfm_scsf_rta .gw-sheet-bank { margin-top: 28px; }
+#gateway-invoice-print.gw-invoice-pfm_ot_non_tax .gw-sheet-bank .gw-invoice-bank > div,
+#gateway-invoice-print.gw-invoice-pfm_scsf_rta .gw-sheet-bank .gw-invoice-bank > div { min-height: 18px; }

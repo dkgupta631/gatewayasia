@@ -3,12 +3,13 @@
  *   profit          Profit                blue bands, Quantity / Unit Price, NOT FOR DECLARATION notes
  *   parking_fee     Parking Fee           as Profit with green bands and "Plate number"
  *   pfm_ot_non_tax  SCSOF                 THE GATEWAY CAMBODIA heading, green bands, bank details block
- *   pfm_scsf_rta    SCSF RTA              as SCSOF
+ *   pfm_scsf_rta    SCSF RTA              identical to SCSOF; only the invoice number prefix differs
  *   tacc_debit_note Apartment Rental Fee  Customer box, DN No. block, Total / Grand Total
  * Bank details come from the invoice's biller profile. */
 $is_debit_note = $invoice_layout === 'tacc_debit_note';                       // Apartment Rental Fee
 $is_fee_note = in_array($invoice_layout, array('profit', 'parking_fee'), true);  // Profit / Parking Fee
 $is_parking = $invoice_layout === 'parking_fee';
+$is_profit = $invoice_layout === 'profit';
 $is_scsf = !$is_debit_note && !$is_fee_note;                                    // SCSOF / SCSF RTA
 $customer_name_value = trim($invoice_customer_company_name) !== '' ? $invoice_customer_company_name : $invoice_customer_name;
 $attn_value = trim($invoice_customer_company_name) !== '' && trim($invoice_customer_company_name) !== trim($invoice_customer_name) ? $invoice_customer_name : '';
@@ -25,6 +26,9 @@ if ($is_debit_note) {
     $document_fields = array('Invoice No' => $invoice_no, 'Invoice Date' => $invoice_date_en, 'Payment Due' => $invoice_due_date_en,
         'Block/Unit' => $document_unit_label);
 } else {
+    // 2026-12-26 (Canva): SCSOF / SCSF RTA show their prefix before the invoice number.
+    $scsf_prefix = $invoice_layout === 'pfm_scsf_rta' ? 'SCSFRTA-' : 'SCSOF-';
+    if (strpos($invoice_no, $scsf_prefix) !== 0) $invoice_no = $scsf_prefix.$invoice_no;
     $customer_fields = array('Owner /Tenant Name' => $customer_name_value, 'Address' => $invoice_customer_address,
         'Attn' => $attn_value, 'Tel' => $invoice_customer_contact, 'Email' => $invoice_customer_email);
     $document_fields = array('Invoice Number' => $invoice_no, 'Invoice Date' => $invoice_date_en, 'Payment Due' => $invoice_due_date_en,
@@ -32,9 +36,9 @@ if ($is_debit_note) {
 }
 $has_qty = $is_debit_note || $is_fee_note;
 $column_count = $has_qty ? 5 : 3;
-$minimum_rows = $is_debit_note ? 9 : ($is_fee_note ? 6 : ($invoice_layout === 'pfm_scsf_rta' ? 5 : 8));
+$minimum_rows = $is_debit_note ? 9 : ($is_fee_note ? 6 : 8);
 
-$debit_notes = function () use ($bank_fields, $bank_address) {
+$debit_notes = function () use ($bank_fields, $bank_address, $is_parking, $is_profit) {
     ?>
     <div class="gw-sheet-debit-notes">
         <div>***NOT FOR DECLARATION</div>
@@ -49,6 +53,9 @@ $debit_notes = function () use ($bank_fields, $bank_address) {
             'bank_swift'=>'Swift code', 'bank_name'=>'Beneficiary Bank', 'bank_account_type'=>'Account Type');
         $show_bank_address_label = false;
         $show_unlabelled_bank_address = true;
+        // Parking Fee / Profit (2026-12-26): no Account Type line and no bank address line.
+        $hide_bank_rows = ($is_parking || $is_profit) ? array('bank_account_type') : array();
+        $hide_bank_address = $is_parking || $is_profit;
         require __DIR__.'/invoice_bank_details.php';
         ?>
         <div>Thanks you in advance for your prompt and settlement.</div>
@@ -63,10 +70,14 @@ $signatures = function () use ($is_debit_note, $is_fee_note) {
 };
 ?>
 <?php if ($is_scsf) { ?>
+    <?php // SCSOF / SCSF RTA (2026-12-26): fixed heading, the same on both templates, whatever the biller profile says. ?>
     <header class="gw-sheet-issuer">
-        <?php if ($invoice_company_lines) { ?><strong><?php echo invoice_view_escape(implode(' ', $invoice_company_lines)); ?></strong><?php } ?>
-        <div>Add: <?php echo invoice_view_escape($document_address); ?></div>
+        <strong>The Gateway Cambodia</strong>
+        <div>Add: Phum 10, Sangkat Phsar Depor 3, Khan Toul Kork, Phnom Penh, Cambodia</div>
     </header>
+<?php } elseif ($is_parking || $is_profit) { ?>
+    <?php // Parking Fee / Profit (2026-12-26): fixed address, whatever the biller profile says. ?>
+    <header class="gw-sheet-issuer"><div>Add: Phum 10, Sangkat Phsar Depor 3, Khan Toul Kork, Phnom Penh, Cambodia</div></header>
 <?php } elseif ($is_fee_note) { ?>
     <header class="gw-sheet-issuer"><div>Add: <?php echo invoice_view_escape($document_address); ?></div></header>
 <?php } ?>
@@ -110,7 +121,7 @@ $signatures = function () use ($is_debit_note, $is_fee_note) {
                     <td><?php echo ++$row_number; ?></td>
                     <td class="gw-invoice-description"><?php echo invoice_view_escape(invoice_view_item_name($detail, $invoice_unit, $link)); ?></td>
                     <?php if ($has_qty) { ?>
-                        <td><?php echo invoice_view_escape($detail['invoice_item_unit']); ?></td>
+                        <td class="gw-sheet-qty"><?php echo invoice_view_escape($detail['invoice_item_unit']); ?></td>
                         <td class="gw-invoice-money"><?php echo invoice_view_money($detail['invoice_item_rate']); ?></td>
                     <?php } ?>
                     <td class="gw-invoice-money"><?php echo invoice_view_money($detail['invoice_item_total']); ?></td>
@@ -125,22 +136,24 @@ $signatures = function () use ($is_debit_note, $is_fee_note) {
         </tbody>
         <tfoot>
             <?php if ($is_debit_note) { ?>
-                <tr class="gw-sheet-summary-spacer" aria-hidden="true"><td></td><td></td><td></td><td></td><td></td></tr>
+                <?php /* 2026-12-26: totals sit in bordered rows right under the item table (Canva layout):
+                         Total row across No..Qty, amount in words beside VAT / Grand Total. */ ?>
                 <tr class="gw-sheet-subtotal">
-                    <th scope="row">Total:</th><td></td><td></td><td></td>
+                    <th scope="row" colspan="3">Total:</th><td></td>
                     <td><span class="gw-sheet-currency"><span>$</span><span><?php echo invoice_view_money($invoice_sub_total); ?></span></span></td>
                 </tr>
                 <tr class="gw-sheet-debit-words">
-                    <th scope="row">Amount in</th><td rowspan="2"><?php echo invoice_view_escape($invoice_amount_words); ?></td><td></td>
-                    <td><?php echo $has_invoice_tax ? 'VAT' : ''; ?></td>
+                    <td colspan="3" rowspan="2" class="gw-sheet-words-cell"><span class="gw-sheet-words-label">Amount in words:</span> <span><?php echo invoice_view_escape($invoice_amount_words); ?></span></td>
+                    <th scope="row"><?php echo $has_invoice_tax ? 'VAT' : ''; ?></th>
                     <td><span class="gw-sheet-currency"><span>$</span><span><?php echo $has_invoice_tax ? invoice_view_money($invoice_tax_amount) : ''; ?></span></span></td>
                 </tr>
                 <tr class="gw-sheet-grand">
-                    <td></td><td></td><th scope="row">Grand Total:</th>
+                    <th scope="row">Grand Total:</th>
                     <td><span class="gw-sheet-currency"><span>$</span><span><?php echo invoice_view_money($invoice_net_total); ?></span></span></td>
                 </tr>
             <?php } elseif ($is_fee_note) { ?>
-                <?php if ($has_invoice_tax) { ?><tr><th scope="row" colspan="4">VAT (<?php echo invoice_view_escape($tax_percentage); ?>%)</th><td class="gw-invoice-money">$ <?php echo invoice_view_money($invoice_tax_amount); ?></td></tr><?php } ?>
+                <?php /* Profit (2026-12-26): no VAT row. */ ?>
+                <?php if ($has_invoice_tax && !$is_profit) { ?><tr><th scope="row" colspan="4">VAT (<?php echo invoice_view_escape($tax_percentage); ?>%)</th><td class="gw-invoice-money">$ <?php echo invoice_view_money($invoice_tax_amount); ?></td></tr><?php } ?>
                 <tr class="gw-sheet-summary-gap" aria-hidden="true"><td colspan="5"></td></tr>
                 <tr class="gw-sheet-words">
                     <td colspan="2" class="gw-sheet-fee-words"><span>Amount in words:</span> <?php echo invoice_view_escape($invoice_amount_words); ?></td>
@@ -148,7 +161,7 @@ $signatures = function () use ($is_debit_note, $is_fee_note) {
                     <td><span class="gw-sheet-currency"><span>$</span><span><?php echo invoice_view_money($invoice_net_total); ?></span></span></td>
                 </tr>
             <?php } else { ?>
-                <?php if ($has_invoice_tax) { ?><tr><th scope="row" colspan="2">VAT (<?php echo invoice_view_escape($tax_percentage); ?>%)</th><td class="gw-invoice-money">$ <?php echo invoice_view_money($invoice_tax_amount); ?></td></tr><?php } ?>
+                <?php /* SCSOF / SCSF RTA are non-tax Debit Notes (2026-12-26): no Sub Total / VAT rows. */ ?>
                 <tr class="gw-sheet-summary-gap" aria-hidden="true"><td colspan="3"></td></tr>
                 <tr class="gw-sheet-words">
                     <th scope="row">Amount in words:</th><td><?php echo invoice_view_escape($invoice_amount_words); ?></td>
@@ -161,8 +174,11 @@ $signatures = function () use ($is_debit_note, $is_fee_note) {
 
 <?php
 // All five non-tax templates (2026-12-21): bank details first, signatures at the bottom (as Parking Fee).
-if ($is_debit_note || $is_fee_note) { $debit_notes(); $signatures(); }   // Apartment / Parking / Profit
-else { ?>
+if ($is_profit) { $signatures(); $debit_notes(); }                           // Profit (2026-12-26): bank details at the bottom
+elseif ($is_debit_note || $is_fee_note) { $debit_notes(); $signatures(); }   // Apartment / Parking
+else {
+    // SCSOF / SCSF RTA (Canva, 2026-12-26): signatures first, bank details at the bottom of the page.
+    $signatures(); ?>
     <div class="gw-sheet-bank">
         <?php
         $bank_labels = array('bank_account_name'=>'Account Holder Name', 'bank_account_number'=>'Account Number',
@@ -176,4 +192,4 @@ else { ?>
         require __DIR__.'/invoice_bank_details.php';
         ?>
     </div>
-<?php $signatures(); } ?>
+<?php } ?>
