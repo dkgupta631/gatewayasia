@@ -249,7 +249,7 @@
         var wantStatus = item.status || item.item_status || 'Active';
         if (!$status.find('option').filter(function(){return this.value===wantStatus;}).length) $status.append($('<option>').val(wantStatus).text(wantStatus));
         $status.val(wantStatus); cell($status);
-        cell($('<button type="button" class="ga-item-remove" aria-label="Delete line item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>'));
+        cell($('<div class="ga-item-actions"><button type="button" class="ga-item-edit" title="Edit line item" aria-label="Edit line item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button><button type="button" class="ga-item-remove" title="Delete line item" aria-label="Delete line item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>'));
         $group.find('.ga-items-table > tbody').append($row); recalculate();
     }
     function addGroup(group) {
@@ -294,6 +294,56 @@
         $groups.append($group); (group.items && group.items.length ? group.items : [{}]).forEach(function (item) { addItem($group,item); });
     }
     $editor.on('click','.ga-save-notes',function(){var button=$(this),group=button.closest('.ga-invoice-group'),status=group.find('.ga-notes-status');button.prop('disabled',true);status.text('Saving notes...');$.ajax({url:data.notesUrl,type:'POST',dataType:'json',data:{csrf:data.notesCsrf,uid:button.attr('data-uid'),notes:group.find('textarea[name^="auto_invoice_notes"]').val()}}).done(function(result){status.text(result.message);}).fail(function(xhr){status.text(xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Unable to save notes. Please try again.');}).always(function(){button.prop('disabled',false);});});
+    // Edit one line item in a popup. It sits outside the contract form: Apply copies the values back into the row,
+    // and they are stored with the rest of the contract.
+    var $editRow = null, $dialog = $('<dialog class="ga-edit-dialog" aria-labelledby="gaEditTitle"><form novalidate>'
+        + '<div class="ga-edit-head"><h4 id="gaEditTitle"></h4><button type="button" class="ga-edit-cancel" aria-label="Close">&times;</button></div>'
+        + '<div class="ga-edit-body">'
+        + '<label>Type<select data-edit="type"></select></label><label>Unit List<select data-edit="unit"></select></label>'
+        + '<label class="ga-edit-wide">Item<select data-edit="item"></select></label>'
+        + '<label class="ga-edit-wide">Description<input type="text" data-edit="description"></label>'
+        + '<label>Units<input type="number" min="0.01" step="0.01" data-edit="units"></label><label>Rate<input type="number" min="0" step="0.01" data-edit="rate"></label>'
+        + '<label>Total<input type="text" class="ga-edit-total" readonly></label><label>Status<select data-edit="status"></select></label>'
+        + '<p class="ga-edit-error" role="alert"></p><p class="ga-edit-note">Click Generate Contract afterwards to save. Invoices already issued are not changed.</p></div>'
+        + '<div class="ga-edit-foot"><button type="button" class="ga-edit-cancel">Cancel</button><button type="submit" class="ga-edit-apply">Apply</button></div>'
+        + '</form></dialog>').appendTo('body');
+    var editFields = {type:'.ga-type-select',unit:'.ga-unit-select',item:'.ga-item-select',description:'input[name$="[description]"]',units:'.ga-units',rate:'.ga-rate-display',status:'.ga-status-select'};
+    function editControl(key) { return $dialog.find('[data-edit="' + key + '"]'); }
+    function editTotal() {
+        if (!$editRow) return;
+        // An untouched rate keeps its stored precision (up to 6 decimals), as in the table.
+        var shown = editControl('rate').val(), rate = shown === $editRow.find('.ga-rate-display').val() ? $editRow.find('.ga-rate').val() : shown;
+        $dialog.find('.ga-edit-total').val((Math.round((Number(editControl('units').val()) || 0) * (Number(rate) || 0) * 100) / 100).toFixed(2));
+    }
+    $editor.on('click','.ga-item-edit',function () {
+        $editRow = $(this).closest('.ga-item-row');
+        $.each(editFields,function (key,selector) {
+            var $source = $editRow.find(selector), $target = editControl(key);
+            if ($source.is('select')) $target.empty().append($source.find('option').clone());
+            $target.val($source.val());
+        });
+        $dialog.find('#gaEditTitle').text('Edit Line Item ' + ($editRow.index() + 1));
+        $dialog.find('.ga-edit-error').text('');
+        editTotal();
+        $dialog[0].showModal();
+    });
+    $dialog.on('input change','[data-edit]',editTotal);
+    $dialog.on('click','.ga-edit-cancel',function () { $dialog[0].close(); });
+    $dialog.on('submit','form',function (event) {
+        event.preventDefault(); event.stopPropagation();
+        var units = Number(editControl('units').val()), rate = editControl('rate').val(), error = '';
+        if (!editControl('type').val() || !editControl('item').val()) error = 'Select a type and an item.';
+        else if (!(units >= 0.01)) error = 'Units must be at least 0.01.';
+        else if (rate === '' || !(Number(rate) >= 0)) error = 'Enter a rate of 0 or more.';
+        $dialog.find('.ga-edit-error').text(error);
+        if (error) return;
+        $.each(editFields,function (key,selector) {
+            var $field = $editRow.find(selector), value = editControl(key).val();
+            if ($field.val() !== value) $field.val(value).trigger('change');
+        });
+        $editRow.find('.ga-rate-display').trigger('blur');
+        $dialog[0].close();
+    });
     $editor.on('click','.ga-add-group',function () { addGroup(); });
     $editor.on('click','.ga-add-item',function () { addItem($(this).closest('.ga-invoice-group')); });
     $editor.on('click','.ga-item-remove',function () { $(this).closest('tr').remove(); recalculate(); });

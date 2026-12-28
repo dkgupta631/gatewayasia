@@ -109,3 +109,33 @@ width:18px !important;
   .ga-invoice-totals{justify-content:flex-end!important}
   .ga-invoice-totals input{flex:0 0 160px}
 }
+
+/* Line item actions (2026-12-28): Edit + Delete, kept in view while the table scrolls sideways */
+.ga-items-table th:nth-child(10){width:104px}
+.ga-item-actions{display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.ga-auto-invoice .ga-item-edit{position:static!important;width:36px!important;height:36px!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:1px solid #c7d2e8!important;border-radius:8px!important;background:#eef2f9!important;color:#364978!important;cursor:pointer;transition:background .15s}
+.ga-auto-invoice .ga-item-edit:hover{background:#dbe4f3!important}
+.ga-auto-invoice .ga-item-edit svg{display:block;width:16px;height:16px}
+@media (min-width:992px){
+  .ga-items-table{overflow:visible;min-width:1300px}
+  .ga-items-table th:last-child,.ga-items-table td:last-child{position:sticky;right:-14px;z-index:2;box-shadow:-1px 0 0 #e3ebf3}
+  .ga-items-table td:last-child{background:#fff}
+}
+@media (max-width:991px){.ga-items-table tr.ga-item-row td:nth-of-type(1){padding-right:92px!important}}
+.ga-edit-dialog{width:560px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);margin:auto;padding:0;border:0;border-radius:10px;box-shadow:0 20px 50px rgba(15,23,42,.3);color:#1e293b;overflow:auto}
+.ga-edit-dialog::backdrop{background:rgba(15,23,42,.5)}
+.ga-edit-dialog form{margin:0}
+.ga-edit-head{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:#364978;color:#fff}
+.ga-edit-head h4{margin:0;font-size:15px;font-weight:700;color:#fff}
+.ga-edit-head button{border:0;background:none;color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.ga-edit-body{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px}
+.ga-edit-body label{display:block;margin:0;font-size:12px;font-weight:600;color:#475569}
+.ga-edit-body .ga-edit-wide,.ga-edit-body p{grid-column:1/-1}
+.ga-edit-body input,.ga-edit-body select{display:block;width:100%;height:40px;margin-top:6px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background-color:#fff;color:#1e293b;font-size:14px;font-weight:400;box-sizing:border-box}
+.ga-edit-body input[readonly]{background:#f1f5f9;font-weight:700}
+.ga-edit-body p{margin:0;font-size:12.5px;color:#64748b}
+.ga-edit-body .ga-edit-error{color:#b42318;font-weight:600}
+.ga-edit-body .ga-edit-error:empty{display:none}
+.ga-edit-foot{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid #e3e8f0;background:#f8fafc}
+.ga-edit-foot button{padding:9px 18px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#334155;font-size:13px;font-weight:600;cursor:pointer}
+.ga-edit-foot .ga-edit-apply{border-color:#2165d8;background:#2165d8;color:#fff}
