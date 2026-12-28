@@ -152,7 +152,7 @@ function gateway_invoice_editor_line($item) {
         'invoice_item_date'=>empty($item['invoice_item_date']) ? null : (string)$item['invoice_item_date'],
         'invoice_item_type'=>(string)$item['invoice_item_type'], 'invoice_item'=>(int)$item['invoice_item'],
         'invoice_item_desc'=>str_replace(array("\r\n","\r"), "\n", (string)$item['invoice_item_desc']),
-        'invoice_item_unit'=>(float)$item['invoice_item_unit'], 'invoice_item_rate'=>round((float)$item['invoice_item_rate'], 2),
+        'invoice_item_unit'=>(float)$item['invoice_item_unit'], 'invoice_item_rate'=>round((float)$item['invoice_item_rate'], 6),
         'invoice_item_total'=>round((float)$item['invoice_item_total'], 2)
     );
 }
@@ -223,6 +223,26 @@ function gateway_invoice_due_days($invoice, $link) {
     $to = strtotime((string)$invoice['invoice_due_date']);
     $gap = ($from && $to) ? (int)round(($to - $from) / 86400) : 7;
     return $gap >= 0 ? $gap : 7;
+}
+
+/* Invoice Split keeps its own copy of the lines. When that copy only repeats them, drop it so the split follows the
+ * edited lines; a split that staff changed by hand is kept. */
+function gateway_invoice_drop_mirrored_split($invoice, $stored, $link) {
+    $items = empty($invoice['invoice_split_items']) ? null : json_decode($invoice['invoice_split_items'], true);
+    if (!is_array($items) || count($items) !== count($stored)) return;
+    $lines = array_values($stored);
+    $unit = mysql_fetch_assoc(gateway_invoice_save_query('SELECT unit_no FROM tbl_add_unit WHERE uid='.(int)$invoice['invoice_unit'], $link, true));
+    foreach (array_values($items) as $index => $item) {
+        if (!isset($item['item'], $item['quantity'], $item['total_cents'])
+            || !isset($item['unit']) || !$unit || trim($item['unit']) !== trim($unit['unit_no'])
+            || trim($item['item']) !== trim($lines[$index]['invoice_item_desc'])
+            || (float)$item['quantity'] !== (float)$lines[$index]['invoice_item_unit']
+            || (int)$item['total_cents'] !== (int)round($lines[$index]['invoice_item_total'] * 100)) return;
+    }
+    $id = (int)$invoice['invoice_id'];
+    gateway_invoice_save_query("UPDATE invoice SET invoice_split_items=NULL WHERE invoice_id=$id", $link, true);
+    $table = mysql_query("SHOW TABLES LIKE 'invoice\\_split\\_items'", $link);
+    if ($table && mysql_num_rows($table)) gateway_invoice_save_query("DELETE FROM invoice_split_items WHERE invoice_id=$id", $link, true);
 }
 
 function gateway_invoice_edit_existing($post, $user_type, $user_id, $link) {
@@ -297,6 +317,11 @@ function gateway_invoice_edit_existing($post, $user_type, $user_id, $link) {
                 if ($paid > 0) $header['invoice_complete'] = $header['status'] === 2 ? 1 : 2;
             }
         }
+        $lines_changed = (bool)$removed;
+        foreach ($lines as $line) {
+            if (!$line['id'] || gateway_invoice_editor_line($stored[$line['id']]) !== $line['values']) $lines_changed = true;
+        }
+        if ($lines_changed) gateway_invoice_drop_mirrored_split($invoice, $stored, $link);
         $user_type = (int)$user_type;
         $user_id = (int)$user_id;
         foreach ($lines as $line) {

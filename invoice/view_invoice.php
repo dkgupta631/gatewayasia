@@ -24,6 +24,16 @@ if (!gateway_document_has_permission(gateway_document_module_privileges('Invoice
     http_response_code(403);
     exit('Invoice access denied.');
 }
+if ($gw_form_preview) { /* shown inside the forms' preview popup: the invoice sheet only */ ?>
+<style>
+body { background: #f1f5f9 !important; }
+.main-header, .main-sidebar, .left-side, .main-footer, .control-sidebar, #gw-bottom-nav,
+#gw-progress, #gw-backdrop, #gw-loader, #gw-busy-toast { display: none !important; }
+html body .wrapper, html body .content-wrapper { min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #f1f5f9 !important; }
+.gw-invoice-stage { min-height: 0 !important; padding: 22px !important; }
+.gw-invoice-stage .gw-invoice-page { border-radius: 4px; box-shadow: 0 1px 3px rgba(15, 23, 42, .12), 0 8px 24px rgba(15, 23, 42, .1); }
+</style>
+<?php }
 $document_complex_scope = gateway_document_complex_scope('b.bldid');
 $document_creator_scope = gateway_document_creator_scope('i', isset($role_qu) ? $role_qu : array());
 $document_active_scope = (int)$_SESSION['login_type'] === 5 ? '1=1' : 'COALESCE(i.is_delete,0)<>1';
@@ -90,8 +100,8 @@ if (isset($_GET['id'])) {
               : gateway_invoice_form_new($_POST, $document_complex_scope, $link);
       } catch (Exception $error) {
           http_response_code($error instanceof InvalidArgumentException ? 422 : 500);
-          echo '<section class="content"><p class="alert alert-warning">Preview: '.htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')
-              .' <a href="javascript:window.close()">Close this tab</a> and complete the form.</p></section>';
+          echo '<section class="content gw-invoice-stage"><p class="alert alert-warning">'.htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')
+              .' Close this preview and complete the form.</p></section>';
           include('../footer.php');
           return;
       }
@@ -359,7 +369,7 @@ function invoice_view_item_name($detail, $unit_id, $link) {
     $result = mysql_query("SELECT m.utility_master_name FROM tbl_unit_utility u LEFT JOIN tbl_utility_master m ON m.utility_master_id=u.utility_mastr_id WHERE u.utility_unit_primary_id='".(int)$unit_id."' AND u.unit_utility_id='$item_id' LIMIT 1", $link);
     if($row = mysql_fetch_array($result)) return $row['utility_master_name'];
   }
-  if($detail['invoice_item_type'] === 'Payment') {
+  if($detail['invoice_item_type'] === 'Payment' || $detail['invoice_item_type'] === 'Utility') { // Auto Invoice utilities use payment type ids
     $result = mysql_query("SELECT type_name FROM tbl_payment_types WHERE payment_type_id='$item_id' LIMIT 1", $link);
     if($row = mysql_fetch_array($result)) return $row['type_name'];
   }
@@ -631,10 +641,7 @@ font-weight:500 !important; text-decoration:none !important;}
 }
 </style>
 <link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261226e">
-<?php if ($gw_form_preview) { ?>
-<section class="content-header no-print"><h1>Invoice Preview</h1><div class="topbackplusadd"><button type="button" class="btn btn-primary" onclick="window.close()">Close Preview</button></div></section>
-<div class="alert alert-info no-print" style="margin:10px 15px">Preview only: these values are not saved yet. Close this tab and click Generate Invoice to save them.</div>
-<?php } else { ?>
+<?php if (!$gw_form_preview) { ?>
 <section class="content-header no-print"><h1>View Invoice</h1><ol class="breadcrumb"><li><a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i> Dashboard</a></li><li class="active">View Invoice</li></ol><div class="topbackplusadd"><a class="btn btn-primary" href="javascript:window.history.go(-1);"><i class="fa fa-reply"></i></a> <button class="btn btn-success" onclick="window.print()">Print</button> <?php if((int)$invoice_id > 0) { ?><button type="button" class="btn btn-info gateway-invoice-split-button" data-invoice-id="<?php echo (int)$invoice_id; ?>"><i class="fa fa-list"></i> Invoice Split</button> <button type="button" class="btn btn-primary" id="gateway-invoice-pdf">Download PDF</button> <span role="status" id="gateway-invoice-pdf-status"></span><?php } ?></div></section>
 <?php } ?>
 <section class="content gw-invoice-stage">

@@ -47,7 +47,7 @@ $receipt_active_scope = $document_is_admin ? '1=1' : 'COALESCE(r.is_delete,0)<>1
 $invoice_active_scope = $document_is_admin ? '1=1' : 'COALESCE(i.is_delete,0)<>1';
 $receipt_id = isset($_GET['id']) && is_scalar($_GET['id']) ? (int)$_GET['id'] : 0;
 $receipt_result = $receipt_id > 0 ? mysql_query(
-    "SELECT r.*, u.unit_no, b.name AS premises, b.ownername AS gateway_document_developer
+    "SELECT r.*, u.unit_no, b.ownername AS gateway_document_developer
      FROM receipt r
      LEFT JOIN tbl_add_unit u ON u.uid=r.receipt_unit
      LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(r.receipt_complex,0))
@@ -61,7 +61,7 @@ if ($receipt_id === 0 && isset($_GET['preview_invoice']) && is_scalar($_GET['pre
     && gateway_document_has_permission(gateway_document_module_privileges('Receipt', $link), 'add')) {
     $draft_result = mysql_query("SELECT i.invoice_id AS invoice_no, i.lead_id, i.deal_id, i.invoice_unit AS receipt_unit,
             i.invoice_complex AS receipt_complex, i.balance_amount AS receipt_net_amount_paid,
-            u.unit_no, b.name AS premises, b.ownername AS gateway_document_developer
+            u.unit_no, b.ownername AS gateway_document_developer
          FROM invoice i
          LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
          LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(i.invoice_complex,0))
@@ -98,7 +98,7 @@ if ($is_form_preview) {
 
 $invoice_columns = 'i.invoice_id, i.invoice_no, i.lead_id, i.deal_id, i.invoice_developer, i.invoice_tax,
     i.invoice_sub_total, i.invoice_net_total, i.invoice_customer_name, i.invoice_unit, i.invoice_sale_type, i.type,
-    i.invoice_billing_period_start, i.invoice_billing_period_end, u.unit_no, b.ownername AS gateway_document_developer'
+    u.unit_no, b.ownername AS gateway_document_developer'
     .(gateway_invoice_template_supported($link) ? ', i.invoice_template' : '');
 $header_invoice_id = (int)$receipt['invoice_no'];
 // Resolve the parent identity before applying access checks so an inaccessible
@@ -123,7 +123,6 @@ $invoice = $parent_result ? mysql_fetch_assoc($parent_result) : false;
 
 $has_invoice_tax = false;
 $invoice_items = array();
-$billing_period = '';
 $biller = array();
 $customer_name = trim((string)$receipt['receipt_customer_name']);
 $unit_no = trim((string)$receipt['unit_no']);
@@ -143,12 +142,6 @@ if ($invoice) {
         $description = trim((string)$item['invoice_item_desc']);
         if ($description === '') $description = trim((string)$item['invoice_item_type']);
         if ($description !== '') $invoice_items[$description] = $description;
-    }
-
-    $period_start = gateway_invoice_format_date($invoice['invoice_billing_period_start'], 'j-F-Y');
-    $period_end = gateway_invoice_format_date($invoice['invoice_billing_period_end'], 'j-F-Y');
-    if ($period_start !== '-----' && $period_end !== '-----') {
-        $billing_period = 'From '.$period_start.' to '.$period_end;
     }
 
     $biller_transaction = !empty($invoice['invoice_sale_type']) ? $invoice['invoice_sale_type'] : (isset($invoice['type']) ? $invoice['type'] : '');
@@ -254,7 +247,7 @@ display:none !Important;}
 .gw-rec-entry td { height: 155px; padding-top: 8px; }
 .gw-rec-page:not(.gw-rec-tax) .gw-rec-entry td { height: 185px; }
 .gw-rec-desc { white-space: pre-line; }
-.gw-rec-desc + .gw-rec-desc, .gw-rec-period { margin-top: 4px; }
+.gw-rec-desc + .gw-rec-desc { margin-top: 4px; }
 .gw-rec-money { text-align: right; font-variant-numeric: tabular-nums; }
 .gw-rec-total td { font-weight: 700; }
 .gw-rec-total-label { text-align: right; }
@@ -390,8 +383,6 @@ body { background: #f1f5f9 !important; }
                             <?php foreach ($invoice_items as $description) { ?>
                                 <div class="gw-rec-desc"><?php echo receipt_view_escape($description); ?></div>
                             <?php } ?>
-                            <?php if ($billing_period !== '') { ?><div class="gw-rec-period"><?php echo $billing_period; ?></div><?php } ?>
-                            <?php if (!empty($receipt['premises'])) { ?><div><?php echo receipt_view_escape($receipt['premises']); ?></div><?php } ?>
                         </td>
                         <td class="gw-rec-money"><?php echo receipt_view_money($receipt['receipt_net_amount_paid']); ?></td>
                         <td><?php echo nl2br(receipt_view_escape($receipt['receipt_remarks'])); ?></td>

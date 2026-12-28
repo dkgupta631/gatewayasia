@@ -456,7 +456,7 @@ if(isset($_GET['id']) && $_GET['id']){
   $balance_amount=$rowcheck['balance_amount'];
   $ldy_id=$rowcheck['ldy_id'];
 
-    $form_url = WEB_URL . "invoice/add_invoice.php?id=".$_GET['id'];
+    $form_url = WEB_URL . "invoice/add_invoice.php?id=".(int)$_GET['id'];
 
     $result_deal = mysql_query("SELECT tbl_checklist_history.*,tbl_call_checklist.*,tbl_add_unit.unit_no,tbl_add_admin.name as dev_name,biller_profiles.biller_profile_id as dev_id,tbl_add_building_info.name as complex,tbl_add_floor.floor_no as sub_division, COALESCE(tbl_add_unit.building_id, NULLIF(contract_unit_history.complex, 0), tbl_checklist_history.histor_building) as invoice_complex, COALESCE(tbl_add_unit.building_floor_id, NULLIF(contract_unit_history.sub_division, 0), tbl_checklist_history.history_floor) as invoice_sub_division, COALESCE(tbl_add_unit.uid, NULLIF(tbl_contract.contract_entity_id, 0), tbl_checklist_history.history_unit) as invoice_unit, COALESCE(tbl_contract.contract_type, tbl_checklist_history.history_type) as history_type FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id=tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_checklist_history.checklist_forin_id=tbl_call_checklist.call_checklist_id LEFT JOIN contract_unit_history ON contract_unit_history.cuh_id=(SELECT MAX(cuh_lookup.cuh_id) FROM contract_unit_history cuh_lookup WHERE cuh_lookup.contract_id=tbl_contract.contract_id) LEFT JOIN tbl_add_unit ON tbl_add_unit.uid=COALESCE(NULLIF(contract_unit_history.unit, 0), NULLIF(tbl_contract.contract_entity_id, 0), NULLIF(tbl_checklist_history.history_unit, 0)) LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid=COALESCE(tbl_add_unit.building_id, NULLIF(contract_unit_history.complex, 0), tbl_checklist_history.histor_building) LEFT JOIN tbl_add_admin ON tbl_add_admin.aid=tbl_add_building_info.ownername LEFT JOIN biller_profiles ON biller_profiles.developer_id=tbl_add_admin.aid LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id=COALESCE(tbl_add_unit.building_floor_id, NULLIF(contract_unit_history.sub_division, 0), tbl_checklist_history.history_floor) LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id WHERE (tbl_checklist_history.checklist_forin_id='$lead_id' OR tbl_checklist_history.checlist_his_id='$lead_id') AND $_g_cmplx_qry ORDER BY tbl_checklist_history.checlist_his_id DESC LIMIT 1",$link);
 
@@ -698,150 +698,92 @@ if(isset($_GET['id']) && $_GET['id']){
 
 
 <style>
-    .row.gj_inv_dev_dets,.gj_inv_cplx_dets,.gj_inv_cus_dets{
-        background-color: #dae0ee !important;
-    border-radius: 10px !important;
-    box-shadow:none !important;
-    }
-    .gj_inv_cplx_dets,.gj_inv_cus_dets{
-        min-height: 180px;
-    }
-    .row.gj_inv_dev_dets p,.gj_inv_cplx_dets p,.gj_inv_cus_dets p{
-        font-size:16px;
-        font-weight:500;
-        color:#000;
-        line-height:26px;
-    }
-    .gj_inv_dev_logo_img{
-        border-radius:15px !important;
-    }
-    
-    .inv-add thead th {
-  background: #102967;
-    color: #fff;
-    font-size: 16px !important;
-    font-weight: 600;
-    text-transform: uppercase;
-    text-align: center;
-    padding: 4px 15px !important;
-    border: 1px solid #dddddd54 !important;
-    line-height: normal !important;
-    vertical-align: middle !important;
+/* Navy of the Generate Invoice button (#0a2540 to #1e3a8a) is the only accent on this page. */
+.gw-inv{--navy:#1e3a8a;--navy-dark:#0a2540;--bar:linear-gradient(135deg,#0a2540,#1e3a8a);--line:#dfe5ef;--soft:#f5f7fb;--text:#1e293b;--muted:#64748b;color:var(--text)}
+.gw-inv *,.gw-inv *::before{box-sizing:border-box}
+.gw-inv .box-body{padding:6px 4px}
+.gw-inv-card{margin:0 0 18px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.gw-inv-head{display:flex;align-items:center;gap:10px;min-height:46px;padding:7px 16px;background:var(--bar);color:#fff}
+.gw-inv-head>i{width:18px;text-align:center;opacity:.85}
+.gw-inv-head h3{flex:1;margin:0;color:#fff;font-size:15px;font-weight:600;line-height:1.3}
+.gw-inv-state{padding:3px 12px;border-radius:20px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:600}
+.gw-inv-state.is-paid{background:#fff;color:#15803d}
+.gw-inv-state.is-void{background:#fff;color:#b91c1c}
+.gw-inv-body{margin:0;padding:16px}
+.gw-inv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.gw-inv-grid>.row,.gw-inv-grid>.row>div{width:auto;margin:0;padding:0;float:none}
+.gw-inv-grid>.row::before,.gw-inv-grid>.row::after{display:none}
+.gw-inv .box-body .form-group{float:none;width:auto;margin:0}
+.gw-inv .form-group>label{display:block;margin:0 0 6px;color:var(--muted);font-size:12px;font-weight:600}
+.gw-inv .form-group small{display:block;margin-top:5px;color:var(--muted);font-size:12px;line-height:1.35}
+.gw-inv .form-group p{margin:6px 0 0;font-size:13px}
+.gw-inv .box-body input:not([type=radio]):not([type=hidden]),.gw-inv .box-body select,.gw-inv .box-body textarea{
+    width:100%;height:40px;margin:0;padding:8px 11px;border:1px solid #cbd5e1!important;border-radius:8px!important;background-color:#fff;color:var(--text);font-size:14px;line-height:1.5;box-shadow:none}
+.gw-inv .box-body select{padding-right:30px;-webkit-appearance:none;-moz-appearance:none;appearance:none;text-overflow:ellipsis;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231e3a8a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 11px center!important}
+.gw-inv .box-body textarea{height:auto;min-height:40px;resize:vertical}
+.gw-inv .box-body input:not([type=radio]):focus,.gw-inv .box-body select:focus,.gw-inv .box-body textarea:focus{border-color:var(--navy)!important;outline:0!important;box-shadow:0 0 0 3px rgba(30,58,138,.14)}
+.gw-inv .box-body input[readonly]:not([type=hidden]),.gw-inv .box-body select:disabled{background-color:#eef2f8!important;color:#475569;cursor:not-allowed;opacity:1}
+.gw-inv-parties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.gw-inv-parties .gw-inv-body>div{display:flex;gap:10px;padding:5px 0}
+.gw-inv-parties dt{flex:0 0 96px;color:var(--muted);font-size:13px;font-weight:500}
+.gw-inv-parties dd{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.gw-inv-parties .gj_inv_dev_dets{display:flex!important;gap:12px;justify-content:space-between}
+.gw-inv-parties .gj_inv_dev_dets>div{display:block;float:none;width:auto;padding:0}
+.gw-inv-parties .gj_inv_dev_dets p{margin:0 0 7px;font-size:14px;overflow-wrap:anywhere}
+.gw-inv-parties .gj_inv_dev_logo_img{float:none;width:64px;height:64px;border-radius:8px;object-fit:contain}
+.gw-inv .gj_inv_itm_add_but{height:32px;padding:0 14px;border:1px solid #fff;border-radius:8px;background:#fff;color:var(--navy);font-size:13px;font-weight:600;cursor:pointer}
+.gw-inv .gj_inv_itm_add_but:hover{background:#e4eaf7!important;color:var(--navy)}
+.gw-inv-scroll{overflow-x:auto}
+.gw-inv table.gw-inv-items{width:100%;min-width:980px;margin:0;border:0;table-layout:fixed}
+.gw-inv-items th{padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:#e9eef8;color:var(--navy);font-size:12px;font-weight:700;text-align:left;white-space:nowrap}
+.gw-inv-items th:nth-child(1){width:150px}.gw-inv-items th:nth-child(2){width:120px}.gw-inv-items th:nth-child(3){width:20%}
+.gw-inv-items th:nth-child(5){width:85px}.gw-inv-items th:nth-child(6){width:110px}.gw-inv-items th:nth-child(7){width:115px}.gw-inv-items th:nth-child(8){width:50px}
+.gw-inv-items th.is-num{text-align:right}
+.gw-inv-items td{padding:10px 6px;border:0;border-bottom:1px solid var(--line);background:#fff;vertical-align:top}
+.gw-inv-items td:first-child,.gw-inv-items th:first-child{padding-left:16px}
+.gw-inv .box-body .gw-inv-items textarea{display:block;overflow:hidden;resize:none}
+.gw-inv .gj_inv_itm_unit,.gw-inv .gj_inv_itm_rate,.gw-inv .gj_inv_itm_total{text-align:right;font-variant-numeric:tabular-nums}
+.gw-inv .gj_inv_itm_total{font-weight:600}
+.gw-inv .gw-inv-items .gj_inv_itm_del{width:36px;height:40px;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:#b91c1c;font-size:17px;cursor:pointer}
+.gw-inv .gw-inv-items .gj_inv_itm_del:hover{background:#fdecec!important}
+.gw-inv-empty{display:none;margin:0;padding:22px;color:var(--muted);text-align:center}
+.gj_inv_tbdy:empty{display:none}
+.gw-inv-totals{width:360px;max-width:100%;margin-left:auto;padding:12px 16px 16px}
+.gw-inv-totals p{display:flex;justify-content:space-between;gap:16px;margin:0;padding:7px 12px;font-size:14px}
+.gw-inv-totals span{color:var(--muted)}
+.gw-inv-totals b{font-weight:600;font-variant-numeric:tabular-nums}
+.gw-inv-totals .is-net{border-top:1px solid var(--line)}
+.gw-inv-totals .is-net span,.gw-inv-totals .is-net b{color:var(--navy);font-weight:700}
+.gw-inv-totals .is-balance{margin-top:6px;padding:11px 12px;border-radius:8px;background:var(--bar)}
+.gw-inv-totals .is-balance span,.gw-inv-totals .is-balance b{color:#fff;font-size:16px;font-weight:700}
+.gw-inv-thanks{margin:0 0 18px;padding:11px 16px;border:1px solid #bbe5c8;border-radius:10px;background:#effaf2;color:#15803d;font-weight:600}
+.gw-inv-pay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px}
+.gw-inv .gw-inv-pay .form-group+.form-group{margin-top:16px}
+.gw-inv .gj_inv_compt_div{display:flex;gap:22px;min-height:40px;align-items:center}
+.gw-inv .gj_inv_compt_div label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;cursor:pointer}
+.gw-inv .box-body .gj_invoice_complete{width:18px;height:18px;margin:0!important;accent-color:var(--navy)}
+.gw-inv-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:2px 2px 8px}
+.gw-inv-foot>span{color:var(--muted);font-size:13px}
+@media(max-width:1199px){.gw-inv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gw-inv-parties{grid-template-columns:1fr 1fr}}
+@media(max-width:767px){
+    .gw-inv-grid,.gw-inv-parties,.gw-inv-pay{grid-template-columns:minmax(0,1fr)}
+    .gw-inv-parties{gap:0}
+    .gw-inv table.gw-inv-items{display:block;min-width:0}
+    .gw-inv-items thead{display:none}
+    .gw-inv-items tbody,.gw-inv-items tr{display:block}
+    .gw-inv-items tr{padding:10px 16px;border-bottom:1px solid var(--line)}
+    .gw-inv-items td,.gw-inv-items td:first-child{display:flex;align-items:center;gap:10px;padding:4px 0;border:0}
+    .gw-inv-items td[data-label]::before{content:attr(data-label);flex:0 0 88px;color:var(--muted);font-size:13px}
+    .gw-inv-items td.gw-inv-del{justify-content:flex-end}
+    .gw-inv-foot .gj_submit_but_div,.gw-inv-foot .gj_submit_but_div>button{width:100%!important}
 }
-
-.inv-add thead th button.btn-primary{
-        padding: 7px 15px !important;
-    border-radius: 40px !important;
-    background-color: #b23939 ! Important;
-    color: #fff !important;
-    width: 100px;
-
-}
-
- .inv-add tr td input,.inv-add tr td select,.inv-add tr td textarea{
-     height:40px !Important;
-     font-size:14px !Important;
-     border-radius:5px !Important;
-     border:1px solid #ccc !important;
- }
-    .inv-add tr td.gj_inv_itm_date_td{
-        display:flex;
-        align-items:Center;
-    }
-    
-    .inv-add tr td .gj_inv_itm_del{
-        color:red;
-        font-size:18px;
-    }
-    .invoice-widgets-cs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin: 20px 0;
-}
-
-.invoice-widgets-cs p {
-    flex: 1 1 220px;
-    margin: 0;
-    padding: 18px;
-    border-radius: 10px;
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 3px 10px rgba(0,0,0,.12);
-    transition: .3s ease;
-}
-
-.invoice-widgets-cs p:hover {
-    transform: translateY(-3px);
-}
-
-.invoice-widgets-cs p span {
-    font-size: 18px;
-    font-weight: 700;
-}
-
-/* Individual Widget Colors */
-
-.gj_inv_itm_stot {
-    background: linear-gradient(135deg, #3498db, #2980b9);
-}
-
-.gj_inv_itm_tax_val {
-    background: linear-gradient(135deg, #f39c12, #e67e22);
-}
-
-.gj_inv_itm_ntot {
-    background: linear-gradient(135deg, #27ae60, #1e8449);
-}
-
-.gj_inv_itm_ramt {
-    background: linear-gradient(135deg, #8e44ad, #6c3483);
-}
-
-.gj_inv_itm_bamt {
-    background: linear-gradient(135deg, #e74c3c, #c0392b);
-}
-
-
-.box-body .form-group select, .box-body .form-group input,.box-body .form-group textarea {
-    height: 42px;
-    border: 1px solid #ccc;
-    border-radius: 10px !important;
-}
-.box-body .form-group textarea{
-    outline:0 !important;
-}
-.gj_inv_tnx {
-    margin: 20px 0;
-    padding: 15px 20px;
-    background: linear-gradient(135deg, #28a745, #218838);
-    color: #fff;
-    font-size: 18px;
-    font-weight: 700;
-    text-align: center;
-    border-radius: 8px;
-    border-left: 6px solid #155724;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-    letter-spacing: 0.5px;
-}
-
-.gj_inv_tnx::before {
-    content: "✔ ";
-    font-size: 20px;
-    font-weight: bold;
-}
-
-
 </style>
 <section class="content-header">
-  <h1>Invoice</h1>
+  <h1><?php echo $invoice_id ? 'Edit Invoice' : 'Invoice'; ?></h1>
   <ol class="breadcrumb">
     <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i>Dashboard</a></li>
-    <li class="active">Generate Invoice</li>
+    <li class="active"><?php echo $invoice_id ? 'Edit Invoice' : 'Generate Invoice'; ?></li>
     
   </ol>
   <div class="topbackplusadd"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="javascript:window.history.go(-1);" data-original-title="Back"><i class="fa fa-reply"></i></a> </div>
@@ -858,444 +800,244 @@ if(isset($_GET['id']) && $_GET['id']){
         <div class="box-header">
         </div>
         
-        <form id="inv_form" action="<?php echo $form_url; ?>" method="post" enctype="multipart/form-data">
+<?php
+/* Edit/new invoice form (2026-12-28): one navy palette taken from the Generate Invoice button, and every item line editable. */
+function gw_inv_e($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+
+// Item names per type. Auto Invoice saves "Utility" lines with an id from the payment types, so both lists are offered there.
+$gw_item_options = array('Utility' => array(), 'Payment' => array(), 'Laundry' => array());
+$gw_items = mysql_query("SELECT u.unit_utility_id AS id, m.utility_master_name AS name FROM tbl_unit_utility u
+    JOIN tbl_utility_master m ON m.utility_master_id=u.utility_mastr_id
+    WHERE u.utility_unit_primary_id=".(int)$invoice_unit." AND u.unit_u_fixed_flag='0'", $link);
+while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Utility'][(int)$gw_item['id']] = trim($gw_item['name']);
+$gw_items = mysql_query("SELECT payment_type_id AS id, type_name AS name FROM tbl_payment_types ORDER BY type_name", $link);
+while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Payment'][(int)$gw_item['id']] = trim($gw_item['name']);
+$gw_item_options['Utility'] += $gw_item_options['Payment'];
+$gw_items = mysql_query("SELECT ldy_itm_id AS id, ldy_itm_name AS name FROM ldy_items_table ORDER BY ldy_itm_name", $link);
+while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Laundry'][(int)$gw_item['id']] = trim($gw_item['name']);
+
+/* One item line; $line = null gives the empty line used by "Add Item". */
+function gw_inv_item_row($line, $options, $today) {
+    $id = $line ? (int)$line['invoice_detail_id'] : '';
+    $date = !$line ? $today : (!empty($line['invoice_item_date']) && $line['invoice_item_date'] !== '0000-00-00' ? date('Y-m-d', strtotime($line['invoice_item_date'])) : '');
+    $type = $line ? (string)$line['invoice_item_type'] : '';
+    $item = $line ? (int)$line['invoice_item'] : 0;
+    $list = isset($options[$type]) ? $options[$type] : array();
+    if ($item && !isset($list[$item])) $list[$item] = 'Item #'.$item.' (not in list)';
+    $types = array_keys($options);
+    if ($type !== '' && !in_array($type, $types, true)) $types[] = $type;
+    $rate = '';
+    if ($line && $line['invoice_item_rate'] !== null) {
+        $rate = rtrim(number_format((float)$line['invoice_item_rate'], 6, '.', ''), '0');
+        $rate = strlen(substr($rate, strpos($rate, '.') + 1)) < 2 ? number_format((float)$rate, 2, '.', '') : $rate;
+    }
+    ?>
+    <tr class="gw-inv-line">
+        <td data-label="Date"><input type="hidden" name="invoice_detail_id[]" value="<?php echo $id; ?>"><input type="date" class="gj_inv_itm_date" name="invoice_item_date[]" value="<?php echo $date; ?>" aria-label="Item date"></td>
+        <td data-label="Item Type"><select class="gj_inv_itm_type" name="invoice_item_type[]" aria-label="Item type"><option value="">Select Type</option><?php foreach ($types as $name) { ?><option value="<?php echo gw_inv_e($name); ?>"<?php echo $name === $type ? ' selected' : ''; ?>><?php echo gw_inv_e($name); ?></option><?php } ?></select></td>
+        <td data-label="Item"><select class="gj_inv_itm" name="invoice_item[]" aria-label="Item"><option value="">Select Item</option><?php foreach ($list as $key => $name) { ?><option value="<?php echo (int)$key; ?>"<?php echo (int)$key === $item ? ' selected' : ''; ?>><?php echo gw_inv_e($name); ?></option><?php } ?></select></td>
+        <td data-label="Description"><textarea class="gj_inv_itm_desc" name="invoice_item_desc[]" rows="1" placeholder="Shown on the invoice" aria-label="Description"><?php echo "\n".gw_inv_e($line ? $line['invoice_item_desc'] : ''); ?></textarea></td>
+        <td data-label="Units"><input type="number" step="any" class="gj_inv_itm_unit" name="invoice_item_unit[]" value="<?php echo $line ? gw_inv_e($line['invoice_item_unit']) : '1'; ?>" aria-label="Units"></td>
+        <td data-label="Rate"><input type="number" step="any" class="gj_inv_itm_rate" name="invoice_item_rate[]" value="<?php echo $rate; ?>" placeholder="0.00" aria-label="Rate"></td>
+        <td data-label="Total"><input type="text" readonly tabindex="-1" class="gj_inv_itm_total" name="invoice_item_total[]" value="<?php echo $line ? number_format((float)$line['invoice_item_total'], 2, '.', '') : '0.00'; ?>" aria-label="Line total"></td>
+        <td class="gw-inv-del"><button type="button" class="gj_inv_itm_del" title="Remove item" aria-label="Remove item"><i class="fa fa-trash-o"></i></button></td>
+    </tr>
+    <?php
+}
+
+$gw_paid_in_full = $invoice_id && (float)$receipt_amount > 0 && (float)$balance_amount <= 0;
+$gw_void = $invoice_id && (int)$status === 5;
+if ($gw_void) $gw_state = array('Void', 'is-void');
+elseif (!$invoice_id) $gw_state = array('New', '');
+elseif ($gw_paid_in_full) $gw_state = array('Paid', 'is-paid');
+elseif ((float)$receipt_amount > 0) $gw_state = array('Partially paid', '');
+else $gw_state = array((int)$status === 2 ? 'Paid' : 'Unpaid', (int)$status === 2 ? 'is-paid' : '');
+
+$gw_user_name = '';
+$gw_user_tables = array(1 => array('tbl_add_admin','aid','name','Developer'), 2 => array('tbl_add_owner','ownid','o_name','Owner'),
+    3 => array('tbl_add_employee','eid','e_name','Employee'), 4 => array('tbl_add_rent','rid','r_full_name','Renter'),
+    5 => array('tblsuper_admin','user_id','name','Super Admin'));
+if ($created_user && isset($gw_user_tables[(int)$created_user_type])) {
+    list($gw_table, $gw_key, $gw_name, $gw_role) = $gw_user_tables[(int)$created_user_type];
+    $gw_user = mysql_query("SELECT $gw_name AS name FROM $gw_table WHERE $gw_key=".(int)$created_user, $link);
+    if ($gw_user && ($gw_user = mysql_fetch_assoc($gw_user))) $gw_user_name = $gw_user['name'].' ('.$gw_role.')';
+}
+$gw_vats = array();
+$gw_vat_result = mysql_query("SELECT id, tax_name, tax_rate FROM taxes WHERE tax_name LIKE 'VAT%'", $link);
+while ($gw_vat_result && ($gw_vat = mysql_fetch_assoc($gw_vat_result))) $gw_vats[] = $gw_vat;
+$gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 7; /* Auto Invoice plan Due Days, else 7 */
+?>
+        <form id="inv_form" class="gw-inv" action="<?php echo gw_inv_e($form_url); ?>" method="post" enctype="multipart/form-data">
             <input type="hidden" name="invoice_id" value="<?php echo $invoice_id; ?>">
             <?php if ($invoice_id) { ?>
                 <input type="hidden" name="invoice_lines_version" value="<?php echo $invoice_lines_version; ?>">
                 <input type="hidden" name="invoice_status_original" value="<?php echo (int)$status; ?>">
             <?php } ?>
-            <input type="hidden" name="lead_id" value="<?php echo $lead_id; ?>">
-            <input type="hidden" name="deal_id" value="<?php echo $_GET['deal_id']; ?>">
+            <input type="hidden" name="lead_id" value="<?php echo gw_inv_e($lead_id); ?>">
+            <input type="hidden" name="deal_id" value="<?php echo gw_inv_e(isset($_GET['deal_id']) ? $_GET['deal_id'] : ''); ?>">
             <input type="hidden" name="tax_id" id="tax_id" value="<?php echo $tax_id; ?>">
             <input type="hidden" name="tax_rate" id="tax_rate" value="<?php echo $tax_rate; ?>" class="gj_tax_rate">
-            <input type="hidden" name="ldy_id" value="<?php echo $ldy_id; ?>" class="gj_ldy_id">
-        
+            <input type="hidden" name="ldy_id" value="<?php echo gw_inv_e($ldy_id); ?>" class="gj_ldy_id">
+            <?php foreach (array('invoice_customer_name','invoice_customer_address','invoice_customer_contact','invoice_customer_email',
+                'invoice_complex','invoice_sub_division','invoice_owner','complex','sub_division','unit_name') as $gw_field) { ?>
+            <input type="hidden" name="<?php echo $gw_field; ?>" value="<?php echo gw_inv_e($$gw_field); ?>">
+            <?php } ?>
+            <input type="hidden" name="invoice_unit" value="<?php echo gw_inv_e($invoice_unit); ?>" class="gj_inv_unit">
+            <input type="hidden" name="invoice_sale_type" id="invoice_sale_type" value="<?php echo gateway_invoice_transaction_type($invoice_sale_type); ?>">
+            <input type="hidden" name="hdn_status" value="<?php echo gw_inv_e($status); ?>" class="gj_hdn_status">
+            <input type="hidden" name="crte_user" value="<?php echo gw_inv_e($gw_user_name); ?>">
+
             <div class="box-body">
-                <span style="color: red;">
-                    <?php echo $msg; ?>
-                </span>
+                <?php if (!empty($msg)) { ?><p class="alert alert-danger"><?php echo $msg; ?></p><?php } ?>
+                <div id="errobookingmessage"></div>
 
-                <div id="errobookingmessage">
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="row">
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label for="invoice_no">Invoice No :</label>
-
-                                    <input type="text" name="invoice_no" id="invoice_no" value="<?php echo $invoice_no; ?>" readonly>                      
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="invoice_date">Invoice Date :</label>
-
-                                    <input type="date" name="invoice_date" id="invoice_date" value="<?php echo $invoice_date; ?>">                      
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="invoice_due_date">Due Date :</label>
-
-                                    <?php $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 7; /* Auto Invoice plan Due Days, else 7 */ ?>
-                                    <input type="date" name="invoice_due_date" id="invoice_due_date" value="<?php echo $invoice_due_date; ?>" readonly data-due-days="<?php echo (int)$gw_due_days; ?>" title="<?php echo (int)$gw_due_days; ?> days after the invoice date">
-                                    <small class="text-muted"><?php echo (int)$gw_due_days; ?> days after the invoice date<?php echo !empty($rowcheck['invoice_schedule_uid']) ? ' (Auto Invoice Due Days)' : ''; ?></small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="invoice_ref_no">Reference Code :</label>
-
-                                    <input type="text" name="invoice_ref_no" id="invoice_ref_no" value="<?php echo $invoice_ref_no; ?>" readonly>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="invoice_contact_no">Contact No :</label>
-
-                                    <input type="text" name="invoice_contact_no" id="invoice_contact_no" value="<?php echo $invoice_contact_no; ?>">
-                                </div>
-                            </div>
-                        </div>
-
-    <div class="row">
-    <div class="col-md-12">
-        <div class="form-group">
-            <label for="invoice_vat">Is Tax Applicable ? :</label>
-
-            <?php
-            $result = mysql_query("SELECT id, tax_name, tax_rate FROM taxes WHERE tax_name LIKE 'VAT%'", $link);
-
-            while ($row = mysql_fetch_assoc($result)) {
-                $inv_vat[] = $row;
-            }
-            ?>
-            <select name="invoice_vat" id="invoice_vat">
-                <option value="No" data-id="0" data-rate="0">No Tax</option>
-                <?php foreach($inv_vat as $i_vat) { ?>
-                    <option value="<?php echo $i_vat['tax_name']; ?>" data-id="<?php echo $i_vat['id']; ?>" data-rate="<?php echo $i_vat['tax_rate']; ?>" <?php if($invoice_vat == $i_vat['tax_name']) {echo 'selected';} ?>> 
-                        <?php echo $i_vat['tax_name']; ?> 
-                    </option>
-                <?php } ?>
-            </select>
-            <p class="gateway-vat-included" style="display:none;"><span class="gw_included_vat_rate">10</span>% VAT included</p> 
-
-            <p <?php if($invoice_vat == 'Yes') {echo 'style="display: block;"';} else { echo 'style="display: none;"'; }?> class="gj_inv_itm_tax">
-                Tax % : <span class="gj_ii_tax"><?php echo $invoice_tax_percentage; ?></span>
-            </p>                   
-        </div>
-    </div>
-</div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="row">
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label for="invoice_developer">Choose Developer :</label>
-                                    <select name="invoice_developer" id="invoice_developer"<?php if ($invoice_id) echo ' disabled'; ?>>
-                                        <option value=""> Select Developer</option>
-                                        <?php 
-                                         foreach($invoice_unit_biller_profiles as $devs) { ?>
-                                            <option value="<?php echo (int)$devs['biller_profile_id']; ?>" <?php if((int)$invoice_developer === (int)$devs['biller_profile_id']){echo 'selected';}?> ><?php echo htmlspecialchars($devs['company_name'], ENT_QUOTES, 'UTF-8'); ?><?php echo !empty($devs['party_type']) ? ' (' . htmlspecialchars($devs['party_type'], ENT_QUOTES, 'UTF-8') . ')' : ''; ?></option>
-                                         <?php } ?>
-                                    </select>                    
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row gj_inv_dev_dets" style="display: none;">
-                            <div class="col-md-6">
-                                <div class="gj_inv_dev_infs">
-                                    <p class="gj_inv_dev_data"></p>
-                                    <p class="gj_inv_dev_data"></p>
-                                    <p class="gj_inv_dev_data"></p>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="gj_inv_dev_infs gj_inv_dev_logo">
-                                    <img src="" class="gj_inv_dev_logo_img" height="20" width="20">
-                                </div>
-                            </div>
-                        </div>
-
-                        <?php gateway_invoice_template_picker($invoice_unit_biller_profiles, $invoice_developer, $invoice_id ? $rowcheck : null, $link); ?>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="gj_inv_cus_dets">
-                            <input type="hidden" value="<?php echo $invoice_customer_name; ?>" name="invoice_customer_name">
-                            <input type="hidden" value="<?php echo $invoice_customer_address; ?>" name="invoice_customer_address">
-                            <input type="hidden" value="<?php echo $invoice_customer_contact; ?>" name="invoice_customer_contact">
-                            <input type="hidden" value="<?php echo $invoice_customer_email; ?>" name="invoice_customer_email">
-
-                            <p class="gj_inv_cus_data">Customer Name : <span><?php echo $invoice_customer_name; ?></span></p>
-                            <p class="gj_inv_cus_data">Address : <span><?php echo $invoice_customer_address; ?></span></p>
-                            <p class="gj_inv_cus_data">Contact No : <span><?php echo $invoice_customer_contact; ?></span></p>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="gj_inv_cplx_dets">
-                            <input type="hidden" name="invoice_complex" value="<?php echo $invoice_complex; ?>">
-                            <input type="hidden" name="invoice_sub_division" value="<?php echo $invoice_sub_division; ?>">
-                            <input type="hidden" name="invoice_unit" value="<?php echo $invoice_unit; ?>" class="gj_inv_unit">
-                            <input type="hidden" name="invoice_owner" value="<?php echo $invoice_owner; ?>">
-
-                            <input type="hidden" name="complex" value="<?php echo $complex; ?>" class="gj_inv_complex_name">
-                            <input type="hidden" name="sub_division" value="<?php echo $sub_division; ?>" class="gj_sd_name">
-                            <input type="hidden" name="unit_name" value="<?php echo $unit_name; ?>" class="gj_unt_name">
-
-                            <p class="gj_inv_cmlx_data">Complex : <span><?php echo $complex; ?></span></p>
-                            <p class="gj_inv_cmlx_data">Sub Division : <span><?php echo $sub_division; ?></span></p>
-                            <p class="gj_inv_cmlx_data">Unit : <span></span><?php echo $unit_name; ?></p>
-                            <!-- <p class="gj_inv_cmlx_data">Type : <span><?php echo $history_type; ?></span></p> -->
-                            <p class="gj_inv_cmlx_data">Owner Name : <span><?php echo $invoice_owner; ?></span></p>
-
-                            <input type="hidden" name="invoice_sale_type" id="invoice_sale_type" value="<?php echo gateway_invoice_transaction_type($invoice_sale_type); ?>">
-
-                            <!-- <div class="row">
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label for="invoice_billing_period_start">Billing Period Start :</label>
-
-                                        <input type="date" name="invoice_billing_period_start" id="invoice_billing_period_start" value="<?php echo $invoice_billing_period_start; ?>">
-                                    </div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label for="invoice_billing_period_end">Billing Period End :</label>
-
-                                        <input type="date" name="invoice_billing_period_end" id="invoice_billing_period_end" value="<?php echo $invoice_billing_period_end; ?>">
-                                    </div>
-                                </div>
-                            </div> -->
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-12" style="margin-top:20px">
-                        <div class="gj_inv_itm_table table-responsive">
-                            <table class="table table-striped table-bordered inv-add">
-                                <thead>
-                                    <tr>
-                                        <th><button type="button" class="btn btn-primary gj_inv_itm_add_but">Add</button></th>
-                                        <!-- <th>No</th> -->
-                                        <th>Item Type</th>
-                                        <th>Item</th>
-                                        <th>Description</th>
-                                        <th>Units</th>
-                                        <th>Rate</th>
-                                        <th>Total</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody class="gj_inv_tbdy">
-                                    <?php if ($row_ids) { foreach ($row_ids as $value) { ?>
-                                            <tr>
-                                                <td>
-                                                  <input type="hidden" name="invoice_detail_id[]" value="<?php echo (int)$value['invoice_detail_id']; ?>">
-                                                  <input type="text" readonly class="gj_inv_itm_date" value="<?php if($value['invoice_item_date']) { echo date('d-m-Y', strtotime($value['invoice_item_date'])); } ?>" name="invoice_item_date[]">
-                                                </td>
-
-                                                <td>
-                                                  <input type="text" readonly class="gj_inv_itm_type" value="<?php echo $value['invoice_item_type']; ?>" name="invoice_item_type[]">
-                                                </td>
-
-                                                <td>
-                                                    <?php 
-                                                        $data_it = '<option value="">Select Item</option>'; 
-                                                        $itm_id = '';
-                                                        $itm_ne = '';
-                                                        if($value['invoice_item_type'] == "Utility") {
-                                                            if($invoice_unit) {
-                                                                $unitutilityv = mysql_query("SELECT tbl_utility_master.*,tbl_unit_utility.* FROM tbl_unit_utility LEFT JOIN tbl_utility_master ON tbl_utility_master.utility_master_id = tbl_unit_utility.utility_mastr_id WHERE tbl_unit_utility.utility_unit_primary_id='".$invoice_unit."' AND tbl_unit_utility.unit_u_fixed_flag='0'",$link);
-                                                                while($ut_rows = mysql_fetch_array($unitutilityv)){
-                                                                    if($value['invoice_item'] == $ut_rows['unit_utility_id']) {
-                                                                        $data_it.= '<option selected value="'.$ut_rows['unit_utility_id'].'">'.$ut_rows['utility_master_name'].'</option>';
-
-                                                                        $itm_id = $ut_rows['unit_utility_id'];
-                                                                        $itm_ne = $ut_rows['utility_master_name'];
-                                                                    } else {
-                                                                        $data_it.= '<option value="'.$ut_rows['unit_utility_id'].'">'.$ut_rows['utility_master_name'].'</option>';
-
-                                                                    }
-                                                                }
-                                                            }
-
-                                                        } else if($value['invoice_item_type'] == "Payment") {
-                                                            $payment = mysql_query("SELECT tbl_payment_types.* FROM tbl_payment_types",$link);
-                                                            while($rows_pay = mysql_fetch_array($payment)){
-                                                                if($value['invoice_item'] == $rows_pay['payment_type_id']) {
-                                                                    $data_it.= '<option selected value="'.$rows_pay['payment_type_id'].'">'.$rows_pay['type_name'].'</option>';
-
-                                                                    $itm_id = $rows_pay['payment_type_id'];
-                                                                    $itm_ne = $rows_pay['type_name'];
-                                                                } else {
-                                                                    $data_it.= '<option value="'.$rows_pay['payment_type_id'].'">'.$rows_pay['type_name'].'</option>';
-                                                                }
-                                                            }
-                                                        } else if($value['invoice_item_type'] == "Laundry") {
-                                                            $l_itms = mysql_query("SELECT ldy_items_table.* FROM ldy_items_table",$link);
-                                                            while($rows_l_itms = mysql_fetch_array($l_itms)){
-                                                                if($value['invoice_item'] == $rows_l_itms['ldy_itm_id']) {
-                                                                    $data_it.= '<option selected value="'.$rows_l_itms['ldy_itm_id'].'">'.$rows_l_itms['ldy_itm_name'].'</option>';
-
-                                                                    $itm_id = $rows_l_itms['ldy_itm_id'];
-                                                                    $itm_ne = $rows_l_itms['ldy_itm_name'];
-                                                                } else {
-                                                                    $data_it.= '<option value="'.$rows_l_itms['ldy_itm_id'].'">'.$rows_l_itms['ldy_itm_name'].'</option>';
-                                                                }
-                                                            }
-                                                        }
-                                                    ?>
-
-                                                    <input type="hidden" readonly class="gj_inv_itm" value="<?php echo $itm_id; ?>" name="invoice_item[]">
-
-                                                    <input type="text" readonly class="gj_inv_itm_hdn" value="<?php echo $itm_ne; ?>" name="invoice_item_hdn[]">
-                                                </td>
-
-                                                <td><textarea readonly class="gj_inv_itm_desc" name="invoice_item_desc[]" rows="2"><?php echo $value['invoice_item_desc']; ?></textarea></td>
-
-                                                <td><input readonly type="number" class="gj_inv_itm_unit" value="<?php echo $value['invoice_item_unit']; ?>" name="invoice_item_unit[]"></td>
-
-                                                <td><input readonly type="text" value="<?php echo $value['invoice_item_rate']; ?>" class="gj_inv_itm_rate" name="invoice_item_rate[]"></td>
-
-                                                <td><input readonly type="text" value="<?php echo $value['invoice_item_total']; ?>" class="gj_inv_itm_total" name="invoice_item_total[]" readonly></td></tr>
-                                        <?php }
-                                    } ?>
-                                </tbody>
-                            </table>
-
-                            <div class="invoice-widgets-cs">
-                                <p class="gj_inv_itm_stot"><span class="gj_invoice_subtotal_label">Total</span> : <span class="gj_ii_subtot"><?php echo $invoice_sub_total; ?></span></p>
-                                            <p class="gj_inv_itm_tax_val">Tax Amount : <span class="gj_ii_tax_val"><?php echo $invoice_tax; ?></span></p>
-                                            <p class="gj_inv_itm_ntot">Net Total : <span class="gj_ii_net_tot"><?php echo number_format((float)$invoice_net_total, 2, '.', ''); ?></span></p>
-
-                                            <p class="gj_inv_itm_ramt">Receipt Amount : <span class="gj_ii_rec_amt"><?php echo number_format((float)$receipt_amount, 2, '.', ''); ?></span></p>
-
-                                            <p class="gj_inv_itm_bamt">Balance to Pay : <span class="gj_ii_bal_amt"><?php echo number_format((float)$balance_amount, 2, '.', ''); ?></span></p>
-
-                                            <input type="hidden" name="invoice_sub_total" value="<?php echo $invoice_sub_total; ?>" class="gj_inv_sub_tot">
-                                            <input type="hidden" name="invoice_tax" value="<?php echo $invoice_tax; ?>" class="gj_inv_tax">
-                                            <input type="hidden" name="invoice_tax_percentage" value="<?php echo $invoice_tax_percentage; ?>" class="gj_inv_tax_perc">
-                                            <input type="hidden" name="invoice_net_total" value="<?php echo $invoice_net_total; ?>" class="gj_inv_net_tot">
-
-                                            <input type="hidden" name="receipt_amount" value="<?php echo $receipt_amount; ?>" class="gj_inv_ramt">
-                                            <input type="hidden" name="balance_amount" value="<?php echo $balance_amount; ?>" class="gj_inv_bamt">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-12">
-                        <p class="gj_inv_tnx">Thanks for the payment...</p>
-                    </div>
-                </div>
-
-                <div class="row input-fields">
-                    <div class="col-md-4">
+                <section class="gw-inv-card">
+                    <header class="gw-inv-head"><i class="fa fa-file-text-o"></i><h3>Invoice Details</h3><span class="gw-inv-state <?php echo $gw_state[1]; ?>"><?php echo $gw_state[0]; ?></span></header>
+                    <div class="gw-inv-body gw-inv-grid">
                         <div class="form-group">
-                            <label for="invoice_payment_method">Payment Mode :</label>
-
-                            <?php // $inv_pm = array('ABA Account','Direct Deposit','Telegraphic Transfer','Cash','Check','Bank transfer','Cash refund','Check refund','Deposit refund','City ledge','System transfer','Deposit transfer','Fund transfer','Visa','Master card','American Express','China union','Union pay','Credit card refund'); ?>
-                            <select class="form-control" name="invoice_payment_method" id="invoice_payment_method">
-                                <option value="">Select Payment Mode</option>
-                                <?php $inv_pm_result = mysql_query("SELECT * FROM payment_modes WHERE is_active=1 order by pay_mode_id ASC ",$link);
-                                while($inv_pm_row = mysql_fetch_array($inv_pm_result)){ ?>
-                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if($invoice_payment_method==$inv_pm_row['mode_name']){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
+                            <label for="invoice_no">Invoice No</label>
+                            <input type="text" name="invoice_no" id="invoice_no" value="<?php echo gw_inv_e($invoice_no); ?>" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="invoice_date">Invoice Date</label>
+                            <input type="date" name="invoice_date" id="invoice_date" value="<?php echo gw_inv_e($invoice_date); ?>">
+                        </div>
+                        <div class="form-group">
+                            <label for="invoice_due_date">Due Date</label>
+                            <input type="date" name="invoice_due_date" id="invoice_due_date" value="<?php echo gw_inv_e($invoice_due_date); ?>" readonly data-due-days="<?php echo (int)$gw_due_days; ?>">
+                            <small class="text-muted"><?php echo (int)$gw_due_days; ?> days after the invoice date<?php echo !empty($rowcheck['invoice_schedule_uid']) ? ' (Auto Invoice Due Days)' : ''; ?></small>
+                        </div>
+                        <div class="form-group">
+                            <label for="invoice_ref_no">Reference Code</label>
+                            <input type="text" name="invoice_ref_no" id="invoice_ref_no" value="<?php echo gw_inv_e($invoice_ref_no); ?>" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="invoice_contact_no">Contact No</label>
+                            <input type="text" name="invoice_contact_no" id="invoice_contact_no" value="<?php echo gw_inv_e($invoice_contact_no); ?>">
+                        </div>
+                        <div class="form-group">
+                            <label for="invoice_vat">Is Tax Applicable?</label>
+                            <select name="invoice_vat" id="invoice_vat">
+                                <option value="No" data-id="0" data-rate="0">No Tax</option>
+                                <?php foreach ($gw_vats as $gw_vat) { ?>
+                                    <option value="<?php echo gw_inv_e($gw_vat['tax_name']); ?>" data-id="<?php echo (int)$gw_vat['id']; ?>" data-rate="<?php echo gw_inv_e($gw_vat['tax_rate']); ?>"<?php echo $invoice_vat == $gw_vat['tax_name'] ? ' selected' : ''; ?>><?php echo gw_inv_e($gw_vat['tax_name']); ?></option>
                                 <?php } ?>
-                            </select>                    
+                            </select>
+                            <p class="gateway-vat-included" style="display:none;"><span class="gw_included_vat_rate">10</span>% VAT included</p>
+                            <p class="gj_inv_itm_tax" style="display:none;">Tax % : <span class="gj_ii_tax"><?php echo gw_inv_e($invoice_tax_percentage); ?></span></p>
+                            <?php if ($invoice_id) { ?><small class="text-muted">Tax is fixed on an issued invoice.</small><?php } ?>
                         </div>
-                    </div>
-
-                    <div class="col-md-4">
                         <div class="form-group">
-                            <label for="invoice_notes">Notes :</label>
-
-                            <textarea name="invoice_notes" id="invoice_notes" rows="5"><?php echo $invoice_notes; ?></textarea>
-
-                            <input type="hidden" name="hdn_status" value="<?php echo $status; ?>" class="gj_hdn_status">
-                        </div>
-                    </div>
-
-                    <!-- <div class="col-md-4">
-                        <div class="form-group">
-                            <label for="status">Status :</label>
-
-                            <select name="status" id="status">
-                                <option value=""> Select Status</option>
-                                <option <?php if($status==1){echo 'selected';}?> value="1"> Unpaid</option>
-                                <option <?php if($status==2){echo 'selected';}?> value="2"> Paid</option>
-                                <option <?php if($status==3){echo 'selected';}?> value="3"> Partial</option>
-                                
-                                <?php if(isset($invoice_id) && $invoice_id) { 
-                                  $rec_chk = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id=".$invoice_id);
-                                  if($row_recchk = mysql_fetch_array($rec_chk)) { ?>
-                                    <option disabled <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option>
-                                    <option disabled <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
-                                  <?php } else { ?>
-                                    <option <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option>
-                                    <option <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
-                                  <?php } 
-                                } else { ?>
-                                  <option <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option>
-                                  <option <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
+                            <label for="invoice_developer">Developer</label>
+                            <select name="invoice_developer" id="invoice_developer"<?php if ($invoice_id) echo ' disabled'; ?>>
+                                <option value="">Select Developer</option>
+                                <?php foreach ($invoice_unit_biller_profiles as $devs) { ?>
+                                    <option value="<?php echo (int)$devs['biller_profile_id']; ?>"<?php echo (int)$invoice_developer === (int)$devs['biller_profile_id'] ? ' selected' : ''; ?>><?php echo gw_inv_e($devs['company_name']); ?><?php echo !empty($devs['party_type']) ? ' ('.gw_inv_e($devs['party_type']).')' : ''; ?></option>
                                 <?php } ?>
-                                    
-                            </select> 
+                            </select>
+                            <?php if ($invoice_id) { ?><small class="text-muted">The developer is fixed on an issued invoice.</small><?php } ?>
                         </div>
-                    </div> -->
-
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label for="invoice_complete">Is Invoice Editing Complete :</label>
-
-                            <div class="gj_inv_compt_div">
-                              <span><input type="radio" <?php if($invoice_complete == 1) { echo "checked"; } ?> name="invoice_complete" class="gj_invoice_complete" value="1">Yes</span>
-
-                              <span><input type="radio" <?php if($invoice_complete == 2) { echo "checked"; } ?> name="invoice_complete" class="gj_invoice_complete" value="2">No</span>
-                            </div>
-                        </div>
+                        <?php gateway_invoice_template_picker($invoice_unit_biller_profiles, $invoice_developer, $invoice_id ? $rowcheck : null, $link, 'Invoice Template'); ?>
                     </div>
+                </section>
 
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label for="created_user_type">User stamp :</label>
-
-                            <?php  
-                              if($created_user && $created_user_type) {
-                                if($created_user_type == 1) {
-                                  $sql_usr= mysql_query("SELECT * FROM tbl_add_admin WHERE aid =".$created_user,$link);
-                                  if($row_usr = mysql_fetch_array($sql_usr)){
-                                    echo '<input type="text" readonly value="'.$row_usr['name'].' (Developer)" name="crte_user">';
-                                  } 
-                                } else if($created_user_type == 2) {
-                                  $sql_usr= mysql_query("SELECT * FROM tbl_add_owner WHERE ownid =".$created_user,$link);
-                                  if($row_usr = mysql_fetch_array($sql_usr)){
-                                    echo '<input type="text" readonly value="'.$row_usr['o_name'].' (Owner)" name="crte_user">';
-                                  } 
-                                } else if($created_user_type == 3) {
-                                  $sql_usr= mysql_query("SELECT * FROM tbl_add_employee WHERE eid = ".$created_user,$link);
-                                  if($row_usr = mysql_fetch_array($sql_usr)){
-                                    echo '<input type="text" readonly value="'.$row_usr['e_name'].' (Employee)" name="crte_user">';
-                                  } 
-                                } else if($created_user_type == 4) {
-                                  $sql_usr= mysql_query("SELECT * FROM tbl_add_rent WHERE rid = ".$created_user,$link);
-                                  if($row_usr = mysql_fetch_array($sql_usr)){
-                                    echo '<input type="text" readonly value="'.$row_usr['r_full_name'].' (Renter)" name="crte_user">';
-                                  } 
-                                } else if($created_user_type == 5) {
-                                  $sql_usr=mysql_query("SELECT * FROM tblsuper_admin WHERE user_id = ".$created_user,$link);
-                                  if($row_usr = mysql_fetch_array($sql_usr)){
-                                    echo '<input type="text" readonly value="'.$row_usr['name'].' (Super Admin)" name="crte_user">';
-                                  } 
-                                } else {
-                                  echo '<input type="text" readonly value="" name="crte_user">';
-                                }
-                              }
-                            ?>
-                        </div>
-                    </div>
+                <div class="gw-inv-parties">
+                    <section class="gw-inv-card">
+                        <header class="gw-inv-head"><i class="fa fa-user"></i><h3>Customer</h3></header>
+                        <dl class="gw-inv-body">
+                            <div><dt>Name</dt><dd><?php echo gw_inv_e(trim($invoice_customer_name)) ?: '-'; ?></dd></div>
+                            <div><dt>Address</dt><dd><?php echo gw_inv_e(trim($invoice_customer_address)) ?: '-'; ?></dd></div>
+                            <div><dt>Contact No</dt><dd><?php echo gw_inv_e(trim($invoice_customer_contact)) ?: '-'; ?></dd></div>
+                        </dl>
+                    </section>
+                    <section class="gw-inv-card">
+                        <header class="gw-inv-head"><i class="fa fa-building-o"></i><h3>Property</h3></header>
+                        <dl class="gw-inv-body">
+                            <div><dt>Complex</dt><dd><?php echo gw_inv_e(trim($complex)) ?: '-'; ?></dd></div>
+                            <div><dt>Sub Division</dt><dd><?php echo gw_inv_e(trim($sub_division)) ?: '-'; ?></dd></div>
+                            <div><dt>Unit</dt><dd><?php echo gw_inv_e(trim($unit_name)) ?: '-'; ?></dd></div>
+                            <div><dt>Owner Name</dt><dd><?php echo gw_inv_e(trim($invoice_owner)) ?: '-'; ?></dd></div>
+                        </dl>
+                    </section>
+                    <section class="gw-inv-card">
+                        <header class="gw-inv-head"><i class="fa fa-briefcase"></i><h3>Developer</h3></header>
+                        <div class="gw-inv-body gj_inv_dev_dets"><p class="gj_inv_dev_data">-</p></div>
+                    </section>
                 </div>
 
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="gj_submit_but_div">
-                            <?php gateway_invoice_form_buttons(); ?>
+                <section class="gw-inv-card">
+                    <header class="gw-inv-head"><i class="fa fa-list"></i><h3>Invoice Items</h3><button type="button" class="gj_inv_itm_add_but"><i class="fa fa-plus"></i> Add Item</button></header>
+                    <div class="gw-inv-scroll">
+                        <table class="gw-inv-items">
+                            <thead><tr><th>Date</th><th>Item Type</th><th>Item</th><th>Description</th><th class="is-num">Units</th><th class="is-num">Rate</th><th class="is-num">Total</th><th><span class="sr-only">Remove</span></th></tr></thead>
+                            <tbody class="gj_inv_tbdy">
+                                <?php foreach ($row_ids as $value) gw_inv_item_row($value, $gw_item_options, ''); ?>
+                            </tbody>
+                        </table>
+                        <template id="gw_inv_new_line"><?php gw_inv_item_row(null, $gw_item_options, gateway_invoice_business_date($link)); ?></template>
+                        <p class="gw-inv-empty">No items yet. Click Add Item.</p>
+                    </div>
+                    <div class="gw-inv-totals">
+                        <p><span class="gj_invoice_subtotal_label">Total</span><b class="gj_ii_subtot"><?php echo gw_inv_e($invoice_sub_total); ?></b></p>
+                        <p><span>Tax Amount</span><b class="gj_ii_tax_val"><?php echo gw_inv_e($invoice_tax); ?></b></p>
+                        <p class="is-net"><span>Net Total</span><b class="gj_ii_net_tot"><?php echo number_format((float)$invoice_net_total, 2, '.', ''); ?></b></p>
+                        <p><span>Receipt Amount</span><b class="gj_ii_rec_amt"><?php echo number_format((float)$receipt_amount, 2, '.', ''); ?></b></p>
+                        <p class="is-balance"><span>Balance to Pay</span><b class="gj_ii_bal_amt"><?php echo number_format((float)$balance_amount, 2, '.', ''); ?></b></p>
+                    </div>
+                    <input type="hidden" name="invoice_sub_total" value="<?php echo gw_inv_e($invoice_sub_total); ?>" class="gj_inv_sub_tot">
+                    <input type="hidden" name="invoice_tax" value="<?php echo gw_inv_e($invoice_tax); ?>" class="gj_inv_tax">
+                    <input type="hidden" name="invoice_tax_percentage" value="<?php echo gw_inv_e($invoice_tax_percentage); ?>" class="gj_inv_tax_perc">
+                    <input type="hidden" name="invoice_net_total" value="<?php echo gw_inv_e($invoice_net_total); ?>" class="gj_inv_net_tot">
+                    <input type="hidden" name="receipt_amount" value="<?php echo gw_inv_e($receipt_amount); ?>" class="gj_inv_ramt">
+                    <input type="hidden" name="balance_amount" value="<?php echo gw_inv_e($balance_amount); ?>" class="gj_inv_bamt">
+                </section>
+
+                <?php if ($gw_paid_in_full) { ?><p class="gw-inv-thanks"><i class="fa fa-check-circle"></i> Thanks for the payment. This invoice is fully paid.</p><?php } ?>
+
+                <section class="gw-inv-card">
+                    <header class="gw-inv-head"><i class="fa fa-credit-card"></i><h3>Payment &amp; Notes</h3></header>
+                    <div class="gw-inv-body gw-inv-pay">
+                        <div>
+                            <div class="form-group">
+                                <label for="invoice_payment_method">Payment Mode</label>
+                                <select name="invoice_payment_method" id="invoice_payment_method">
+                                    <option value="">Select Payment Mode</option>
+                                    <?php $gw_mode_found = trim($invoice_payment_method) === '';
+                                    $inv_pm_result = mysql_query("SELECT mode_name FROM payment_modes WHERE is_active=1 ORDER BY pay_mode_id", $link);
+                                    while ($inv_pm_result && ($inv_pm_row = mysql_fetch_assoc($inv_pm_result))) {
+                                        $gw_mode_on = !$gw_mode_found && strcasecmp(trim($invoice_payment_method), trim($inv_pm_row['mode_name'])) === 0;
+                                        if ($gw_mode_on) $gw_mode_found = true; ?>
+                                        <option value="<?php echo gw_inv_e($inv_pm_row['mode_name']); ?>"<?php echo $gw_mode_on ? ' selected' : ''; ?>><?php echo gw_inv_e($inv_pm_row['mode_name']); ?></option>
+                                    <?php }
+                                    if (!$gw_mode_found) { /* saved mode no longer in the active list */ ?><option value="<?php echo gw_inv_e($invoice_payment_method); ?>" selected><?php echo gw_inv_e($invoice_payment_method); ?></option><?php } ?>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Is Invoice Editing Complete?</label>
+                                <div class="gj_inv_compt_div">
+                                    <label><input type="radio"<?php echo $invoice_complete == 1 ? ' checked' : ''; ?> name="invoice_complete" class="gj_invoice_complete" value="1"> Yes</label>
+                                    <label><input type="radio"<?php echo $invoice_complete == 2 ? ' checked' : ''; ?> name="invoice_complete" class="gj_invoice_complete" value="2"> No</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="invoice_notes">Notes</label>
+                            <textarea name="invoice_notes" id="invoice_notes" rows="5"><?php echo "\n".gw_inv_e($invoice_notes); ?></textarea>
                         </div>
                     </div>
+                </section>
+
+                <div class="gw-inv-foot">
+                    <span><?php if ($gw_user_name !== '') { ?><i class="fa fa-user-circle-o"></i> User stamp: <b><?php echo gw_inv_e($gw_user_name); ?></b><?php } ?></span>
+                    <div class="gj_submit_but_div"><?php gateway_invoice_form_buttons($invoice_id ? 'Update Invoice' : 'Generate Invoice'); ?></div>
                 </div>
             </div>
-            <!-- /.box-body -->        
         </form>
     </div>
     <!-- /.box -->
   </div>
 </div>
 </section>
-<style>
-  input,select,textarea{
-    width: 100%;
-  }
-
-</style>
 
 <script type="text/javascript">
     var issuedInvoice = <?php echo json_encode($issued_invoice_editor); ?>;
@@ -1309,7 +1051,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
         $(".gj_inv_itm_total").each(function () {
             var line = $(this).closest('tr');
-            if (line.find('.gj_inv_itm_type').val()) sub_total += parseFloat($(this).val()) || 0;
+            if (line.find('.gj_inv_itm_type').val() || line.find('[name="invoice_detail_id[]"]').val()) sub_total += parseFloat($(this).val()) || 0;
         });
 
         var vat = $('#invoice_vat');
@@ -1367,91 +1109,88 @@ if(isset($_GET['id']) && $_GET['id']){
         $('.gj_inv_bamt').val(bamt);
     }
 
-    var s_no = 0;
-    <?php if(isset($row_ids) && sizeof($row_ids) != 0) {
-        echo 's_no='.count($row_ids).';';
-    } ?>
-    $('body').on('click', '.gj_inv_itm_add_but', function(event){
-        s_no = s_no + 1;
-        // $(".gj_inv_tbdy").prepend('<tr><td>'+s_no+'</td><td><select class="gj_inv_itm_type" name="invoice_item_type[]"><?php echo $iit_data; ?></select></td><td><select class="gj_inv_itm" name="invoice_item[]"><option value="">Select Item</option></select></td><td><textarea class="gj_inv_itm_desc" name="invoice_item_desc[]" rows="2"></textarea></td><td><input type="number" class="gj_inv_itm_unit" name="invoice_item_unit[]"></td><td><input type="text" class="gj_inv_itm_rate" name="invoice_item_rate[]"></td><td><input type="text" class="gj_inv_itm_total" name="invoice_item_total[]" readonly></td></tr>');
+    var gwItemOptions = <?php echo json_encode(array_map(function ($list) {
+        $rows = array();
+        foreach ($list as $id => $name) $rows[] = array('id' => (string)$id, 'name' => $name);
+        return $rows;
+    }, $gw_item_options), JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 
-        $(".gj_inv_tbdy").append('<tr class="gj_inv_itm_tr"><td class="gj_inv_itm_date_td"><i class="fa fa-trash-o gj_inv_itm_del"></i> <input type="date" class="gj_inv_itm_date" value="<?php echo gateway_invoice_business_date($link); ?>" name="invoice_item_date[]"><input type="hidden" name="invoice_detail_id[]" value=""></td><td><select class="gj_inv_itm_type" name="invoice_item_type[]"><?php echo $iit_data; ?></select></td><td><select class="gj_inv_itm" name="invoice_item[]"><option value="">Select Item</option></select></td><td><textarea class="gj_inv_itm_desc" name="invoice_item_desc[]" rows="2"></textarea></td><td><input type="number" class="gj_inv_itm_unit" name="invoice_item_unit[]"></td><td><input type="text" class="gj_inv_itm_rate" name="invoice_item_rate[]"></td><td><input type="text" class="gj_inv_itm_total" name="invoice_item_total[]" readonly></td></tr>');
+    // Textareas grow with their text, so a long description is never cut off.
+    function gwGrow(area) {
+        area.style.height = 'auto';
+        area.style.height = (area.scrollHeight + 2) + 'px';
+    }
+    function gwGrowAll() { $('.gj_inv_itm_desc, #invoice_notes').each(function () { gwGrow(this); }); }
+    function gwItemName(row) {
+        var option = row.find('.gj_inv_itm option:selected');
+        return option.val() ? $.trim(option.text()) : '';
+    }
+    function gwEmptyNote() { $('.gw-inv-empty').toggle(!$('.gj_inv_tbdy tr').length); }
+
+    $('.gj_inv_tbdy tr').each(function () { $(this).data('item-name', gwItemName($(this))); });
+
+    $('body').on('click', '.gj_inv_itm_add_but', function () {
+        var row = $(document.importNode(document.getElementById('gw_inv_new_line').content, true)).children('tr');
+        $('.gj_inv_tbdy').append(row);
+        gwEmptyNote();
+        row.find('.gj_inv_itm_type').focus();
     });
 
-    $('body').on('click', '.gj_inv_itm_del', function(event){
-        s_no = s_no - 1;
+    $('body').on('click', '.gj_inv_itm_del', function () {
         $(this).closest('tr').remove();
+        gwEmptyNote();
         calculate();
     });
 
-    $('body').on('keyup', '.gj_inv_itm_rate', function(event){
-        var rate = parseFloat($(this).val());
-        var i_unit = 0;
-
-        if($(this).closest('tr').find('.gj_inv_itm_unit').val()) {
-            i_unit = parseInt($(this).closest('tr').find('.gj_inv_itm_unit').val());
-        }
-
-        sub_tot = rate * i_unit;
-        sub_tot = sub_tot.toFixed(2);  
-
-        $(this).closest('tr').find('.gj_inv_itm_total').val(sub_tot);
+    // Units or rate changed (typed, pasted or stepped): line total, then the invoice totals.
+    $('body').on('input change', '.gj_inv_itm_rate, .gj_inv_itm_unit', function () {
+        var row = $(this).closest('tr');
+        var total = (parseFloat(row.find('.gj_inv_itm_unit').val()) || 0) * (parseFloat(row.find('.gj_inv_itm_rate').val()) || 0);
+        row.find('.gj_inv_itm_total').val((Math.round((total + (total < 0 ? -1e-9 : 1e-9)) * 100) / 100).toFixed(2));
         calculate();
     });
 
-    $('body').on('keyup', '.gj_inv_itm_unit', function(event){
-        var i_unit = parseInt($(this).val());
-        var rate = 0;
-
-        if($(this).closest('tr').find('.gj_inv_itm_rate').val()) {
-            rate = parseFloat($(this).closest('tr').find('.gj_inv_itm_rate').val());
-            
-            sub_tot = rate * i_unit;
-            sub_tot = sub_tot.toFixed(2);
-
-            $(this).closest('tr').find('.gj_inv_itm_total').val(sub_tot);
-            calculate();
-        }
-    });
-
-    $('body').on('change', '.gj_inv_itm_unit', function(event){
-        var i_unit = parseInt($(this).val());
-        var rate = 0;
-
-        if($(this).closest('tr').find('.gj_inv_itm_rate').val()) {
-            rate = parseFloat($(this).closest('tr').find('.gj_inv_itm_rate').val());
-            
-            sub_tot = rate * i_unit;
-            sub_tot = sub_tot.toFixed(2);
-
-            $(this).closest('tr').find('.gj_inv_itm_total').val(sub_tot);
-            calculate();
-        }
-    });
-
-    $('body').on('change', '.gj_inv_itm_type', function(event){
+    $('body').on('change', '.gj_inv_itm_type', function () {
+        var select = $(this).closest('tr').find('.gj_inv_itm').empty().append($('<option>', {value: '', text: 'Select Item'}));
+        $.each(gwItemOptions[$(this).val()] || [], function (i, item) { select.append($('<option>', {value: item.id, text: item.name})); });
         calculate();
-      
-        var type = $(this).val();
-         
-        var unit = '';
-        var ths = $(this);
-       
-        if($('.gj_inv_unit').val()) {
-            unit = $('.gj_inv_unit').val();
-            //unit = $('.gj_inv_unit').val();
-
-            $.ajax({
-                type: 'POST',
-                url: '<?php echo WEB_URL."invoice/ajax_select_item.php"; ?>',
-              
-                data: {type:type, unit:unit},
-                success: function(data){
-                    ths.closest('tr').find('.gj_inv_itm').html(data);
-                }        
-            });
-        }
     });
+
+    // The description follows the chosen item: filled when empty, renamed when it holds the previous item's name
+    // (the period in brackets stays). A description written by the user is left alone.
+    $('body').on('change', '.gj_inv_itm', function () {
+        var row = $(this).closest('tr'), area = row.find('.gj_inv_itm_desc'), text = area.val();
+        var name = gwItemName(row), previous = row.data('item-name') || '';
+        if (!name) return;
+        if (!$.trim(text)) area.val(name);
+        else if (previous && text.indexOf(previous) !== -1) area.val(text.split(previous).join(name));
+        row.data('item-name', name);
+        gwGrow(area[0]);
+    });
+
+    $('body').on('input', '.gj_inv_itm_desc, #invoice_notes', function () { gwGrow(this); });
+    $(window).on('load resize', gwGrowAll);
+    gwGrowAll();
+    gwEmptyNote();
+
+    // Checked before sending, because the server rejects these and the changes on the page would be lost.
+    function gwInvoiceProblem() {
+        var rows = $('.gj_inv_tbdy tr'), problem = '';
+        if (!$('#invoice_date').val()) return 'Enter the invoice date.';
+        if (!rows.length) return 'Add at least one item to the invoice.';
+        rows.each(function (i) {
+            var row = $(this), saved = row.find('[name="invoice_detail_id[]"]').val();
+            if (!saved && !row.find('.gj_inv_itm_type').val()) problem = 'Select the item type on line ' + (i + 1) + '.';
+            else if (row.find('.gj_inv_itm_unit').val() === '' || row.find('.gj_inv_itm_rate').val() === '') problem = 'Enter the units and rate on line ' + (i + 1) + '.';
+            return !problem;
+        });
+        if (problem) return problem;
+        var paid = parseFloat($('.gj_inv_ramt').val()) || 0;
+        if (issuedInvoice && paid > 0 && parseFloat($('.gj_inv_net_tot').val()) < paid && parseFloat($('.gj_inv_net_tot').val()) !== issuedInvoice.net) {
+            return 'The net total cannot be lower than the ' + paid.toFixed(2) + ' already received.';
+        }
+        return '';
+    }
 
     $('body').on('change', '#invoice_vat', calculate);
     calculate();
@@ -1488,6 +1227,8 @@ if(isset($_GET['id']) && $_GET['id']){
     }
 
     $('body').on('click', '.gj_inv_submit_but', function(event){
+        var problem = gwInvoiceProblem();
+        if (problem) { alert(problem); return; }
         var iAnswer = confirm("Please confirm and verify all the data before submission");
         if(iAnswer){
             $('#inv_form').submit();
