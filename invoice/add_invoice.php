@@ -1278,7 +1278,7 @@ if(isset($_GET['id']) && $_GET['id']){
                 <div class="row">
                     <div class="col-md-12">
                         <div class="gj_submit_but_div">
-                            <button type="button" class="gj_inv_submit_but btn btn-success">Save</button>
+                            <?php gateway_invoice_form_buttons(); ?>
                         </div>
                     </div>
                 </div>

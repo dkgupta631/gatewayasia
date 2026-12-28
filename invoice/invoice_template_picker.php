@@ -3,7 +3,7 @@
  * Same templates and Tax / Non Tax groups as the contract's Auto Invoice editor. The choice is saved in
  * invoice.invoice_template; empty = the biller's default template. */
 require_once __DIR__.'/biller_template_resolver.php';
-require_once __DIR__.'/../templates/template_helpers.php';
+require_once __DIR__.'/invoice_layouts.php';
 
 /* $billers: the biller rows offered by the form. $invoice: the stored invoice row when editing, else null. */
 function gateway_invoice_template_picker($billers, $selected_biller, $invoice, $link) {
@@ -23,39 +23,23 @@ function gateway_invoice_template_picker($billers, $selected_biller, $invoice, $
         }
         $lists[(int)$biller['biller_profile_id']] = $list;
     }
-    // Preview: the invoice itself when editing, else a sample invoice (as on the All Templates page).
-    $preview = '';
-    if ($invoice) $preview = WEB_URL.'invoice/view_invoice.php?id='.(int)$invoice['invoice_id'];
-    elseif (gateway_all_templates_allowed($link)) {
-        $samples = gateway_template_samples((int)$selected_biller, $link);
-        if ($samples['invoice']) $preview = WEB_URL.'invoice/view_invoice.php?id='.(int)$samples['invoice'];
-    }
-    $data = array('lists' => (object)$lists, 'preview' => $preview, 'editing' => (bool)$invoice);
+    $data = array('lists' => (object)$lists, 'editing' => (bool)$invoice);
     ?>
     <div class="row">
         <div class="col-md-12">
             <div class="form-group gw-inv-template">
                 <label for="invoice_template">Invoice Template :</label>
-                <div class="gw-inv-template-row">
-                    <select name="invoice_template" id="invoice_template"<?php echo $ready ? '' : ' disabled'; ?>></select>
-                    <a href="#" id="invoice_template_preview" target="_blank" rel="noopener" style="display:none"><i class="fa fa-eye"></i> Preview</a>
-                </div>
+                <select name="invoice_template" id="invoice_template"<?php echo $ready ? '' : ' disabled'; ?>></select>
                 <small class="text-muted" id="invoice_template_note"></small>
                 <?php if (!$ready) { ?><small class="text-danger">Run install/20261228_auto_invoice_template.sql on this database to choose templates.</small><?php } ?>
             </div>
         </div>
     </div>
-    <style>
-        .gw-inv-template-row{display:flex;gap:8px;align-items:center}
-        .gw-inv-template-row select{flex:1 1 auto;min-width:0}
-        #invoice_template_preview{flex:0 0 auto;padding:10px 14px;border:1px solid #364978;border-radius:10px;color:#364978;font-weight:600;white-space:nowrap;text-decoration:none}
-        #invoice_template_preview:hover{background:#364978;color:#fff}
-    </style>
     <script>
     // calculate() on the page asks gwInvoiceTemplate.includesVat(), which also keeps the list on the chosen biller.
     window.gwInvoiceTemplate = (function () {
         var data = <?php echo json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-        var select = document.getElementById('invoice_template'), link = document.getElementById('invoice_template_preview');
+        var select = document.getElementById('invoice_template');
         var note = document.getElementById('invoice_template_note'), shown = null;
         function biller() { var b = document.getElementById('invoice_developer'); return b ? b.value : ''; }
         function current() {
@@ -79,8 +63,6 @@ function gateway_invoice_template_picker($billers, $selected_biller, $invoice, $
                 if (!list.length) { var none = document.createElement('option'); none.value = ''; none.textContent = 'Select Developer first'; select.appendChild(none); }
             }
             var t = current();
-            link.style.display = t && data.preview ? '' : 'none';
-            if (t && data.preview) link.href = data.preview + (data.editing ? '' : '&preview_biller=' + encodeURIComponent(id)) + '&preview_layout=' + encodeURIComponent(t.key);
             note.textContent = !t ? '' : data.editing ? 'Tax and Non Tax cannot be switched on an issued invoice.'
                 : t.key === 'pfm_ot_tax' ? '10% VAT is included in the item amounts.' : '';
         }
@@ -91,6 +73,31 @@ function gateway_invoice_template_picker($billers, $selected_biller, $invoice, $
         });
         return {includesVat: function () { sync(); var t = current(); return !!t && t.key === 'pfm_ot_tax'; }, sync: sync};
     })();
+    </script>
+    <?php
+}
+
+/* Bottom of the form: Preview (this form's values in the chosen template, new tab, nothing saved) + Generate Invoice. */
+function gateway_invoice_form_buttons() {
+    ?>
+    <button type="button" class="btn" id="gw_invoice_form_preview"><i class="fa fa-eye"></i> Preview</button>
+    <button type="button" class="gj_inv_submit_but btn btn-success">Generate Invoice</button>
+    <style>
+        .gj_submit_but_div{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+        .gj_submit_but_div button.gj_inv_submit_but{width:auto;min-width:200px}
+        #gw_invoice_form_preview{min-width:140px;height:45px;border:1px solid #364978;border-radius:10px;background:#fff;color:#364978;font-size:18px;font-weight:600}
+        #gw_invoice_form_preview:hover,#gw_invoice_form_preview:focus{background:#364978;color:#fff}
+    </style>
+    <script>
+    document.getElementById('gw_invoice_form_preview').addEventListener('click', function () {
+        var form = document.getElementById('inv_form'), action = form.getAttribute('action');
+        window.calculate();
+        form.setAttribute('action', <?php echo json_encode(WEB_URL.'invoice/view_invoice.php?form_preview=1', JSON_HEX_TAG | JSON_HEX_AMP); ?>);
+        form.setAttribute('target', '_blank');
+        HTMLFormElement.prototype.submit.call(form);
+        form.setAttribute('action', action);
+        form.removeAttribute('target');
+    });
     </script>
     <?php
 }

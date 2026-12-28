@@ -12,7 +12,15 @@ if(!isset($_SESSION['objLogin'])){
 }
 ?>
 <?php
-if (!gateway_document_has_permission(gateway_document_module_privileges('Invoice', $link), 'list')) {
+// Preview button of the invoice forms: show the posted form values as an invoice; nothing is saved.
+$gw_form_preview = isset($_GET['form_preview']) && $_SERVER['REQUEST_METHOD'] === 'POST';
+$gw_form_lines = array();
+if ($gw_form_preview) {
+    require_once __DIR__.'/form_preview_helpers.php';
+    $_GET['id'] = isset($_POST['invoice_id']) && is_scalar($_POST['invoice_id']) ? (int)$_POST['invoice_id'] : 0;
+}
+$gw_view_permission = !$gw_form_preview ? 'list' : ($_GET['id'] > 0 ? 'edit' : 'add');
+if (!gateway_document_has_permission(gateway_document_module_privileges('Invoice', $link), $gw_view_permission)) {
     http_response_code(403);
     exit('Invoice access denied.');
 }
@@ -75,6 +83,19 @@ if (isset($_GET['id'])) {
       WHERE i.invoice_id=$requested_invoice_id AND ($document_complex_scope)
         AND ($document_creator_scope) AND ($document_active_scope) LIMIT 1", $link) : false;
   $rowcheck = $resulting ? mysql_fetch_assoc($resulting) : false;
+  if ($gw_form_preview && ($rowcheck || $requested_invoice_id === 0)) {
+      try {
+          if ($rowcheck) $rowcheck['gw_issued_date'] = $rowcheck['invoice_date'];
+          list($rowcheck, $gw_form_lines) = $rowcheck ? gateway_invoice_form_edit($rowcheck, $_POST, $link)
+              : gateway_invoice_form_new($_POST, $document_complex_scope, $link);
+      } catch (Exception $error) {
+          http_response_code($error instanceof InvalidArgumentException ? 422 : 500);
+          echo '<section class="content"><p class="alert alert-warning">Preview: '.htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')
+              .' <a href="javascript:window.close()">Close this tab</a> and complete the form.</p></section>';
+          include('../footer.php');
+          return;
+      }
+  }
   if (!$rowcheck) {
       http_response_code(404);
       echo '<section class="content"><p class="alert alert-warning">Invoice not found.</p></section>';
@@ -423,7 +444,11 @@ $invoice_date_kh = isset($invoice_date_parts[1], $khmer_months[$invoice_date_par
 $invoice_number_kh = invoice_view_khmer_digits($invoice_no);
 $tax_percentage = (string)(float)$invoice_tax_percentage;
 $invoice_includes_vat = false;
-if ($has_invoice_tax && $invoice_id) {
+if ($has_invoice_tax && $gw_form_preview) {
+    $gw_form_sum = 0;
+    foreach ($gw_form_lines as $gw_form_line) $gw_form_sum += $gw_form_line['values']['invoice_item_total'];
+    $invoice_includes_vat = gateway_invoice_totals_include_vat($invoice_sub_total, $invoice_tax_amount, $invoice_net_total, $gw_form_sum);
+} elseif ($has_invoice_tax && $invoice_id) {
     $invoice_line_sum = mysql_query("SELECT SUM(invoice_item_total) AS item_sum FROM invoice_details WHERE invoice_id=".(int)$invoice_id, $link);
     if ($invoice_line_sum && ($invoice_amounts = mysql_fetch_assoc($invoice_line_sum))) {
         $invoice_includes_vat = gateway_invoice_totals_include_vat($invoice_sub_total, $invoice_tax_amount,
@@ -460,6 +485,7 @@ if (class_exists('NumberFormatter')) {
 $detail_result = (int)$invoice_id > 0
     ? mysql_query("SELECT * FROM invoice_details WHERE invoice_id=".(int)$invoice_id." ORDER BY invoice_detail_id", $link)
     : false;
+if ($gw_form_preview) $detail_result = gateway_invoice_form_lines_result($gw_form_lines, $link);
 ?>
 <link rel="stylesheet" href="../dist/css/gateway-document-fonts.css?v=20261201" data-gateway-document-fonts>
 <style>
@@ -605,7 +631,12 @@ font-weight:500 !important; text-decoration:none !important;}
 }
 </style>
 <link rel="stylesheet" href="../dist/css/gateway-invoice-canva.css?v=20261226e">
+<?php if ($gw_form_preview) { ?>
+<section class="content-header no-print"><h1>Invoice Preview</h1><div class="topbackplusadd"><button type="button" class="btn btn-primary" onclick="window.close()">Close Preview</button></div></section>
+<div class="alert alert-info no-print" style="margin:10px 15px">Preview only: these values are not saved yet. Close this tab and click Generate Invoice to save them.</div>
+<?php } else { ?>
 <section class="content-header no-print"><h1>View Invoice</h1><ol class="breadcrumb"><li><a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i> Dashboard</a></li><li class="active">View Invoice</li></ol><div class="topbackplusadd"><a class="btn btn-primary" href="javascript:window.history.go(-1);"><i class="fa fa-reply"></i></a> <button class="btn btn-success" onclick="window.print()">Print</button> <?php if((int)$invoice_id > 0) { ?><button type="button" class="btn btn-info gateway-invoice-split-button" data-invoice-id="<?php echo (int)$invoice_id; ?>"><i class="fa fa-list"></i> Invoice Split</button> <button type="button" class="btn btn-primary" id="gateway-invoice-pdf">Download PDF</button> <span role="status" id="gateway-invoice-pdf-status"></span><?php } ?></div></section>
+<?php } ?>
 <section class="content gw-invoice-stage">
 <article class="gw-invoice-page gw-invoice-<?php echo $invoice_layout; ?><?php echo $is_compact_layout ? ' gw-invoice-alternate' : ''; ?><?php echo $is_compact_layout ? ' gw-invoice-clean' : ''; ?>" id="gateway-invoice-print" aria-labelledby="gw-invoice-title" data-invoice-layout="<?php echo $invoice_layout; ?>">
     <?php if ($is_compact_layout) { require __DIR__.'/invoice_layout_compact.php'; } else { ?>

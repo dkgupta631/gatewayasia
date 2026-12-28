@@ -55,11 +55,45 @@ $receipt_result = $receipt_id > 0 ? mysql_query(
        AND ($receipt_creator_scope) AND ($receipt_active_scope) LIMIT 1", $link
 ) : false;
 $receipt = $receipt_result ? mysql_fetch_assoc($receipt_result) : false;
+// Generate Receipt preview (add_receipt.php): the receipt as it would be issued for this invoice. Nothing is saved.
+$is_draft_receipt = false;
+if ($receipt_id === 0 && isset($_GET['preview_invoice']) && is_scalar($_GET['preview_invoice'])
+    && gateway_document_has_permission(gateway_document_module_privileges('Receipt', $link), 'add')) {
+    $draft_result = mysql_query("SELECT i.invoice_id AS invoice_no, i.lead_id, i.deal_id, i.invoice_unit AS receipt_unit,
+            i.invoice_complex AS receipt_complex, i.balance_amount AS receipt_net_amount_paid,
+            u.unit_no, b.name AS premises, b.ownername AS gateway_document_developer
+         FROM invoice i
+         LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
+         LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(i.invoice_complex,0))
+         WHERE i.invoice_id=".(int)$_GET['preview_invoice']." AND ($document_complex_scope)
+           AND ($invoice_creator_scope) AND ($invoice_active_scope) LIMIT 1", $link);
+    $receipt = $draft_result ? mysql_fetch_assoc($draft_result) : false;
+    if ($receipt) {
+        $is_draft_receipt = true;
+        $receipt += array('receipt_no' => 'PREVIEW', 'receipt_date' => date('Y-m-d'), 'receipt_customer_name' => '',
+            'receipt_payment_method' => '', 'receipt_remarks' => '');
+        // A saved receipt carries the contract's customer name.
+        $draft_booking = gateway_document_booking($receipt['lead_id'], $receipt['deal_id'], $link);
+        $draft_name = $draft_booking ? mysql_query("SELECT CONCAT_WS(' ', l.checklist_salutation, l.checklist_name) AS name
+            FROM tbl_checklist_history h JOIN tbl_call_checklist l ON l.call_checklist_id=h.checklist_forin_id
+            WHERE h.checlist_his_id=".(int)$draft_booking['checlist_his_id'], $link) : false;
+        if ($draft_name && ($draft_name = mysql_fetch_assoc($draft_name))) $receipt['receipt_customer_name'] = $draft_name['name'];
+    }
+}
 if (!$receipt) {
     http_response_code(404);
     echo '<section class="content"><p class="alert alert-warning">Receipt not found.</p></section>';
     include('../footer.php');
     return;
+}
+
+// Preview from the form: show the values typed there (display only).
+$is_form_preview = $is_draft_receipt || (isset($_GET['preview_receipt']) && isset($_GET['amount']));
+if ($is_form_preview) {
+    if (isset($_GET['amount']) && is_numeric($_GET['amount'])) $receipt['receipt_net_amount_paid'] = round((float)$_GET['amount'], 2);
+    if (isset($_GET['date']) && is_string($_GET['date']) && strtotime($_GET['date']) !== false) $receipt['receipt_date'] = date('Y-m-d', strtotime($_GET['date']));
+    if (isset($_GET['mode']) && is_string($_GET['mode'])) $receipt['receipt_payment_method'] = $_GET['mode'];
+    if (isset($_GET['remarks']) && is_string($_GET['remarks'])) $receipt['receipt_remarks'] = $_GET['remarks'];
 }
 
 $invoice_columns = 'i.invoice_id, i.invoice_no, i.lead_id, i.deal_id, i.invoice_developer, i.invoice_tax,
@@ -94,10 +128,7 @@ $biller = array();
 $customer_name = trim((string)$receipt['receipt_customer_name']);
 $unit_no = trim((string)$receipt['unit_no']);
 if ($invoice) {
-    // Match the tax amount shown on the parent invoice, including older amounts derived from its totals.
-    $tax = is_numeric($invoice['invoice_tax']) ? (float)$invoice['invoice_tax']
-        : max(0, (float)$invoice['invoice_net_total'] - (float)$invoice['invoice_sub_total']);
-    $has_invoice_tax = $tax != 0;
+    $has_invoice_tax = gateway_receipt_invoice_has_tax($invoice);
     if ($customer_name === '') $customer_name = trim((string)$invoice['invoice_customer_name']);
     if ($unit_no === '') $unit_no = trim((string)$invoice['unit_no']);
 
@@ -137,12 +168,13 @@ $issuer_signature_src = gateway_receipt_signature_src(
 );
 $invoice_layout = gateway_biller_invoice_layout($biller);
 if ($gw_preview_layout = gateway_template_preview_layout()) $invoice_layout = $gw_preview_layout; // template preview (display only)
-$is_tax_receipt = gateway_invoice_uses_tax_receipt($invoice_layout, $has_invoice_tax);
-// Tax Invoice receipts can be printed as a Voucher Receipt (receipt.receipt_template; ?preview_receipt=voucher previews it).
-$receipt_template = gateway_receipt_template_key($invoice_layout, $has_invoice_tax, isset($receipt['receipt_template']) ? $receipt['receipt_template'] : '');
-if (isset($_GET['preview_receipt']) && is_string($_GET['preview_receipt']) && $is_tax_receipt && gateway_receipt_allows_voucher($invoice_layout)) {
-    $receipt_template = $_GET['preview_receipt'] === 'voucher' ? 'voucher' : 'tax';
-}
+// Template saved on the receipt, else the one that follows the invoice. Template previews (?preview_biller, ?preview_layout)
+// follow the previewed invoice layout; ?preview_receipt=<template> shows that template.
+$stored_template = !$gw_preview_biller && !$gw_preview_layout && isset($receipt['receipt_template']) ? $receipt['receipt_template'] : '';
+if (isset($_GET['preview_receipt']) && is_string($_GET['preview_receipt'])
+    && array_key_exists($_GET['preview_receipt'], gateway_receipt_template_options())) $stored_template = $_GET['preview_receipt'];
+$receipt_template = gateway_receipt_template_key($invoice_layout, $has_invoice_tax, $stored_template);
+$is_tax_receipt = $receipt_template !== 'non_tax';
 $is_voucher_receipt = $receipt_template === 'voucher';
 $invoice_company_names = gateway_biller_invoice_header_names(isset($biller['invoice_header']) ? $biller['invoice_header'] : '');
 $receipt_company_names = gateway_biller_invoice_header_names(isset($biller['receipt_header']) ? $biller['receipt_header'] : '');
@@ -158,7 +190,7 @@ $footer_logo = gateway_biller_document_logo(isset($biller['receipt_footer_logo']
 $document_fields = gateway_biller_document_fields($biller);
 $biller_address = gateway_biller_document_address($document_fields);
 $receipt_date = gateway_invoice_format_date($receipt['receipt_date'], 'j-M-y');
-$adjustments = mysql_query(
+$adjustments = $is_draft_receipt ? false : mysql_query(
     "SELECT adj_receipt_no, adj_amount, adj_remark FROM receipt_adjustment
      WHERE receipt_id=$receipt_id ORDER BY adj_rec_id", $link
 );
@@ -270,6 +302,14 @@ display:none !Important;}
 }
 </style>
 
+<?php if ($is_form_preview && isset($_GET['popup'])) { /* inside the Generate Receipt popup: the receipt only */ ?>
+<style>
+body { background: #f1f5f9 !important; }
+.main-header, .main-sidebar, .left-side, .main-footer, .control-sidebar, .content-header, .gw-rec-stage > .alert { display: none !important; }
+.wrapper, .content-wrapper { min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #f1f5f9 !important; }
+.gw-rec-stage { padding: 18px !important; }
+</style>
+<?php } ?>
 <section class="content-header no-print">
     <h1>View Receipt</h1>
     <ol class="breadcrumb">
@@ -278,12 +318,16 @@ display:none !Important;}
     </ol>
     <div class="topbackplusadd">
         <button class="btn btn-primary" type="button" onclick="window.history.back()" aria-label="Back"><i class="fa fa-reply"></i></button>
+        <?php if (!$is_form_preview) { ?>
         <button class="btn btn-success" type="button" onclick="window.print()">Print</button>
         <button class="btn btn-primary" type="button" id="gateway-receipt-pdf">Download PDF</button>
         <span role="status" id="gateway-receipt-pdf-status"></span>
+        <?php } ?>
     </div>
 </section>
 <section class="content gw-rec-stage">
+    <?php if ($is_form_preview) { ?><p class="alert alert-info no-print">Preview only. This receipt has not been saved.</p><?php }
+    elseif (isset($_GET['m']) && $_GET['m'] === 'add') { ?><p class="alert alert-success no-print">Receipt generated successfully.</p><?php } ?>
     <article class="gw-rec-page gj_vwrec_sec<?php echo $is_tax_receipt ? ' gw-rec-tax' : ''; ?><?php echo $is_voucher_receipt ? ' gw-rec-voucher' : ''; ?>" id="gj_vwrec_sec" aria-labelledby="gw-rec-title">
         <?php if ($is_tax_receipt) { ?>
             <header class="gw-rec-brand">
@@ -399,6 +443,7 @@ display:none !Important;}
     </article>
 </section>
 
+<?php if (!$is_form_preview) { ?>
 <script src="../dist/js/vendor/html-to-image-1.11.13.js"></script>
 <script src="../dist/js/gateway-document-pdf.js?v=20261201"></script>
 <script>
@@ -411,4 +456,5 @@ gatewayBindDocumentPdf({
     autoDownload: <?php echo isset($_GET['pdf']) ? 'true' : 'false'; ?>
 });
 </script>
+<?php } ?>
 <?php include('../footer.php'); ?>

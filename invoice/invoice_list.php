@@ -456,7 +456,8 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                         <?php 
                                 $viewReceiptLink = '#';
                                 $invoice_id = $row['invoice_id']; 
-                                $query1 = "SELECT receipt_id FROM receipt WHERE invoice_no = '$invoice_id'";
+                                $query1 = "SELECT MAX(r.receipt_id) AS receipt_id FROM receipt r JOIN receipt_details d ON d.receipt_id=r.receipt_id
+                                    WHERE d.invoice_id=".(int)$invoice_id." AND COALESCE(r.is_delete,0)<>1 AND COALESCE(d.is_delete,0)<>1 HAVING receipt_id IS NOT NULL";
                                 $result1 = mysql_query($query1);
 
                                 if ($result1 && mysql_num_rows($result1) > 0) {

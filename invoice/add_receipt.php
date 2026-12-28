@@ -253,12 +253,14 @@ function gateway_receipt_save($posted, $receipt_id, $user_type, $user_id, $link)
             gateway_receipt_refresh_balances($invoice, $link);
             $receipt = $fields + array('receipt_id'=>$receipt_id, 'invoice_code'=>$invoice['invoice_no']);
         }
-        // Receipt template: Voucher Receipt only for an invoice on the Tax Invoice layout, otherwise the normal receipt.
-        if (isset($posted['receipt_template_posted']) && gateway_receipt_template_supported($link)
+        // Receipt template: one of those offered for this invoice (biller profile); a multi-invoice receipt keeps its own.
+        if (isset($posted['receipt_template']) && gateway_receipt_template_supported($link)
             && isset($invoice['invoice_id']) && (int)$invoice['invoice_id'] > 0) {
-            $voucher = isset($posted['receipt_template']) && $posted['receipt_template'] === 'voucher'
-                && gateway_receipt_allows_voucher(gateway_receipt_invoice_layout((int)$invoice['invoice_id'], $link));
-            gateway_receipt_query('UPDATE receipt SET receipt_template='.($voucher ? "'voucher'" : 'NULL').' WHERE receipt_id='.(int)$receipt_id, $link);
+            $template = is_string($posted['receipt_template']) ? $posted['receipt_template'] : '';
+            $saved_template = mysql_fetch_assoc(gateway_receipt_query('SELECT receipt_template FROM receipt WHERE receipt_id='.(int)$receipt_id, $link));
+            $templates = gateway_receipt_invoice_templates((int)$invoice['invoice_id'], $saved_template['receipt_template'], $link);
+            if (!isset($templates['options'][$template])) throw new DomainException('Choose a valid receipt template.');
+            gateway_receipt_query("UPDATE receipt SET receipt_template='$template' WHERE receipt_id=".(int)$receipt_id, $link);
         }
         gateway_receipt_query('COMMIT', $link);
         $transaction = false;
@@ -386,7 +388,12 @@ if (isset($_POST['lead_id'])) {
         }
 
 
-        $notice = $requested_receipt_id ? 'up' : 'add';
+        // A new receipt opens in its chosen template; an edited one returns to the list.
+        if (!$requested_receipt_id) {
+            header('Location: '.WEB_URL.'invoice/view_receipt.php?m=add&id='.(int)$saved['receipt_id']);
+            exit;
+        }
+        $notice = 'up';
         header('Location: '.WEB_URL.'invoice/receipt_list.php?m='.$notice
             .'&lead_id='.(int)$saved['lead_id'].'&deal_id='.(int)$saved['deal_id']);
         exit;
@@ -436,7 +443,18 @@ if ($requested_receipt_id) {
     $unit_name = $rowcheck['receipt_unit_name'];
 } else {
     $receipt_no = gateway_receipt_next_number($created_user, $link);
-    $row_deal=gateway_receipt_booking_context(isset($_GET['deal_id']) ? $_GET['deal_id'] : 0,$lead_id,$invoice_id,$link);
+    $form_booking = isset($_GET['deal_id']) ? $_GET['deal_id'] : 0;
+    if (isset($_POST['lead_id'])) {
+        // Not saved (see $msg): show the same form again with what was entered.
+        $form_booking = isset($_POST['deal_id']) ? (int)$_POST['deal_id'] : 0;
+        $lead_id = (int)$_POST['lead_id'];
+        $invoice_id = isset($_POST['invoice_id']) ? (int)$_POST['invoice_id'] : 0;
+        $posted_date = isset($_POST['receipt_date']) ? strtotime($_POST['receipt_date']) : false;
+        if ($posted_date !== false) $receipt_date = date('Y-m-d', $posted_date);
+        if (isset($_POST['receipt_payment_method'])) $receipt_payment_method = $_POST['receipt_payment_method'];
+        if (isset($_POST['receipt_remarks'])) $receipt_remarks = htmlspecialchars($_POST['receipt_remarks'], ENT_QUOTES, 'UTF-8');
+    }
+    $row_deal=gateway_receipt_booking_context($form_booking,$lead_id,$invoice_id,$link);
 
     // print_r($row_deal);die();
 
@@ -482,212 +500,165 @@ if ($requested_receipt_id) {
 ?>
 
 <style>
-    .gj_recp_cus_dets{
-         background-color: #dae0ee !important;
-    border-radius: 10px !important;
-    box-shadow:none !important;
-    margin-bottom:10px !important;
-    }
-     .gj_recp_cus_dets p{
-        font-size:16px;
-        font-weight:500;
-        color:#000;
-        line-height:26px;
-    }
-      
-    .inv-add thead th {
-  background: #102967;
-    color: #fff;
-    font-size: 16px !important;
-    font-weight: 600;
-    text-transform: uppercase;
-    text-align: center;
-    padding: 8px 15px !important;
-    border: 1px solid #dddddd54 !important;
-    line-height: normal !important;
-    vertical-align: middle !important;
-}
- .inv-add tbody td {
-   padding: 12px 15px !important;
-      padding: 12px 15px !important;
-    font-size: 16px !important;
-    color: #333;
-    border: 1px solid #ddd !important;
-    vertical-align: middle;
-    text-align: center;
-    vertical-align: middle !important;
-}
-
-.gj_net_paid_row {
-       background: linear-gradient(135deg, #91a5d4, #9ab1ea);
-}
-
-.gj_net_paid_row th {
-    background: transparent;
-    color: #fff;
-    font-size: 16px !important;
-    font-weight: 600 !important;
-    padding: 8px 15px !important;
-     vertical-align: middle !important;
-    border: 1px solid #1e7e34;
-}
-
-.gj_net_paid_row th p {
-    margin: 0;
-    color: #fff;
-    font-size: 18px;
-    font-weight: 700;
-}
-
-.gj_net_amt_paid {
-    font-size: 20px;
-    font-weight: 800;
-}
-.box-body .form-group select, .box-body .form-group input,.box-body .form-group textarea {
-    height: 42px;
-    border: 1px solid #ccc;
-    border-radius: 10px !important;
-}
-.box-body .form-group textarea{
-    outline:0 !important;
-}
-.gj_note_inf{
-   text-align: center;
-    color: #d63232;
-    font-size: 18px;
-    font-weight: 600;
-    margin-bottom: 20px !important;
-}
+/* Generate Receipt: same navy / light-card look as the contract's Auto Invoice section. */
+.gw-rc{max-width:1280px;margin:0 auto;color:#1e293b}
+.gw-rc *{box-sizing:border-box}
+.gw-rc-head{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:10px;background:#364978;color:#fff}
+.gw-rc-icon{display:flex;align-items:center;justify-content:center;flex:0 0 40px;height:40px;border-radius:9px;background:rgba(255,255,255,.14);font-size:18px}
+.gw-rc-head h2{margin:0;color:#fff;font-size:19px;font-weight:700;line-height:1.3}
+.gw-rc-head p{margin:0;color:#d5ddee;font-size:13px}
+.gw-rc-no{margin-left:auto;padding:7px 14px;border-radius:8px;background:rgba(255,255,255,.14);font-size:15px;font-weight:700;white-space:nowrap}
+.gw-rc-error{margin-top:14px;padding:11px 16px;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:14px;font-weight:600}
+.gw-rc-top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+.gw-rc-card{margin-top:16px;border:1px solid #e3e8f0;border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(23,61,114,.05);overflow:hidden}
+.gw-rc-card>h3{margin:0;padding:12px 18px;border-bottom:1px solid #e3e8f0;background:#f8fafc;color:#364978;font-size:15px;font-weight:700;line-height:1.4}
+.gw-rc-card>h3 i{width:20px;margin-right:6px}
+.gw-rc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;padding:18px}
+.gw-rc-wide{grid-column:1/-1}
+.gw-rc-grid label{display:block;margin:0 0 6px!important;color:#475569;font-size:12px!important;font-weight:600!important;letter-spacing:.4px;text-transform:uppercase}
+.gw-rc .gw-rc-grid input,.gw-rc .gw-rc-grid select,.gw-rc .gw-rc-grid textarea,.gw-rc .gj_recp_itm_rate{width:100%!important;height:42px!important;margin:0!important;padding:8px 12px!important;border:1px solid #cbd5e1!important;border-radius:8px!important;background-color:#fff;color:#1e293b!important;font-size:14px!important;line-height:1.5;box-shadow:none!important}
+.gw-rc .gw-rc-grid textarea{height:88px!important;resize:vertical}
+.gw-rc .gw-rc-grid input[readonly]{background-color:#f1f5f9;color:#475569!important}
+.gw-rc .gw-rc-grid select{padding-right:36px!important;-webkit-appearance:none;-moz-appearance:none;appearance:none;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23364978' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center!important}
+.gw-rc .gw-rc-grid select:disabled{background-color:#f1f5f9!important;cursor:not-allowed}
+.gw-rc .gw-rc-grid input:focus,.gw-rc .gw-rc-grid select:focus,.gw-rc .gw-rc-grid textarea:focus,.gw-rc .gj_recp_itm_rate:focus{border-color:#364978!important;outline:0;box-shadow:0 0 0 3px rgba(54,73,120,.15)!important}
+.gw-rc-customer{margin:0;padding:8px 18px}
+.gw-rc-customer>div{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
+.gw-rc-customer>div:last-child{border-bottom:0}
+.gw-rc-customer dt{flex:0 0 104px;color:#64748b;font-weight:500}
+.gw-rc-customer dd{flex:1;min-width:0;margin:0;font-weight:600;overflow-wrap:anywhere}
+.gw-rc-table{width:100%;margin:0;border-collapse:collapse}
+.gw-rc-table thead th{padding:11px 16px!important;border:0!important;background:#364978!important;color:#fff!important;font-size:12px!important;font-weight:600;letter-spacing:.4px;text-align:left;text-transform:uppercase;white-space:nowrap}
+.gw-rc-table tbody td{padding:12px 16px!important;border:0!important;border-bottom:1px solid #e3e8f0!important;background:#fff;color:#1e293b;font-size:14px!important;text-align:left;vertical-align:middle!important}
+.gw-rc-table th:first-child,.gw-rc-table td:first-child{width:52px;text-align:center!important}
+.gw-rc-table td:last-child,.gw-rc-table thead th:last-child{width:230px}
+.gw-rc-table .gj_recp_itm_id{position:static!important;width:17px!important;height:17px!important;margin:0!important;accent-color:#364978;cursor:pointer}
+.gw-rc-table .gj_recp_itm_rate{text-align:right;font-weight:600}
+.gw-rc-table .gj_net_paid_row th{padding:14px 16px!important;border:0!important;background:#eef2f9!important;color:#364978!important;font-size:14px!important;font-weight:700;text-align:right!important}
+.gw-rc-table .gj_net_paid_row p{margin:0;color:#364978;font-size:20px;font-weight:700}
+.gw-rc-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin:16px 0 24px;padding:14px 18px;border:1px solid #e3e8f0;border-radius:10px;background:#fff}
+.gw-rc-actions p{flex:1 1 260px;margin:0;color:#64748b;font-size:13px}
+.gw-rc .gw-rc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;height:42px;margin:0;padding:0 22px;border:1px solid #364978;border-radius:8px;background:#fff;color:#364978;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;box-shadow:none}
+/* !important: AdminLTE.css forces a dark background and no border on every button:hover. */
+.gw-rc .gw-rc-btn{transition:background-color .15s,color .15s,box-shadow .15s}
+.gw-rc .gw-rc-btn:hover{border:1px solid #364978!important;background:#364978!important;color:#fff!important;box-shadow:0 3px 10px rgba(54,73,120,.25)}
+.gw-rc .gw-rc-btn:focus{outline:0}
+.gw-rc .gw-rc-btn:focus-visible,.gw-rc-popup-x:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(54,73,120,.3)}
+.gw-rc .gw-rc-btn.is-primary{border-color:#16a34a;background:#16a34a;color:#fff}
+.gw-rc .gw-rc-btn.is-primary:hover{border-color:#15803d!important;background:#15803d!important;box-shadow:0 3px 10px rgba(21,128,61,.28)}
+.gw-rc-popup{width:min(940px,calc(100vw - 24px));max-width:none;height:calc(100vh - 40px);max-height:none;margin:auto;padding:0;border:0;border-radius:12px;background:#fff;box-shadow:0 20px 60px rgba(15,23,42,.35);overflow:hidden}
+.gw-rc-popup[open]{display:flex;flex-direction:column}
+.gw-rc-popup::backdrop{background:rgba(15,23,42,.55)}
+.gw-rc-popup-head{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#364978}
+.gw-rc-popup-head .gw-rc-icon{flex-basis:34px;height:34px;color:#fff;font-size:15px}
+.gw-rc-popup-head h3{margin:0;color:#fff;font-size:17px;font-weight:700}
+.gw-rc-popup-x{width:34px;height:34px;margin-left:auto;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.gw-rc .gw-rc-popup-x:hover{background:rgba(255,255,255,.3)!important;color:#fff}
+.gw-rc-popup-body{position:relative;flex:1;min-height:0;background:#f1f5f9}
+.gw-rc-popup-body iframe{position:relative;display:block;width:100%;height:100%;border:0;opacity:0}
+.gw-rc-popup-body.is-ready iframe{opacity:1}
+.gw-rc-popup-loading{position:absolute;top:40%;width:100%;margin:0;color:#64748b;text-align:center}
+.gw-rc-popup-body.is-ready .gw-rc-popup-loading{display:none}
+.gw-rc-popup-foot{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;padding:12px 18px;border-top:1px solid #e3e8f0;background:#fff}
+.gw-rc-popup-foot span{flex:1 1 180px;color:#64748b;font-size:13px}
+@media(max-width:991px){.gw-rc-top{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:600px){.gw-rc-grid{grid-template-columns:minmax(0,1fr)}.gw-rc-head{flex-wrap:wrap}.gw-rc-no{margin-left:0}.gw-rc-actions .gw-rc-btn{flex:1 1 auto}}
 </style>
+<?php $gw_h = function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8', false); }; ?>
 <section class="content-header">
   <h1>Receipt</h1>
   <ol class="breadcrumb">
     <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i>Dashboard</a></li>
-    <li class="active">Generate Receipt</li>
-    
+    <li class="active"><?php echo $requested_receipt_id ? 'Edit Receipt' : 'Generate Receipt'; ?></li>
   </ol>
   <div class="topbackplusadd"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="javascript:window.history.go(-1);" data-original-title="Back"><i class="fa fa-reply"></i></a> </div>
 </section>
 
-<section class="content gj_recp_add_edit_sec">
-<!-- Full Width boxes (Stat box) -->
-<div class="row">
+<section class="content">
+<form id="recp_form" class="gw-rc" action="<?php echo $form_url; ?>" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="receipt_id" value="<?php echo $receipt_id; ?>">
+    <input type="hidden" name="lead_id" value="<?php echo $lead_id; ?>">
+    <input type="hidden" name="deal_id" value="<?php echo (int)$deal_id; ?>">
+    <input type="hidden" name="invoice_id" value="<?php echo (int)$invoice_id; ?>">
+    <input type="hidden" name="receipt_no" value="<?php echo $gw_h($receipt_no); ?>">
+    <input type="hidden" name="receipt_customer_name" value="<?php echo $gw_h($receipt_customer_name); ?>">
+    <input type="hidden" name="receipt_customer_address" value="<?php echo $gw_h($receipt_customer_address); ?>">
+    <input type="hidden" name="receipt_customer_contact" value="<?php echo $gw_h($receipt_customer_contact); ?>">
+    <input type="hidden" name="receipt_customer_email" value="<?php echo $gw_h($receipt_customer_email); ?>">
+    <input type="hidden" name="receipt_complex" value="<?php echo $gw_h($receipt_complex); ?>">
+    <input type="hidden" name="receipt_sub_division" value="<?php echo $gw_h($receipt_sub_division); ?>">
+    <input type="hidden" name="receipt_unit" value="<?php echo $gw_h($receipt_unit); ?>">
+    <input type="hidden" name="complex" value="<?php echo $gw_h($complex); ?>">
+    <input type="hidden" name="sub_division" value="<?php echo $gw_h($sub_division); ?>">
+    <input type="hidden" name="unit_name" value="<?php echo $gw_h($unit_name); ?>">
 
-  <div class="col-md-12">
-  
-    
-    <div class="box box-info input-main">
-        <div class="box-header">
+    <header class="gw-rc-head">
+        <span class="gw-rc-icon"><i class="fa fa-file-text-o"></i></span>
+        <div>
+            <h2><?php echo $requested_receipt_id ? 'Edit Receipt' : 'Generate Receipt'; ?></h2>
+            <p>Choose the template, check the amount, then preview the receipt.</p>
         </div>
-        
-        <form id="recp_form" action="<?php echo $form_url; ?>" method="post" enctype="multipart/form-data">
-            <input type="hidden" name="receipt_id" value="<?php echo $receipt_id; ?>">
-            <input type="hidden" name="lead_id" value="<?php echo $lead_id; ?>">
-            <input type="hidden" name="deal_id" value="<?php echo (int)$deal_id; ?>">
-            <input type="hidden" name="invoice_id" value="<?php echo (int)$invoice_id; ?>">
-        
-            <div class="box-body">
-                <span style="color: red;">
-                    <?php echo htmlspecialchars($msg, ENT_QUOTES, 'UTF-8'); ?>
-                </span>
+        <span class="gw-rc-no"><?php echo $gw_h($receipt_no); ?></span>
+    </header>
+    <?php if ($msg !== '') { ?><div class="gw-rc-error" role="alert"><?php echo $gw_h($msg); ?></div><?php } ?>
 
-                <div id="errobookingmessage">
+    <div class="gw-rc-top">
+        <div class="gw-rc-card">
+            <h3><i class="fa fa-pencil-square-o"></i>Receipt Details</h3>
+            <div class="gw-rc-grid">
+                <?php /* Receipt templates of the contract's biller profile; the list follows the selected invoice row. */
+                $gw_receipt_template_ready = gateway_receipt_template_supported($link);
+                $gw_receipt_template_stored = isset($rowcheck['receipt_template']) ? (string)$rowcheck['receipt_template'] : '';
+                $gw_receipt_template = isset($_POST['receipt_template']) && is_string($_POST['receipt_template'])
+                    ? $_POST['receipt_template'] : $gw_receipt_template_stored;
+                if (!$legacy_receipt_allocations) { ?>
+                <div class="gw-rc-wide">
+                    <label for="receipt_template">Receipt Template</label>
+                    <select name="receipt_template" id="receipt_template" data-selected="<?php echo $gw_h($gw_receipt_template); ?>"<?php echo $gw_receipt_template_ready ? '' : ' disabled'; ?>>
+                        <option value="">Select an invoice first</option>
+                    </select>
+                    <?php if (!$gw_receipt_template_ready) { ?><small class="text-danger">Run install/20261228_receipt_template.sql on this database to choose templates.</small><?php } ?>
                 </div>
-
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="row">
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label for="receipt_no">Receipt No :</label>
-
-                                    <input type="text" name="receipt_no" id="receipt_no" value="<?php echo $receipt_no; ?>" readonly>                      
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="receipt_date">Receipt Date :</label>
-
-                                    <input type="date" name="receipt_date" id="receipt_date" value="<?php echo $receipt_date; ?>">                      
-                                </div>
-                            </div>
-
-                            <!-- <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="receipt_due_date">Due Date :</label>
-
-                                    <input type="date" name="receipt_due_date" id="receipt_due_date" value="<?php echo $receipt_due_date; ?>">
-                                </div>
-                            </div> -->
-
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="receipt_ref_no">Reference Code :</label>
-
-                                    <input type="text" name="receipt_ref_no" id="receipt_ref_no" value="<?php echo $receipt_ref_no; ?>" readonly>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="status">Status :</label>
-
-                                    <select name="status" id="status">
-                                        <option value=""> Select Status</option>
-                                        <option <?php if($status==1){echo 'selected';}?> value="1"> Open</option>
-                                        <option <?php if($status==2){echo 'selected';}?> value="2"> Close</option>
-                                    </select> 
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="gj_recp_cus_dets">
-                            <input type="hidden" value="<?php echo $receipt_customer_name; ?>" name="receipt_customer_name">
-                            <input type="hidden" value="<?php echo $receipt_customer_address; ?>" name="receipt_customer_address">
-                            <input type="hidden" value="<?php echo $receipt_customer_contact; ?>" name="receipt_customer_contact">
-                            <input type="hidden" value="<?php echo $receipt_customer_email; ?>" name="receipt_customer_email">
-
-                            <p class="gj_recp_cus_data">Customer Name : <span><?php echo $receipt_customer_name; ?></span></p>
-                            <p class="gj_recp_cus_data">Address : <span><?php echo $receipt_customer_address; ?></span></p>
-                            <p class="gj_recp_cus_data">Contact No : <span><?php echo $receipt_customer_contact; ?></span></p>
-
-                            <input type="hidden" name="receipt_complex" value="<?php echo $receipt_complex; ?>">
-                            <input type="hidden" name="receipt_sub_division" value="<?php echo $receipt_sub_division; ?>">
-                            <input type="hidden" name="receipt_unit" value="<?php echo $receipt_unit; ?>" class="gj_recp_unit">
-
-                            <input type="hidden" name="complex" value="<?php echo $complex; ?>" class="gj_complex">
-                            <input type="hidden" name="sub_division" value="<?php echo $sub_division; ?>" class="gj_sub_division">
-                            <input type="hidden" name="unit_name" value="<?php echo $unit_name; ?>" class="gj_unit_name">
-
-                            <p class="gj_recp_cmlx_data">Complex : <span><?php echo $complex; ?></span></p>
-                            <p class="gj_recp_cmlx_data">Sub Division : <span><?php echo $sub_division; ?></span></p>
-                            <p class="gj_recp_cmlx_data">Unit : <span></span><?php echo $unit_name; ?></p>
-                        </div>
-                    </div>
+                <?php } ?>
+                <div>
+                    <label for="receipt_date">Receipt Date</label>
+                    <input type="date" name="receipt_date" id="receipt_date" value="<?php echo $gw_h($receipt_date); ?>">
                 </div>
+                <div>
+                    <label for="status">Status</label>
+                    <select name="status" id="status">
+                        <option value="">Select Status</option>
+                        <option <?php if($status==1){echo 'selected';}?> value="1">Open</option>
+                        <option <?php if($status==2){echo 'selected';}?> value="2">Close</option>
+                    </select>
+                </div>
+                <div class="gw-rc-wide">
+                    <label for="receipt_ref_no">Reference Code</label>
+                    <input type="text" name="receipt_ref_no" id="receipt_ref_no" value="<?php echo $gw_h($receipt_ref_no); ?>" readonly>
+                </div>
+            </div>
+        </div>
 
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="gj_recp_itm_table table-responsive">
-                            <table class="table table-striped table-bordered inv-add">
-                                <thead>
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Invoice No</th>
-                                        <th>Due Date</th>
-                                        <th>Status</th>
-                                        <th>Amount</th>
-                                        <th>Amount to Pay</th>
-                                    </tr>
-                                </thead>
+        <div class="gw-rc-card">
+            <h3><i class="fa fa-user"></i>Customer</h3>
+            <dl class="gw-rc-customer">
+                <?php foreach (array('Name'=>$receipt_customer_name, 'Address'=>$receipt_customer_address, 'Contact No'=>$receipt_customer_contact,
+                    'Complex'=>$complex, 'Sub Division'=>$sub_division, 'Unit'=>$unit_name) as $gw_label => $gw_value) { ?>
+                    <div><dt><?php echo $gw_label; ?></dt><dd><?php echo trim((string)$gw_value) !== '' ? $gw_h($gw_value) : '-'; ?></dd></div>
+                <?php } ?>
+            </dl>
+        </div>
+    </div>
 
-                                <tbody class="gj_recp_tbdy">
-                                    <?php
+    <div class="gw-rc-card">
+        <h3><i class="fa fa-list-alt"></i>Invoice</h3>
+        <div class="table-responsive" style="margin:0;border:0">
+            <table class="gw-rc-table">
+                <thead>
+                    <tr><th>#</th><th>Invoice No</th><th>Due Date</th><th>Status</th><th>Amount</th><th>Amount to Pay</th></tr>
+                </thead>
+                <tbody class="gj_recp_tbdy">
+<?php
                                     $invoice_scope = gateway_receipt_building_scope('b');
                                     $booking_scope = gateway_receipt_invoice_filter($deal_id, $lead_id);
                                     $invoice_join = "LEFT JOIN tbl_add_unit u ON u.uid=a.invoice_unit
@@ -712,7 +683,7 @@ if ($requested_receipt_id) {
                                         $invoice_key = (int)$value['invoice_id'];
                                         $recorded_paid = $requested_receipt_id ? (float)$value['amount_paid'] : 0;
                                         $available = round(max(0, (float)$value['invoice_net_total'] - (float)$value['allocated'] + $recorded_paid), 2); ?>
-                                        <tr<?php echo gateway_receipt_allows_voucher(gateway_receipt_invoice_layout($invoice_key, $link)) ? ' data-voucher="1"' : ''; ?>>
+                                        <tr data-invoice="<?php echo $invoice_key; ?>" data-templates="<?php echo htmlspecialchars(json_encode(gateway_receipt_invoice_templates($invoice_key, $gw_receipt_template_stored, $link)), ENT_QUOTES, 'UTF-8'); ?>">
                                             <td>
                                                 <?php if (!$legacy_receipt_allocations) { ?>
                                                     <input type="checkbox" <?php if ($requested_receipt_id || mysql_num_rows($result_ids) === 1) echo 'checked'; ?>
@@ -739,98 +710,34 @@ if ($requested_receipt_id) {
                                             </td>
                                         </tr>
                                     <?php } ?>
+                    <tr class="gj_net_paid_row">
+                        <th colspan="5">Net Amount Paid</th>
+                        <th>
+                            <p>$ <span class="gj_net_amt_paid"><?php echo $receipt_net_amount_paid; ?></span></p>
+                            <input value="<?php echo $receipt_net_amount_paid; ?>" type="hidden" name="receipt_net_amount_paid" class="gj_net_amt_paid_val">
+                        </th>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
 
-                                   <tr class="gj_net_paid_row">
-    <th colspan="5">Net Amount Paid :</th>
-    <th>
-        <p>$ <span class="gj_net_amt_paid"><?php echo $receipt_net_amount_paid; ?></span></p>
-        <input value="<?php echo $receipt_net_amount_paid; ?>" type="hidden" name="receipt_net_amount_paid" class="gj_net_amt_paid_val">
-    </th>
-</tr>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <p class="gj_note_inf">Note : Select the Invoices to get added on the Receipt</p>
-                    </div>
-                </div>
-
-                <?php /* Receipt template (2026-12-16): Tax Receipt or Voucher Receipt for Tax Invoice invoices. */
-                if (gateway_receipt_template_supported($link)) {
-                    $gw_receipt_template = isset($_POST['receipt_template']) ? (string)$_POST['receipt_template']
-                        : (isset($rowcheck['receipt_template']) ? (string)$rowcheck['receipt_template'] : '');
-                    $gw_receipt_template = $gw_receipt_template === 'voucher' ? 'voucher' : 'tax'; ?>
-                <div class="row gw-rt" id="gwReceiptTemplate" hidden>
-                    <div class="col-md-12">
-                        <input type="hidden" name="receipt_template_posted" value="1">
-                        <label class="gw-rt-label">Receipt Template :</label>
-                        <div class="gw-rt-opts">
-                            <label class="gw-rt-opt"><input type="radio" name="receipt_template" value="tax"<?php echo $gw_receipt_template === 'tax' ? ' checked' : ''; ?>>
-                                <span><b>Tax Receipt</b><small>Official receipt with company header and VAT No.</small></span></label>
-                            <label class="gw-rt-opt"><input type="radio" name="receipt_template" value="voucher"<?php echo $gw_receipt_template === 'voucher' ? ' checked' : ''; ?>>
-                                <span><b>Voucher Receipt</b><small>Same layout titled Voucher Receipt, with Date Paid and Verified by</small></span></label>
-                        </div>
-                        <p class="gw-rt-note">Shown because the selected invoice uses the Tax Invoice template.</p>
-                    </div>
-                </div>
-                <style>
-                    .gw-rt[hidden]{display:none!important}
-                    .gw-rt{margin:6px 0 14px}
-                    .gw-rt-label{display:block;font-weight:600;margin-bottom:6px}
-                    .gw-rt-opts{display:flex;flex-wrap:wrap;gap:10px}
-                    .gw-rt-opt{display:flex!important;align-items:flex-start;gap:9px;margin:0!important;padding:10px 14px;border:1px solid #d5deea;border-radius:7px;background:#fff;cursor:pointer;font-weight:400!important;min-width:260px}
-                    .gw-rt-opt input{margin:3px 0 0!important}
-                    .gw-rt-opt b{display:block;color:#1e293b}
-                    .gw-rt-opt small{color:#64748b}
-                    .gw-rt-opt:has(input:checked){border-color:#364978;background:#eef2f9}
-                    .gw-rt-note{margin:6px 0 0;font-size:12px;color:#64748b}
-                </style>
-                <script>
-                (function () {
-                    var box = document.getElementById('gwReceiptTemplate');
-                    function sync() {
-                        var show = false;
-                        Array.prototype.forEach.call(document.querySelectorAll('.gj_recp_tbdy tr[data-voucher="1"]'), function (tr) {
-                            var c = tr.querySelector('.gj_recp_itm_id');
-                            if (!c || c.checked) show = true;
-                        });
-                        box.hidden = !show;
-                    }
-                    document.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('gj_recp_itm_id')) sync(); });
-                    sync();
-                })();
-                </script>
-                <?php } ?>
-
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="receipt_payment_method">Payment Mode :</label>
-
-                            <?php // $inv_pm = array('ABA Account','Direct Deposit','Telegraphic Transfer','Cash','Check','Bank transfer','Cash refund','Check refund','Deposit refund','City ledge','System transfer','Deposit transfer','Fund transfer','Visa','Master card','American Express','China union','Union pay','Credit card refund'); ?>
-                            <select class="form-control" name="receipt_payment_method" id="receipt_payment_method">
+    <div class="gw-rc-card">
+        <h3><i class="fa fa-credit-card"></i>Payment</h3>
+        <div class="gw-rc-grid">
+            <div>
+                <label for="receipt_payment_method">Payment Mode</label>
+<select class="form-control" name="receipt_payment_method" id="receipt_payment_method">
                                 <option value="">Select Payment Mode</option>
                                 <?php $inv_pm_result = mysql_query("SELECT * FROM payment_modes WHERE is_active=1 order by pay_mode_id ASC ",$link);
                                 while($inv_pm_row = mysql_fetch_array($inv_pm_result)){ ?>
                                   <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if($receipt_payment_method==$inv_pm_row['mode_name']){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
                                 <?php } ?>
-                            </select>                    
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="receipt_remarks">Remarks :</label>
-
-                            <textarea name="receipt_remarks" id="receipt_remarks" rows="5"><?php echo $receipt_remarks; ?></textarea>
-                        </div>
-                    </div>
-
-                    <div class="col-md-12">
-                        <div class="form-group">
-                            <label for="created_user_type">User stamp :</label>
-
-                            <?php  
+                            </select>
+            </div>
+            <div>
+                <label>User Stamp</label>
+<?php  
                               if($created_user && $created_user_type) {
                                 if($created_user_type == 1) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_admin WHERE aid =".$created_user,$link);
@@ -862,31 +769,38 @@ if ($requested_receipt_id) {
                                 }
                               }
                             ?>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="gj_submit_but_div">
-                            <button type="button" class="gj_recp_submit_but btn btn-success">Save</button>
-                        </div>
-                    </div>
-                </div>
             </div>
-            <!-- /.box-body -->        
-        </form>
+            <div class="gw-rc-wide">
+                <label for="receipt_remarks">Remarks</label>
+                <textarea name="receipt_remarks" id="receipt_remarks" rows="3"><?php echo $receipt_remarks; ?></textarea>
+            </div>
+        </div>
     </div>
-    <!-- /.box -->
-  </div>
-</div>
-</section>
-<style>
-  input,select,textarea{
-    width: 100%;
-  }
 
-</style>
+    <div class="gw-rc-actions">
+        <p><i class="fa fa-info-circle"></i> One receipt is generated for the selected invoice.</p>
+        <?php if (!$legacy_receipt_allocations) { ?><button type="button" id="receipt_template_preview" class="gw-rc-btn" style="display:none"><i class="fa fa-eye"></i> Preview</button><?php } ?>
+        <button type="button" class="gj_recp_submit_but gw-rc-btn is-primary"><i class="fa fa-check"></i> <?php echo $requested_receipt_id ? 'Save Receipt' : 'Generate Receipt'; ?></button>
+    </div>
+
+    <dialog class="gw-rc-popup" id="receipt_preview_popup" aria-labelledby="receipt_preview_title">
+        <div class="gw-rc-popup-head">
+            <span class="gw-rc-icon"><i class="fa fa-eye"></i></span>
+            <h3 id="receipt_preview_title">Receipt Preview</h3>
+            <button type="button" class="gw-rc-popup-x" data-close-preview aria-label="Close">&times;</button>
+        </div>
+        <div class="gw-rc-popup-body">
+            <p class="gw-rc-popup-loading"><i class="fa fa-spinner fa-spin"></i> Loading preview...</p>
+            <iframe id="receipt_preview_frame" title="Receipt preview"></iframe>
+        </div>
+        <div class="gw-rc-popup-foot">
+            <span>Preview only. Nothing is saved yet.</span>
+            <button type="button" class="gw-rc-btn" data-close-preview>Close</button>
+            <button type="button" class="gw-rc-btn is-primary" id="receipt_preview_generate"><i class="fa fa-check"></i> <?php echo $requested_receipt_id ? 'Save Receipt' : 'Generate Receipt'; ?></button>
+        </div>
+    </dialog>
+</form>
+</section>
 
 <script type="text/javascript">
     var legacyAllocations = <?php echo $legacy_receipt_allocations ? 'true' : 'false'; ?>;
@@ -905,6 +819,57 @@ if ($requested_receipt_id) {
     }
 
     calculate();
+
+    // Receipt Template: the templates of the selected invoice's biller profile, and a preview of this receipt.
+    (function () {
+        var select = document.getElementById('receipt_template'), preview = document.getElementById('receipt_template_preview');
+        if (!select) return;
+        var view = <?php echo json_encode(WEB_URL.'invoice/view_receipt.php?'); ?>;
+        var receiptId = <?php echo (int)$receipt_id; ?>, wanted = select.getAttribute('data-selected'), shown = null;
+        function row() { return $('.gj_recp_itm_id:checked').first().closest('tr'); }
+        function sync() {
+            var tr = row(), id = tr.length ? String(tr.data('invoice')) : '';
+            if (shown === id) return;
+            shown = id;
+            var data = tr.length ? tr.data('templates') : null;
+            select.innerHTML = '';
+            if (!data || !Object.keys(data.options).length) {
+                select.add(new Option('Select an invoice first', ''));
+                preview.style.display = 'none';
+                return;
+            }
+            var chosen = data.options[wanted] ? wanted : data.default;
+            Object.keys(data.options).forEach(function (key) {
+                select.add(new Option(data.options[key] + (key === data.default ? ' (Default)' : ''), key, false, key === chosen));
+            });
+            preview.style.display = '';
+        }
+        select.addEventListener('change', function () { wanted = select.value; });
+        var popup = document.getElementById('receipt_preview_popup'), frame = document.getElementById('receipt_preview_frame');
+        preview.addEventListener('click', function () {
+            var query = receiptId ? {id: receiptId} : {preview_invoice: shown};
+            query.preview_receipt = select.value;
+            query.amount = row().find('.gj_recp_itm_rate').val();
+            query.date = $('#receipt_date').val();
+            query.mode = $('#receipt_payment_method').val();
+            query.remarks = $('#receipt_remarks').val();
+            query.popup = 1;
+            frame.parentNode.classList.remove('is-ready');
+            frame.src = view + $.param(query);
+            popup.showModal();
+        });
+        frame.addEventListener('load', function () { if (frame.getAttribute('src')) frame.parentNode.classList.add('is-ready'); });
+        popup.addEventListener('click', function (e) {
+            if (e.target === popup || e.target.closest('[data-close-preview]')) popup.close();
+        });
+        // Close first: the confirmation box opens on the page behind the popup.
+        document.getElementById('receipt_preview_generate').addEventListener('click', function () {
+            popup.close();
+            $('.gj_recp_submit_but').trigger('click');
+        });
+        $('body').on('change', '.gj_recp_itm_id', sync);
+        sync();
+    })();
 
     $('body').on('keyup', '.gj_recp_itm_rate', function(event){
         if($(this).closest('tr').find('.gj_recp_amt').text()) {
