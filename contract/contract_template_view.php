@@ -97,6 +97,8 @@ $title = isset($docs[$key]) ? $docs[$key]['name'] : $key;
 $cn = isset($docs[$key]) ? $docs[$key]['cn'] : '';
 $e = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
 $ref = trim((string)$contract['contreact_ref_no']) !== '' ? $contract['contreact_ref_no'] : '#' . $contract_id;
+require_once __DIR__ . '/generated_contract_helpers.php';
+if ($doc['error'] === '') gateway_generated_contract_handle_post($contract_id, 'template', $title, $doc['file'] . '.pdf', $doc['css'], $doc['html'], $link);
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -126,6 +128,8 @@ html,body{margin:0;background:#e9edf3;font-family:"Source Sans Pro","Segoe UI",A
 .cv-note{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;margin:0 auto 14px;max-width:794px;border-radius:8px;font-size:13px;line-height:1.45;background:#eef3fb;border:1px solid #d7e1f2;color:#334a74}
 .cv-note.is-warn{background:#fff8eb;border-color:#f3dcae;color:#8a5300}
 .cv-note.is-error{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.cv-note.is-ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.cv-note[hidden]{display:none}
 .cv-note a{color:inherit;font-weight:700}
 .cv-doc{display:flex;justify-content:center}
 .cv-doc .tfdoc{margin:0 auto}
@@ -164,6 +168,7 @@ html,body{margin:0;background:#e9edf3;font-family:"Source Sans Pro","Segoe UI",A
 </div>
 
 <div class="cv-wrap">
+  <div class="cv-note is-ok" id="cvGenerated" role="status" hidden><i class="fa fa-check-circle"></i><div>The contract PDF was generated. <a href="#">View Generated Contract</a></div></div>
   <?php if ($doc['error'] !== '') { ?>
     <div class="cv-note is-error"><i class="fa fa-exclamation-circle"></i><div><?php echo $e($doc['error']); ?> <a href="<?php echo $e($default_url); ?>">Open the standard contract view</a>.</div></div>
   <?php } else { ?>
@@ -190,6 +195,7 @@ html,body{margin:0;background:#e9edf3;font-family:"Source Sans Pro","Segoe UI",A
 <script src="<?php echo WEB_URL; ?>dist/js/jspdf/jspdf.debug.js"></script>
 <script src="<?php echo WEB_URL; ?>dist/js/vendor/html-to-image-1.11.13.js"></script>
 <script src="<?php echo WEB_URL; ?>dist/js/gw-contract-pdf.js?v=3"></script>
+<?php echo gateway_generated_contract_script($contract_id, 'template', $doc['css'], $doc['html']); ?>
 <script>
 (function () {
   var doc = document.querySelector('#cvDocHost .tfdoc');
@@ -213,7 +219,11 @@ html,body{margin:0;background:#e9edf3;font-family:"Source Sans Pro","Segoe UI",A
   function pdf(btn) {
     var html = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Generating PDF…';
-    window.gwContractPdf(doc, fileName).catch(function (err) {
+    // keep a copy of what was generated: contract_list.php then shows View Generated Contract
+    window.gwContractPdf(doc, fileName).then(window.gwContractGenerated).then(function (url) {
+      var note = document.getElementById('cvGenerated');
+      note.querySelector('a').href = url; note.hidden = false;
+    }).catch(function (err) {
       alert(err && err.message ? err.message : 'Could not generate the PDF.');
     }).then(function () { btn.disabled = false; btn.innerHTML = html; });
   }

@@ -231,15 +231,9 @@ if ($template) {
 }
 $file_base = trim(preg_replace('/[^A-Za-z0-9_.-]+/', '-', (string)$reference), '-');
 if ($file_base === '') $file_base = 'contract-'.$contract_id;
+require_once __DIR__.'/generated_contract_helpers.php';
+ob_start(); // the document's CSS is also kept with a generated copy
 ?>
-<!DOCTYPE html>
-<html lang="<?php echo $language; ?>">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?php echo $escape($title.' '.$reference); ?></title>
-    <link rel="stylesheet" href="../dist/css/gateway-document-fonts.css?v=20261201" data-gateway-document-fonts>
-    <style>
     body { margin: 0; padding: 16px; background: #f4f5f6; color: #222; font: 14px/1.5 Roboto, Battambang, "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
     .gw-contract-actions { max-width: 794px; margin: 0 auto 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .gw-contract-actions a, .gw-contract-actions button { padding: 6px 9px; border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #1e3c63; font: inherit; text-decoration: none; cursor: pointer; }
@@ -271,6 +265,19 @@ if ($file_base === '') $file_base = 'contract-'.$contract_id;
         .gw-contract-document { width: 100%; padding: 0; }
         .gw-contract-document tr, .gw-contract-document img { break-inside: avoid; }
     }
+<?php
+$document_css = ob_get_clean();
+if ($document_html !== '') gateway_generated_contract_handle_post($contract_id, 'standard', $title, $file_base.'.pdf', $document_css, $document_html, $link);
+?>
+<!DOCTYPE html>
+<html lang="<?php echo $language; ?>">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?php echo $escape($title.' '.$reference); ?></title>
+    <link rel="stylesheet" href="../dist/css/gateway-document-fonts.css?v=20261201" data-gateway-document-fonts>
+    <style>
+<?php echo $document_css; ?>
     </style>
 </head>
 <body>
@@ -284,9 +291,10 @@ if ($file_base === '') $file_base = 'contract-'.$contract_id;
         <?php } ?>
         <?php if ($document_html !== '') { ?>
             <button type="button" onclick="window.print()">Print</button>
-            <button type="button" id="gateway-contract-pdf">Download PDF</button>
+            <button type="button" id="gateway-contract-pdf">Generate PDF</button>
             <button type="button" id="gateway-contract-doc">Download DOC</button>
             <span role="status" id="gateway-contract-pdf-status"></span>
+            <a href="#" id="gateway-contract-generated" hidden>View Generated Contract</a>
         <?php } ?>
     </nav>
     <div class="gw-contract-meta">
@@ -303,7 +311,8 @@ if ($file_base === '') $file_base = 'contract-'.$contract_id;
         </article>
         <script src="../dist/js/jspdf/jspdf.debug.js"></script>
         <script src="../dist/js/vendor/html-to-image-1.11.13.js"></script>
-        <script src="../dist/js/gateway-document-pdf.js?v=20261201-2"></script>
+        <script src="../dist/js/gateway-document-pdf.js?v=20261228"></script>
+        <?php echo gateway_generated_contract_script($contract_id, 'standard', $document_css, $document_html); ?>
         <script>
         (function () {
             var fileBase = <?php echo json_encode($file_base); ?>;
@@ -314,6 +323,12 @@ if ($file_base === '') $file_base = 'contract-'.$contract_id;
                 keepTogether: 'img, tr, h1, h2, h3, h4, p, li',
                 filename: fileBase + '.pdf',
                 printOnRemoteImage: true,
+                onGenerated: function () { // contract_list.php then shows View Generated Contract
+                    window.gwContractGenerated().then(function (url) {
+                        var view = document.getElementById('gateway-contract-generated');
+                        view.href = url; view.hidden = false;
+                    }).catch(function (error) { alert(error.message); });
+                },
                 autoDownload: <?php echo isset($_GET['pdf']) ? 'true' : 'false'; ?>
             });
             function exportDoc() {

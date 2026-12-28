@@ -162,6 +162,7 @@
                         if (top < height) return renderPage();
                         pdf.save(settings.filename);
                         finish(true);
+                        if (settings.onGenerated) settings.onGenerated();
                     });
                 }
 
