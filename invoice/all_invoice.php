@@ -23,6 +23,7 @@ if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
 }
+require_once __DIR__.'/contract_client_cell.php';
  $session = $_SESSION['objLogin'];
  $user_id = $session['user_id'];
  $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id = roles.role_id where staff_id='$user_id' ",$link);
@@ -215,6 +216,19 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
       <h4><i class="icon fa fa-check"></i> <?php echo $_data['success'];?> !</h4>
       <?php echo $msg; ?> </div>
 
+    <style>
+      /* Filter bar: every control the same height, on one centre line (2026-12-28) */
+      .gj_filt_invoice form.input-main{align-items:center}
+      .gj_filt_invoice form.input-main select,.gj_filt_invoice form.input-main input:not([type=hidden]){flex:1 1 130px;width:auto!important;min-width:0;height:40px!important;margin:0!important;box-sizing:border-box}
+      .gj_filt_invoice .gj_srh_unit_but{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;height:40px!important;min-width:110px;margin:0!important;padding:0 20px!important;border:0!important;border-radius:7px!important;background:#364978!important;color:#fff!important;font-size:13px!important;font-weight:600;line-height:1!important;position:static!important;float:none!important;transform:none!important}
+      .inv_lists td:nth-child(2){white-space:nowrap}
+      .inv_lists td.gw-cc{min-width:140px}
+      .inv_lists td.gw-cc a.gw-cc-no{display:block;margin:0 0 3px!important;color:#364978;font-weight:700;white-space:nowrap}
+      .inv_lists td.gw-cc a.gw-cc-no:hover{text-decoration:underline}
+      .inv_lists td.gw-cc .gw-cc-name{display:block;color:#475569}
+      .inv_lists td.gw-cc .gw-cc-none{display:block;margin-bottom:3px;color:#94a3b8;font-style:italic}
+      .gj_filt_invoice .gj_srh_unit_but:hover,.gj_filt_invoice .gj_srh_unit_but:focus{background:#2a3a62!important;color:#fff!important}
+    </style>
     <div class="gj_filt_invoice">
       <form action="<?php echo $form_url; ?>" method="get" enctype="multipart/form-data" style="display:flex; gap:15px; flex-wrap:wrap;" class="input-main "> 
         <?php /* keep RCON / SCON type when filtering (2026-12-25) */ if(isset($_GET['dealtype']) && in_array($_GET['dealtype'],array('rental','deal'),true)) { ?><input type="hidden" name="dealtype" value="<?php echo $_GET['dealtype']; ?>"><?php } ?>
@@ -238,8 +252,8 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
           <select id="floorselect" name="srh_section" class="srh_section" style="width:14%;">
             <option value="">Select Sub Division</option>
               <?php
-              if(!empty($_GET["srh_complex"])&&!empty($_GET["srh_section"])){
-                  $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '".$_GET["srh_complex"]."'",$link);
+              if(!empty($_GET["srh_complex"])){
+                  $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = ".(int)$_GET["srh_complex"],$link);
                   while($row = mysql_fetch_array($floors_all)){
                       $selected = false;
                       if(!empty($_GET["srh_section"])&&$_GET["srh_section"]==$row['building_floor_id']){
@@ -256,8 +270,8 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
           <select id="unitselect" name="srh_unit" class="gj_srh_unit" style="width:14%;">
             <option value="">Select Unit</option>
               <?php
-              if(!empty($_GET["srh_section"])&&!empty($_GET["srh_unit"])){
-                  $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".$_GET["srh_section"],$link);;
+              if(!empty($_GET["srh_section"])){
+                  $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".(int)$_GET["srh_section"],$link);;
                   while($row = mysql_fetch_array($units_all)){
                       $selected = false;
                       if(!empty($_GET["srh_unit"])&&$_GET["srh_unit"]==$row['uid']){
@@ -297,7 +311,7 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
         <!-- <input type="date" name="srh_date" id="srh_date" class="gj_srh_date" placeholder="Date"> -->
 
 
-        <button type="submit" class="btn btn-success gj_srh_unit_but" style="border-radius:7px;">Submit</button>
+        <button type="submit" class="btn gj_srh_unit_but"><i class="fa fa-search"></i> Submit</button>
       </form>
     </div>
     
@@ -328,9 +342,8 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
             <tr>
               <th>Invoice No</th>
               <th >Issue Date</th>
-              <th>Complex</th>
-              <th>Sub Division</th>
-              <th>Unit</th>
+              <th>Unit Details</th>
+              <th>Contract / Client</th>
               <th>Payment Mode</th>
               <th>Invoice Amount</th>
               <th >Balance Amount Paid</th>
@@ -461,17 +474,11 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
                 } ?>
               </td>
 
-              <td>
-                <?php echo $row['complex']; ?>
-              </td>
-
-              <td>
-                <?php echo $row['flr_no']; ?>
-              </td>
-
-              <td>
-                <?php echo $row['unit_no']; ?>
-              </td>
+              <?php // Complex / Sub Division / Unit in one column, same format as contract_list.php (2026-12-28)
+              $unit_details = array();
+              foreach (array('complex', 'flr_no', 'unit_no') as $unit_part) { $unit_details[] = trim((string)$row[$unit_part]) !== '' ? trim((string)$row[$unit_part]) : '---'; } ?>
+              <td><?php echo htmlspecialchars(implode(' / ', $unit_details), ENT_QUOTES, 'UTF-8'); ?></td>
+              <?php echo gateway_contract_client_cell($row['checlist_his_id'], $row['invoice_customer_name'], $link); ?>
 
               <td><?php echo htmlspecialchars($row['invoice_payment_method'], ENT_QUOTES, 'UTF-8'); ?></td>
 

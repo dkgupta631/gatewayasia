@@ -18,6 +18,7 @@ else if($_SESSION['login_type']=="3")
 }*/
 include('../header.php');
 require_once __DIR__.'/../contract/grouped_invoice_helpers.php';
+require_once __DIR__.'/contract_client_banner.php';
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -135,6 +136,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 <!-- Full Width boxes (Stat box) -->
 <div class="row">
   <div class="col-xs-12">
+    <?php echo gateway_contract_client_banner($_GET, $link); ?>
     <div id="me" class="alert alert-danger alert-dismissable" style="display:<?php echo $delinfo; ?>">
       <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
       <h4><i class="icon fa fa-ban"></i><?php echo $_data['delete_text'];?> !</h4>
