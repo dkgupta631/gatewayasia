@@ -51,6 +51,17 @@ function gateway_biller_invoice_layout($biller) {
     return isset($named_layouts[$name]) ? $named_layouts[$name] : 'standard';
 }
 
+/* The biller with one invoice's own template (invoice.invoice_template, chosen per auto invoice, 2026-12-28).
+ * '' or an unknown key keeps the biller's default template. A Debit Note picked on a Tax Invoice biller
+ * carries no VAT: that biller's tax belongs to its Tax Invoice template. */
+function gateway_biller_with_invoice_template($biller, $template) {
+    $choices = gateway_invoice_layout_choices();
+    if (!$biller || !is_string($template) || !isset($choices[$template])) return $biller;
+    if ($template !== 'pfm_ot_tax' && gateway_biller_invoice_layout($biller) === 'pfm_ot_tax') $biller['tax_id'] = 0;
+    $biller['invoice_layout'] = $template;
+    return $biller;
+}
+
 function gateway_biller_document_name($biller) {
     if (gateway_biller_invoice_layout($biller) !== 'standard' && isset($biller['party_type'])
         && $biller['party_type'] === 'Owner' && !empty($biller['full_name'])) {

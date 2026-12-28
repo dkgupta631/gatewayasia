@@ -131,6 +131,12 @@
                             $current_unit_biller = gateway_invoice_transaction_type($schedule_type) !== ''
                                 ? gateway_unit_biller_profile((int)$cron_invoice_row['invoice_unit'], $schedule_type, $link)
                                 : false;
+                            // The plan's own invoice template also stays after a biller change (empty = biller default).
+                            $plan_template = isset($cron_invoice_row['invoice_template']) ? (string)$cron_invoice_row['invoice_template'] : '';
+                            if ($current_unit_biller && (int)$current_unit_biller['biller_profile_id'] !== (int)$cron_invoice_row['invoice_developer']) {
+                                $plan_template = gateway_biller_offered_invoice_template($current_unit_biller, $plan_template, $link);
+                            }
+                            $data['invoice_template'] = $plan_template === '' ? null : $plan_template;
                             if ($current_unit_biller) $data['invoice_developer'] = (int)$current_unit_biller['biller_profile_id'];
                             
                             $data['tax_id'] = $cron_invoice_row['tax_id'];
@@ -150,7 +156,8 @@
                             foreach($cron_invoice_row as $key=>$value) {
                                 if(strpos($key,'invoice_')===0 && !in_array($key,array('invoice_id','invoice_no'),true) && isset($invoiceColumns[$key]) && !array_key_exists($key,$data)) $data[$key]=$value;
                             }
-                            $stored_biller = gateway_saved_invoice_biller($data['invoice_developer'], 0, '', $link);
+                            $stored_biller = gateway_biller_with_invoice_template(
+                                gateway_saved_invoice_biller($data['invoice_developer'], 0, '', $link), $plan_template);
                             if (gateway_biller_invoice_layout($stored_biller) === 'pfm_ot_tax') {
                                 $vat = gateway_invoice_pfm_vat($stored_biller, $link);
                                 if (!$vat) throw new RuntimeException('Configure the 10% VAT master tax for the scheduled invoice biller.');

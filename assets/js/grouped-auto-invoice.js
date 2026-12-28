@@ -17,7 +17,7 @@
     });
     if (!data) return;
     var $editor = $('#gaAutoInvoice'), $groups = $('#gaInvoiceGroups');
-    var savedBiller = {billerName: data.billerName, billerTax: data.billerTax, vatInclusive: data.vatInclusive, taxReady: data.taxReady};
+    var savedBiller = {billerName: data.billerName, billerTax: data.billerTax, vatInclusive: data.vatInclusive, taxReady: data.taxReady, invoiceTemplates: data.invoiceTemplates};
     var billerRequest;
     var unitBiller = savedBiller;
     $editor.closest('form').on('contract:biller-choice', function (_, profile) {
@@ -25,10 +25,33 @@
         data.billerChoice = !!profile;
         recalculate();
     });
-    function billerLabel() {
+    // Invoice Template: grouped Tax / Non Tax. '' = the biller's default template.
+    // Each template has its own tax rule, so tax is read per auto invoice, not per contract.
+    function groupTax($group) {
+        var value = $group.find('.ga-template').val() || '';
+        return (data.invoiceTemplates || []).filter(function (t) { return t.value === value; })[0] || data;
+    }
+    function updateTemplates($group) {
+        var $select = $group.find('.ga-template'), list = data.invoiceTemplates || [], wanted = $group.data('template') || '';
+        var match = list.filter(function (t) { return t.value === wanted || t.key === wanted; })[0];
+        if ($select.data('list') !== list) {
+            $select.empty().data('list', list);
+            ['Tax', 'Non Tax'].forEach(function (part) {
+                var $part = $('<optgroup>').attr('label', part);
+                list.forEach(function (t) { if (t.group === part) $part.append($('<option>').val(t.value).text(t.name + (t.value === '' ? ' (Default)' : ''))); });
+                if ($part.children().length) $select.append($part);
+            });
+            if (!list.length) $select.append($('<option>').val('').text('No biller assigned'));
+        }
+        $select.val(match ? match.value : '');
+        $group.find('.ga-template-note').text(data.templatesReady === false
+            ? 'Run install/20261228_auto_invoice_template.sql on this database to choose templates.'
+            : (wanted && !match && list.length ? 'The saved template is not available, so the biller’s default is used.' : ''));
+    }
+    function billerLabel(tax) {
         if (data.billerStatus) return data.billerStatus;
-        if (data.taxReady === false) return 'Configure the 10% VAT master tax to preview these amounts.';
-        return 'Biller: ' + data.billerName + (data.vatInclusive ? ' — 10% VAT is included in invoice amounts.' : ' — tax follows the biller profile.');
+        if (tax.taxReady === false) return 'Configure the 10% VAT master tax to preview these amounts.';
+        return 'Biller: ' + data.billerName + (tax.vatInclusive ? ' — 10% VAT is included in invoice amounts.' : tax.group === 'Non Tax' && !tax.billerTax ? ' — non-tax template, no VAT.' : ' — tax follows the biller profile.');
     }
 
     function input(name, value, type, readonly) {
@@ -89,6 +112,8 @@
     window.gatewayAutoInvoiceDueDays={min:DUE_DAYS_MIN,max:DUE_DAYS_MAX};
     function showPlanField($field,visible) {$field.each(function(){if(visible)this.style.removeProperty('display');else this.style.setProperty('display','none','important');});}
     function updatePlan($group) {
+        updateTemplates($group);
+        var tax = groupTax($group);
         var mode=$group.find('.ga-period').val(), legacy=mode==='legacy', standalone=mode==='standalone', monthly=/^(monthly|two_months|quarterly|trimester|semester|yearly)$/.test(mode), date=$group.find('.ga-invoice-date').val();
         showPlanField($group.find('.ga-period').parent(),!legacy && !standalone);
         showPlanField($group.find('.ga-recurrence').parent(),legacy);
@@ -100,14 +125,14 @@
         showPlanField($group.find('.ga-due-days').parent(),true);
         $group.find('.ga-frequency-label').text(legacy ? 'Recurring Frequency (months)' : 'Recurring Frequency (invoice count)');
         $group.find('.ga-invoice-day').attr('max',legacy || !monthly ? 365 : 28);
-        var useBillerTax = !legacy || data.vatInclusive || data.unitChanged || data.billerChoice;
+        var useBillerTax = !legacy || tax.vatInclusive || data.unitChanged || data.billerChoice;
         showPlanField($group.find('.ga-tax').parent(), !useBillerTax);
-        showPlanField($group.find('.ga-biller-tax').text(billerLabel()), useBillerTax || !!data.billerStatus);
+        showPlanField($group.find('.ga-biller-tax').text(billerLabel(tax)), useBillerTax || !!data.billerStatus);
         $group.find('.ga-invoice-due').prop('readonly',true);
         var $tax = $group.find('.ga-tax');
         if (useBillerTax) {
             if ($tax.data('manualTax') === undefined) $tax.data('manualTax', $tax.val());
-            $tax.val(data.billerTax || 0);
+            $tax.val(tax.billerTax || 0);
         } else if ($tax.data('manualTax') !== undefined) {
             $tax.val($tax.data('manualTax')).removeData('manualTax');
         }
@@ -199,7 +224,7 @@
     }
     function recalculate() {
         var contractTotal = 0;
-        var showTotals = !data.billerStatus && data.taxReady !== false;
+        var showContractTotal = !data.billerStatus;
         $groups.find('.ga-invoice-group').each(function () {
             var $group = $(this), total = 0; updatePlan($group);
             $group.find('.ga-item-row').each(function () {
@@ -207,7 +232,9 @@
                 $row.find('.ga-total').val(amount.toFixed(2)); var active=($row.find('.ga-status-select').val() || 'Active')==='Active'; $row.toggleClass('ga-item-inactive',!active); if(active) total += amount;
             });
             var taxRate = Number($group.find('.ga-tax option:selected').attr('data-rate')) || 0;
-            var includesVat = data.vatInclusive;
+            var template = groupTax($group), includesVat = template.vatInclusive;
+            var showTotals = !data.billerStatus && template.taxReady !== false;
+            if (!showTotals) showContractTotal = false;
             var tax = includesVat
                 ? Math.round((total - Math.round(total / (1 + taxRate / 100) * 100) / 100) * 100) / 100
                 : Math.round(total * taxRate) / 100;
@@ -218,8 +245,8 @@
             contractTotal += net * updateRecurrence($group);
             $group.find('.ga-item-number').each(function (i) { $(this).text(i + 1); });
         });
-        $('#total_contract_value').val(showTotals ? contractTotal.toFixed(2) : '');
-        $('#total_oustanding').val(showTotals ? (contractTotal - (Number($('#total_invoice').val()) || 0)).toFixed(2) : '');
+        $('#total_contract_value').val(showContractTotal ? contractTotal.toFixed(2) : '');
+        $('#total_oustanding').val(showContractTotal ? (contractTotal - (Number($('#total_invoice').val()) || 0)).toFixed(2) : '');
         refreshRequired();
     }
     function addItem($group, item) {
@@ -273,7 +300,11 @@
         ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].forEach(function(d,i){$weekday.append($('<option>').val(i).text(d));});$weekday.val(group.start_weekday == null ? 0 : group.start_weekday);field($fields,'Start weekday',$weekday);
         field($fields,'Start month',input('start_month['+id+']',group.start_month || (group.invoice_date || data.today).slice(0,7),'month').addClass('ga-start-month'));
         field($fields,'Custom Days',input('custom_days['+id+']',group.custom_days || 30,'number').addClass('ga-custom-days').attr({min:1,max:3650,step:1}));
-        $fields.append($('<span class="ga-biller-tax" aria-live="polite">').text(billerLabel()));
+        var $template=$('<select class="ga-template">').attr('name','invoice_template['+id+']').prop('disabled',data.templatesReady===false);
+        $group.data('template',group.invoice_template || '');
+        $template.on('input change',function(){$group.data('template',$(this).val());}); // 'input' fires first and recalculates: store the choice before that
+        field($fields,'Invoice Template',$template);
+        $fields.children('label').last().append('<small class="ga-template-note" aria-live="polite">').append('<small class="ga-biller-tax" aria-live="polite">');
         var $tax=$('<select class="ga-tax">').attr('name','invoice_tax_id['+id+']').append($('<option>').val(0).attr('data-rate',0).text('Non-Tax'));
         (data.taxes || []).forEach(function(t){$tax.append($('<option>').val(t.id).attr('data-rate',t.tax_rate).text('Tax — '+t.tax_name+' ('+t.tax_rate+'%)'));});
         $tax.val(group.invoice_tax_id || 0);field($fields,'Tax / Non-Tax',$tax);
@@ -286,14 +317,20 @@
         $fields.append(input('invoice_no['+id+']',group.invoice_no || '').addClass('ga-hidden-ref'));
         $group.data('invoiced',group.invoiced_total || 0);
         field($fields,'Auto Invoice Notes',$('<textarea rows="3">').attr('name','auto_invoice_notes['+id+']').val(group.invoice_notes || ''));
-        if(group.schedule_uid){$fields.append($('<button type="button" class="ga-save-notes ga-button">Save Notes</button>').attr('data-uid',group.schedule_uid)).append('<span class="ga-notes-status" role="status"></span>');}
+        $fields.children('label').last().addClass('ga-notes-field');
         $group.append($fields).append('<div class="ga-items-heading"><h4><i class="fa fa-list"></i> Line Items</h4><button type="button" class="ga-add-item ga-button"><i class="fa fa-plus"></i> Add Line Item</button></div>');
         $group.append('<div class="ga-items-wrap"><table class="ga-items-table"><thead><tr><th>#</th><th>Type</th><th>Unit List</th><th>Item</th><th>Description</th><th>Units</th><th>Rate</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table></div>');
         $group.append($('<div class="ga-invoice-totals">').append('Subtotal: ', $('<span class="ga-subtotal">'),' | Tax: ', $('<span class="ga-tax-amount">'),' | Invoice Total: ',input('',0,'number',true).removeAttr('name').addClass('ga-group-total')));
         $group.append($('<p class="ga-plan-help" aria-live="polite">'));
+        $group.append($('<div class="ga-group-foot">').append('<span class="ga-group-foot-note">Review the invoice dates and amounts before saving. Other contract changes on this page are saved too.</span>')
+            .append($('<button type="button" class="ga-update-invoice"><i class="fa fa-check-circle" aria-hidden="true"></i> <span></span></button>').find('span').text(group.schedule_uid ? 'Update Auto Invoice' : 'Save Auto Invoice').end()));
         $groups.append($group); (group.items && group.items.length ? group.items : [{}]).forEach(function (item) { addItem($group,item); });
     }
-    $editor.on('click','.ga-save-notes',function(){var button=$(this),group=button.closest('.ga-invoice-group'),status=group.find('.ga-notes-status');button.prop('disabled',true);status.text('Saving notes...');$.ajax({url:data.notesUrl,type:'POST',dataType:'json',data:{csrf:data.notesCsrf,uid:button.attr('data-uid'),notes:group.find('textarea[name^="auto_invoice_notes"]').val()}}).done(function(result){status.text(result.message);}).fail(function(xhr){status.text(xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Unable to save notes. Please try again.');}).always(function(){button.prop('disabled',false);});});
+    // Saving goes through the contract review popup (same as Generate Contract), because it can issue invoices that are already due.
+    $editor.on('click','.ga-update-invoice',function(){
+        $('#contractgenview').trigger('click');
+        setTimeout(function(){var preview=$('#contractviewmodal .classforviewpayments:visible')[0];if(preview)preview.scrollIntoView({block:'start',behavior:'smooth'});},450);
+    });
     // Edit one line item in a popup. It sits outside the contract form: Apply copies the values back into the row,
     // and they are stored with the rest of the contract.
     var $editRow = null, $dialog = $('<dialog class="ga-edit-dialog" aria-labelledby="gaEditTitle"><form novalidate>'

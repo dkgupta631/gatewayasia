@@ -56,6 +56,19 @@ In Windows Task Scheduler, create a task running as your normal application user
 Use the PHP binary that your WAMP application uses if it differs. Check Task
 Scheduler's Last Run Result and the PHP error log for failures.
 
+## Invoice template per auto invoice
+
+Each auto invoice (every block added with **+ Add**) has its own **Invoice Template**, chosen from all
+invoice templates (grouped Tax / Non Tax; the unit's biller default is preselected). It is saved in `invoice_template` on `contract_invoice`,
+`cron_invoice` and `invoice`; NULL means the biller's default template. The worker copies it to the invoice
+and works out VAT for that template (Tax Invoice: 10% included). A chosen template
+stays when the unit's biller changes; NULL follows the new biller's default. Run
+`install/20261228_auto_invoice_template.sql` on every database first; without it the picker is disabled.
+
+The manual forms (`invoice/add_invoice.php`, `invoice/generate_invoice.php`) have the same picker, from
+`invoice/invoice_template_picker.php`. On an issued invoice only Non Tax templates can be swapped, and only
+when it has no VAT; Tax and Non Tax cannot be switched because the amounts are already issued.
+
 ## Referral schema
 
 Before deploying the referral form, back up `tbl_call_checklist` and apply

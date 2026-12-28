@@ -250,6 +250,18 @@ function gateway_invoice_edit_existing($post, $user_type, $user_id, $link) {
         'invoice_billing_period_end','invoice_payment_method','invoice_notes') as $field) {
         if (isset($post[$field])) $header[$field] = $post[$field];
     }
+    // Template: Non Tax templates can be swapped; Tax <-> Non Tax would change the issued amounts.
+    require_once __DIR__.'/biller_template_resolver.php';
+    if (isset($post['invoice_template']) && gateway_invoice_template_supported($link)
+        && ($biller = gateway_saved_invoice_biller((int)$invoice['invoice_developer'], 0, '', $link))) {
+        $template = gateway_posted_invoice_template($post, $biller, $link);
+        $current = gateway_biller_invoice_layout(gateway_biller_with_invoice_template($biller, (string)$invoice['invoice_template']));
+        $chosen = gateway_biller_invoice_layout(gateway_biller_with_invoice_template($biller, $template));
+        if (!gateway_invoice_template_change_allowed($invoice, $current, $chosen)) {
+            throw new InvalidArgumentException('Tax and Non Tax templates cannot be switched on an issued invoice. Void it and generate a new one.');
+        }
+        if ($chosen !== $current) $header['invoice_template'] = $template === '' ? null : $template;
+    }
     // The due date is never typed in: invoice date + this invoice's due days (Auto Invoice plan, else 7).
     unset($header['invoice_due_date']);
     if (isset($header['invoice_date']) || !empty($invoice['invoice_schedule_uid'])) {

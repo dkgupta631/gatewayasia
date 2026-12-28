@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/invoice_vat_helpers.php';
 require_once __DIR__.'/biller_template_resolver.php';
+require_once __DIR__.'/invoice_template_picker.php';
 require_once __DIR__.'/../invoice/exchange_rate_helpers.php'; 
 
 include('../header.php');
@@ -137,6 +138,11 @@ if(isset($_POST['lead_id'])){
         if ($unit_biller) $_POST['invoice_developer'] = (int)$unit_biller['biller_profile_id'];
         $biller_id = isset($_POST['invoice_developer']) ? (int)$_POST['invoice_developer'] : 0;
         $biller = $unit_biller ?: gateway_saved_invoice_biller($biller_id, 0, '', $link);
+        // Template chosen on the form: it decides the VAT rule and is saved with the invoice.
+        $invoice_template = gateway_posted_invoice_template($_POST, $biller, $link);
+        $biller = gateway_biller_with_invoice_template($biller, $invoice_template);
+        $template_column = $invoice_template === '' ? '' : 'invoice_template,';
+        $template_value = $invoice_template === '' ? '' : "'".mysql_real_escape_string($invoice_template, $link)."',";
         $inclusive_vat = gateway_biller_invoice_layout($biller) === 'pfm_ot_tax';
         if ($inclusive_vat) {
             gateway_invoice_save_query('START TRANSACTION', $link, true);
@@ -146,7 +152,7 @@ if(isset($_POST['lead_id'])){
         } elseif (gateway_invoice_layout_is_non_tax($biller)) {
             gateway_invoice_remove_vat($_POST);
         }
-        $sqlquery= "INSERT INTO invoice(invoice_no,lead_id,deal_id,tax_id,invoice_date,invoice_due_date,invoice_ref_no,invoice_contact_no,invoice_vat,invoice_developer, invoice_customer_name, invoice_customer_address, invoice_customer_contact, invoice_complex, invoice_sub_division, invoice_unit, invoice_owner, invoice_sale_type, invoice_billing_period_start, invoice_billing_period_end, invoice_sub_total,invoice_tax,invoice_tax_percentage,invoice_net_total,invoice_payment_method,invoice_notes,status,invoice_complete,created_user_type,created_user,receipt_amount,balance_amount,ticket_id,park_id,ldy_id) values('$_POST[invoice_no]','$_POST[lead_id]','$_POST[deal_id]','$_POST[tax_id]','$_POST[invoice_date]','$_POST[invoice_due_date]','$_POST[invoice_ref_no]','$_POST[invoice_contact_no]','$_POST[invoice_vat]','$_POST[invoice_developer]','$_POST[invoice_customer_name]','$_POST[invoice_customer_address]','$_POST[invoice_customer_contact]','$_POST[invoice_complex]','$_POST[invoice_sub_division]','$_POST[invoice_unit]','$_POST[invoice_owner]','$_POST[invoice_sale_type]','$_POST[invoice_billing_period_start]','$_POST[invoice_billing_period_end]','$_POST[invoice_sub_total]','$_POST[invoice_tax]','$_POST[invoice_tax_percentage]','$_POST[invoice_net_total]','$_POST[invoice_payment_method]','$_POST[invoice_notes]','$_POST[status]','$_POST[invoice_complete]','$created_user_type','$created_user','$_POST[receipt_amount]','$_POST[balance_amount]','$_POST[ticket_id]','$_POST[park_id]','$_POST[ldy_id]')";
+        $sqlquery= "INSERT INTO invoice({$template_column}invoice_no,lead_id,deal_id,tax_id,invoice_date,invoice_due_date,invoice_ref_no,invoice_contact_no,invoice_vat,invoice_developer, invoice_customer_name, invoice_customer_address, invoice_customer_contact, invoice_complex, invoice_sub_division, invoice_unit, invoice_owner, invoice_sale_type, invoice_billing_period_start, invoice_billing_period_end, invoice_sub_total,invoice_tax,invoice_tax_percentage,invoice_net_total,invoice_payment_method,invoice_notes,status,invoice_complete,created_user_type,created_user,receipt_amount,balance_amount,ticket_id,park_id,ldy_id) values({$template_value}'$_POST[invoice_no]','$_POST[lead_id]','$_POST[deal_id]','$_POST[tax_id]','$_POST[invoice_date]','$_POST[invoice_due_date]','$_POST[invoice_ref_no]','$_POST[invoice_contact_no]','$_POST[invoice_vat]','$_POST[invoice_developer]','$_POST[invoice_customer_name]','$_POST[invoice_customer_address]','$_POST[invoice_customer_contact]','$_POST[invoice_complex]','$_POST[invoice_sub_division]','$_POST[invoice_unit]','$_POST[invoice_owner]','$_POST[invoice_sale_type]','$_POST[invoice_billing_period_start]','$_POST[invoice_billing_period_end]','$_POST[invoice_sub_total]','$_POST[invoice_tax]','$_POST[invoice_tax_percentage]','$_POST[invoice_net_total]','$_POST[invoice_payment_method]','$_POST[invoice_notes]','$_POST[status]','$_POST[invoice_complete]','$created_user_type','$created_user','$_POST[receipt_amount]','$_POST[balance_amount]','$_POST[ticket_id]','$_POST[park_id]','$_POST[ldy_id]')";
         // echo $sqlquery;die();
          
         $query= gateway_invoice_save_query($sqlquery, $link, $inclusive_vat);
@@ -855,13 +861,16 @@ if(isset($_GET['id']) && $_GET['id']){
                                         $dev_filter_sql = $is_super_admin_invoice ? '' : " AND developer_id='" . $logged_invoice_developer_id . "'";
                                         $biller_filter = $invoice_id ? " AND biller_profile_id=".(int)$invoice_developer : $dev_filter_sql;
                                         $res_devs = mysql_query("SELECT * FROM biller_profiles WHERE 1=1" . $biller_filter . " ORDER BY company_name ASC",$link);
-                                        while($devs = mysql_fetch_array($res_devs)) { ?>
-                                            <option data-vat-inclusive="<?php echo gateway_biller_invoice_layout($devs) === 'pfm_ot_tax' ? '1' : '0'; ?>" value="<?php echo $devs['biller_profile_id'] ?>" <?php if($invoice_developer == $devs['biller_profile_id']){echo 'selected';}?>> <?php echo htmlspecialchars($devs['company_name'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo htmlspecialchars($devs['party_type'], ENT_QUOTES, 'UTF-8'); ?>)</option>
+                                        $template_billers = array();
+                                        while($devs = mysql_fetch_array($res_devs)) { $template_billers[] = $devs; ?>
+                                            <option value="<?php echo $devs['biller_profile_id'] ?>" <?php if($invoice_developer == $devs['biller_profile_id']){echo 'selected';}?>> <?php echo htmlspecialchars($devs['company_name'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo htmlspecialchars($devs['party_type'], ENT_QUOTES, 'UTF-8'); ?>)</option>
                                         <?php } ?>
                                     </select>                    
                                 </div>
                             </div>
                         </div>
+
+                        <?php gateway_invoice_template_picker($template_billers, $invoice_developer, $invoice_id ? $rowcheck : null, $link); ?>
 
                         <?php  
                           $tck_label = '';
@@ -1255,8 +1264,9 @@ if(isset($_GET['id']) && $_GET['id']){
             ramt = parseFloat($('.gj_inv_ramt').val());
         }
 
+        gwInvoiceTemplate.sync();
         var includesVat = issuedInvoice ? issuedInvoice.includesVat
-            : $('#invoice_developer option:selected').attr('data-vat-inclusive') === '1';
+            : gwInvoiceTemplate.includesVat();
         tax_perc = issuedInvoice ? issuedInvoice.rate : (includesVat ? 10 : tax_perc);
         var recordedAmounts = issuedInvoice && Math.round(sub_total * 100) === Math.round(issuedInvoice.itemsTotal * 100);
         if (recordedAmounts) {

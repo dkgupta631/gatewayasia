@@ -64,7 +64,8 @@ if (!$receipt) {
 
 $invoice_columns = 'i.invoice_id, i.invoice_no, i.lead_id, i.deal_id, i.invoice_developer, i.invoice_tax,
     i.invoice_sub_total, i.invoice_net_total, i.invoice_customer_name, i.invoice_unit, i.invoice_sale_type, i.type,
-    i.invoice_billing_period_start, i.invoice_billing_period_end, u.unit_no, b.ownername AS gateway_document_developer';
+    i.invoice_billing_period_start, i.invoice_billing_period_end, u.unit_no, b.ownername AS gateway_document_developer'
+    .(gateway_invoice_template_supported($link) ? ', i.invoice_template' : '');
 $header_invoice_id = (int)$receipt['invoice_no'];
 // Resolve the parent identity before applying access checks so an inaccessible
 // parent cannot be replaced by a different link on older, multi-link receipts.
@@ -126,6 +127,7 @@ if ($invoice) {
     }
     $biller = gateway_document_biller($invoice['invoice_developer'], $biller_unit_id, $biller_transaction,
         $invoice['gateway_document_developer'], $link, $booking ? $booking['history_type'] : '');
+    $biller = gateway_biller_with_invoice_template($biller, isset($invoice['invoice_template']) ? $invoice['invoice_template'] : '');
 }
 // All Templates preview: show this receipt with another biller profile's template (display only).
 require_once __DIR__.'/../templates/template_helpers.php';

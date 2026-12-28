@@ -44,7 +44,7 @@ function gateway_receipt_invoice_layout($invoice_id, $link) {
     $invoice_id = (int)$invoice_id;
     if ($invoice_id <= 0) return 'standard';
     $result = mysql_query("SELECT i.invoice_developer, i.invoice_unit, i.invoice_sale_type, i.type, i.lead_id, i.deal_id,
-            b.ownername AS gateway_document_developer
+            b.ownername AS gateway_document_developer" . (gateway_invoice_template_supported($link) ? ', i.invoice_template' : '') . "
         FROM invoice i
         LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
         LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(i.invoice_complex,0))
@@ -55,5 +55,6 @@ function gateway_receipt_invoice_layout($invoice_id, $link) {
     $transaction = !empty($invoice['invoice_sale_type']) ? $invoice['invoice_sale_type'] : $invoice['type'];
     $biller = gateway_document_biller($invoice['invoice_developer'], (int)$invoice['invoice_unit'], $transaction,
         $invoice['gateway_document_developer'], $link, $booking ? $booking['history_type'] : '');
-    return gateway_biller_invoice_layout($biller);
+    return gateway_biller_invoice_layout(gateway_biller_with_invoice_template($biller,
+        isset($invoice['invoice_template']) ? $invoice['invoice_template'] : ''));
 }

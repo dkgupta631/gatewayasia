@@ -204,7 +204,7 @@ function gateway_expand_invoice_months(&$post, &$groups, $end, $today=null) {
     $end=gateway_invoice_date($end,'Contract end date');
     $today=$today===null ? gateway_invoice_business_date() : gateway_invoice_date($today,'Today');
     $next=max(array_map('intval',array_keys($original)))+1;
-    $fields=array('invoice_date','invoice_due_date','item_date','item_type','invoice_item','notesforpayment','units','rate','total','yes_no','invoice_day','invoice_no','contract_id','invoice_tax_id','gateway_tax_percent','schedule_uid','invoice_period','due_days','start_weekday','start_month','custom_days','plan_active','gateway_existing_plan','gateway_biller_id','gateway_vat_inclusive','auto_invoice_notes');
+    $fields=array('invoice_date','invoice_due_date','item_date','item_type','invoice_item','notesforpayment','units','rate','total','yes_no','invoice_day','invoice_no','contract_id','invoice_tax_id','gateway_tax_percent','schedule_uid','invoice_period','due_days','start_weekday','start_month','custom_days','plan_active','gateway_existing_plan','gateway_biller_id','gateway_vat_inclusive','auto_invoice_notes','invoice_template');
     foreach($original as $index=>$date) {
         $frequency=isset($post['recurring_frequency'][$index]) ? trim((string)$post['recurring_frequency'][$index]) : '';
         if($frequency!=='' && (!ctype_digit($frequency) || $frequency<1 || $frequency>1200)) throw new InvalidArgumentException('Recurring Frequency must be between 1 and 1200 months.');
@@ -304,9 +304,19 @@ function gateway_apply_invoice_tax(&$data,$post,$index,$link,$unit = null) {
     $data['balance_amount'] = $data['invoice_net_total'];
     // A non-tax biller template (PFM SCSF RTA) never carries VAT, even if a tax was picked by hand.
     if (!empty($data['invoice_developer'])
-        && gateway_invoice_layout_is_non_tax(gateway_saved_invoice_biller($data['invoice_developer'], 0, '', $link))) {
+        && gateway_invoice_layout_is_non_tax(gateway_biller_with_invoice_template(
+            gateway_saved_invoice_biller($data['invoice_developer'], 0, '', $link), gateway_plan_template($post, $index)))) {
         gateway_invoice_remove_vat($data);
     }
+}
+
+/* Invoice template chosen for one auto invoice; '' = the biller's default template. */
+function gateway_plan_template($post, $index) {
+    return isset($post['invoice_template'][$index]) && is_string($post['invoice_template'][$index]) ? $post['invoice_template'][$index] : '';
+}
+function gateway_plan_template_sql($post, $index, $link) {
+    $template = gateway_plan_template($post, $index);
+    return "invoice_template=".($template === '' ? 'NULL' : "'".mysql_real_escape_string($template, $link)."'");
 }
 
 function gateway_plan_enabled($post,$index) {
@@ -366,6 +376,7 @@ function gateway_store_plan($id,$post,$index,$link) {
     $fields=array('schedule_uid','invoice_period','due_days','start_weekday','start_month','custom_days','plan_active');$set=array();
     $set[]="invoice_notes='".mysql_real_escape_string(isset($post['auto_invoice_notes'][$index]) ? (string)$post['auto_invoice_notes'][$index] : '',$link)."'";
     foreach($fields as $field){$value=isset($post[$field][$index]) ? $post[$field][$index] : null;if($field==='plan_active')$value=gateway_plan_enabled($post,$index) ? 1 : 0;if($field==='invoice_period' && $value==='legacy')$value=null;$set[]='`'.$field.'`='.($value===null || $value==='' ? 'NULL' : "'".mysql_real_escape_string((string)$value,$link)."'");}
+    if(gateway_invoice_template_supported($link,'contract_invoice'))$set[]=gateway_plan_template_sql($post,$index,$link);
     if(!mysql_query('UPDATE contract_invoice SET '.implode(',',$set).' WHERE auto_invoice_id='.(int)$id,$link))gateway_invoice_db_failure($link);
 }
 function gateway_plan_generated($table,$id,$post,$index,$link) {
@@ -378,6 +389,7 @@ function gateway_plan_generated($table,$id,$post,$index,$link) {
         if(!empty($post['invoice_due_date'][$index]) && preg_match('/^\d{4}-\d{2}-\d{2}$/D',(string)$post['invoice_due_date'][$index]))
             $set[]="invoice_due_date='".mysql_real_escape_string($post['invoice_due_date'][$index],$link)."'";
     }
+    if(gateway_invoice_template_supported($link,$table))$set[]=gateway_plan_template_sql($post,$index,$link);
     if(!mysql_query('UPDATE '.$table.' SET '.implode(',',$set).' WHERE invoice_id='.(int)$id,$link))gateway_invoice_db_failure($link);
     if($table==='invoice'){gateway_capture_invoice_rate($id,$link);gateway_auto_invoice_log($id,'Generated','Generated from contract auto invoice setup',$link);}
 }
@@ -467,7 +479,21 @@ function gateway_contract_biller($contract_id, $link) {
     return gateway_contract_unit_biller_state($unit_id, $contract['contract_type'], $link)['biller'];
 }
 
+/* Name and tax of a biller for the Auto Invoice editor, plus the same for each invoice template it offers.
+ * A template's value is '' for the biller's default, so those plans keep following the biller profile. */
 function gateway_contract_biller_tax_profile($biller, $link) {
+    $profile = gateway_contract_biller_tax($biller, $link);
+    $default = gateway_biller_invoice_layout($biller);
+    $profile['invoiceTemplates'] = array();
+    foreach (gateway_biller_invoice_template_options($biller, $link) as $key => $name) {
+        $tax = gateway_contract_biller_tax(gateway_biller_with_invoice_template($biller, $key), $link);
+        $profile['invoiceTemplates'][] = array('value' => $key === $default ? '' : $key, 'key' => $key, 'name' => $name,
+                'group' => gateway_invoice_template_group($key, $biller)) + $tax;
+    }
+    return $profile;
+}
+
+function gateway_contract_biller_tax($biller, $link) {
     $inclusive = gateway_biller_invoice_layout($biller) === 'pfm_ot_tax';
     $vat = $inclusive ? gateway_invoice_pfm_vat($biller, $link) : false;
     return array(
@@ -486,9 +512,17 @@ function gateway_plan_biller_tax(&$post,$contractId,$link,$destination = null,$c
     $biller = $selected_biller !== null ? $selected_biller : ($destination
         ? gateway_contract_unit_biller_state($destination['uid'], $contract_type, $link)['biller']
         : gateway_contract_biller($contractId,$link));
-    $profile = gateway_contract_biller_tax_profile($biller, $link);
-    $inclusive = $profile['vatInclusive'];
+    $template_ready = gateway_invoice_template_supported($link, 'contract_invoice')
+        && gateway_invoice_template_supported($link, 'cron_invoice') && gateway_invoice_template_supported($link);
     foreach ($post['invoice_date'] as $index => $date) {
+        $template = $template_ready ? gateway_plan_template($post, $index) : '';
+        if ($template !== '' && gateway_biller_offered_invoice_template($biller, $template, $link) === '') {
+            throw new InvalidArgumentException('Choose a valid invoice template for each auto invoice.');
+        }
+        if ($template !== '' && $template === gateway_biller_invoice_layout($biller)) $template = '';
+        $post['invoice_template'][$index] = $template;
+        $profile = gateway_contract_biller_tax(gateway_biller_with_invoice_template($biller, $template), $link);
+        $inclusive = $profile['vatInclusive'];
         $is_legacy = !isset($post['invoice_period'][$index]) || $post['invoice_period'][$index] === 'legacy';
         if ($is_legacy && !$inclusive && !$destination && $selected_biller === null && $biller) {
             $post['gateway_biller_id'][$index] = (int)$biller['biller_profile_id'];

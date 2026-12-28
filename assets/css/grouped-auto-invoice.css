@@ -139,3 +139,22 @@ width:18px !important;
 .ga-edit-foot{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid #e3e8f0;background:#f8fafc}
 .ga-edit-foot button{padding:9px 18px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#334155;font-size:13px;font-weight:600;cursor:pointer}
 .ga-edit-foot .ga-edit-apply{border-color:#2165d8;background:#2165d8;color:#fff}
+
+/* Invoice Template picker (2026-12-28) with the biller / tax note under it */
+.ga-auto-invoice .ga-group-fields .ga-biller-tax,.ga-auto-invoice .ga-group-fields .ga-template-note{display:block;margin:0;font-size:12px;line-height:1.4;font-weight:400;text-transform:none;letter-spacing:0;color:#475569}
+.ga-auto-invoice .ga-group-fields .ga-template-note{color:#b45309}
+.ga-auto-invoice .ga-group-fields .ga-template-note:empty{display:none}
+
+/* Update Auto Invoice: action bar at the bottom of each plan card (2026-12-28) */
+.ga-auto-invoice .ga-group-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;border-top:1px solid #e3e8f0;background:#f8fafc}
+.ga-auto-invoice .ga-group-foot-note{font-size:12.5px;line-height:1.4;color:#64748b}
+.ga-auto-invoice .ga-update-invoice{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;width:auto!important;height:40px!important;margin:0!important;padding:0 20px!important;border:1px solid #364978!important;border-radius:8px!important;background:#364978!important;color:#fff!important;font-size:13.5px!important;font-weight:600!important;line-height:1!important;white-space:nowrap;cursor:pointer;transition:background .15s}
+.ga-auto-invoice .ga-update-invoice:hover{background:#2a3a61!important}
+.ga-auto-invoice .ga-update-invoice:focus-visible{outline:3px solid rgba(54,73,120,.35);outline-offset:2px}
+.ga-auto-invoice .ga-notes-field textarea{display:block;width:100%;min-height:64px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;font-weight:400;resize:vertical}
+@media (min-width:768px){.ga-auto-invoice .ga-group-fields>.ga-notes-field{grid-column:span 2}}
+@media (max-width:767px){
+  .ga-auto-invoice .ga-group-fields>.ga-notes-field{grid-column:1/-1}
+  .ga-auto-invoice .ga-group-foot{flex-direction:column;align-items:stretch;gap:10px;padding:12px}
+  .ga-auto-invoice .ga-update-invoice{width:100%!important}
+}

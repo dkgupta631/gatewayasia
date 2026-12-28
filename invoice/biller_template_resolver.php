@@ -54,6 +54,58 @@ function gateway_unit_biller_profile($unit_id, $transaction_type, $link) {
     return $profile_result ? mysql_fetch_assoc($profile_result) : false;
 }
 
+/* Invoice template per auto invoice (2026-12-28): contract_invoice, cron_invoice and invoice have an
+ * invoice_template column (install/20261228_auto_invoice_template.sql). Without it the biller default is used. */
+function gateway_invoice_template_supported($link, $table = 'invoice') {
+    static $supported = array();
+    if (!in_array($table, array('contract_invoice', 'cron_invoice', 'invoice'), true)) return false;
+    if (!isset($supported[$table])) {
+        $result = mysql_query("SHOW COLUMNS FROM `$table` LIKE 'invoice_template'", $link);
+        $supported[$table] = $result && mysql_num_rows($result) > 0;
+    }
+    return $supported[$table];
+}
+
+/* Invoice templates to choose from: key => name. Every template in the usual order, so an auto invoice can
+ * always be changed; the old Standard layout is listed only for a biller that still has it as default. */
+function gateway_biller_invoice_template_options($biller, $link) {
+    if (!$biller) return array();
+    require_once __DIR__.'/invoice_layouts.php';
+    $names = gateway_invoice_layout_options();
+    $default = gateway_biller_invoice_layout($biller);
+    return gateway_invoice_layout_choices() + array($default => $names[$default]);
+}
+
+/* Dropdown group: Tax Invoice = Tax, the five Debit Notes = Non Tax; the old Standard layout follows its biller's tax. */
+function gateway_invoice_template_group($key, $biller) {
+    return $key === 'pfm_ot_tax' || ($key === 'standard' && !empty($biller['tax_id'])) ? 'Tax' : 'Non Tax';
+}
+
+/* Template posted for a manual invoice; '' = the biller's default (also when the column is missing). */
+function gateway_posted_invoice_template($post, $biller, $link) {
+    $template = isset($post['invoice_template']) && is_string($post['invoice_template']) ? $post['invoice_template'] : '';
+    if ($template === '' || !$biller || !gateway_invoice_template_supported($link)) return '';
+    if (gateway_biller_offered_invoice_template($biller, $template, $link) === '') {
+        throw new InvalidArgumentException('Choose a valid invoice template.');
+    }
+    return $template === gateway_biller_invoice_layout($biller) ? '' : $template;
+}
+
+/* An issued invoice keeps its amounts, so only an invoice without VAT may move between Non Tax templates. */
+function gateway_invoice_template_change_allowed($invoice, $current, $new) {
+    if ($current === $new) return true;
+    $tax = is_numeric($invoice['invoice_tax']) ? (float)$invoice['invoice_tax']
+        : (float)$invoice['invoice_net_total'] - (float)$invoice['invoice_sub_total'];
+    return round($tax, 2) == 0 && $current !== 'pfm_ot_tax' && in_array($new, gateway_invoice_non_tax_layouts(), true);
+}
+
+/* The template when it can be used with this biller, else '' (the biller's default). */
+function gateway_biller_offered_invoice_template($biller, $template, $link) {
+    if (!is_string($template) || $template === '') return '';
+    $options = gateway_biller_invoice_template_options($biller, $link);
+    return isset($options[$template]) ? $template : '';
+}
+
 function gateway_saved_invoice_biller($biller_id, $unit_id, $transaction_type, $link) {
     $biller_id = (int)$biller_id;
     if ($biller_id > 0) {

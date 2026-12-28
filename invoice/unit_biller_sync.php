@@ -32,12 +32,17 @@ function gateway_biller_sync_type($row, $link) {
 // New biller + totals for one row, or null when it is already right.
 function gateway_biller_sync_plan($row, $target, $item_sum, $paid, $link) {
     if (!$target || (int)$target['biller_profile_id'] === (int)$row['invoice_developer']) return null;
-    $old = gateway_saved_invoice_biller((int)$row['invoice_developer'], 0, '', $link);
+    // A template chosen for the invoice stays; without one the new biller's default is used.
+    $template = isset($row['invoice_template']) ? (string)$row['invoice_template'] : '';
+    $kept = gateway_biller_offered_invoice_template($target, $template, $link);
+    $target = gateway_biller_with_invoice_template($target, $kept);
+    $old = gateway_biller_with_invoice_template(gateway_saved_invoice_biller((int)$row['invoice_developer'], 0, '', $link), $template);
     $old_inclusive = $old && gateway_biller_invoice_layout($old) === 'pfm_ot_tax';
     $layout = gateway_biller_invoice_layout($target);
     $base = $item_sum > 0 ? round((float)$item_sum, 2) : round((float)$row['invoice_sub_total'], 2);
 
     $new = array('invoice_developer' => (int)$target['biller_profile_id']);
+    if ($kept !== $template) $new['invoice_template'] = $kept;
     if ($layout === 'pfm_ot_tax') {
         $vat = gateway_invoice_pfm_vat($target, $link);
         if (!$vat) throw new RuntimeException('Configure the 10% VAT master tax for '.trim($target['company_name']).'.');

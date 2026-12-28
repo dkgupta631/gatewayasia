@@ -5363,7 +5363,7 @@ $(document).ready(function()
                     var dueDays=parseInt(group.find('.ga-due-days').val(),10), total=group.find('.ga-group-total').val();
                     var dates=(!legacy && window.gatewayAutoInvoicePlanDates) ? window.gatewayAutoInvoicePlanDates(group) : [group.find('.ga-invoice-date').val()];
                     var summary=[['Auto Invoice ID',group.find('input[name^="schedule_uid"]').val()||'Assigned when saved'],['Invoice Type',group.find('.ga-plan-type option:selected').text()||'-'],
-                        ['Period',legacy?'Existing schedule':group.find('.ga-period option:selected').text()],['Due Days',isNaN(dueDays)?'-':dueDays+' days after the invoice date']];
+                        ['Period',legacy?'Existing schedule':group.find('.ga-period option:selected').text()],['Invoice Template',group.find('.ga-template option:selected').text()||'-'],['Due Days',isNaN(dueDays)?'-':dueDays+' days after the invoice date']];
                     if(/^(monthly|two_months|quarterly|trimester|semester|yearly)$/.test(mode))summary.push(['Start Month / Invoice Day',group.find('.ga-start-month').val()+' / '+group.find('.ga-invoice-day').val()]);
                     summary.push(['Amount per invoice',total]);
                     var box=$('<div class="gw-ai-group">').append($('<h5>').text('Plan '+(n+1)));

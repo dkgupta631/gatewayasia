@@ -211,6 +211,8 @@ if (isset($_GET['id'])) {
     $biller_transaction = !empty($invoice_sale_type) ? $invoice_sale_type : (isset($rowcheck['type']) ? $rowcheck['type'] : '');
     $rows_biller = gateway_document_biller($invoice_developer, $invoice_unit, $biller_transaction,
         $rowcheck['gateway_document_developer'], $link, $invoice_booking ? $invoice_booking['history_type'] : '');
+    // Template chosen for this auto invoice (empty = the biller's default).
+    $rows_biller = gateway_biller_with_invoice_template($rows_biller, isset($rowcheck['invoice_template']) ? $rowcheck['invoice_template'] : '');
     // All Templates preview: show this invoice with another biller profile's template (display only).
     require_once __DIR__.'/../templates/template_helpers.php';
     if ($gw_preview_biller = gateway_template_preview_biller($link)) $rows_biller = $gw_preview_biller;
