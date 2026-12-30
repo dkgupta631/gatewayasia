@@ -532,6 +532,7 @@ if ($requested_receipt_id) {
 .gw-rc-table tbody td{padding:12px 16px!important;border:0!important;border-bottom:1px solid #e3e8f0!important;background:#fff;color:#1e293b;font-size:14px!important;text-align:left;vertical-align:middle!important}
 .gw-rc-table th:first-child,.gw-rc-table td:first-child{width:52px;text-align:center!important}
 .gw-rc-table td:last-child,.gw-rc-table thead th:last-child{width:230px}
+.gw-rc-table tbody td.gw-rc-paid{color:#15803d;font-weight:600}.gw-rc-table tbody td.gw-rc-due{color:#b91c1c;font-weight:600}
 .gw-rc-table .gj_recp_itm_id{position:static!important;width:17px!important;height:17px!important;margin:0!important;accent-color:#364978;cursor:pointer}
 .gw-rc-table .gj_recp_itm_rate{text-align:right;font-weight:600}
 .gw-rc-table .gj_net_paid_row th{padding:14px 16px!important;border:0!important;background:#eef2f9!important;color:#364978!important;font-size:14px!important;font-weight:700;text-align:right!important}
@@ -655,7 +656,7 @@ if ($requested_receipt_id) {
         <div class="table-responsive" style="margin:0;border:0">
             <table class="gw-rc-table">
                 <thead>
-                    <tr><th>#</th><th>Invoice No</th><th>Due Date</th><th>Status</th><th>Amount</th><th>Amount to Pay</th></tr>
+                    <tr><th>#</th><th>Invoice No</th><th>Due Date</th><th>Status</th><th>Invoice Amount</th><th>Already Paid</th><th>Balance</th><th>Amount to Pay</th></tr>
                 </thead>
                 <tbody class="gj_recp_tbdy">
 <?php
@@ -677,7 +678,7 @@ if ($requested_receipt_id) {
                                               AND COALESCE(a.is_delete,0)<>1", $link);
                                     }
                                     if ($requested_receipt_id && $legacy_receipt_allocations) { ?>
-                                        <tr><td colspan="6">This historical receipt retains its original payment allocations.</td></tr>
+                                        <tr><td colspan="8">This historical receipt retains its original payment allocations.</td></tr>
                                     <?php }
                                     while ($result_ids && ($value = mysql_fetch_assoc($result_ids))) {
                                         $invoice_key = (int)$value['invoice_id'];
@@ -699,7 +700,9 @@ if ($requested_receipt_id) {
                                             <td><?php echo htmlspecialchars($value['invoice_no'], ENT_QUOTES, 'UTF-8'); ?></td>
                                             <td><?php echo gateway_invoice_format_date($value['invoice_due_date'], 'd F Y'); ?></td>
                                             <td><?php $statuses = array(1=>'Unpaid',2=>'Paid',3=>'Partial'); echo isset($statuses[$value['status']]) ? $statuses[$value['status']] : ''; ?></td>
-                                            <td>$ <span class="gj_recp_amt"><?php echo number_format($available, 2, '.', ''); ?></span></td>
+                                            <td>$ <?php echo number_format((float)$value['invoice_net_total'], 2); ?></td>
+                                            <td class="gw-rc-paid">$ <?php echo number_format(max(0, (float)$value['allocated'] - $recorded_paid), 2); ?></td>
+                                            <td class="gw-rc-due">$ <span class="gj_recp_amt"><?php echo number_format($available, 2, '.', ''); ?></span></td>
                                             <td>
                                                 <?php if ($legacy_receipt_allocations) { ?>
                                                     $ <?php echo number_format($recorded_paid, 2); ?>
@@ -711,7 +714,7 @@ if ($requested_receipt_id) {
                                         </tr>
                                     <?php } ?>
                     <tr class="gj_net_paid_row">
-                        <th colspan="5">Net Amount Paid</th>
+                        <th colspan="7">Net Amount Paid</th>
                         <th>
                             <p>$ <span class="gj_net_amt_paid"><?php echo $receipt_net_amount_paid; ?></span></p>
                             <input value="<?php echo $receipt_net_amount_paid; ?>" type="hidden" name="receipt_net_amount_paid" class="gj_net_amt_paid_val">
@@ -778,7 +781,7 @@ if ($requested_receipt_id) {
     </div>
 
     <div class="gw-rc-actions">
-        <p><i class="fa fa-info-circle"></i> One receipt is generated for the selected invoice.</p>
+        <p><i class="fa fa-info-circle"></i> One receipt is generated for the selected invoice. For a part payment, lower Amount to Pay; the rest can be receipted later.</p>
         <?php if (!$legacy_receipt_allocations) { ?><button type="button" id="receipt_template_preview" class="gw-rc-btn" style="display:none"><i class="fa fa-eye"></i> Preview</button><?php } ?>
         <button type="button" class="gj_recp_submit_but gw-rc-btn is-primary"><i class="fa fa-check"></i> <?php echo $requested_receipt_id ? 'Save Receipt' : 'Generate Receipt'; ?></button>
     </div>

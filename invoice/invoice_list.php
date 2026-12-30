@@ -20,6 +20,7 @@ else if($_SESSION['login_type']=="3")
 include('../header.php');
 require_once __DIR__.'/../contract/grouped_invoice_helpers.php';
 require_once __DIR__.'/contract_client_banner.php';
+require_once __DIR__.'/invoice_payment_summary.php';
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -72,10 +73,7 @@ $result_iv = mysql_query("SELECT a.* FROM invoice as a ".$gateway_invoice_bookin
 while($row_iv = mysql_fetch_array($result_iv)){
   $inv_net_total = $inv_net_total + $row_iv['invoice_net_total'];
 
-  $inv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$row_iv[invoice_id]'");
-  while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
-      $rec_total = $rec_total + $inv_all_row['amount_paid'];
-  }
+  $rec_total = $rec_total + array_sum(gateway_invoice_payments($row_iv['invoice_id'], $link));
 
 
 }
@@ -262,6 +260,12 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
         display:inline-block; padding:3px 9px; border-radius:999px; white-space:nowrap;
         font-size:11px; font-weight:600; line-height:1.3; background:#f1f5f9; color:#475569;
     }
+    .gw-invl table.inv_lists tbody td.gw-paid{ color:#15803d; font-weight:600; }
+    .gw-invl table.inv_lists tbody td.gw-due{ color:#b91c1c; font-weight:600; }
+    .gw-invl .gw-paid-bar{ display:block; width:72px; height:5px; margin-top:6px; border-radius:999px; background:#e2e8f0; overflow:hidden; }
+    .gw-invl .gw-paid-bar i{ display:block; height:100%; background:#16a34a; }
+    .gw-invl .gw-paid-text{ display:block; margin-top:3px; color:#64748b; font-size:11px; white-space:nowrap; }
+    .gw-invl .gw-receipts-btn{ width:auto; white-space:nowrap; }
     .gw-invl .gw-pill-green{ background:#dcfce7; color:#166534; }
     .gw-invl .gw-pill-amber{ background:#fef3c7; color:#92400e; }
     .gw-invl .gw-pill-red{ background:#fee2e2; color:#b91c1c; }
@@ -351,8 +355,9 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               <th>Sub Division</th>
               <th>Unit</th>
               <th>Amount</th>
-              <th>Status</th>
+              <th>Paid</th>
               <th>Balance</th>
+              <th>Status</th>
               <th>Action</th>              
             </tr>
           </thead>
@@ -365,13 +370,8 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           $res_qry = mysql_query("SELECT a.*, b.* FROM tbl_checklist_history as a LEFT JOIN tbl_contract as b ON a.checlist_his_id = b.contract_booking_id where a.checlist_his_id=".(int)$row['invoice_booking_id']);
           $res_row = mysql_fetch_array($res_qry);
           // print_r($res_row);die();
-          $rec_avl = 0;
-          $recp_amt = 0;
-          $recinv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$row[invoice_id]'");
-          while ($recinv_all_row = mysql_fetch_array($recinv_all_qry)) {
-              $rec_avl = 1;
-              $recp_amt = $recp_amt + $recinv_all_row['amount_paid'];
-          }
+          $payment = gateway_invoice_payment_summary($row, $link);
+          $rec_avl = $payment['count'] > 0 ? 1 : 0;
         ?>
             <tr>
               <td>
@@ -416,7 +416,15 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
               <td class="gw-nowrap">
                 $ <?php echo number_format((float)$row['invoice_net_total'], 2, '.', ','); ?>
-              </td>                        
+              </td>
+
+              <td class="gw-nowrap gw-paid">
+                $ <?php echo number_format($payment['paid'], 2, '.', ','); ?>
+              </td>
+
+              <td class="gw-nowrap<?php echo $payment['balance'] > 0 ? ' gw-due' : ''; ?>">
+                $ <?php echo number_format($payment['balance'], 2, '.', ','); ?>
+              </td>
 
                <td>
                 <?php 
@@ -425,7 +433,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 } else if($row['status'] == 2) {
                   echo '<span class="gw-pill gw-pill-green">Paid</span>';
                 } else if($row['status'] == 3) {
-                  echo '<span class="gw-pill gw-pill-amber">Partial</span>';
+                  echo '<span class="gw-pill gw-pill-amber">Partial</span><span class="gw-paid-bar"><i style="width:'.$payment['percent'].'%"></i></span><small class="gw-paid-text">'.$payment['percent'].'% paid</small>';
                 } else if($row['status'] == 4) {
                   echo '<span class="gw-pill gw-pill-red">Bad Dept</span>';
                 } else if($row['status'] == 5) {
@@ -436,10 +444,6 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 ?>                  
                 </td>                
 
-                <td class="gw-nowrap">
-                  $ <?php echo number_format((float)($row['invoice_net_total'] - $recp_amt), 2, '.', ','); ?>
-                </td>
-             
                 <td>
                     <?php if($row['invoice_complete'] == 1) { ?>
                         <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
@@ -492,38 +496,12 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                         <a class="btn btn-warning" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Send Mail">Send Mail</a>
                     <?php } ?>
 
-                    <?php if($row['status'] == 1) { ?>
-                        <!-- <a class="btn btn-warning" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$_GET['deal_id']; ?>" data-original-title="Generate Receipt">Generate Receipt All</a> -->
-
-                       <a class="btn btn-primary min-width" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL . 'invoice/add_receipt.php?lead_id=' . $_GET['lead_id'] . '&inv_id=' . $row['invoice_id'] . '&deal_id=' . $_GET['deal_id']; ?>" data-original-title="Generate Receipt">G-Receipt</a>
-
-                    <?php } else { ?>
-                      <?php if($rec_avl == 1) { ?>
-                        <a class="btn btn-primary min-width" target="_blank" data-toggle="tooltip"
-                        
-                        <?php 
-                                $viewReceiptLink = '#';
-                                $invoice_id = $row['invoice_id']; 
-                                $query1 = "SELECT MAX(r.receipt_id) AS receipt_id FROM receipt r JOIN receipt_details d ON d.receipt_id=r.receipt_id
-                                    WHERE d.invoice_id=".(int)$invoice_id." AND COALESCE(r.is_delete,0)<>1 AND COALESCE(d.is_delete,0)<>1 HAVING receipt_id IS NOT NULL";
-                                $result1 = mysql_query($query1);
-
-                                if ($result1 && mysql_num_rows($result1) > 0) {
-                                 $receipt = mysql_fetch_assoc($result1);
-                                $receipt_id = $receipt['receipt_id'];
-
-                                $viewReceiptLink = WEB_URL . 'invoice/view_receipt.php?id=' . $receipt_id;
-                                
-                                } 
-
-                        ?>
-                        
-                        href="<?php echo $viewReceiptLink; ?>" data-original-title="View Receipt">View Receipt</a>
-                      <?php } else { ?>
-                        <!-- <a class="btn btn-warning" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$_GET['deal_id']; ?>" data-original-title="Generate Receipt">Generate Receipt All</a> -->
-
-                        <a class="btn btn-primary min-width" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$_GET['deal_id'].'&inv_id='.$row['invoice_id']; ?>" data-original-title="Generate Receipt">G-Receipt</a>
-                      <?php } ?>
+                    <?php // Partly paid: the receipts so far, and G-Receipt again for the rest.
+                    if($payment['count'] > 0) { ?>
+                        <a class="btn btn-primary min-width gw-receipts-btn" target="_blank" data-toggle="tooltip" href="<?php echo gateway_invoice_receipts_url($row['invoice_id']); ?>" data-original-title="All receipts of this invoice">View Receipts (<?php echo $payment['count']; ?>)</a>
+                    <?php }
+                    if($payment['can_receive']) { ?>
+                        <a class="btn btn-success min-width" target="_blank" data-toggle="tooltip" href="<?php echo gateway_invoice_new_receipt_url($row['invoice_id'], $row['lead_id']); ?>" data-original-title="<?php echo $payment['count'] > 0 ? 'Receipt for the remaining $ '.number_format($payment['balance'], 2) : 'Generate Receipt'; ?>">G-Receipt</a>
                     <?php } ?>
                 </td>  
              

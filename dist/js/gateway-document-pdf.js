@@ -70,15 +70,22 @@
             if (button.disabled) return;
             button.disabled = true;
             status.textContent = 'Preparing PDF...';
-            documentElement.classList.add(settings.layoutClass);
+            // pageSelector: elements inside the document that each start on a new PDF page.
+            var pages = settings.pageSelector ? Array.prototype.slice.call(documentElement.querySelectorAll(settings.pageSelector)) : [];
+            [documentElement].concat(pages).forEach(function (element) { element.classList.add(settings.layoutClass); });
             var finished = false;
-            var timer = setTimeout(function () { finish(false); }, 60000);
+            var timer;
+            function restartTimer() {
+                clearTimeout(timer);
+                timer = setTimeout(function () { finish(false); }, 60000);
+            }
+            restartTimer();
 
             function finish(success, message) {
                 if (finished) return;
                 finished = true;
                 clearTimeout(timer);
-                documentElement.classList.remove(settings.layoutClass);
+                [documentElement].concat(pages).forEach(function (element) { element.classList.remove(settings.layoutClass); });
                 button.disabled = false;
                 status.textContent = message || (success ? 'PDF download ready.' : 'Unable to download the PDF. Please use Print or try again.');
             }
@@ -93,6 +100,9 @@
                     var box = element.getBoundingClientRect();
                     return { top: Math.floor(box.top - bounds.top), bottom: Math.ceil(box.bottom - bounds.top) };
                 });
+                var pageTops = pages.map(function (element) {
+                    return Math.floor(element.getBoundingClientRect().top - bounds.top);
+                });
                 return documentFonts().then(function (fontEmbedCSS) {
                     if (finished) return;
                     return window.htmlToImage.toSvg(documentElement, {
@@ -103,11 +113,11 @@
                         style: { margin: '0', transform: 'none' }
                     });
                 }).then(function (snapshot) {
-                    if (!finished) return createPdf(snapshot, width, height, blocks);
+                    if (!finished) return createPdf(snapshot, width, height, blocks, pageTops);
                 });
             }
 
-            function createPdf(snapshot, width, height, blocks) {
+            function createPdf(snapshot, width, height, blocks, pageTops) {
                 var svg = new DOMParser().parseFromString(decodeURIComponent(snapshot.slice(snapshot.indexOf(',') + 1)), 'image/svg+xml').documentElement;
                 var documentBox = svg.querySelector('foreignObject');
                 if (!documentBox) throw new Error('PDF layout snapshot unavailable');
@@ -131,7 +141,11 @@
 
                 function renderPage() {
                     if (finished) return;
+                    restartTimer();
                     var end = Math.min(top + rowsPerPage, height);
+                    pageTops.forEach(function (pageTop) {
+                        if (pageTop > top && pageTop < end) end = pageTop;
+                    });
                     blocks.forEach(function (block) {
                         if (block.top > top && block.top < end && block.bottom > end && block.bottom - block.top <= rowsPerPage) {
                             end = block.top;

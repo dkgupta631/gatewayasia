@@ -78,10 +78,11 @@ if ($current_contract_type === '' && isset($_GET['dealtype']) && is_string($_GET
  * same way the RCON/SCON Invoices and Receipts lists filter (booking
  * history_type), so a directly opened page highlights the right menu.
  */
-if ($current_contract_type === '' && isset($_GET['id']) && (int)$_GET['id'] > 0
-    && in_array($page_name, array('view_invoice', 'view_receipt', 'add_receipt'), true)) {
-    $current_document_id = (int)$_GET['id'];
-    $current_document_sql = $page_name === 'view_invoice'
+$current_document_param = $page_name === 'invoice_receipts' ? 'inv_id' : 'id';
+if ($current_contract_type === '' && isset($_GET[$current_document_param]) && (int)$_GET[$current_document_param] > 0
+    && in_array($page_name, array('view_invoice', 'view_receipt', 'add_receipt', 'invoice_receipts'), true)) {
+    $current_document_id = (int)$_GET[$current_document_param];
+    $current_document_sql = in_array($page_name, array('view_invoice', 'invoice_receipts'), true)
         ? "SELECT che.history_type FROM invoice a
             LEFT JOIN tbl_checklist_history cur ON cur.checlist_his_id=a.lead_id
                 AND (a.deal_id=cur.checklist_forin_id OR a.deal_id=cur.checlist_his_id OR COALESCE(a.deal_id,0)=0)
@@ -102,7 +103,7 @@ if ($current_contract_type === 'rent') $current_contract_type = 'rental';
 $rcon_menu_page_map = array(
     'Contracts' => array('contract_list', 'edit_contract', 'view_contract', 'generate_contract'),
     'Invoices' => array('all_invoice', 'add_invoice', 'view_invoice', 'generate_invoice'),
-    'Receipts' => array('all_receipt', 'add_receipt', 'view_receipt'),
+    'Receipts' => array('all_receipt', 'add_receipt', 'view_receipt', 'invoice_receipts'),
     'Adjustment Receipts' => array('receipt_adjustment', 'set_adjustment', 'adj_receipt_list'),
     'Deposit History' => array('deposit_history', 'con_deposit_receipt', 'deposit_receipt')
 );

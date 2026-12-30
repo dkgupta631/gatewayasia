@@ -18,6 +18,7 @@ else if($_SESSION['login_type']=="3")
   include('../header_emp.php');
 }*/
 include('../header.php');
+require_once __DIR__.'/invoice_payment_summary.php';
 require_once __DIR__.'/../contract/grouped_invoice_helpers.php';
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -346,7 +347,7 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
               <th>Contract / Client</th>
               <th>Payment Mode</th>
               <th>Invoice Amount</th>
-              <th >Balance Amount Paid</th>
+              <th >Amount Paid</th>
               <th>Status</th>
               <th>Balance</th>
               <th>Action</th>              
@@ -443,13 +444,9 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
             }
             while($row = mysql_fetch_array($result)){
               
-              $rec_avl = 0;
-              $inv_net_total  = 0;
-              $inv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$row[invoice_id]'");
-              while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
-                  $rec_avl = 1;
-                  $inv_net_total = $inv_net_total + $inv_all_row['amount_paid'];
-              }
+              $payment = gateway_invoice_payment_summary($row, $link);
+              $rec_avl = $payment['count'] > 0 ? 1 : 0;
+              $inv_net_total = $payment['paid'];
 
               $res_qry = mysql_query("SELECT a.*, b.* FROM tbl_checklist_history as a LEFT JOIN tbl_contract as b ON a.checlist_his_id = b.contract_booking_id where a.checlist_his_id=".$row['deal_id']);
               $res_row = mysql_fetch_array($res_qry);
@@ -497,7 +494,7 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
               </td>
 
               <td>
-                <span>$ <?php echo $inv_net_total; ?></span>
+                <span>$ <?php echo number_format($inv_net_total, 2, '.', ''); ?></span>
 
                 <?php  
                   if($inv_net_total >= $row['invoice_net_total']) {
@@ -529,7 +526,7 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
                 </td>   
                              
                 <td>
-                  $ <?php echo round($row['invoice_net_total'] - $inv_net_total, 2); ?>
+                  $ <?php echo number_format($payment['balance'], 2, '.', ''); ?>
                 </td> 
              
                 <td>
@@ -584,18 +581,12 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
                         <a class="btn btn-warning" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Send Mail">Send Mail</a>
                     <?php } ?>
 
-                    <?php if($row['status'] == 1) { ?>
-                        <!-- <a class="btn btn-warning" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$row['lead_id']; ?>" data-original-title="Generate Receipt">Generate Receipt All</a> -->
-
-                        <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$row['lead_id'].'&inv_id='.$row['invoice_id']; ?>" data-original-title="Generate Receipt">Generate Receipt</a>
-                    <?php } else { ?>
-                      <?php if($rec_avl == 1) { ?>
-                        <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/all_receipt.php?inv_id='.$row['invoice_id']; ?>" data-original-title="View Receipt">View Receipt</a>
-                      <?php } else { ?>
-                        <!-- <a class="btn btn-warning" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$row['lead_id']; ?>" data-original-title="Generate Receipt">Generate Receipt All</a> -->
-
-                        <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$row['lead_id'].'&inv_id='.$row['invoice_id']; ?>" data-original-title="Generate Receipt">Generate Receipt</a>
-                      <?php } ?>
+                    <?php // Partly paid: the receipts so far, and Generate Receipt again for the rest.
+                    if($payment['count'] > 0) { ?>
+                        <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo gateway_invoice_receipts_url($row['invoice_id']); ?>" data-original-title="All receipts of this invoice">View Receipts (<?php echo $payment['count']; ?>)</a>
+                    <?php }
+                    if($payment['can_receive']) { ?>
+                        <a class="btn btn-success" target="_blank" data-toggle="tooltip" href="<?php echo gateway_invoice_new_receipt_url($row['invoice_id'], $row['lead_id']); ?>" data-original-title="<?php echo $payment['count'] > 0 ? 'Receipt for the remaining $ '.number_format($payment['balance'], 2) : 'Generate Receipt'; ?>">Generate Receipt</a>
                     <?php } ?>
 
                     <?php if($_SESSION['login_type'] == 5) { ?>
