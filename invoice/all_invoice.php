@@ -458,7 +458,17 @@ $form_url = WEB_URL . "invoice/all_invoice.php";
             ?>
             <tr>
               <td>
-                <?php echo $row['invoice_no']; ?>
+                <span style="white-space:nowrap;"><?php echo $row['invoice_no']; ?></span>
+                <?php
+                // Same labels as invoice_list.php
+                if($row['invoice_type'] == 'auto_bill_invoice'){
+                    echo '<br><span class="btn btn-success" style="padding: 1px 14px;"><b>AUTO BILL</b></span>';
+                } elseif($row['invoice_type'] == 'auto_invoice'){
+                    echo '<br><span class="btn btn-warning" style="padding: 1px 14px;"><b>AUTO</b></span>';
+                } elseif($row['invoice_type'] == 'manual_invoice'){
+                    echo '<br><span class="btn btn-danger" style="padding: 1px 14px;"><b>MANUAL</b></span>';
+                }
+                ?>
 
                 <?php if($row['cron_invoice'] == 1){echo '<span class="badge badge-pill badge-success gj_inv_badge">Auto Invoice</span>';} ?>
 

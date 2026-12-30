@@ -170,7 +170,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 ?>
 <!-- Content Header (Page header) -->
 
-<section class="content-header gj_lead_sec">
+<section class="content-header gj_lead_sec gw-invl">
   <h1>Invoice</h1>
 
   <div class="gj_inv_amt_dets fs_">
@@ -220,8 +220,55 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
     .fs_ span{
         font-size:13px !important;
     }
+    /* Invoice list look (same palette as the Auto Invoice card) */
+    .gw-invl .gj_inv_amt_dets{ display:flex; flex-wrap:wrap; gap:8px; padding:14px 0 0 10px; }
+    .gw-invl .gj_inv_amt_dets .label{
+        display:inline-block; margin:0; padding:8px 12px; line-height:1.2; white-space:nowrap;
+        background:#fff !important; color:#1e293b !important; font-weight:600;
+        border:1px solid #e3e8f0; border-left:3px solid #64748b; border-radius:8px;
+    }
+    .gw-invl .gj_inv_amt_dets .gj_inv_bal{ border-left-color:#364978; }
+    .gw-invl .gj_inv_amt_dets .gj_rec_bal{ border-left-color:#16a34a; }
+    .gw-invl .gj_inv_amt_dets .gj_out_bal{ border-left-color:#dc2626; color:#b91c1c !important; }
+    .gw-invl .gj_inv_amt_dets .gj_acl_bal{ border-left-color:#2563eb; }
+    .gw-invl .gj_add_invs_but{ background:#16a34a !important; border-color:#16a34a !important; border-radius:8px; font-weight:600; }
+
+    .gw-invl .gj_invlst_classforfilterserach .col-xs-2{ width:200px; }
+    .gw-invl .gj_invlst_classforfilterserach .form-control{ height:38px; border:1px solid #d6dde8; border-radius:8px; }
+    .gw-invl .dt-none button.dt-button{
+        width:auto; min-width:70px; padding:8px 14px !important; font-size:12px !important;
+        background:#fff !important; color:#364978 !important;
+        border:1px solid #d6dde8 !important; box-shadow:none !important;
+    }
+    .gw-invl .dt-none button.dt-button:hover{ background:#f1f5f9 !important; border-color:#364978 !important; }
+    .gw-invl .dt-none .dataTables_filter label{ font-size:13px !important; color:#475569 !important; }
+    .gw-invl .dt-none .dataTables_filter label input{ border:1px solid #d6dde8 !important; border-radius:8px !important; }
+
+    .gw-invl table.inv_lists{ border:1px solid #e3e8f0 !important; }
+    .gw-invl table.inv_lists thead th{
+        background:#364978 !important; color:#fff !important; border-color:#465a8c !important;
+        padding:12px 8px !important; font-size:12px !important; font-weight:600; vertical-align:middle !important;
+    }
+    .gw-invl table.inv_lists tbody td{
+        padding:12px 8px !important; font-size:13px; color:#1e293b; vertical-align:middle !important;
+        background:#fff !important; border-color:#e3e8f0 !important; box-shadow:none !important;
+    }
+    .gw-invl table.inv_lists tbody tr:nth-child(even) td{ background:#f8fafc !important; }
+    .gw-invl table.inv_lists tbody tr:hover td{ background:#f1f5f9 !important; }
+    .gw-invl .gw-nowrap, .gw-invl table.inv_lists tbody td:nth-child(4), .gw-invl table.inv_lists tbody td:nth-child(5){ white-space:nowrap; }
+    .gw-invl .gw-inv-no{ font-weight:600; white-space:nowrap; }
+
+    .gw-invl .gw-pill{
+        display:inline-block; padding:3px 9px; border-radius:999px; white-space:nowrap;
+        font-size:11px; font-weight:600; line-height:1.3; background:#f1f5f9; color:#475569;
+    }
+    .gw-invl .gw-pill-green{ background:#dcfce7; color:#166534; }
+    .gw-invl .gw-pill-amber{ background:#fef3c7; color:#92400e; }
+    .gw-invl .gw-pill-red{ background:#fee2e2; color:#b91c1c; }
+    .gw-invl .gw-pill-blue{ background:#e0e7ff; color:#364978; }
+
 </style>
-<section class="content">
+<section class="content gw-invl">
 <!-- Full Width boxes (Stat box) -->
 <div class="row">
   <div class="col-xs-12">
@@ -328,16 +375,17 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
         ?>
             <tr>
               <td>
-                <?php echo $row['invoice_no']; 
+                <span class="gw-inv-no"><?php echo $row['invoice_no']; ?></span>
+                <?php
                 
                 if($row['invoice_type'] == 'auto_bill_invoice'){
-                    echo ' <span class="btn btn-success " style="padding: 1px 14px;"> <b>AUTO Bill </b></span>';  
+                    echo ' <span class="gw-pill gw-pill-green">Auto Bill</span>';  
                  }
                  if($row['invoice_type'] == 'auto_invoice'){
-                     echo ' <span class="btn btn-warning " style="padding: 1px 14px;"> <b> AUTO </b></span>'; 
+                     echo ' <span class="gw-pill gw-pill-amber">Auto</span>'; 
                  }
                  if($row['invoice_type'] == 'manual_invoice'){
-                     echo ' <span class="btn btn-danger " style="padding: 1px 14px;"> <b> MANUAL </b></span>'; 
+                     echo ' <span class="gw-pill gw-pill-blue">Manual</span>'; 
                  }
                 
                  if($row['cron_invoice'] == 1){echo '<span class="badge badge-pill badge-success gj_inv_badge">Auto Invoice</span>';} 
@@ -346,7 +394,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 <?php if($res_row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
               </td>
                 
-              <td>
+              <td class="gw-nowrap">
                 <?php if($row['invoice_date']) {
                   echo gateway_invoice_format_date($row['invoice_date'],'d-m-Y');
                 } else {
@@ -366,29 +414,29 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 <?php echo $row['unit_no']; ?>
               </td>
 
-              <td>
+              <td class="gw-nowrap">
                 $ <?php echo number_format((float)$row['invoice_net_total'], 2, '.', ','); ?>
               </td>                        
 
                <td>
                 <?php 
                 if($row['status'] == 1) {
-                  echo "Unpaid";
+                  echo '<span class="gw-pill gw-pill-red">Unpaid</span>';
                 } else if($row['status'] == 2) {
-                  echo "Paid";
+                  echo '<span class="gw-pill gw-pill-green">Paid</span>';
                 } else if($row['status'] == 3) {
-                  echo "Partial";
+                  echo '<span class="gw-pill gw-pill-amber">Partial</span>';
                 } else if($row['status'] == 4) {
-                  echo "Bad Dept";
+                  echo '<span class="gw-pill gw-pill-red">Bad Dept</span>';
                 } else if($row['status'] == 5) {
-                  echo "Void";
+                  echo '<span class="gw-pill">Void</span>';
                 } else {
                   echo "-----";
                 }
                 ?>                  
                 </td>                
 
-                <td>
+                <td class="gw-nowrap">
                   $ <?php echo number_format((float)($row['invoice_net_total'] - $recp_amt), 2, '.', ','); ?>
                 </td>
              
@@ -414,7 +462,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                         <?php if($_SESSION['login_type'] == 5) { ?>
                           <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                         <?php } else { ?>
-                          <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
+                          <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-trash-o"></i></a>
                         <?php } ?>
 
                         <a class="btn btn-warning gj_inv_sndml" data-id="<?php echo $row['invoice_id']; ?>" data-toggle="tooltip" href="javascript:void(0);" data-original-title="Send Mail">Send Mail</a>
@@ -423,20 +471,20 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                           if($_SESSION['login_type'] == 5) { ?>
                             <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                           <?php } else { ?>
-                            <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
+                            <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-trash-o"></i></a>
                           <?php }
                         } else { ?>
                           <?php if(($res_row['contract_extension'] == 2) || ($res_row['c_status'] == 3)){ ?>
                             <?php if($_SESSION['login_type'] == 5) { ?>
                               <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                             <?php } else { ?>
-                              <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
+                              <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-trash-o"></i></a>
                             <?php } ?>
                           <?php } else { ?>
                             <?php if($_SESSION['login_type'] == 5) { ?>
                               <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteInvoice(<?php echo $row['invoice_id']; ?>, <?php echo $_GET['deal_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                             <?php } else { ?>
-                              <a class="btn btn-danger" data-toggle="tooltip" onclick="VoidInvoice(<?php echo $row['invoice_id']; ?>, <?php echo $_GET['deal_id']; ?>);" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
+                              <a class="btn btn-danger" data-toggle="tooltip" onclick="VoidInvoice(<?php echo $row['invoice_id']; ?>, <?php echo $_GET['deal_id']; ?>);" href="javascript:;" data-original-title="Void"><i class="fa fa-trash-o"></i></a>
                             <?php } ?>
                           <?php } ?>
                         <?php } ?>
@@ -521,7 +569,7 @@ var tablecheck=$('.inv_lists').DataTable( {
           'csv', 'excel', 'pdf', 'print'
         ],
         aaSorting: [[0, 'desc']],
-        select: true,
+        select: false,
         
     } );
 

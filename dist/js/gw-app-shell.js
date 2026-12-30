@@ -433,12 +433,13 @@
         ok.addEventListener('click', function () { ok.disabled = cancel.disabled = true; ok.textContent = opts.busy || 'Please wait…'; close(true); });
         overlay.addEventListener('mousedown', function (e) { if (e.target === overlay) close(false); });
         var onKey = function (e) {
-            if (e.key === 'Escape') { e.preventDefault(); close(false); }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); } // keep a Bootstrap modal underneath open
             else if (e.key === 'Tab') { // keep focus inside the dialog
                 var f = [cancel, ok], i = f.indexOf(document.activeElement);
                 e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
             }
         };
+        overlay.addEventListener('focusin', function (e) { e.stopPropagation(); }); // a Bootstrap modal underneath must not pull focus back
         document.addEventListener('keydown', onKey, true);
         open = { overlay: overlay, onKey: onKey, onConfirm: onConfirm, returnFocus: document.activeElement };
         requestAnimationFrame(function () { overlay.classList.add('gw-open'); cancel.focus(); }); // safe default for destructive actions

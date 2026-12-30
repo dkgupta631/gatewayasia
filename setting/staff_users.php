@@ -415,7 +415,7 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
                 <a class="gwsu-act mod" href="<?php echo WEB_URL;?>staff_assign_modules.php?spid=<?php echo $sid; ?>"><i class="fa fa-th-large"></i> Modules</a>
                 <a class="gwsu-act rep" href="<?php echo WEB_URL;?>staff_assign_report.php?spid=<?php echo $sid; ?>"><i class="fa fa-bar-chart-o"></i> Reports</a>
                 <a class="gwsu-act" href="<?php echo WEB_URL;?>complaints/index.php?utype=staff&uid=<?php echo $sid; ?>"><i class="fa fa-comments"></i> Complaints</a>
-                <a class="gwsu-act del" title="Delete" href="javascript:;" data-id="<?php echo $sid; ?>" data-name="<?php echo gwsu_h($row['s_name']); ?>"><i class="fa fa-trash-o"></i></a>
+                <a class="gwsu-act del" data-gw-own-confirm title="Delete" href="javascript:;" data-id="<?php echo $sid; ?>" data-name="<?php echo gwsu_h($row['s_name']); ?>"><i class="fa fa-trash-o"></i></a>
               </div>
             </td>
           </tr>

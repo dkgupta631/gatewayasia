@@ -169,9 +169,9 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
   <li class="active">Discrepancy  Records List</li>
   </ol>
   <div class="topbackplusadd andisplkiprecrdz " style="position:unset; display:flex; justify-content:flex-start; margin-top:10px !important;">
-    <a class="btn btn-primary  gj_Delete_Invoice" style="width:fit-content; padding:2px 10px !important; font-size:14px !important;" data-toggle="tooltip" href="javascript:void(0);" data-original-title="Delete Invoice" id="gj_Delete_Invoice" style="position:unset;">Delete Invoice</a>
+    <a class="btn btn-primary  gj_Delete_Invoice" style="width:fit-content; padding:2px 10px !important; font-size:14px !important;" data-toggle="tooltip" href="javascript:void(0);" data-original-title="Delete Invoice" data-gw-own-confirm id="gj_Delete_Invoice" style="position:unset;">Delete Invoice</a>
 
-    <a class="btn btn-primary  gj_Delete_Contract" style="width:fit-content; padding:2px 10px !important; font-size:14px !important;" data-toggle="tooltip" href="javascript:void(0);" data-original-title="Delete Contract" id="gj_Delete_Contract" style="position:unset;">Delete Contract</a>
+    <a class="btn btn-primary  gj_Delete_Contract" style="width:fit-content; padding:2px 10px !important; font-size:14px !important;" data-toggle="tooltip" href="javascript:void(0);" data-original-title="Delete Contract" data-gw-own-confirm id="gj_Delete_Contract" style="position:unset;">Delete Contract</a>
   </div>
 </section>
 <!-- Main content -->

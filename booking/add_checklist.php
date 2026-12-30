@@ -13,7 +13,6 @@ $referral_type='';
 $referral_id=0;
 $salutationss='';
 $names='';
-$guest_name='';
 $positionss='';
 $contactno='';
 $altercontact='';
@@ -102,7 +101,7 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
         $session = $_SESSION['objLogin'];
         require_once dirname(__DIR__) . '/gw_staff_access.php'; $user_id = gw_crm_user_id($link); // staff save leads under their developer
         
-        $sqlquery= "INSERT INTO tbl_call_checklist(user_id,checklist_salutation,checklist_name,guest_name,agency,employee,checklist_contact_no,checklist_alter_mobile,checklist__email,checklist_password,added_date,checklist_status,lead_dob, lead_company_name, lead_nationality, lead_id_type, lead_id_no, lead_address, lead_city, lead_state, lead_country, lead_pincode, lead_bank, lead_account_no,lead_assigned_by,status_remark,checklist_hot_cold_warm,checklist_source,checklist_contact_type,agency_representative_id, group_name,building_id,referred_by_type,referred_by_id) values('$user_id','$_POST[txtsalutation]','$_POST[txtpersonname]','$_POST[guest_name]','$_POST[txtagent]','$_POST[txtsalesperson]','$_POST[txtmobile]','$_POST[txtaltermobile]','$_POST[txtemail]','','".date('Y-m-d')."','$_POST[txtcheckstatus]','$dateofbirth','$_POST[txtcompany]','$_POST[txtnationality]','$_POST[txtidtypes]','$_POST[txtidno]','$_POST[txtaddress]','$_POST[txtBCity]','$_POST[txtBState]','$_POST[txtBCountry]','$_POST[txtBPincode]','$_POST[txtbankname]','$_POST[txtaccountno]','$_POST[txtassignedby]','$_POST[checklistnote]','$_POST[hotflag]','$_POST[txtsource]','$_POST[txtleadcontacttype]',0, '$_POST[txtgroupname]', '$_POST[building_id]','$referral_type','$referral_id')";
+        $sqlquery= "INSERT INTO tbl_call_checklist(user_id,checklist_salutation,checklist_name,guest_name,agency,employee,checklist_contact_no,checklist_alter_mobile,checklist__email,checklist_password,added_date,checklist_status,lead_dob, lead_company_name, lead_nationality, lead_id_type, lead_id_no, lead_address, lead_city, lead_state, lead_country, lead_pincode, lead_bank, lead_account_no,lead_assigned_by,status_remark,checklist_hot_cold_warm,checklist_source,checklist_contact_type,agency_representative_id, group_name,building_id,referred_by_type,referred_by_id) values('$user_id','$_POST[txtsalutation]','$_POST[txtpersonname]','','$_POST[txtagent]','$_POST[txtsalesperson]','$_POST[txtmobile]','$_POST[txtaltermobile]','$_POST[txtemail]','','".date('Y-m-d')."','$_POST[txtcheckstatus]','$dateofbirth','$_POST[txtcompany]','$_POST[txtnationality]','$_POST[txtidtypes]','$_POST[txtidno]','$_POST[txtaddress]','$_POST[txtBCity]','$_POST[txtBState]','$_POST[txtBCountry]','$_POST[txtBPincode]','$_POST[txtbankname]','$_POST[txtaccountno]','$_POST[txtassignedby]','$_POST[checklistnote]','$_POST[hotflag]','$_POST[txtsource]','$_POST[txtleadcontacttype]',0, '$_POST[txtgroupname]', '$_POST[building_id]','$referral_type','$referral_id')";
         // echo $sqlquery;die();
          
        $query= mysql_query($sqlquery,$link);
@@ -157,7 +156,7 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
         }
       }
 
-        $sqlupdate="UPDATE tbl_call_checklist SET checklist_salutation = '$_POST[txtsalutation]', checklist_name = '$_POST[txtpersonname]', guest_name = '$_POST[guest_name]',checklist_contact_no='$_POST[txtmobile]',checklist_alter_mobile='$_POST[txtaltermobile]',checklist__email='$_POST[txtemail]',agency='$_POST[txtagent]',employee='$_POST[txtsalesperson]',checklist_status='$_POST[txtcheckstatus]',lead_dob='$dateofbirth',lead_company_name='$_POST[txtcompany]',lead_nationality='$_POST[txtnationality]',lead_id_type='$_POST[txtidtypes]',lead_id_no='$_POST[txtidno]',lead_address='$_POST[txtaddress]',lead_city='$_POST[txtBCity]',lead_state='$_POST[txtBState]',lead_country='$_POST[txtBCountry]',lead_pincode ='$_POST[txtBPincode]',lead_bank='$_POST[txtbankname]',lead_account_no='$_POST[txtaccountno]',lead_assigned_by='$_POST[txtassignedby]',status_remark='$_POST[checklistnote]',checklist_hot_cold_warm='$_POST[hotflag]',checklist_source='$_POST[txtsource]',checklist_contact_type='$_POST[txtleadcontacttype]',group_name='$_POST[txtgroupname]',referred_by_type='$referral_type',referred_by_id='$referral_id' WHERE call_checklist_id=$_POST[checklistid]";
+        $sqlupdate="UPDATE tbl_call_checklist SET checklist_salutation = '$_POST[txtsalutation]', checklist_name = '$_POST[txtpersonname]', checklist_contact_no='$_POST[txtmobile]',checklist_alter_mobile='$_POST[txtaltermobile]',checklist__email='$_POST[txtemail]',agency='$_POST[txtagent]',employee='$_POST[txtsalesperson]',checklist_status='$_POST[txtcheckstatus]',lead_dob='$dateofbirth',lead_company_name='$_POST[txtcompany]',lead_nationality='$_POST[txtnationality]',lead_id_type='$_POST[txtidtypes]',lead_id_no='$_POST[txtidno]',lead_address='$_POST[txtaddress]',lead_city='$_POST[txtBCity]',lead_state='$_POST[txtBState]',lead_country='$_POST[txtBCountry]',lead_pincode ='$_POST[txtBPincode]',lead_bank='$_POST[txtbankname]',lead_account_no='$_POST[txtaccountno]',lead_assigned_by='$_POST[txtassignedby]',status_remark='$_POST[checklistnote]',checklist_hot_cold_warm='$_POST[hotflag]',checklist_source='$_POST[txtsource]',checklist_contact_type='$_POST[txtleadcontacttype]',group_name='$_POST[txtgroupname]',referred_by_type='$referral_type',referred_by_id='$referral_id' WHERE call_checklist_id=$_POST[checklistid]";
          //echo $sqlupdate;die();
         $query= mysql_query($sqlupdate,$link);
         //var_dump($query); die; 
@@ -210,7 +209,6 @@ if(isset($_GET['id'])){
     $referral_id=isset($rowcheck['referred_by_id']) ? (int)$rowcheck['referred_by_id'] : 0;
     $salutationss=$rowcheck['checklist_salutation'];
   $names=$rowcheck['checklist_name'];
-  $guest_name=$rowcheck['guest_name'];
   $positionss=$rowcheck['checklist_position'];
   $contactno=$rowcheck['checklist_contact_no'];
   $altercontact=$rowcheck['checklist_alter_mobile'];
@@ -241,176 +239,183 @@ if(isset($_GET['id'])){
 
 
  ?>
+<?php
+$lf = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+// An empty date of birth is stored as 1970-01-01 (see the save code above): show it as blank.
+if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
+?>
 <section class="content-header">
-  <h1>Leads</h1>
-
-  <?php if(isset($_GET['id'])){ ?>
-    <!-- <a class="btn btn-success gj_lh_but" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/viewdetailedchecklistlead.php?id='.$_GET['id']; ?>" data-original-title="Lead History">Lead History</a> -->
-
-    <!-- <a class="btn btn-danger gj_call_plan_but" data-toggle="tooltip" href="<?php echo WEB_URL.'callplan/leadcallplanview.php?lid='.$_GET['id']; ?>" data-original-title="Call Plan">Call Plan</a> -->
-  <?php } ?>
-
+  <h1><?php echo $is_edit_checklist ? 'Edit Lead' : 'Add Lead'; ?></h1>
   <ol class="breadcrumb">
     <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i>Dashboard</a></li>
-    <li class="active">Checklist</li>
-    
+    <li><a href="<?php echo WEB_URL?>booking/checklist.php">Leads</a></li>
+    <li class="active"><?php echo $is_edit_checklist ? 'Edit Lead' : 'Add Lead'; ?></li>
   </ol>
   <div class="topbackplusadd"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="javascript:window.history.go(-1);" data-original-title="Back"><i class="fa fa-reply"></i></a> </div>
 </section>
 
 <section class="content">
-<!-- Full Width boxes (Stat box) -->
-<div class="row">
+<style>
+  .gw-lf{background:#fff;border:1px solid #e3e8f0;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(15,23,42,.06);margin-bottom:24px}
+  .gw-lf-top{display:flex;align-items:center;gap:12px;padding:14px 20px;background:#364978;color:#fff}
+  .gw-lf-top-ico{display:flex;align-items:center;justify-content:center;flex:0 0 38px;height:38px;border-radius:8px;background:rgba(255,255,255,.14);font-size:17px}
+  .gw-lf-top-title{font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+  .gw-lf-top-sub{font-size:12.5px;color:#d5ddee}
+  .gw-lf-body{padding:20px;background:#f8fafc}
+  .gw-lf-msg{margin-bottom:16px;padding:10px 14px;border:1px solid #fecaca;border-radius:8px;background:#fef2f2;color:#b91c1c;font-size:13px}
+  .gw-lf .gw-lead-card{float:none;width:auto;margin:0 0 16px;background:#fff;border:1px solid #e3e8f0;border-radius:10px;overflow:hidden;box-shadow:none}
+  .gw-lf .gw-lead-card-head{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px;background:#f1f5f9;border-bottom:1px solid #e3e8f0;color:#364978;font-weight:700;font-size:14px}
+  .gw-lf .gw-lead-card-head>i{width:18px;text-align:center;color:#364978}
+  .gw-lf .gw-lead-card-body{padding:16px}
+  .gw-lf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px}
+  .gw-lf-wide{grid-column:1/-1}
+  .gw-lf-field>label,.gw-lf .gw-lead-field label,.gw-lf-label{display:block;margin:0 0 6px;font-size:13px!important;font-weight:600!important;color:#475569!important}
+  .gw-lf-req{color:#dc2626}
+  .gw-lf .form-control{width:100%;height:42px;padding:8px 12px;background-color:#fff;border:1px solid #cbd5e1;border-radius:8px!important;box-shadow:none;color:#1e293b;font-size:14px;transition:border-color .15s,box-shadow .15s}
+  .gw-lf .form-control:focus{border-color:#364978;box-shadow:0 0 0 3px rgba(54,73,120,.14);outline:0}
+  .gw-lf .form-control::placeholder{color:#94a3b8}
+  .gw-lf select.form-control{padding-right:34px;text-overflow:ellipsis;background-size:12px 8px!important;background-position:right 12px center!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+  .gw-lf textarea.form-control{height:auto;min-height:84px;resize:vertical}
+  .gw-lf-pills{display:flex;gap:8px}
+  .gw-lf-pills label{position:relative;flex:1;margin:0;cursor:pointer;font-weight:600}
+  .gw-lf-pills input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .gw-lf-pills span{display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-size:13.5px}
+  .gw-lf-pills input:focus+span{box-shadow:0 0 0 3px rgba(54,73,120,.14)}
+  .gw-lf-pills input[value=hot]:checked+span{border-color:#dc2626;background:#fef2f2;color:#b91c1c}
+  .gw-lf-pills input[value=warm]:checked+span{border-color:#d97706;background:#fffbeb;color:#b45309}
+  .gw-lf-pills input[value=cold]:checked+span{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+  .gw-lf .gw-lead-add{background:#364978}
+  .gw-lf .gw-lead-add:hover{background:#2b3a61}
+  .gw-lf-del{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid #fecaca;border-radius:6px;background:#fff;color:#dc2626;font-size:12.5px;font-weight:600;line-height:1}
+  .gw-lf-del:hover{background:#fee2e2}
+  .gw-lf .vipaxx[type=checkbox]{width:17px;height:17px;margin:0;vertical-align:middle}
+  .gw-lf-actions{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid #e3e8f0;background:#fff}
+  .gw-lf-btn,.gw-lf-btn:focus{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-width:120px;height:42px;padding:0 20px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-size:14px;font-weight:600}
+  .gw-lf-btn:hover{background:#f1f5f9;color:#1e293b}
+  .gw-lf-btn-save,.gw-lf-btn-save:focus{border-color:#16a34a;background:#16a34a;color:#fff}
+  .gw-lf-btn-save:hover{border-color:#15803d;background:#15803d;color:#fff}
+  @media (max-width:1100px){.gw-lf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:767px){
+    .gw-lf-grid{grid-template-columns:minmax(0,1fr)}
+    .gw-lf-body{padding:12px}
+    .gw-lf-btn{flex:1;min-width:0}
+    .gw-lf .gw-lead-table{min-width:640px}
+  }
+</style>
+<form class="gw-lf" id="checklistform" action="" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="checklistid" value="<?php echo $lf($getid); ?>">
+  <input type="hidden" name="txtagent" id="txtagent" value="<?php echo $lf($agency); ?>">
 
-  <div class="col-md-12">
-  
-    
-    <div class="box box-info input-main">
-      <div class="box-header">
+  <div class="gw-lf-top">
+    <span class="gw-lf-top-ico"><i class="fa fa-user"></i></span>
+    <div>
+      <div class="gw-lf-top-title"><?php echo $is_edit_checklist && $names !== '' ? $lf(trim($salutationss.' '.$names)) : 'New Lead'; ?></div>
+      <div class="gw-lf-top-sub">Fields marked * are required</div>
+    </div>
+  </div>
+
+  <div class="gw-lf-body">
+    <?php if ($msg !== '') { ?><div class="gw-lf-msg"><?php echo $lf($msg); ?></div><?php } ?>
+    <div id="errobookingmessage"></div>
+
+    <div class="gw-lead-card">
+      <div class="gw-lead-card-head"><i class="fa fa-user"></i> Customer Details</div>
+      <div class="gw-lead-card-body gw-lf-grid">
+        <div class="gw-lf-field">
+          <label for="txtsalutation">Salutation</label>
+          <select name="txtsalutation" id="txtsalutation" class="form-control">
+            <?php foreach(array('Mr','Ms','Dr') as $salut) { ?>
+            <option value="<?php echo $salut ?>" <?php if($salutationss==$salut){echo 'selected';}?>><?php echo $salut; ?></option>
+            <?php } ?>
+          </select>
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtpersonname">Full Name <span class="gw-lf-req">*</span></label>
+          <input type="text" name="txtpersonname" id="txtpersonname" class="form-control" value="<?php echo $lf($names); ?>" required>
+        </div>
+        <div class="gw-lf-field">
+          <label for="dobnew">Date of Birth</label>
+          <input type="text" name="txtdob" id="dobnew" class="form-control" placeholder="Select date" autocomplete="off" value="<?php echo $lf($dob); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtmobile">Contact Number <span class="gw-lf-req">*</span></label>
+          <input type="number" name="txtmobile" id="txtmobile" class="form-control" value="<?php echo $lf($contactno); ?>" required>
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtaltermobile">Alternate Mobile</label>
+          <input type="number" name="txtaltermobile" id="txtaltermobile" class="form-control" value="<?php echo $lf($altercontact); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtemail">Email</label>
+          <input type="email" name="txtemail" id="txtemail" class="form-control" placeholder="name@example.com" value="<?php echo $lf($email); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtnationality">Nationality</label>
+          <select name="txtnationality" id="txtnationality" class="form-control">
+            <?php
+            $rs_cnty = mysql_query("SELECT * FROM country order by id ASC",$link);
+            while($rows_cnty = mysql_fetch_array($rs_cnty)){?>
+            <option <?php if($nationality == $rows_cnty['nicename']){echo 'selected';}else if($rows_cnty['nicename'] == 'Cambodia'){echo 'selected';}?> value="<?php echo $lf($rows_cnty['nicename']);?>"><?php echo $lf($rows_cnty['nicename']);?></option>
+            <?php } ?>
+          </select>
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtidtypes">ID Type</label>
+          <select name="txtidtypes" id="txtidtypes" class="form-control">
+            <option value="">Select</option>
+            <option value="1" <?php if($idtype=='1'){echo 'selected';} ?>>National Id</option>
+            <option value="2" <?php if($idtype=='2'){echo 'selected';} ?>>Passport</option>
+          </select>
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtidno">ID No</label>
+          <input type="text" name="txtidno" id="txtidno" class="form-control" value="<?php echo $lf($idno); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtcompany">Company Name</label>
+          <input type="text" name="txtcompany" id="txtcompany" class="form-control" value="<?php echo $lf($companyname); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtbankname">Bank Name</label>
+          <input type="text" name="txtbankname" id="txtbankname" class="form-control" value="<?php echo $lf($bankname); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtaccountno">Bank Account No</label>
+          <input type="text" name="txtaccountno" id="txtaccountno" class="form-control" value="<?php echo $lf($accountno); ?>">
+        </div>
       </div>
-      <form onSubmit="return validateMe();" id="checklistform" action="" method="post" enctype="multipart/form-data">
-      <input type="hidden" name="checklistid" value="<?php echo $getid; ?>">
-    
-        <div class="box-body">
-          <span style="color: red;">
-            <?php echo $msg; ?>
-          </span>
-          <div id="errobookingmessage">
-          </div>
+    </div>
 
-          <div class="col-sm-12 box box-default" style="margin:0 0 20px 0;padding:0;background:#f7f9ff;border:1px solid #d2d6de;border-radius:4px;">
-            <div class="box-header" style="padding:10px 15px;margin:0;border-bottom:1px solid #d2d6de;background:#eef2ff;">
-              <h4 class="box-title" style="margin:0;font-weight:600;">Customer Details</h4>
-            </div>
-            <div class="box-body" style="padding-top:12px;">
-              <div class="form-group">
-                <label for="txtsalutation">Salutation :</label>
-                <?php $salutaion = array('Mr','Ms','Dr') ?>
-                <select  name="txtsalutation" id="txtsalutation">
-                  <?php foreach($salutaion as $salut) { ?>
-                  <option value="<?php echo $salut ?>" <?php if($salutationss==$salut){echo 'selected';}?> >
-                    <?php echo $salut; ?>
-                  </option>
-                <?php } ?>
-                </select>
-              </div>
-              <div class="form-group">
-                    <label for="txtFBuilding"><span style="color:red;">*</span>Full Name :</label>
-                    <input type="text" name="txtpersonname" value="<?php echo $names; ?>" id="txtpersonname" required="" />
-              </div>
+    <div class="gw-lead-card">
+      <div class="gw-lead-card-head"><i class="fa fa-map-marker"></i> Address</div>
+      <div class="gw-lead-card-body gw-lf-grid">
+        <div class="gw-lf-field gw-lf-wide">
+          <label for="txtaddress">Permanent Address</label>
+          <textarea name="txtaddress" id="txtaddress" class="form-control" rows="2"><?php echo $lf(trim($address)); ?></textarea>
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtBCity">City</label>
+          <input type="text" name="txtBCity" id="txtBCity" class="form-control" value="<?php echo $lf($city); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtBState">State / Province</label>
+          <input type="text" name="txtBState" id="txtBState" class="form-control" value="<?php echo $lf($state); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtBCountry">Country</label>
+          <input type="text" name="txtBCountry" id="txtBCountry" class="form-control" value="<?php echo $lf($country); ?>">
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtBPincode">Pincode</label>
+          <input type="text" name="txtBPincode" id="txtBPincode" class="form-control" value="<?php echo $pincode ? $lf($pincode) : ''; ?>">
+        </div>
+      </div>
+    </div>
 
-              <div class="form-group">
-                    <label for="guest_name"><span style="color:red;"></span>Name of the Guest in Contract :</label>
-                    <input type="text" name="guest_name" value="<?php echo $guest_name; ?>" id="guest_name"/>
-              </div>
-              
-                <div class="form-group">
-                    <label for="txtFname"><span style="color:red;">*</span>Contact Number</label>
-                    <input type="number" name="txtmobile" value="<?php echo $contactno; ?>" id="txtmobile" required="" />
-                  </div>
-                  <div class="form-group">
-                    <label for="txtFname">Alternate Mobile</label>
-                    <input type="number" name="txtaltermobile" value="<?php echo $altercontact; ?>" id="txtaltermobile"  />
-                  </div>
-              
-                  <div class="form-group">
-                    <label for="txtFPrice">Email</label>
-                    <input type="email" name="txtemail" value="<?php echo $email; ?>" id="txtemail" />
-                  </div>
-
-                  <div class="form-group">
-                    <label for="txtFPrice">Date of Birth</label>
-                    <input type="text" name="txtdob" value="<?php echo $dob; ?>" id="dobnew" />
-                  </div>
-                  
-                  <div class="form-group">
-                    <label for="txtFPrice">Company Name</label>
-                    <input type="text" value="<?php echo $companyname; ?>" name="txtcompany" value="" id="txtcompany" />
-                  </div>
-                  
-                  
-                    <div class="form-group">
-                    <label for="txtnationality">Nationality</label>
-                    <select name="txtnationality">
-                      <?php 
-                        $rs_cnty = mysql_query("SELECT * FROM country order by id ASC",$link);
-
-                        while($rows_cnty = mysql_fetch_array($rs_cnty)){?>
-                          <option <?php if($nationality == $rows_cnty['nicename']){echo 'selected';}else if($rows_cnty['nicename'] == 'Cambodia'){echo 'selected';}?> value="<?php echo $rows_cnty['nicename'];?>"><?php echo $rows_cnty['nicename'];?></option>
-                      <?php } ?>                
-                    </select>
-                   
-                  </div>
-                  
-                   <div class="form-group">
-                    <label for="txtFPrice">Id Type</label>
-                    <select name="txtidtypes">
-                        <option value="">
-                            Select
-                        </option>
-                        <option value="1" <?php if($idtype=='1'){echo 'selected';} ?>>
-                            National Id
-                        </option>
-                        <option value="2" <?php if($idtype=='2'){echo 'selected';} ?>>
-                            Passport
-                        </option>
-                    </select>
-                  </div>
-                  
-                  <div class="form-group">
-                    <label for="txtidno">Id No</label>
-                    <input type="text" value="<?php echo $idno; ?>" name="txtidno" value="" id="txtidno" />
-                  </div>
-                  
-                  
-                  <div class="form-group">
-                    <label for="txtidno">Permanent Address</label>
-                    <textarea id="txtaddress" name="txtaddress">
-                        <?php echo $address; ?>
-                    </textarea>
-                  </div>
-                  
-                  <div class="form-group">
-                    <label for="txtBCity">City :</label>
-                    <input type="text" name="txtBCity" id="txtBCity" class="form-control" value="<?php echo $city; ?>">
-                  </div>
-                  
-                  <div class="form-group">
-                    <label for="txtBState">State/province :</label>
-                    <input type="text" name="txtBState" id="txtBState" class="form-control" value="<?php echo $state; ?>">
-                  </div>
-                  
-                  <div class="form-group">
-                    <label for="txtBCountry">Country :</label>
-                    <input type="text" name="txtBCountry" id="txtBCountry" class="form-control" value="<?php echo $country; ?>">
-                  </div>
-                  
-                  <div class="form-group">
-                    <label for="txtBPincode">Pincode :</label>
-                    <input type="text" name="txtBPincode" id="txtBPincode" class="form-control"  value="<?php echo $pincode; ?>">
-                  </div>
-                  
-                  
-                  <div class="form-group">
-                    <label for="txtbankname">Bank Name :</label>
-                    <input type="text" name="txtbankname" id="txtbankname" class="form-control" value="<?php echo $bankname; ?>">
-                  </div>
-                  
-                  
-                  <div class="form-group">
-                    <label for="txtaccountno">Bank Account No :</label>
-                    <input type="text" name="txtaccountno" id="txtaccountno" class="form-control" value="<?php echo $accountno; ?>">
-                  </div>
-            </div>
-          </div>
-        
-        
-        
-        
-        
-        
-        
-        <div class="form-group">
+    <div class="gw-lead-card">
+      <div class="gw-lead-card-head"><i class="fa fa-briefcase"></i> Lead Details</div>
+      <div class="gw-lead-card-body gw-lf-grid">
+        <div class="gw-lf-field">
           <label for="referred_by_type">Referred By</label>
           <select name="referred_by_type" id="referred_by_type" class="form-control">
             <option value="">--No referral--</option>
@@ -419,7 +424,7 @@ if(isset($_GET['id'])){
             <?php } ?>
           </select>
         </div>
-        <div class="form-group" id="referred_by_person_group">
+        <div class="gw-lf-field" id="referred_by_person_group">
           <label for="referred_by_id" id="referred_by_label">Select Referrer</label>
           <select name="referred_by_id" id="referred_by_id" class="form-control">
             <option value="">--Choose Referrer--</option>
@@ -451,154 +456,101 @@ if(isset($_GET['id'])){
           });
           </script>
         </div>
-        <input type="hidden" name="txtagent" id="txtagent" value="<?php echo gateway_referral_escape($agency); ?>">
-        
- <div class="form-group">
-          <label for="txtsalesperson"> Assigned Sales Person :</label>
+        <div class="gw-lf-field">
+          <label for="txtsalesperson">Assigned Sales Person</label>
           <select name="txtsalesperson" id="txtsalesperson" class="form-control">
             <option value="">--Choose Sales Person--</option>
-            <?php 
+            <?php
             $rs = mysql_query("SELECT * FROM tbl_add_employee order by e_name ASC",$link);
-          while($rows = mysql_fetch_array($rs)){?>
-            <option <?php if($employee == $rows['eid']){echo 'selected';}?> value="<?php echo $rows['eid'];?>"><?php echo $rows['e_name'];?></option>
+            while($rows = mysql_fetch_array($rs)){?>
+            <option <?php if($employee == $rows['eid']){echo 'selected';}?> value="<?php echo $rows['eid'];?>"><?php echo $lf($rows['e_name']);?></option>
             <?php } ?>
           </select>
         </div>
-        
-        
-         <?php if($_SESSION['login_type']=='3'){ 
-              
-                    $loggedemployee =  $_SESSION['objLogin']['user_id'];
-              }else{
-                  $loggedemployee='';
-              } ?>
-             
-                        
-                        <div class="form-group">
-                      <label for="txtassignedby">Assigned By :</label>
-                        <select name="txtassignedby" >
-                       <?php 
-                       
-                       $employees = mysql_query("SELECT tbl_add_employee.* FROM tbl_add_employee ORDER BY tbl_add_employee.eid DESC");
-                       while($emp = mysql_fetch_array($employees)){ ?>
-                          <option value="<?php echo $emp['eid']; ?>" <?php if(isset($_GET['id'])){if($emp['eid']==$leadassignedby){echo 'selected';}}else{ if($emp['eid']==$loggedemployee){echo 'selected';}} ?>>
-                            <?php echo $emp['e_name']; ?>
-                          </option>
-                        <?php } ?>
-
-                        </select>
-                      </div>
-
-                      <div class="form-group textlozrz">
-                          <label class="jibnix"> Choose Plan :</label>
-                      <div class="bordollz">    
-                        <label for="txthotflag"><input <?php if($leadhotflag=='hot'){echo 'checked'; } ?> value="hot" name="hotflag" type="radio"> Hot</label>
-                        <label for="txthotflag"><input <?php if($leadhotflag=='warm'){echo 'checked'; } ?>  value="warm" name="hotflag" type="radio"> Warm</label>
-                        <label for="txthotflag"><input <?php if($leadhotflag=='cold'){echo 'checked'; } ?>  value="cold" name="hotflag" type="radio"> Cold</label>
-                        </div>
-                      </div>
-
-
-
-
-        
-                     <div class="form-group anwth">
-                      <label for="checklistnote"> Remark :</label>
-                      <textarea name="checklistnote">
-                        <?php echo $leadremark; ?>
-                      </textarea>
-                    </div>
-         
-        <div class="form-group">
-          <label for="txtcheckstatus"><span style="color:red;">*</span> Status :</label>
-          <select name="txtcheckstatus" id="txtcheckstatus" class="form-control" required='' >
+        <?php $loggedemployee = $_SESSION['login_type']=='3' ? $_SESSION['objLogin']['user_id'] : ''; ?>
+        <div class="gw-lf-field">
+          <label for="txtassignedby">Assigned By</label>
+          <select name="txtassignedby" id="txtassignedby" class="form-control">
+            <?php
+            $employees = mysql_query("SELECT tbl_add_employee.* FROM tbl_add_employee ORDER BY tbl_add_employee.eid DESC");
+            while($emp = mysql_fetch_array($employees)){ ?>
+            <option value="<?php echo $emp['eid']; ?>" <?php if(isset($_GET['id'])){if($emp['eid']==$leadassignedby){echo 'selected';}}else{ if($emp['eid']==$loggedemployee){echo 'selected';}} ?>><?php echo $lf($emp['e_name']); ?></option>
+            <?php } ?>
+          </select>
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtcheckstatus">Status <span class="gw-lf-req">*</span></label>
+          <select name="txtcheckstatus" id="txtcheckstatus" class="form-control" required>
             <option <?php if('active' == $checkstate){echo 'selected';}?> value="active">Active</option>
             <option <?php if('suspended' == $checkstate){echo 'selected';}?> value="suspended">Suspended</option>
-            
           </select>
-        </div> 
-
-        <div class="form-group">
-          <label for="group name"> Group :</label>
-          <select name="txtgroupname" id="txtgroupname" class="form-control" >
-              <option value="">Select a group</option>
-              <?php 
-                $group_names=mysql_query("SELECT * FROM manage_groups   WHERE status='active'", $link);
-                while($group=mysql_fetch_array($group_names)){
-              ?>
-            <option value="<?php echo $group['group_title']; ?>" <?php if ($checkgroup==$group['group_title']){echo 'selected'; }?>><?php echo $group['group_title']; ?></option> 
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtgroupname">Group</label>
+          <select name="txtgroupname" id="txtgroupname" class="form-control">
+            <option value="">Select a group</option>
+            <?php
+            $group_names=mysql_query("SELECT * FROM manage_groups   WHERE status='active'", $link);
+            while($group=mysql_fetch_array($group_names)){ ?>
+            <option value="<?php echo $lf($group['group_title']); ?>" <?php if ($checkgroup==$group['group_title']){echo 'selected'; }?>><?php echo $lf($group['group_title']); ?></option>
             <?php }?>
           </select>
-        </div> 
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtsource">Source</label>
+          <select name="txtsource" id="txtsource" class="form-control">
+            <?php
+            $sourcestatus = mysql_query("SELECT tbl_lead_source.* FROM tbl_lead_source ORDER BY tbl_lead_source.lead_source_id ASC");
+            while($source = mysql_fetch_array($sourcestatus)){ ?>
+            <option value="<?php echo $source['lead_source_id']; ?>"><?php echo $lf($source['lead_source_name']); ?></option>
+            <?php } ?>
+          </select>
+        </div>
+        <div class="gw-lf-field">
+          <label for="txtleadcontacttype">Contact Type</label>
+          <select name="txtleadcontacttype" id="txtleadcontacttype" class="form-control">
+            <?php
+            $contacttypes = mysql_query("SELECT tbl_lead_contact_type.* FROM tbl_lead_contact_type ORDER BY tbl_lead_contact_type.contact_type_id ASC");
+            while($contacttype = mysql_fetch_array($contacttypes)){ ?>
+            <option value="<?php echo $contacttype['contact_type_id']; ?>"><?php echo $lf($contacttype['contact_type_name']); ?></option>
+            <?php } ?>
+          </select>
+        </div>
+        <div class="gw-lf-field">
+          <label for="building_id">Select Building</label>
+          <select name="building_id" id="building_id" class="form-control">
+            <?php
+            $assign_complex = mysql_query("SELECT assign_complex FROM tbl_add_admin where aid= '".$_SESSION['objLogin']['user_id']."' ", $link);
+            $assign_row = mysql_fetch_array($assign_complex);
+            if ($assign_row) {
+              $building_ids = $assign_row['assign_complex'];
+              $buildings = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b
+                                        WHERE b.bldid IN ($building_ids)
+                                        ORDER BY b.bldid ASC");
+              while ($building = mysql_fetch_array($buildings)) { ?>
+            <option value="<?php echo $building['bldid']; ?>"><?php echo $lf($building['name']); ?></option>
+            <?php }
+            } else {
+              echo '<option value="">No buildings available</option>';
+            }
+            ?>
+          </select>
+        </div>
+        <div class="gw-lf-field">
+          <span class="gw-lf-label">Choose Plan</span>
+          <div class="gw-lf-pills" role="radiogroup" aria-label="Choose Plan">
+            <label><input type="radio" name="hotflag" value="hot" <?php if($leadhotflag=='hot'){echo 'checked'; } ?>><span><i class="fa fa-fire"></i> Hot</span></label>
+            <label><input type="radio" name="hotflag" value="warm" <?php if($leadhotflag=='warm'){echo 'checked'; } ?>><span><i class="fa fa-sun-o"></i> Warm</span></label>
+            <label><input type="radio" name="hotflag" value="cold" <?php if($leadhotflag=='cold'){echo 'checked'; } ?>><span><i class="fa fa-asterisk"></i> Cold</span></label>
+          </div>
+        </div>
+        <div class="gw-lf-field gw-lf-wide">
+          <label for="checklistnote">Remark</label>
+          <textarea name="checklistnote" id="checklistnote" class="form-control" rows="3"><?php echo $lf(trim($leadremark)); ?></textarea>
+        </div>
+      </div>
+    </div>
 
-        <div class="form-group">
-                        <label for="txtFSqft">Source</label>
-                         <select name="txtsource" id="txtsource" >
-                             <?php 
-
-                                      $sourcestatus = mysql_query("SELECT tbl_lead_source.* FROM tbl_lead_source ORDER BY tbl_lead_source.lead_source_id ASC"); 
-
-                                     while($source = mysql_fetch_array($sourcestatus)){ ?>
-                                        <option value="<?php echo $source['lead_source_id']; ?>">
-                                          <?php echo $source['lead_source_name']; ?>
-                                        </option>
-                                      <?php } ?>
-                      </select>
-                      </div>
-
-
-                       <div class="form-group">
-                          <label for="txtleadcontacttype">Contact Type</label>
-                          <select name="txtleadcontacttype">
-                            <?php 
-
-                            $contacttypes = mysql_query("SELECT tbl_lead_contact_type.* FROM tbl_lead_contact_type ORDER BY tbl_lead_contact_type.contact_type_id ASC"); 
-
-                           while($contacttype = mysql_fetch_array($contacttypes)){ ?>
-                              <option value="<?php echo $contacttype['contact_type_id']; ?>">
-                                <?php echo $contacttype['contact_type_name']; ?>
-                              </option>
-                            <?php } ?>
-
-                            
-                          </select>
-
-                  </div>
-                  <div class="form-group">
-    <label for="building_id">Select Building</label>
-   
-    <select name="building_id" id="building_id">
-        <?php 
-        
-        $assign_complex =  mysql_query("
-    SELECT assign_complex
-    FROM tbl_add_admin where  aid= '".$_SESSION['objLogin']['user_id']."' ",
-    $link
-);
-        $assign_row = mysql_fetch_array($assign_complex);
-        if ($assign_row) {
-            $building_ids = $assign_row['assign_complex'];
-
-             $buildings = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
-                                       WHERE b.bldid IN ($building_ids) 
-                                       ORDER BY b.bldid ASC");
-            
-            
-
-            while ($building = mysql_fetch_array($buildings)) { ?>
-                <option value="<?php echo $building['bldid']; ?>">
-                    <?php echo $building['name']; ?>
-                </option>
-            <?php } 
-        } else {
-            echo '<option value="">No buildings available</option>';
-        }
-        ?>
-    </select>
-</div>
-
-        
-        
         <?php
         /* Messaging + Emergency Contacts (2026-12-14) */
         $gwLeadId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -607,7 +559,7 @@ if(isset($_GET['id'])){
         if (!$gwEmergency) $gwEmergency = array(array('contact_name' => '', 'relationship' => '', 'telephone' => '', 'remarks' => ''));
         $gwE = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
         ?>
-        <div class="col-sm-12 gw-lead-card">
+        <div class="gw-lead-card">
           <div class="gw-lead-card-head"><i class="fa fa-comments-o"></i> Messaging Apps</div>
           <div class="gw-lead-card-body gw-lead-grid">
             <div class="gw-lead-field">
@@ -621,7 +573,7 @@ if(isset($_GET['id'])){
           </div>
         </div>
 
-        <div class="col-sm-12 gw-lead-card">
+        <div class="gw-lead-card">
           <div class="gw-lead-card-head"><i class="fa fa-life-ring"></i> Emergency Contacts
             <?php if (gateway_lead_emergency_ready($link)) { ?><button type="button" class="gw-lead-add" id="gwAddEmergency"><i class="fa fa-plus"></i> Add Contact</button><?php } ?>
           </div>
@@ -692,108 +644,44 @@ if(isset($_GET['id'])){
           });
         }());
         </script>
-         <div class="col-sm-12 box box-info box-body">
-   <table class="table table-striped table-bordered">
-                <thead>
-                    <tr>
-                        <th style="text-align: left;">Manage social Links</th>
-                        <th style="text-align: right;"><input type="button" class="add-row btn btn-primary" style="width: 27%;" value="Add Row">  
-                        <th>
-                            <button type="button" class="delete-row btn btn-danger">Delete Row</button></th>
-                        </th>
-                    </tr>         
-                </thead>
-                <tbody>
-                    <tr>
-                        <td colspan="2">
-                            <table class="table table-bordered table-striped">
-                                <tbody id="slot_details">
-                                    <tr>
-                                        <th>Sl. No.</th>
-                                        <th>Social Name</th>
-                                        <th>Social Link</th> 
-
-                                    </tr> 
-                                      
-  <?php
-//$pslotno=explode(',',$row['parking_slotno']);
- // $pslottype=explode(',',$row['parking_type']); 
-
-                                    
-
-   
-
-
-
-   ?>
-   
-   
-                         <?php  
-                         
-                         if(isset($_GET['id'])){
-                         
-                         $socialmedia = mysql_query("SELECT * FROM tbl_lead_social_media WHERE tbl_lead_social_media.lead_social_lead_id ='".(int)$_GET['id']."' AND lead_social_social_name NOT IN ('WhatsApp','Telegram')");
-
-
-      while($socials = mysql_fetch_array($socialmedia)){  ?>
-     <tr>                          
-                                        <td>
-                                            
-                                            
-                                            <input class="vipaxx" type='checkbox' name='record[]' value="<?php echo $socials['lead_social_id']; ?>"></td>
-                                        <td><input type='hidden' name='primaryidsocial[]' value="<?php echo $socials['lead_social_id']; ?>">
-                                            <input type="text" name="txtsocialname[]" value="<?php echo $socials['lead_social_social_name']; ?>"  class='form-control'  />
-                                        </td>    
-                                        <td>
-                                            <input type="text" name="txtsociallink[]" class='form-control' value="<?php echo $socials['lead_social_link']; ?>" />    
-                                        </td>
-                                     
-                     
-                     
-                                    </tr>
-
-                                    <?php } }else{ ?>   
-   
-   
-   
-   
-     <tr>                          
-                                        <td>
-                                            
-                                            
-                                            <input class="vipaxx" type='checkbox' name='record[]'><input class="vipaxx" type='hidden' name='primaryidsocial[]' value=''></td>
-                                        <td>
-                                            <input type="text" name="txtsocialname[]" class='form-control' value="" />
-                                        </td>    
-                                        <td>
-                                            <input type="text" name="txtsociallink[]" class='form-control' value="" />    
-                                        </td>
-                                     
-                     
-                     
-                                    </tr>
-
-                                   <?php } ?>      
-                             
-                                </tbody>
-                            </table>
-                        </td>
-                    </tr>         
-                </tbody>
-            </table></div>
-
-        <div class="form-group buttonrightclass">
-          <input type="submit" name="submitchecklist" class="btn btn-primary ouis ppp" style="background-color:#f36f21 !important;color:#fff !important;border-color:#f36f21 !important;" value="<?php echo $is_edit_checklist ? 'Update' : 'Add'; ?>"/>
+    <div class="gw-lead-card">
+      <div class="gw-lead-card-head"><i class="fa fa-share-alt"></i> Social Links
+        <button type="button" class="add-row gw-lead-add"><i class="fa fa-plus"></i> Add Row</button>
+        <button type="button" class="delete-row gw-lf-del"><i class="fa fa-trash-o"></i> Delete Selected</button>
+      </div>
+      <div class="gw-lead-card-body">
+        <div class="table-responsive">
+          <table class="table gw-lead-table">
+            <thead><tr><th style="width:60px">Select</th><th>Social Name</th><th>Social Link</th></tr></thead>
+            <tbody id="slot_details">
+            <?php
+            if(isset($_GET['id'])){
+              $socialmedia = mysql_query("SELECT * FROM tbl_lead_social_media WHERE tbl_lead_social_media.lead_social_lead_id ='".(int)$_GET['id']."' AND lead_social_social_name NOT IN ('WhatsApp','Telegram')");
+              while($socials = mysql_fetch_array($socialmedia)){ ?>
+              <tr>
+                <td><input class="vipaxx" type="checkbox" name="record[]" value="<?php echo $socials['lead_social_id']; ?>"><input type="hidden" name="primaryidsocial[]" value="<?php echo $socials['lead_social_id']; ?>"></td>
+                <td><input type="text" name="txtsocialname[]" class="form-control" value="<?php echo $lf($socials['lead_social_social_name']); ?>"></td>
+                <td><input type="text" name="txtsociallink[]" class="form-control" value="<?php echo $lf($socials['lead_social_link']); ?>"></td>
+              </tr>
+            <?php } }else{ ?>
+              <tr>
+                <td><input class="vipaxx" type="checkbox" name="record[]"><input type="hidden" name="primaryidsocial[]" value=""></td>
+                <td><input type="text" name="txtsocialname[]" class="form-control" value=""></td>
+                <td><input type="text" name="txtsociallink[]" class="form-control" value=""></td>
+              </tr>
+            <?php } ?>
+            </tbody>
+          </table>
         </div>
-    
-       </div>
-        
-      </form>
-      <!-- /.box-body -->
+      </div>
     </div>
-    <!-- /.box -->
   </div>
-</div>
+
+  <div class="gw-lf-actions">
+    <a class="gw-lf-btn" href="<?php echo WEB_URL; ?>booking/checklist.php">Cancel</a>
+    <button type="submit" name="submitchecklist" value="1" class="gw-lf-btn gw-lf-btn-save"><i class="fa fa-check"></i> <?php echo $is_edit_checklist ? 'Update Lead' : 'Add Lead'; ?></button>
+  </div>
+</form>
 
 <div id="gj_add_customer_model" class="anhlopquiop modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
   <div class="modal-dialog">

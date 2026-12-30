@@ -10,6 +10,20 @@
 #gatewayInvoiceSplitTable .gateway-split-action { width: 55px; text-align: center; }
 #gatewayInvoiceSplitTable tfoot td { text-align: right; }
 #gatewayInvoiceSplitSaveStatus { margin-right: 10px; }
+#gatewayInvoiceSplitContent > .clearfix { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#gatewayInvoiceSplitContent > .clearfix::before, #gatewayInvoiceSplitContent > .clearfix::after { display: none; }
+#gatewayInvoiceSplitContent > .clearfix p { margin: 0; color: #475569; }
+#gatewayInvoiceSplitContent > .clearfix strong { color: #1e293b; }
+#gatewayInvoiceSplitAddLine { background: #364978 !important; border-color: #364978 !important; border-radius: 8px; font-weight: 600; }
+#gatewayInvoiceSplitTable > thead > tr > th { background: #f1f5f9; color: #475569 !important; font-size: 12px !important; font-weight: 600; padding: 10px; border-color: #e3e8f0; }
+#gatewayInvoiceSplitTable > tbody > tr > td, #gatewayInvoiceSplitTable > tfoot > tr > td, #gatewayInvoiceSplitTable > tfoot > tr > th { padding: 10px; border-color: #e3e8f0; }
+#gatewayInvoiceSplitTable > tfoot > tr > td, #gatewayInvoiceSplitTable > tfoot > tr > th { background: #f8fafc; font-weight: 700; color: #1e293b; }
+#gatewayInvoiceSplitTable .gateway-split-empty td { padding: 28px 10px; text-align: center; color: #64748b; background: #fff; }
+#gatewayInvoiceSplitModal .modal-footer .btn-warning { background: #16a34a !important; border-color: #16a34a !important; color: #fff !important; }
+#gatewayInvoiceSplitModal .modal-footer .btn-success, #gatewayInvoiceSplitModal .modal-footer .btn-primary { background: #fff !important; border: 1px solid #d6dbe6 !important; color: #364978 !important; box-shadow: none !important; }
+#gatewayInvoiceSplitTable .gateway-split-delete { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0 !important; background: #fef2f2 !important; border: 1px solid #f6caca !important; border-radius: 8px; color: #dc2626 !important; font-size: 14px; }
+#gatewayInvoiceSplitTable .gateway-split-delete .fa { margin: 0 !important; padding: 0 !important; }
+#gatewayInvoiceSplitTable .gateway-split-delete:hover { background: #dc2626 !important; color: #fff !important; }
 .gateway-split-print-value { display: none; }
 @media print {
   @page gateway-invoice-split { size: A4 landscape; margin: 10mm; }
@@ -146,6 +160,10 @@
       count++;
     });
     $('#gatewayInvoiceSplitBreakdownTotal').text(money(total));
+    $('#gatewayInvoiceSplitTable .gateway-split-empty').remove();
+    if (count === 0) {
+      $('#gatewayInvoiceSplitTable tbody').append('<tr class="gateway-split-empty"><td colspan="6">No split lines yet. Click "Add Split Line" to start.</td></tr>');
+    }
     $('#gatewayInvoiceSplitCount').text(count + ' line item(s)');
     $('#gatewayInvoiceSplitSave,#gatewayInvoiceSplitPrint,#gatewayInvoiceSplitExport').prop('disabled', count === 0);
   }
@@ -158,7 +176,7 @@
     $('<td>').append($('<input type="number" class="form-control gateway-split-quantity" min="0.01" step="0.01">').val(numericValue(item.quantity || 1).toFixed(2))).appendTo(row);
     $('<td>').append($('<input type="number" class="form-control gateway-split-rate" min="0" step="0.01">').val(numericValue(item.unit_rate).toFixed(2))).appendTo(row);
     $('<td>').append($('<input type="text" class="form-control gateway-split-total" readonly>').val(numericValue(item.total_amount).toFixed(2))).appendTo(row);
-    $('<td class="gateway-split-action">').append('<button type="button" class="btn btn-danger btn-sm gateway-split-delete" title="Delete line"><i class="fa fa-trash"></i></button>').appendTo(row);
+    $('<td class="gateway-split-action">').append('<button type="button" class="btn btn-danger btn-sm gateway-split-delete" title="Delete line"><i class="fa fa-trash-o"></i></button>').appendTo(row);
     $('#gatewayInvoiceSplitTable tbody').append(row);
     updateSummary();
   }
@@ -205,7 +223,9 @@
     var invoiceId = parseInt($(this).attr('data-invoice-id'), 10) || 0;
     resetModal();
     currentInvoiceId = invoiceId;
-    $('#gatewayInvoiceSplitModal').modal('show');
+    // The page content's entrance animation creates its own stacking layer, so a modal left
+    // inside it opens underneath the backdrop and cannot be clicked. Open it from <body>.
+    $('#gatewayInvoiceSplitModal').appendTo(document.body).modal('show');
     $.ajax({
       url: '<?php echo WEB_URL; ?>invoice/invoice_split_data.php',
       type: 'GET',

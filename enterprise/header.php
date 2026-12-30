@@ -128,6 +128,7 @@ if (!empty($_SESSION['flash'])) {
     <script src="<?php echo WEB_URL; ?>ckeditor/ckeditor.js"></script>
     <script src="<?php echo WEB_URL; ?>dist/js/printThis.js"></script>
     <script src="<?php echo WEB_URL; ?>script.js"></script>
+    <script src="<?php echo WEB_URL; ?>dist/js/gw-delete-confirm.js?v=1"></script>
     <script src="<?php echo WEB_URL; ?>dist/js/jqueryui121.js"></script>
 
     <script src="<?php echo WEB_URL; ?>dist/js/jspdf/html2canvas.js"></script>
