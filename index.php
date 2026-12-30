@@ -210,6 +210,7 @@ function make_safe($variable)
     <link href="assets/css/font-awesome.css" rel="stylesheet" />
     <!-- CUSTOM STYLES-->
     <link href="assets/css/custom.css" rel="stylesheet" />
+    <link href="assets/css/gw-auth.css?v=<?php echo filemtime(DIR_APPLICATION . 'assets/css/gw-auth.css'); ?>" rel="stylesheet" />
     <!-- GOOGLE FONTS-->
     <link href='http://fonts.googleapis.com/css?family=Open+Sans' rel='stylesheet' type='text/css' />
     <!-- SCRIPTS -AT THE BOTOM TO REDUCE THE LOAD TIME-->
@@ -218,7 +219,7 @@ function make_safe($variable)
     <!-- BOOTSTRAP SCRIPTS -->
 </head>
 
-<body class="payboday ">
+<body class="payboday gw-auth">
 
 
     <section class="auth-login-section">
@@ -228,9 +229,10 @@ function make_safe($variable)
                 <h2><span>Welcome to</span><br>The Gateway @ Phnom Penh</h2>
             </div>
         </div>
-        <div class="auth-right" style="display:unset;">
+        <div class="auth-right">
             <div class="enter-page-btns">
                 <img src="<?php echo WEB_URL; ?>img/l3.png" class="top-logo">
+                <p class="gw-auth-title">Choose how you want to sign in</p>
 
                 <div class="login-btn-groups-cs">
                     <a href="<?php echo WEB_URL; ?>login.php?type=Developer">Developer</a>

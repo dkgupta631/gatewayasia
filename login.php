@@ -311,6 +311,7 @@ function make_safe($variable)
 <link href="assets/css/font-awesome.css" rel="stylesheet" />
 <!-- CUSTOM STYLES-->
 <link href="assets/css/custom.css" rel="stylesheet" />
+<link href="assets/css/gw-auth.css?v=<?php echo filemtime(DIR_APPLICATION . 'assets/css/gw-auth.css'); ?>" rel="stylesheet" />
 <!-- GOOGLE FONTS-->
 <link href='http://fonts.googleapis.com/css?family=Open+Sans' rel='stylesheet' type='text/css' />
 <!-- SCRIPTS -AT THE BOTOM TO REDUCE THE LOAD TIME-->
@@ -336,7 +337,7 @@ function make_safe($variable)
 
 <script src="<?php echo WEB_URL; ?>dist/js/gw-password-toggle.js?v=2"></script>
 </head>
-<body class="payboday ">
+<body class="payboday gw-auth">
     <section class="auth-login-section">
         <div class="auth-left">
              <img src="<?php echo WEB_URL; ?>img/b4.jpg">
@@ -348,6 +349,7 @@ function make_safe($variable)
             
             <form onSubmit="return validationForm();" role="form" id="form" method="post">
                 <img src="<?php echo WEB_URL; ?>img/l3.png" class="top-logo">
+                <p class="gw-auth-title"><?php echo in_array($type, array('Developer', 'Staff', 'Super Admin'), true) ? $type . ' login' : 'Login'; ?></p>
                 <?php if ($msg === 'block') { ?>
                 <div class="gw-login-error" role="alert"><i class="fa fa-exclamation-circle"></i> <span><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></span></div>
                 <?php } ?>

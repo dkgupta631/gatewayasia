@@ -1,0 +1,194 @@
+/* Welcome page (index.php) and login page (login.php). Loaded after custom.css.
+ * Phones/tablets: the photo takes all spare height and the panel is only as tall
+ * as its content, so there is no empty space and nothing to scroll.
+ * Desktop: photo left, panel right. */
+html, body.gw-auth { height: 100%; margin: 0; }
+body.gw-auth {
+    background: #0b1b3a;
+    color: #1f2a44;
+    overflow-x: hidden;
+}
+.gw-auth .auth-login-section {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 100vh;
+    min-height: 100dvh; /* excludes the mobile browser address bar */
+}
+
+/* ---- photo ---- */
+.gw-auth .auth-left {
+    position: relative;
+    flex: 1 1 55%;
+    width: auto;
+    height: auto;
+    overflow: hidden;
+}
+.gw-auth .auth-left img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 60% 50%;
+}
+.gw-auth .auth-left-overlay {
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: 56px;
+    background: linear-gradient(180deg, rgba(11,27,58,.10) 30%, rgba(11,27,58,.90) 100%);
+}
+.gw-auth .auth-left-overlay h2 {
+    margin: 0;
+    padding-left: 20px;
+    border-left: 4px solid #d4a94e;
+    font-size: 44px;
+    line-height: 1.15;
+    text-align: left;
+}
+.gw-auth .auth-left-overlay h2 span {
+    font-size: 18px;
+    font-weight: 400;
+    color: #f0d9a4;
+}
+
+/* ---- panel ---- */
+.gw-auth .auth-right {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 45%;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: auto;
+    padding: 32px;
+    background: #fff;
+}
+.gw-auth .enter-page-btns,
+.gw-auth .auth-right form {
+    width: 100%;
+    max-width: 400px;
+    height: auto;
+    margin: 0;
+}
+.gw-auth .enter-page-btns img.top-logo,
+.gw-auth .auth-right form img.top-logo {
+    display: block;
+    width: 180px;
+    margin: 0 auto 14px;
+}
+.gw-auth .gw-auth-title {
+    margin: 0 0 22px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #56627a;
+    text-align: center;
+}
+
+/* ---- fields ---- */
+.gw-auth .auth-right form .mb-3 { margin-bottom: 16px; }
+.gw-auth .auth-right form .auth-field label {
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #364978;
+}
+.gw-auth .auth-right form .auth-field input {
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #cdd5e3;
+    border-radius: 8px !important; /* custom.css forces 0 */
+    background: #f6f8fc;
+    box-shadow: none;
+    font-size: 16px; /* below 16px iOS zooms in on focus */
+    color: #1f2a44;
+}
+.gw-auth .auth-right form .auth-field input::placeholder { color: #6b7690; }
+.gw-auth .auth-right form .auth-field input:focus {
+    border-color: #364978;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(54,73,120,.18);
+}
+
+/* ---- buttons (custom.css uses !important here) ---- */
+.gw-auth .login-btn-groups-cs { width: 100%; gap: 12px; padding-top: 0; }
+.gw-auth .login-btn-groups-cs a,
+.gw-auth .btn--form {
+    width: 100% !important;
+    height: 50px !important;
+    padding: 0 24px !important;
+    background: #24386b !important;
+    box-shadow: none !important;
+    text-decoration: none;
+}
+.gw-auth .btn--form { margin-top: 4px; }
+.gw-auth .login-btn-groups-cs a:hover,
+.gw-auth .btn--form:hover {
+    background: #1a2a54 !important;
+    transform: none !important;
+}
+.gw-auth .login-btn-groups-cs a + a {
+    background: #fff !important;
+    color: #24386b !important;
+    border: 2px solid #24386b !important;
+}
+.gw-auth .login-btn-groups-cs a + a:hover { background: #eef2fa !important; }
+.gw-auth .login-btn-groups-cs a:focus-visible,
+.gw-auth .btn--form:focus-visible {
+    outline: none !important;
+    box-shadow: 0 0 0 3px #d4a94e !important;
+}
+
+.gw-auth .img-bottom-ath { height: auto; margin-top: 16px; }
+.gw-auth .img-bottom-ath img { width: 110px; border-radius: 0; }
+
+/* ---- phones and tablets ---- */
+@media screen and (max-width: 991px) {
+    .gw-auth .auth-login-section { flex-direction: column; }
+    .gw-auth .auth-left { flex: 1 1 auto; width: 100%; min-height: 150px; }
+    .gw-auth .auth-left img { object-position: 60% 30%; }
+    .gw-auth .auth-left-overlay { padding: 20px 24px 44px; }
+    .gw-auth .auth-left-overlay h2 { padding-left: 14px; font-size: 28px; }
+    .gw-auth .auth-left-overlay h2 span { font-size: 16px; }
+    .gw-auth .auth-right {
+        position: relative;
+        flex: 0 0 auto;
+        width: 100%;
+        margin-top: -24px;
+        padding: 26px 24px 22px;
+        border-top: 4px solid #d4a94e;
+        border-radius: 24px 24px 0 0;
+    }
+    .gw-auth .auth-right form img.top-logo { width: 150px; margin-bottom: 10px; }
+    .gw-auth .gw-auth-title { margin-bottom: 16px; }
+}
+
+/* Short screens: tighter spacing so the login form still fits */
+@media screen and (max-width: 991px) and (max-height: 640px) {
+    .gw-auth .auth-left { min-height: 110px; }
+    .gw-auth .auth-left-overlay { padding: 12px 20px 34px; }
+    .gw-auth .auth-left-overlay h2 { font-size: 22px; }
+    .gw-auth .auth-right { padding: 16px 20px 12px; }
+    .gw-auth .auth-right form img.top-logo { width: 120px; margin-bottom: 6px; }
+    .gw-auth .gw-auth-title { margin-bottom: 10px; font-size: 15px; }
+    .gw-auth .auth-right form .mb-3 { margin-bottom: 10px; }
+    .gw-auth .auth-right form .auth-field label { margin-bottom: 3px; }
+    .gw-auth .auth-right form .auth-field input,
+    .gw-auth .btn--form { height: 44px !important; }
+    .gw-auth .img-bottom-ath { margin-top: 10px; }
+    .gw-auth .img-bottom-ath img { width: 90px; }
+}
+
+/* Phone held sideways: photo and panel side by side */
+@media screen and (max-width: 991px) and (max-height: 500px) and (orientation: landscape) {
+    .gw-auth .auth-login-section { flex-direction: row; }
+    .gw-auth .auth-left, .gw-auth .auth-right { flex: 1 1 50%; width: auto; }
+    .gw-auth .auth-right {
+        margin-top: 0;
+        border-top: 0;
+        border-radius: 0;
+    }
+    .gw-auth .auth-left-overlay { padding-bottom: 20px; }
+}
