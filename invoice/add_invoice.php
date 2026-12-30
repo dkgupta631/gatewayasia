@@ -1156,14 +1156,13 @@ $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 
         calculate();
     });
 
-    // The description follows the chosen item: filled when empty, renamed when it holds the previous item's name
-    // (the period in brackets stays). A description written by the user is left alone.
+    // Choosing an item never fills an empty description. Text that already holds the previous item's name is renamed
+    // to the new item (the period in brackets stays); any other text is left alone.
     $('body').on('change', '.gj_inv_itm', function () {
         var row = $(this).closest('tr'), area = row.find('.gj_inv_itm_desc'), text = area.val();
         var name = gwItemName(row), previous = row.data('item-name') || '';
         if (!name) return;
-        if (!$.trim(text)) area.val(name);
-        else if (previous && text.indexOf(previous) !== -1) area.val(text.split(previous).join(name));
+        if (previous && text.indexOf(previous) !== -1) area.val(text.split(previous).join(name));
         row.data('item-name', name);
         gwGrow(area[0]);
     });

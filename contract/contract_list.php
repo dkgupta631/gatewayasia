@@ -403,7 +403,6 @@ mail($to,$subject,$message,$headers);
       <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
       <h4><i class="icon fa fa-check"></i> <?php echo $_data['success'];?> !</h4>
       <?php echo $msg; ?> </div>
-    <div align="right" style="margin-bottom:1%;"> <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL; ?>rent_contract/rent_cont_add.php" data-original-title="<?php echo $_data['add_new_rent_breadcam'];?>"><i class="fa fa-plus"></i></a> <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL; ?>dashboard.php" data-original-title="<?php echo $_data['home_breadcam'];?>"><i class="fa fa-dashboard"></i></a> </div>
       </div>
   </div>
 </section>

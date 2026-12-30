@@ -277,7 +277,7 @@
     function addGroup(group) {
         group = group || {}; var id = nextGroup++, $group = $('<div class="ga-invoice-group">').attr('data-group',id), $fields = $('<div class="ga-group-fields">');
         $fields.append('<input type="checkbox" class="ga-selected-group" aria-label="Select invoice group">');
-        field($fields,'Contract ID',input('contract_id['+id+']',data.contractRef || group.contract_id_line,'text',true));
+        field($fields,'Contract ID',input('contract_id['+id+']',data.contractRef || group.contract_id_line,'text',true).attr('placeholder','Assigned when saved'));
         field($fields,'Auto Invoice ID',input('schedule_uid['+id+']',group.schedule_uid || '','text',true).attr('placeholder','Assigned when saved'));
         field($fields,'Invoice Date',input('invoice_date['+id+']',group.invoice_date || data.today,'date').addClass('ga-invoice-date').prop('required',true));
         $fields.append(input('invoice_due_date['+id+']',group.invoice_due_date || group.invoice_date || data.today,'hidden').addClass('ga-invoice-due'));
@@ -318,7 +318,7 @@
         $group.append($('<div class="ga-invoice-totals">').append('Subtotal: ', $('<span class="ga-subtotal">'),' | Tax: ', $('<span class="ga-tax-amount">'),' | Invoice Total: ',input('',0,'number',true).removeAttr('name').addClass('ga-group-total')));
         $group.append($('<p class="ga-plan-help" aria-live="polite">'));
         $group.append($('<div class="ga-group-foot">').append('<span class="ga-group-foot-note">Review the invoice dates and amounts before saving. Other contract changes on this page are saved too.</span>')
-            .append($('<button type="button" class="ga-update-invoice"><i class="fa fa-check-circle" aria-hidden="true"></i> <span></span></button>').find('span').text(group.schedule_uid ? 'Update Auto Invoice' : 'Save Auto Invoice').end()));
+            .append($('<button type="button" class="ga-update-invoice"><i class="fa fa-check-circle" aria-hidden="true"></i> <span></span></button>').find('span').text(data.isNew ? 'Generate Contract' : group.schedule_uid ? 'Update Auto Invoice' : 'Save Auto Invoice').end()));
         $groups.append($group); (group.items && group.items.length ? group.items : [{}]).forEach(function (item) { addItem($group,item); });
     }
     // Saving goes through the contract review popup (same as Generate Contract), because it can issue invoices that are already due.

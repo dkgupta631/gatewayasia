@@ -1,0 +1,79 @@
+/* Add / Edit Deal form. Colours follow the Auto Invoice card (navy #364978). */
+.gwd { max-width: 1320px; margin: 0 auto; }
+.gwd *, .gwd *::before { box-sizing: border-box; }
+.gwd-card { background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; margin-bottom: 18px; overflow: hidden; box-shadow: 0 1px 3px rgba(15, 23, 42, .05); }
+.gwd-head { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: #364978; color: #fff; }
+.gwd-head > div { flex: 1; min-width: 0; }
+.gwd-head h2 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: #fff; }
+.gwd-head p { margin: 1px 0 0; font-size: 12px; color: #d5ddee; }
+.gwd-ico { flex: 0 0 34px; height: 34px; border-radius: 8px; background: rgba(255, 255, 255, .14); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.gwd-tag { padding: 4px 12px; border-radius: 20px; background: rgba(255, 255, 255, .16); font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+.gwd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; padding: 20px; }
+.gwd-field { min-width: 0; }
+.gwd-two { grid-column: span 2; }
+.gwd-wide { grid-column: 1 / -1; }
+.gwd .gwd-field > label, .gwd .gwd-label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: #475569; }
+.gwd-field > label b { color: #dc2626; }
+.gwd-field small { display: block; margin-top: 5px; font-size: 12px; color: #64748b; }
+.gwd-field small.gwd-error { color: #b91c1c; font-weight: 600; }
+
+.gwd .gwd-field input:not([type=radio]), .gwd .gwd-field select, .gwd .gwd-field textarea, .gwd .gwd-social-row input {
+  width: 100% !important; height: 42px; margin: 0; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+  background: #fff; color: #1e293b; font-size: 14px; box-shadow: none; }
+.gwd .gwd-field textarea { height: auto; min-height: 66px; resize: vertical; }
+.gwd .gwd-field select { -webkit-appearance: none; appearance: none; padding-right: 34px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23475569' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center !important; }
+.gwd .gwd-field input:not([type=radio]):focus, .gwd .gwd-field select:focus, .gwd .gwd-field textarea:focus, .gwd .gwd-social-row input:focus {
+  outline: none; border-color: #364978; box-shadow: 0 0 0 3px rgba(54, 73, 120, .15); }
+.gwd .gwd-field input[readonly], .gwd .gwd-field input:disabled { background: #f1f5f9; color: #334155; }
+.gwd .gwd-field .gwd-invalid, .gwd .gwd-social-row .gwd-invalid { border-color: #dc2626 !important; }
+
+.gwd-seg { display: flex; height: 42px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+.gwd-seg label { flex: 1; margin: 0; cursor: pointer; position: relative; }
+.gwd-seg label + label { border-left: 1px solid #cbd5e1; }
+.gwd-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.gwd-seg span { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 13.5px; font-weight: 600; color: #475569; }
+.gwd-seg input:focus-visible + span { box-shadow: inset 0 0 0 2px #364978; }
+.gwd-hot input:checked + span { background: #dc2626; color: #fff; }
+.gwd-warm input:checked + span { background: #b45309; color: #fff; }
+.gwd-cold input:checked + span { background: #1d4ed8; color: #fff; }
+
+.gwd-social { padding: 18px 20px; }
+.gwd-social-row { display: grid; grid-template-columns: 1fr 2fr 42px; gap: 12px; margin-bottom: 10px; }
+.gwd-empty { margin: 0; color: #64748b; font-size: 13.5px; }
+.gwd-empty:not(:last-child) { display: none; }
+.gwd-remove { height: 42px; border: 1px solid #fecaca; border-radius: 8px; background: #fff; color: #dc2626; }
+.gwd-remove:hover { background: #fef2f2; }
+
+.gwd-info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; margin: 0; padding: 18px 20px; background: #f8fafc; border-bottom: 1px solid #e3e8f0; }
+.gwd-info dt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: #64748b; }
+.gwd-info dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; color: #1e293b; overflow-wrap: anywhere; }
+
+.gwd-table { max-height: 360px; overflow: auto; }
+.gwd-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.gwd-table th { position: sticky; top: 0; background: #f1f5f9; padding: 10px 20px; text-align: left; font-size: 11px; text-transform: uppercase; color: #475569; }
+.gwd-table td { padding: 10px 20px; border-top: 1px solid #e3e8f0; color: #1e293b; white-space: nowrap; }
+
+.gwd-actions { display: flex; justify-content: flex-end; gap: 12px; margin: 4px 0 24px; }
+.gwd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 22px; border-radius: 8px; border: 1px solid transparent; font-size: 14px; font-weight: 700; cursor: pointer; }
+.gwd-btn-light { background: #fff; border-color: #cbd5e1; color: #364978; }
+.gwd-btn-light:hover { background: #f1f5f9; color: #364978; }
+.gwd-btn-save { background: #15803d; color: #fff; }
+.gwd-btn-save:hover { background: #166534; }
+.gwd-btn-save:disabled { opacity: .65; cursor: default; }
+.gwd-head .gwd-btn { height: 34px; padding: 0 14px; font-size: 13px; }
+
+.gwd-alert { display: flex; gap: 12px; align-items: flex-start; margin: 0 auto 18px; padding: 13px 18px; border: 1px solid #fecaca; border-left: 4px solid #dc2626; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 14px; font-weight: 600; }
+.gwd-alert .fa { margin-top: 3px; }
+.gwd-alert-info { border-color: #c7d2e8; border-left-color: #364978; background: #f4f7fc; color: #1e293b; }
+
+@media (max-width: 991px) {
+  .gwd-grid, .gwd-info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .gwd-grid { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .gwd-two { grid-column: auto; }
+  .gwd-social-row { grid-template-columns: 1fr 42px; }
+  .gwd-social-row input:nth-child(2) { grid-row: 2; }
+  .gwd-actions .gwd-btn { flex: 1; }
+}

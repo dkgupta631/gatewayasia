@@ -225,7 +225,21 @@ if(isset($_POST['submitcontract'])){
 	$is_rental_contract_post = in_array($contract_type_raw, array('rental', 'rent'));
 	$is_scon_contract_post = in_array($contract_type_raw, array('deal', 'sale', 'scon'));
 	$is_auto_invoice_contract_post = in_array($contract_type_raw, array('rental', 'rent', 'owner'));
-	$auto_invoice_enabled = !isset($_POST['enable_auto_invoice']) || (string)$_POST['enable_auto_invoice'] === '1';
+	$gatewayGroupedEditor = !empty($_POST['grouped_invoice_editor']);
+	$auto_invoice_enabled = $gatewayGroupedEditor ? !empty($_POST['enable_auto_invoice'])
+		: (!isset($_POST['enable_auto_invoice']) || (string)$_POST['enable_auto_invoice'] === '1');
+	// Auto Invoice editor (grouped_auto_invoice.php, same as Edit Contract): check every plan before anything is saved.
+	$gatewayInvoiceGroups = array();
+	if ($gatewayGroupedEditor) {
+		try {
+			$gatewayInvoiceGroups = gateway_prepare_invoice_groups($_POST);
+			gateway_prepare_plan_ids($_POST, 0, $link);
+			gateway_plan_biller_tax($_POST, 0, $link, null, $contract_type_raw, $unit_biller);
+			gateway_validate_invoice_taxes($_POST, $link);
+		} catch (Exception $error) {
+			$gatewayCreateBillerError($error);
+		}
+	}
     try {
         $template = gateway_contract_template_selection(isset($_POST['template']) ? $_POST['template'] : '', $contract_type_raw, 0, $link);
     } catch (InvalidArgumentException $exception) {
@@ -240,6 +254,8 @@ if(isset($_POST['submitcontract'])){
 		$value = trim(str_replace(array(',', '$'), '', (string)$value));
 		return is_numeric($value) ? number_format((float)$value, 2, '.', '') : '0.00';
 	};
+	// The grouped editor has already checked its line items; its totals cover every line, not units x rate of the first.
+	if(!$gatewayGroupedEditor) {
 	if(isset($_POST['rate']) && is_array($_POST['rate'])) {
 		foreach($_POST['rate'] as $index => $rate) {
 			$_POST['rate'][$index] = $normalize_invoice_decimal($rate);
@@ -257,10 +273,11 @@ if(isset($_POST['submitcontract'])){
 			$_POST['total'][$index] = number_format($units * $rate, 2, '.', '');
 		}
 	}
+	}
 
 	// Validate invoice dates before creating the contract or any related records.
 	// The contract_invoice.invoice_date column does not accept an empty value.
-	if($is_auto_invoice_contract_post) {
+	if($is_auto_invoice_contract_post && !$gatewayGroupedEditor) {
 		$posted_invoice_dates = isset($_POST['invoice_date']) && is_array($_POST['invoice_date'])
 			? $_POST['invoice_date']
 			: array();
@@ -563,9 +580,11 @@ $rrm_sts_id = $integer_contract_post('rrm_sts_id');
 		: '0';
 	$entity_type = $escape_contract_post('entity_type');
 	$entity_id = $integer_contract_post('entity_id');
-	$gatewayInvoiceGroups = array();
 	$gatewayRecurringCopies = array();
-	if ($is_auto_invoice_contract_post && !empty($_POST['invoice_date'])) {
+	if ($gatewayGroupedEditor) {
+		try { $gatewayRecurringCopies = gateway_expand_invoice_months($_POST, $gatewayInvoiceGroups, $checkout); }
+		catch (InvalidArgumentException $error) { $gatewayCreateBillerError($error); }
+	} elseif ($is_auto_invoice_contract_post && !empty($_POST['invoice_date'])) {
 		$inclusive = gateway_biller_invoice_layout($unit_biller) === 'pfm_ot_tax';
 		$vat = $inclusive ? gateway_invoice_pfm_vat($unit_biller, $link) : false;
 		unset($_POST['gateway_biller_id'], $_POST['gateway_vat_inclusive'], $_POST['invoice_tax_id']);
@@ -752,15 +771,25 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
 	        mysql_query($sqllead_unt_up,$link);	        
       	}*/
 		$total_amount = 0;
-		if($is_auto_invoice_contract_post && isset($_POST['invoice_date']) && is_array($_POST['invoice_date'])) {
+		$gatewayPlanFailed = false;
+		$gatewayPlanLock = "'gateway-auto-invoice:" . mysql_real_escape_string(DB_DATABASE, $link) . "'";
+		try {
+		if(($is_auto_invoice_contract_post || $gatewayGroupedEditor) && !empty($_POST['invoice_date']) && is_array($_POST['invoice_date'])) {
+		// Same lock as Edit Contract and the invoice worker, so invoice numbers stay unique.
+		$lock = mysql_query("SELECT GET_LOCK(" . $gatewayPlanLock . ",10)", $link);
+		if(!$lock || (int)mysql_result($lock, 0) !== 1) throw new RuntimeException('Invoice processing is busy.');
+		mysql_query('START TRANSACTION', $link) or gateway_invoice_db_failure($link);
+		$gatewayPlanNumber = 0;
 		foreach ($_POST['invoice_date'] as $index => $invoice_date) {
+            $gatewayIssue = (int)$c_status===1 && !gateway_invoice_source_only($_POST,$index)
+                && ($gatewayGroupedEditor ? $auto_invoice_enabled : $_POST['yes_no'][$index] === 'Yes');
             $data=array('contract_id'=>(int)$contract_id,'tax_id'=>0,'invoice_contact_no'=>'','invoice_vat'=>0);
 		    
 		    
 		    $invoice_date =  $_POST['invoice_date'][$index];
                             
                             
-                        if(!gateway_invoice_source_only($_POST,$index) && (int)$c_status===1 && $_POST['yes_no'][$index] === 'Yes' && gateway_invoice_is_future($invoice_date)) 
+                        if($gatewayIssue && gateway_invoice_is_future($invoice_date)) 
                         { 
                             
                     
@@ -867,7 +896,7 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
                             $data['invoice_billing_period_start'] = $invoice_date;
                             $data['invoice_billing_period_end'] = $invoice_date;
                     
-                            $total = $_POST['units'][$index] * $_POST['rate'][$index];
+                            $total = isset($gatewayInvoiceGroups[$index]) ? $_POST['total'][$index] : $_POST['units'][$index] * $_POST['rate'][$index];
                             $data['invoice_sub_total'] = $total;
                             $data['invoice_net_total'] = $total;
                             $data['balance_amount'] =  $total;
@@ -878,11 +907,12 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
                             foreach($data as $gatewayField=>$gatewayValue) $data[$gatewayField]=mysql_real_escape_string((string)$gatewayValue,$link);
                             $sqlquery = "INSERT INTO cron_invoice (invoice_no,contract_id,lead_id, deal_id, tax_id, invoice_date, invoice_due_date, invoice_ref_no, invoice_contact_no, invoice_vat, invoice_developer, invoice_customer_name, invoice_customer_address, invoice_customer_contact, invoice_complex, invoice_sub_division, invoice_unit, invoice_owner, invoice_billing_period_start, invoice_billing_period_end, invoice_sub_total, invoice_tax, invoice_tax_percentage, invoice_net_total, created_user_type, created_user, balance_amount, invoice_type) VALUES ('{$data['invoice_no']}', '{$data['contract_id']}','{$data['lead_id']}', '{$data['deal_id']}', '{$data['tax_id']}', '{$data['invoice_date']}', '{$data['invoice_due_date']}', '{$data['invoice_ref_no']}', '{$data['invoice_contact_no']}', '{$data['invoice_vat']}', '{$data['invoice_developer']}', '{$data['invoice_customer_name']}', '{$data['invoice_customer_address']}', '{$data['invoice_customer_contact']}', '{$data['invoice_complex']}', '{$data['invoice_sub_division']}', '{$data['invoice_unit']}', '{$data['invoice_owner']}', '{$data['invoice_billing_period_start']}', '{$data['invoice_billing_period_end']}', '{$data['invoice_sub_total']}','{$data['invoice_tax']}','{$data['invoice_tax_percentage']}', '{$data['invoice_net_total']}', '{$contract_created_user_type}', '{$contract_created_by}', '{$data['balance_amount']}', '{$data['invoice_type']}')";
                              //echo $sqlquery; die;
-                            $query= mysql_query($sqlquery,$link);
+                            $query= mysql_query($sqlquery,$link) or gateway_invoice_db_failure($link);
                          
                             if($query) {
                             
-                                     $last_id = mysql_insert_id();   
+                                     $last_id = mysql_insert_id();
+                                     if($gatewayGroupedEditor) gateway_plan_generated('cron_invoice',$last_id,$_POST,$index,$link);
 
                                      $ii_date=$_POST['item_date'][$index];
                                      $ii_due=$_POST['invoice_due_date'][$index];
@@ -895,14 +925,14 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
                                      
                                     $item_sql = "INSERT INTO `cron_invoice_details`(invoice_id,invoice_item_date,invoice_item_due_date,invoice_item_type,invoice_item,invoice_item_desc,invoice_item_unit,invoice_item_rate,invoice_item_total) VALUES ('".$last_id."','$ii_date','$ii_due','$ii_type','$ii_item','$ii_desc','$ii_unit','$ii_rate','$ii_total')";
                                   
-                                    $result_itm_qry=mysql_query($item_sql,$link); 
+                                    if (isset($gatewayInvoiceGroups[$index])) { gateway_store_generated_items('cron_invoice_details', $last_id, $gatewayInvoiceGroups[$index], $link); } else { $result_itm_qry=mysql_query($item_sql,$link); } 
                             
                          }
                           
                         }
                         else{
                             
-                             if(!gateway_invoice_source_only($_POST,$index) && (int)$c_status===1 && $_POST['yes_no'][$index] === 'Yes' && !gateway_invoice_is_future($invoice_date))
+                             if($gatewayIssue && !gateway_invoice_is_future($invoice_date))
                              {
                                  
                                          $res_n_code = mysql_query("SELECT * FROM  invoice ORDER BY invoice_id DESC LIMIT 1",$link);
@@ -1001,7 +1031,7 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
                                             $data['invoice_billing_period_start'] = $invoice_date;
                                             $data['invoice_billing_period_end'] = $invoice_date;
                                             
-                                            $total = $_POST['units'][$index] * $_POST['rate'][$index];
+                                            $total = isset($gatewayInvoiceGroups[$index]) ? $_POST['total'][$index] : $_POST['units'][$index] * $_POST['rate'][$index];
                                             $data['invoice_sub_total'] = $total;
                                             $data['invoice_net_total'] = $total;
                                             $data['balance_amount'] =  $total;
@@ -1012,13 +1042,13 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
                             foreach($data as $gatewayField=>$gatewayValue) $data[$gatewayField]=mysql_real_escape_string((string)$gatewayValue,$link);
                                             $sqlquery = "INSERT INTO invoice (invoice_no,lead_id, deal_id, tax_id, invoice_date, invoice_due_date, invoice_ref_no, invoice_contact_no, invoice_vat, invoice_developer, invoice_customer_name, invoice_customer_address, invoice_customer_contact, invoice_complex, invoice_sub_division, invoice_unit, invoice_owner, invoice_billing_period_start, invoice_billing_period_end, invoice_sub_total, invoice_tax, invoice_tax_percentage, invoice_net_total, created_user_type, created_user, balance_amount, invoice_type) VALUES ('{$data['invoice_no']}','{$data['lead_id']}', '{$data['deal_id']}', '{$data['tax_id']}', '{$data['invoice_date']}', '{$data['invoice_due_date']}', '{$data['invoice_ref_no']}', '{$data['invoice_contact_no']}', '{$data['invoice_vat']}', '{$data['invoice_developer']}', '{$data['invoice_customer_name']}', '{$data['invoice_customer_address']}', '{$data['invoice_customer_contact']}', '{$data['invoice_complex']}', '{$data['invoice_sub_division']}', '{$data['invoice_unit']}', '{$data['invoice_owner']}', '{$data['invoice_billing_period_start']}', '{$data['invoice_billing_period_end']}', '{$data['invoice_sub_total']}','{$data['invoice_tax']}','{$data['invoice_tax_percentage']}', '{$data['invoice_net_total']}', '{$contract_created_user_type}', '{$contract_created_by}', '{$data['balance_amount']}', '{$data['invoice_type']}')";
         
-                                            $query= mysql_query($sqlquery,$link);
+                                            $query= mysql_query($sqlquery,$link) or gateway_invoice_db_failure($link);
                                          
                                             if($query) {
                                             
                                                      $last_id = mysql_insert_id();
-            gateway_capture_invoice_rate($last_id,$link);
-            gateway_auto_invoice_log($last_id,'Generated','Invoice generated',$link);   
+                                                     if($gatewayGroupedEditor) { gateway_plan_generated('invoice',$last_id,$_POST,$index,$link); }
+                                                     else { gateway_capture_invoice_rate($last_id,$link); gateway_auto_invoice_log($last_id,'Generated','Invoice generated',$link); }   
                                                      $ii_date=$_POST['item_date'][$index];
                                      $ii_due=$_POST['invoice_due_date'][$index];
                                      $ii_desc=mysql_real_escape_string(isset($_POST['notesforpayment'][$index]) ? (string)$_POST['notesforpayment'][$index] : '',$link);
@@ -1030,7 +1060,7 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
                                                      
                                                     $item_sql = "INSERT INTO `invoice_details`(invoice_id,invoice_item_date,invoice_item_due_date,invoice_item_type,invoice_item,invoice_item_desc,invoice_item_unit,invoice_item_rate,invoice_item_total) VALUES ('".$last_id."','$ii_date','$ii_due','$ii_type','$ii_item','$ii_desc','$ii_unit','$ii_rate','$ii_total')";
                                                  
-                                                    $result_itm_qry=mysql_query($item_sql,$link); 
+                                                    if (isset($gatewayInvoiceGroups[$index])) { gateway_store_generated_items('invoice_details', $last_id, $gatewayInvoiceGroups[$index], $link); } else { $result_itm_qry=mysql_query($item_sql,$link); } 
                                                     
                                                       $last_det_id = mysql_insert_id();
 
@@ -1065,7 +1095,7 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
         ) VALUES (
             '".$contract_id."', 
             '".$new_con_id."',  
-            '".$rand_invoice_no."', 
+            '".preg_replace('/-\d+$/', '-' . (++$gatewayPlanNumber), $rand_invoice_no)."', 
             '".mysql_real_escape_string($invoice_date)."',
             '".mysql_real_escape_string($_POST['invoice_due_date'][$index])."',
             '".mysql_real_escape_string($_POST['item_date'][$index])."',
@@ -1077,16 +1107,30 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
             '".mysql_real_escape_string($_POST['total'][$index])."',
             '".mysql_real_escape_string($_POST['total'][$index])."', 
             '".mysql_real_escape_string($_POST['yes_no'][$index])."',
-            '".mysql_real_escape_string($_POST['invoice_day'][$index])."'
+            '".mysql_real_escape_string(!empty($_POST['invoice_day'][$index]) ? $_POST['invoice_day'][$index] : 30)."'
         )";
-			mysql_query($us_contract_invoice, $link) or die(mysql_error());
-            gateway_store_frequency(mysql_insert_id($link),$_POST,$index,$link);
+			mysql_query($us_contract_invoice, $link) or gateway_invoice_db_failure($link);
+            $gatewayScheduleId = mysql_insert_id($link);
+            gateway_store_frequency($gatewayScheduleId,$_POST,$index,$link);
+            if (isset($gatewayInvoiceGroups[$index])) gateway_store_schedule_items($gatewayScheduleId, $gatewayInvoiceGroups[$index], $link);
 		}
 
+        mysql_query('COMMIT', $link) or gateway_invoice_db_failure($link);
         }
+        } catch (Exception $error) {
+            // The contract itself is already saved; the user is sent to Edit Contract to enter the plan again.
+            mysql_query('ROLLBACK', $link);
+            error_log('Auto invoice for new contract ' . (int)$contract_id . ' failed: ' . $error->getMessage());
+            $gatewayPlanFailed = true;
+            $total_amount = 0;
+        }
+        mysql_query("SELECT RELEASE_LOCK(" . $gatewayPlanLock . ")", $link);
 
         // Invoice inserts use their own IDs; keep later records attached to this contract.
         $last_id = (int)$contract_id;
+        $gatewayInvoiced = 0;
+        $invoiced = mysql_query("SELECT COALESCE(SUM(invoice_net_total),0) FROM invoice WHERE lead_id='".(int)$booking_id."' AND invoice_type='auto_invoice' AND is_delete<>1", $link);
+        if ($invoiced) $gatewayInvoiced = (float)mysql_result($invoiced, 0);
         $ins_query = "INSERT INTO `contract_invoice_total`
         (
             contract_id,
@@ -1100,8 +1144,8 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
            
             '1',
             '".$total_amount."',
-            '0.00',
-            '".$total_amount."'
+            '".$gatewayInvoiced."',
+            '".($total_amount - $gatewayInvoiced)."'
         )";
    // echo $ins_query; die;
         mysql_query($ins_query,$link);
@@ -1418,7 +1462,18 @@ if ($contract_result && mysql_num_rows($contract_result) > 0) {
         catch (Exception $e) { error_log('Contract biller sync failed: ' . $e->getMessage()); }
         mysql_close($link);
         $bid = $_POST['booking_id'];
-		$url = WEB_URL . 'booking/booking_list_final.php?check_his_id='.$bid.'';
+		$url = $gatewayPlanFailed
+			? WEB_URL . 'contract/edit_contract.php?id=' . (int)$bid . '&contractid=' . (int)$contract_id . '&error=auto_invoice'
+			: WEB_URL . 'booking/booking_list_final.php?check_his_id='.$bid.'';
+		if ($gatewayPlanFailed) {
+			// gw_return.php would send this redirect back to the opener page: hand that page over to Edit Contract instead.
+			$returnKey = gw_return_script();
+			if (isset($_SESSION['gw_return'][$returnKey])) {
+				$_SESSION['gw_return'][str_replace('generate_contract.php', 'edit_contract.php', $returnKey)] = $_SESSION['gw_return'][$returnKey];
+				unset($_SESSION['gw_return'][$returnKey]);
+			}
+			header('Referrer-Policy: no-referrer');
+		}
 		header("Location: $url");
 
 }
@@ -1576,13 +1631,33 @@ function upload_file($files = null, $desired_dir = null) {
 
 ?>
 <!-- Content Header (Page header) -->
+<?php include __DIR__ . '/contract_form_styles.php'; ?>
+<style>
+#contractviewmodal section.content{min-height:0}
+/* Only on this page: nested rows (rent values, deposits, occupants) use the same field labels as the sections. */
+#gatewayContractEditForm .gj_billcycle_div_sec label,#gatewayContractEditForm .gj_rowsfordep_his label,#gatewayContractEditForm .gj_depen_cont_row label,#gatewayContractEditForm #parking-container label{display:block;margin:0 0 5px;font-size:11px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.5px;color:#64748b!important}
+#gatewayContractEditForm .gj_billcycle_div_sec input{height:38px;border:1px solid #cbd5e1!important;border-radius:6px!important;background:#f1f5f9;font-size:13px}
+#gatewayContractEditForm section>.row>.gw-ud{padding:0 15px!important}
+#gatewayContractEditForm .gw-ud>.contractnewclass{margin-right:0!important}
+/* Billing Cycle rows (rental contracts) */
+#gatewayContractEditForm .gj_mul_bill_cyc_sec{margin:0;padding:0 10px}
+#gatewayContractEditForm .gj_mul_bill_cyc_div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 20px;margin:0 0 14px;padding:14px;background:#f8fafc;border:1px solid #e3e8f0;border-radius:8px}
+#gatewayContractEditForm .gj_mul_bill_cyc_div:before,#gatewayContractEditForm .gj_mul_bill_cyc_div:after{display:none}
+#gatewayContractEditForm .gj_mul_bill_cyc_div>div{width:auto;float:none;padding:0}
+#gatewayContractEditForm .gj_mul_bill_cyc_div>.gj_mul_bill_del_chk{display:none}
+#gatewayContractEditForm .gj_mul_bill_cyc_div label{display:block;margin:0 0 5px;font-size:11px!important;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#64748b!important}
+#gatewayContractEditForm .gj_mul_bill_cyc_div input:not([type=checkbox]):not([type=hidden]){display:block;width:100%;height:38px;margin:0;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;color:#1e293b;background:#fff}
+#gatewayContractEditForm .gj_mul_bill_cyc_div input[readonly]{background:#f1f5f9!important}
+#gatewayContractEditForm .gj_mul_bill_cyc_div input[type=checkbox]{width:18px!important;height:18px;margin:8px 0 0;accent-color:#364978}
+@media (max-width:991px){#gatewayContractEditForm .gj_mul_bill_cyc_div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 
 			<section class="content-header" style="margin-bottom: 22px;">
-			  <h1><?php echo 'Add New Contract';?></h1>
+			  <h1><?php echo 'Generate Contract';?></h1>
 			  <ol class="breadcrumb">
 			    <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i><?php echo $_data['home_breadcam'];?></a></li>
 			    <li class="active"><?php echo 'Contract Information';?></li>
-			    <li class="active"><?php echo 'Add Contract';?></li>
+			    <li class="active"><?php echo 'Generate Contract';?></li>
 			  </ol>
 			  <div class="topbackplusadd"> 
 			    	<a class="btn btn-primary" title="" data-toggle="tooltip" href="<?php echo WEB_URL; ?>rent_contract/rent_cont_list.php" data-original-title="<?php echo $_data['back_text'];?>">
@@ -1605,9 +1680,8 @@ function upload_file($files = null, $desired_dir = null) {
 				<?php if(isset($_GET['error']) && $_GET['error'] === 'active_rental_contract') { ?>
 					<div class="alert alert-danger" role="alert">This unit already has an overlapping active rental contract. Only one rental contract may be active at a time.</div>
 				<?php } ?>
-				<form id="gatewayContractForm" onSubmit="return validateMe();" action="" method="post" enctype="multipart/form-data">
+				<form id="gatewayContractEditForm" onSubmit="return validateMe();" action="" method="post" enctype="multipart/form-data">
 					<input type="hidden" id="is_rental_contract_flag" value="<?php echo $is_rental_contract ? '1' : '0'; ?>">
-					<input type="hidden" id="is_auto_invoice_contract_flag" value="<?php echo $is_auto_invoice_contract ? '1' : '0'; ?>">
 				    
 				    <input type="hidden" name="checlist_his_id" value="<?php echo $_GET["id"];?>">
 				<input type="hidden" name="booking_id" value="<?php echo $row['checlist_his_id'];?>">
@@ -1620,7 +1694,7 @@ function upload_file($files = null, $desired_dir = null) {
 					<div class="row">
 				  		<div class="col-md-12 insidecolstyle">
 				    		
-				    		<h4 class="box-title"><?php echo 'Lead Plan Details';?>
+				    		<h4 class="box-title"><?php echo 'Contract Plan Details';?>
 
 				    		
 
@@ -1672,10 +1746,10 @@ function upload_file($files = null, $desired_dir = null) {
 					</div>
 				</section>
 
-				<section class="content">
+				<section class="content " style="padding:0;">
 					<div class="row">
 
-						<?php 
+						<?php
 							$unit_details = '';
 							$billing_unit_context = mysql_query("SELECT u.unit_no, u.price, u.unit_sale_price, b.name AS complex_name, f.floor_no FROM tbl_add_unit u LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=u.building_floor_id LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id LEFT JOIN tbl_add_building_info b ON b.bldid=bf.building_id WHERE u.uid='".(int)$row['history_unit']."'", $link);
 							$billing_unit_row = $billing_unit_context ? mysql_fetch_array($billing_unit_context) : array();
@@ -1687,233 +1761,77 @@ function upload_file($files = null, $desired_dir = null) {
 							$billing_rent_default = isset($row['monthly_contract_rent']) && $row['monthly_contract_rent'] !== '' ? $row['monthly_contract_rent'] : (isset($billing_unit_row['price']) ? $billing_unit_row['price'] : '');
 
 							$modal_row = $contract_preview_row;
-							// A new contract has no tbl_contract row yet, so entity_type is
-							// not available from the left join. This page is always opened for
-							// the selected history unit.
-							$selected_entity_type = 'unit';
-							if($selected_entity_type=="complex")
-								{
-									//echo $row['booking_block_id'];
-
-									  $sqlentity = mysql_query("SELECT tbl_building_floor.*,tbl_add_floor.*,tbl_add_building_info.*,tbl_add_owner.* FROM tbl_building_floor left join tbl_add_floor on tbl_add_floor.fid = tbl_building_floor.floor_id left join tbl_add_building_info on tbl_building_floor.building_id = tbl_add_building_info.bldid left join tbl_add_owner on tbl_add_unit.unit_owner_id = tbl_add_owner.ownid  WHERE uid='".$row['history_unit']."'");
-								}
-								else if($selected_entity_type=="floor")
-								{
-
-									$sqlentity = mysql_query("SELECT tbl_building_floor.*,tbl_add_floor.*,tbl_add_building_info.*,tbl_add_owner.* FROM tbl_building_floor left join tbl_add_floor on tbl_add_floor.fid = tbl_building_floor.floor_id left join tbl_add_building_info on tbl_building_floor.building_id = tbl_add_building_info.bldid left join tbl_add_owner on tbl_add_unit.unit_owner_id = tbl_add_owner.ownid  WHERE uid='".$row['history_unit']."'");
-								}
-								else if($selected_entity_type=="unit")
-								{
-
-									 $sqlentity = mysql_query("SELECT tbl_add_unit.*,tbl_building_floor.*,tbl_add_floor.*,tbl_add_building_info.*,tbl_add_owner.* FROM tbl_add_unit left join tbl_building_floor on tbl_add_unit.building_floor_id = tbl_building_floor.building_floor_id left join tbl_add_floor on tbl_add_floor.fid = tbl_building_floor.floor_id left join tbl_add_building_info on tbl_building_floor.building_id = tbl_add_building_info.bldid left join tbl_add_owner on tbl_add_unit.unit_owner_id = tbl_add_owner.ownid  WHERE uid='".$row['history_unit']."'");
-								}
+							// This page is always opened for the unit selected on the booking.
+							$sqlentity = mysql_query("SELECT tbl_add_unit.*,tbl_building_floor.*,tbl_add_floor.*,tbl_add_building_info.*,tbl_add_owner.* FROM tbl_add_unit left join tbl_building_floor on tbl_add_unit.building_floor_id = tbl_building_floor.building_floor_id left join tbl_add_floor on tbl_add_floor.fid = tbl_building_floor.floor_id left join tbl_add_building_info on tbl_building_floor.building_id = tbl_add_building_info.bldid left join tbl_add_owner on tbl_add_unit.unit_owner_id = tbl_add_owner.ownid  WHERE uid='".(int)$row['history_unit']."'", $link);
+							$orows = $sqlentity ? mysql_fetch_array($sqlentity) : array();
+							$gwEsc = function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
+							$unit_owner_name = isset($orows['o_name']) ? $orows['o_name'] : '';
+							if(isset($orows['unit_owner_type']) && $orows['unit_owner_type']=='0') {
+								$resultdeveloper = mysql_query("SELECT name FROM tbl_add_admin WHERE aid='".(int)$orows['ownername']."'", $link);
+								$rowdev = $resultdeveloper ? mysql_fetch_array($resultdeveloper) : false;
+								$unit_owner_name = $rowdev ? $rowdev['name'] : '';
+							}
+							$contract_service_days = array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday');
 						?>
 
-
-
-				  		<div class="col-md-12 alignmentinside2">
+				  		<div class="col-md-12 alignmentinside2 gw-ud">
 				    		<div class="contractnewclass">
-				    			<h4 class="box-title">
-				    				<?php echo 'Unit Details';?>
-				    				
-				    				<button type="button" class="pull-right gj_edit_ud" id="gj_edit_ud">Edit</button>
-				    			</h4>
+				    			<h4 class="box-title"><?php echo 'Unit Details';?></h4>
 								<div class="box box-info leadbox">
 									<div class="insiderows">
-									<?php
-										
-										if($selected_entity_type=="complex")
-											{ 
-												$orows = mysql_fetch_array($sqlentity);
-												?>
-
-												<div class="col-xs-6 form-group">
-								            		<label>Complex Name :</label>
-								           				<a href="<?php echo WEB_URL.'building/viewbuilding.php?id='.$row['entity_id'] ?>"><?php echo $orows['name']; ?></a>
-								        		</div>
-								        		
-								<div class="col-xs-6 form-group">
-								<label>Owner :</label>
-								<?php
-								$orows['unit_owner_id'] = isset($orows['unit_owner_id']) ? (int)$orows['unit_owner_id'] : 0;
-								if($orows['unit_owner_id'] <= 0 && isset($row['ownid']) && (int)$row['ownid'] > 0) {
-									$orows['unit_owner_id'] = (int)$row['ownid'];
-								}
-								if($orows['unit_owner_id'] <= 0 && isset($row['owner']) && (int)$row['owner'] > 0) {
-									$orows['unit_owner_id'] = (int)$row['owner'];
-								}
-								if(!isset($orows['ownername']) && isset($row['ownername']) && !empty($row['ownername'])) {
-									$orows['ownername'] = $row['ownername'];
-								}
-								$unit_owner_biller_name = $resolve_unit_owner_biller_name($orows, $link);
-								$owner_id_new_value = isset($orows['unit_owner_id']) ? (int)$orows['unit_owner_id'] : 0;
-
-								echo $unit_owner_biller_name;
-								if($orows['unit_owner_type'] == '0') {
-								?>
-								<input type="hidden" name="owner_typesnew" value="1">
-								<input type="hidden" name="owner_id_new" value="<?php echo $owner_id_new_value; ?>">
-								<?php
-								} else {
-								?>
-								<input type="hidden" name="owner_typesnew" value="2">
-								<input type="hidden" name="owner_id_new" value="<?php echo $owner_id_new_value; ?>">
-								<?php } ?>
-								<div class="col-xs-6 form-group">
-									<label>Secretary Name :</label></label>
-								           			<?php echo $orows['secretaryname'];?>
-								        		</div>
-								        		<div class="col-xs-6 form-group">
-								            		<label>Secrataty Mobile :</label>
-								           			<?php echo $orows['secrataty_mobile'];?>
-								        		</div>
-
-								        		<div class="col-xs-6 form-group">
-								            		<label>Moderator Name :</label>
-								           				<?php echo $orows['moderatorname']; ?>
-								        		</div>
-								        		<div class="col-xs-6 form-group">
-								            		<label>Moderator Mobile</label>
-								           			<?php echo $orows['moderator_mobile'];?>
-								        		</div>
-
-								        		<div class="col-xs-6 form-group">
-								            		<label>Security Mobile :</label>
-								           			<?php echo $orows['security_guard_mobile'];?>
-								        		</div>
-
-								        		<div class="col-xs-12 form-group">
-								            		<label>Address :</label>
-								           				<?php echo $orows['address']; ?>
-								        		</div>
-								        		
-								        		<div class="col-xs-6 form-group">
-								            		<label>In House :</label>
-							           				
-							           				<select name="inhouse_status">
-								           				<option value="1"> Yes </option>
-								           				<option selected value="2"> No </option>
-								           			</select>
-								        		</div>
-
-								        		<div class="col-xs-6 form-group">
-								            		<label>House Keeping  :</label>
-							           				
-											<select name="house_keep_status" class="contract-service-status">
-								           				<option value="1"> Yes </option>
-								           				<option selected value="2"> No </option>
-											</select>
-										</div>
-										<div class="col-xs-12 form-group contract-service-days" data-service="house_keep_status" style="display:none;"><label>House Keeping Days :</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="house_keep_days[]" value="<?php echo $service_day; ?>"> <?php echo $service_day; ?></label><?php } ?></div>
-										<div class="col-xs-6 form-group"><label>Laundry :</label><select name="laundry_status" class="contract-service-status"><option value="1">Yes</option><option value="2" selected>No</option></select></div>
-										<div class="col-xs-12 form-group contract-service-days" data-service="laundry_status" style="display:none;"><label>Laundry Days :</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="laundry_days[]" value="<?php echo $service_day; ?>"> <?php echo $service_day; ?></label><?php } ?></div>
-
-										<?php	}
-										else if($selected_entity_type=="unit") {
-											$orows = mysql_fetch_array($sqlentity);
-										?>
-											<div class="col-xs-12 form-group"><label>Complex Name :</label> <?php echo $orows['name']; ?></div>
-											<div class="col-xs-6 form-group"><label>Sub division :</label> <?php echo $orows['floor_no']; ?></div>
-											<div class="col-xs-6 form-group"><label>Unit :</label> <?php echo $orows['unit_no']; ?></div>
-											<div class="col-xs-6 form-group"><label>Owner :</label>
-											<?php
-											if($orows['unit_owner_type']=='0') {
-												$resultdeveloper = mysql_query("SELECT name FROM tbl_add_admin WHERE aid='".$orows['ownername']."'", $link);
-												$rowdev = mysql_fetch_array($resultdeveloper);
-												echo $rowdev['name'];
-											} else {
-												echo $orows['o_name'];
-											}
-											?>
-											</div>
+										<div class="col-xs-12 gw-ud-group"><i class="fa fa-building-o"></i> Property</div>
+										<div class="col-sm-4 form-group"><label>Complex Name</label><?php echo $gwEsc($orows['name']); ?></div>
+										<div class="col-sm-4 form-group"><label>Sub Division</label><?php echo $gwEsc($orows['floor_no']); ?></div>
+										<div class="col-sm-4 form-group"><label>Unit</label><a href="<?php echo WEB_URL.'unit/viewunit.php?id='.(int)$orows['uid']; ?>"><?php echo $gwEsc($orows['unit_no']); ?></a></div>
+										<div class="col-xs-6 form-group"><label>Owner</label><?php echo $gwEsc($unit_owner_name); ?>
 											<input type="hidden" name="owner_id_new" value="<?php echo isset($orows['unit_owner_id']) ? (int)$orows['unit_owner_id'] : 0; ?>">
 											<input type="hidden" name="owner_typesnew" value="<?php echo isset($orows['unit_owner_type']) && (string)$orows['unit_owner_type'] === '0' ? '1' : '2'; ?>">
-											<div class="col-xs-6 form-group"><label>Secretary Name :</label> <?php echo $orows['secretaryname']; ?></div>
-											<div class="col-xs-6 form-group"><label>Secretary Mobile :</label> <?php echo $orows['secrataty_mobile']; ?></div>
-											<div class="col-xs-6 form-group"><label>Moderator Name :</label> <?php echo $orows['moderatorname']; ?></div>
-											<div class="col-xs-6 form-group"><label>Moderator Mobile :</label> <?php echo $orows['moderator_mobile']; ?></div>
-											<div class="col-xs-6 form-group"><label>Security Mobile :</label> <?php echo $orows['security_guard_mobile']; ?></div>
-											<div class="col-xs-12 form-group"><label>Address :</label> <?php echo $orows['address']; ?></div>
-										<?php }
-
-
-										 ?>
-                                        <?php if ($create_biller_state) { ?>
-                                            <div class="col-xs-6 form-group">
-                                                <label for="contract_unit_biller">Biller Profile</label>
-                                                <input type="hidden" name="contract_biller_unit" value="<?php echo $create_biller_unit; ?>">
-                                                <select id="contract_unit_biller" name="contract_unit_biller" class="form-control"<?php echo $create_biller_state['assigned'] ? ' disabled' : ''; ?>>
-                                                    <?php if ($create_biller_state['assigned']) {
-                                                        $assigned_biller = gateway_contract_biller_tax_profile($create_biller_state['biller'], $link);
-                                                        $assigned_name = $create_biller_state['biller'] ? $assigned_biller['billerName'] : 'Assigned profile unavailable';
-                                                    ?>
-                                                        <option><?php echo htmlspecialchars($assigned_name, ENT_QUOTES, 'UTF-8'); ?></option>
-                                                    <?php } else { ?>
-                                                        <option value=""><?php echo $create_biller_state['options'] ? 'Select biller profile' : 'No biller profiles available'; ?></option>
-                                                        <?php foreach ($create_biller_state['options'] as $option) { ?>
-                                                            <option value="<?php echo $option['id']; ?>"><?php echo htmlspecialchars($option['profile']['billerName'], ENT_QUOTES, 'UTF-8'); ?></option>
-                                                        <?php } ?>
-                                                    <?php } ?>
-                                                </select>
-                                            </div>
-                                        <?php } ?>
-											<?php if($selected_entity_type == "unit") { ?>
+										</div>
+										<?php if ($create_biller_state) { ?>
 										<div class="col-xs-6 form-group">
-											<label>House Keeping :</label>
-											<select name="house_keep_status" class="contract-service-status">
-												<option value="1">Yes</option>
-												<option value="2" selected>No</option>
+											<label for="contract_unit_biller">Biller Profile</label>
+											<input type="hidden" name="contract_biller_unit" value="<?php echo $create_biller_unit; ?>">
+											<select id="contract_unit_biller" name="contract_unit_biller" class="form-control"<?php echo $create_biller_state['assigned'] ? ' disabled' : ''; ?>>
+												<?php if ($create_biller_state['assigned']) { ?>
+													<option><?php echo $gwEsc($create_biller_state['biller'] ? $create_biller_state['biller']['company_name'] : 'Assigned profile unavailable'); ?></option>
+												<?php } else { ?>
+													<option value=""><?php echo $create_biller_state['options'] ? 'Choose a biller profile' : 'No biller profiles available'; ?></option>
+													<?php foreach ($create_biller_state['options'] as $option) { ?>
+														<option value="<?php echo (int)$option['id']; ?>" data-profile="<?php echo $gwEsc(json_encode($option['profile'])); ?>"><?php echo $gwEsc($option['profile']['billerName']); ?></option>
+													<?php } ?>
+												<?php } ?>
 											</select>
+											<?php if ($create_biller_state['assigned']) { ?><small class="gw-ud-hint"><i class="fa fa-lock"></i> Assigned to this unit. It can be changed on the Edit Contract page.</small><?php } ?>
 										</div>
-										<div class="col-xs-12 form-group contract-service-days" data-service="house_keep_status" style="display:none;">
-											<label>House Keeping Days :</label>
-											<?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="house_keep_days[]" value="<?php echo $service_day; ?>"> <?php echo $service_day; ?></label><?php } ?>
-										</div>
-										<div class="col-xs-6 form-group">
-											<label>Laundry :</label>
-											<select name="laundry_status" class="contract-service-status">
-												<option value="1">Yes</option>
-												<option value="2" selected>No</option>
-											</select>
-										</div>
-										<div class="col-xs-12 form-group contract-service-days" data-service="laundry_status" style="display:none;">
-											<label>Laundry Days :</label>
-											<?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="laundry_days[]" value="<?php echo $service_day; ?>"> <?php echo $service_day; ?></label><?php } ?>
-										</div>
-									<?php } ?>
+										<?php } ?>
+										<div class="col-xs-12 gw-ud-group"><i class="fa fa-phone"></i> Complex Contacts</div>
+										<div class="col-xs-6 form-group"><label>Secretary Name</label><?php echo $gwEsc($orows['secretaryname']); ?></div>
+										<div class="col-xs-6 form-group"><label>Secretary Mobile</label><?php echo $gwEsc($orows['secrataty_mobile']); ?></div>
+										<div class="col-xs-6 form-group"><label>Moderator Name</label><?php echo $gwEsc($orows['moderatorname']); ?></div>
+										<div class="col-xs-6 form-group"><label>Moderator Mobile</label><?php echo $gwEsc($orows['moderator_mobile']); ?></div>
+										<div class="col-xs-6 form-group"><label>Security Mobile</label><?php echo $gwEsc($orows['security_guard_mobile']); ?></div>
+										<div class="col-xs-6 form-group"><label>Address</label><?php echo $gwEsc($orows['address']); ?></div>
+										<div class="col-xs-12 gw-ud-group"><i class="fa fa-bell-o"></i> Services</div>
+										<div class="col-sm-4 form-group"><label>In House</label><select name="inhouse_status" class="form-control"><option value="1">Yes</option><option value="2" selected>No</option></select></div>
+										<?php foreach (array('house_keep'=>'House Keeping','laundry'=>'Laundry') as $service=>$service_label) { ?>
+										<div class="col-sm-4 form-group"><label><?php echo $service_label; ?></label><select name="<?php echo $service; ?>_status" class="form-control contract-service-status"><option value="1">Yes</option><option value="2" selected>No</option></select></div>
+										<?php } ?>
+										<?php foreach (array('house_keep'=>'House Keeping Days','laundry'=>'Laundry Days') as $service=>$service_label) { ?>
+										<div class="col-xs-12 form-group contract-service-days" data-service="<?php echo $service; ?>_status" style="display:none;"><label><?php echo $service_label; ?></label><?php foreach ($contract_service_days as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="<?php echo $service; ?>_days[]" value="<?php echo $service_day; ?>"> <?php echo $service_day; ?></label><?php } ?></div>
+										<?php } ?>
 									</div>
 								</div>
 							</div>
 						</div>
-
-				<div class="col-md-12 alignmentinside2 anhhjdjddz">
-					<div class="contractnewclass fitheightzzz">
-						<h4 class="box-title insidecolstyle">Contract Unit History</h4>
-						<div class="box box-info leadbox"><div class="row"><div class="col-md-12">
-						<?php
-						$history_contract_id = !empty($row['contract_id']) ? (int)$row['contract_id'] : 0;
-						$unit_history_rows = false;
-						if($history_contract_id > 0) $unit_history_rows = mysql_query("SELECT cuh.*, u.unit_no FROM contract_unit_history cuh LEFT JOIN tbl_add_unit u ON u.uid=cuh.unit WHERE cuh.contract_id='".$history_contract_id."'", $link);
-						if($unit_history_rows && mysql_num_rows($unit_history_rows) > 0) { while($unit_history = mysql_fetch_array($unit_history_rows)) { ?>
-							<div class="col-md-3 form-group"><label>Unit :</label> <?php echo htmlspecialchars($unit_history['unit_no'], ENT_QUOTES, 'UTF-8'); ?></div>
-							<div class="col-md-3 form-group"><label>From :</label> <?php echo htmlspecialchars($unit_history['date_from'], ENT_QUOTES, 'UTF-8'); ?></div>
-							<div class="col-md-3 form-group"><label>To :</label> <?php echo htmlspecialchars($unit_history['date_to'], ENT_QUOTES, 'UTF-8'); ?></div>
-						<?php } } else { ?>
-							<div class="col-md-4 form-group"><label>Unit :</label> <?php echo htmlspecialchars(isset($billing_unit_row['unit_no']) ? $billing_unit_row['unit_no'] : '', ENT_QUOTES, 'UTF-8'); ?></div>
-							<div class="col-md-4 form-group"><label>From :</label> <?php echo htmlspecialchars($billing_from_default, ENT_QUOTES, 'UTF-8'); ?></div>
-							<div class="col-md-4 form-group"><label>To :</label> <?php echo htmlspecialchars($billing_to_default, ENT_QUOTES, 'UTF-8'); ?></div>
-						<?php } ?>
-						</div></div></div>
 					</div>
-				</div>
+				</section>
 
-				<div class="col-md-12 gj_billcyc_main_sec alignmentinside2 anhhjdjddz" <?php echo $is_rental_contract ? '' : 'style="display:none;"'; ?>>
-				    		<div class="contractnewclass minhightright fitheightzzz">
-				    			<h4 class="box-title insidecolstyle">
+				<section class="content contractnewclass gj_billcyc_main_sec" <?php echo $is_rental_contract ? 'style="float:none;"' : 'style="float:none;display:none;" data-gw-skip="1"'; ?>>
+					<div class="row">
+				  		<div class="col-md-12 insidecolstyle">
+				    			<h4 class="box-title">
 				    				Billing Cycle
-				    				
-				    				<button type="button" class="pull-right createrowutil" id="gj_createrow_billingcyc">ADD</button>
-				    				<!-- <button type="button" class="pull-right delete-row" id="gj_deleterow_billingcyc">Delete</button> -->
+				    				<button type="button" class="pull-right" id="gj_createrow_billingcyc">ADD</button>
 				    			</h4>
 								<div class="box box-info">
 									<div class="row">
@@ -2048,8 +1966,8 @@ function upload_file($files = null, $desired_dir = null) {
 									        </div>
 								        </div>
 
-								        <?php if($is_rental_contract) { ?>
 								        <div class="col-xs-6 form-group sale" >
+								        <?php if($is_rental_contract) { ?>
 						            		<label>Billing Cycle</label>
 						           			<select class="inputrequired gj_billing_cycle_select"  name="billing_cycle">
 						           				<option value="">
@@ -2089,24 +2007,9 @@ function upload_file($files = null, $desired_dir = null) {
 						           			<input type="text" value="0.00" name="available_credit_limit"  class="gj_available_credit_limit">
 						        		</div>
 
-								        <!-- <div class="col-xs-6 form-group">
-						            		<label>
-
-						            			<?php if($row['history_type']=='rental'){ ?>Rent Per Period : 
-						            		<?php }else if($row['history_type']=='deal'){ ?>
-						            		
-						            			Sale Amount :
-
-						            		<?php } ?>	
-
-						            		</label>
-								        </div> -->
-
 									</div>
 								</div>
-							</div>
 						</div>
-
 					</div>
 				</section>
 
@@ -2256,6 +2159,27 @@ function upload_file($files = null, $desired_dir = null) {
 						</div>
 					</div>
 				</section>
+
+				<section class="content contractnewclass gj_unit_history_sec" style="float:none;">
+					<div class="row">
+				  		<div class="col-md-12 insidecolstyle">
+				    		<h4 class="box-title">Contract Unit History</h4>
+							<div class="box box-info gw-uh-box">
+								<div class="table-responsive">
+									<table class="table gw-uh-table">
+										<thead><tr><th>Complex</th><th>Sub Division</th><th>Unit</th><th>From Date</th><th>To Date</th><th>Status</th></tr></thead>
+										<tbody><tr class="is-active">
+											<td><?php echo $gwEsc($orows['name']); ?></td><td><?php echo $gwEsc($orows['floor_no']); ?></td><td><?php echo $gwEsc($orows['unit_no']); ?></td>
+											<td><?php echo $billing_from_default > '1970-01-01' ? date('d-m-Y', strtotime($billing_from_default)) : '-'; ?></td>
+											<td><?php echo $billing_to_default > '1970-01-01' ? date('d-m-Y', strtotime($billing_to_default)) : '-'; ?></td>
+											<td><span class="gw-uh-badge on">New contract</span></td>
+										</tr></tbody>
+									</table>
+								</div>
+							</div>
+						</div>
+					</div>
+				</section>
 				<section class="content contractnewclass gj_msg_rems" style="float:none;">
 					<div class="row">
 				  		<div class="col-md-12 insidecolstyle">				    		
@@ -2347,150 +2271,11 @@ function upload_file($files = null, $desired_dir = null) {
 					</div>
 				</section>
 
-				<section class="content contractnewclass gj_pay_div_sec" style="float:none;">
-    <div class="row">
-        <div class="col-md-12 insidecolstyle">
-
-            <div class="col-sm-12" style="font-weight: bold; color: white; background-color: #364978;">
-                <div class="col-sm-3">
-                    <h4 class="box-title">Auto Invoice</h4>
-                </div>
-                <div class="col-sm-3">
-                    <h4 class="box-title">
-                        Enable Auto Invoice
-                    </h4>
-                </div>
-
-                <div class="col-sm-1">
-                    <input type="hidden" name="enable_auto_invoice" value="0">
-                    <input type="checkbox" id="autoInvoiceCheckbox" name="enable_auto_invoice" value="1">
-                </div>
-
-                <div class="col-sm-5">
-                    <button type="button" class="pull-right" id="createrowpayment" style="top: 0;">ADD</button>
-                    <button type="button" class="pull-right" id="delete-rowpayment" style="top: 0;">Delete</button>
-                </div>
-            </div>
-
-            <div class="box box-info">
-                <div class="insiderows" id="insiderowspaymentinsertdiv">
-
-                    <div class="gj_payment_tits">
-
-                       
-                        <div class="gj_col_div form-group">
-                            Invoice Date
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Invoice Due Date
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Item Date
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Item Type
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Item
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Description
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Units
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Rate
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Total
-                        </div>
-                        <div class="gj_col_div form-group">
-                            Recurring monthly
-                        </div>
-                        
-                    </div>
-
-                        <div class="rowsforpaymentmanagement">
-                            <div class="col-xs-2 gj_col_div form-group" style="width: 3.667%;">
-                                <span class="floatinputcheck">
-                                    <input type="checkbox" name="paymentcheck" class="paymentcheck">
-                                </span>
-                            </div>
-
-
-                            <div class="gj_col_div form-group">
-                                <input type="date" min="<?php echo date("Y-m-d"); ?>" value="<?php echo date('Y-m-d'); ?>" name="invoice_date[]" class="invoice_date" placeholder="Invoice Date" <?php echo $is_auto_invoice_contract ? 'required' : ''; ?>>
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <input type="date" name="invoice_due_date[]" min="<?php echo date("Y-m-d"); ?>" value="<?php echo date('Y-m-d'); ?>" class="invoice_due_date" placeholder="Invoice Due Date">
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <input type="date" name="item_date[]" value="<?php echo date('Y-m-d'); ?>" class="item_date" placeholder="Item Date">
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <select name="item_type[]" class="item_type gj_inv_itm_type">
-                                    <?php
-                                    $inv_itm_types = array('Utility','Payment'); 
-                                    foreach($inv_itm_types as $iit) {
-                                        echo '<option value="'.$iit.'"> '.$iit.' </option>';
-                                    } ?>
-                                </select>
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <select class="gj_inv_itm" name="invoice_item[]">
-                                    <?php
-                                    $payment = mysql_query("SELECT tbl_payment_types.* FROM tbl_payment_types", $link);
-                                    while($rows = mysql_fetch_array($payment)) {
-                                        echo '<option value="'.$rows['payment_type_id'].'"> '.$rows['type_name'].' </option>';
-                                    } ?>
-                                </select>
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <input type="text" class="notesforpayment" name="notesforpayment[]" placeholder="Description">
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <input type="text" name="units[]" placeholder="Units" class="units gj_inv_itm_unit">
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <input type="text" name="rate[]" class="rate gj_inv_itm_rate" placeholder="Rate">
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <input type="text" name="total[]" class="total gj_inv_itm_total" placeholder="Total">
-                            </div>
-
-                            <div class="gj_col_div form-group">
-                                <select class="yes_no" name="yes_no[]">
-                                    <option value="Yes">Yes</option>
-                                    <option value="No">No</option>
-                                </select>
-                            </div>
-                            <div class="gj_col_div form-group">
-                                <input type="number" name="recurring_frequency[]" min="1" max="1200" value="12" aria-label="Recurring Frequency (months)">
-                                <input type="text" name="invoice_day[]" class="total gj_inv_itm_total" placeholder="Invoice day">
-                            </div>
-                            <div class="gj_col_div form-group">
-                            <input type="button" value="Clone" name="cloneinvoice" class="cloneinvoice" style="margin-left: 7px;width: 75px;background-color:red;">
-                           </div>
-                        </div>
-                   
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-
-
-				
+				<?php
+				$gaNewContract = array('unit_id'=>(int)$contract_preview_row['history_unit'], 'unit_no'=>$orows['unit_no'],
+					'biller'=>$create_biller_state ? $create_biller_state['biller'] : false);
+				include __DIR__ . '/grouped_auto_invoice.php';
+				?>
 
 				<section class="content contractnewclass gj_main_uty_sec" style="float:none;">
 					<div class="row">
@@ -3464,10 +3249,7 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 				
 				
 
-				<section style="float:none;min-height: 48px;">
-					<input style="display:none" type="submit" value="submit"  name="submitcontract" id="generatecntrct" class="pull-right">
-					<button type="button" id="contractgenview" class="pull-right">Generate</button>
-				</section>
+				<?php include __DIR__ . '/contract_form_design.php'; ?>
 
 				</form>
 
@@ -3481,14 +3263,14 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 
 
 
-			<div id="contractviewmodal" class="modal fade" role="dialog">
+			<div id="contractviewmodal" class="modal gw-cv-modal" role="dialog" tabindex="-1" aria-labelledby="contractviewmodalTitle" aria-hidden="true">
   <div class="modal-dialog">
 
     <!-- Modal content-->
     <div class="modal-content">
       <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
-        <h4 class="modal-title">Contract Details</h4>
+        <button type="button" class="close gw-cv-close" aria-label="Close">&times;</button>
+        <h4 class="modal-title" id="contractviewmodalTitle"><span class="gw-cv-ico"><i class="fa fa-file-text-o"></i></span>Contract Details <small>Review before creating</small></h4>
       </div>
       <div class="modal-body">
         
@@ -3503,7 +3285,7 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 					<div class="row">
 				  		<div class="col-md-12 insidecolstyle">
 				    		
-				    		<h4 class="box-title"><?php echo 'Lead Plan Details';?>
+				    		<h4 class="box-title"><?php echo 'Contract Plan Details';?>
 
 				    		
 
@@ -3557,11 +3339,12 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 
 
 
-				<section class="content">
+				<section class="content" style="padding:10px 0;">
 					<div class="row">
 
 						<?php 
 							$row['entity_type'] = 'unit';
+							$modal_row['entity_type'] = 'unit';
 							if($row['entity_type']=="complex")
 								{
 									//echo $row['booking_block_id'];
@@ -3658,7 +3441,7 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 										<?php	} elseif($modal_row['entity_type']=="unit") {
 											$orows = mysql_fetch_array($sqlentity);
 											if($orows) {
-												$modal_owner_name = $resolve_unit_owner_biller_name($orows, $link);
+												$modal_owner_name = $unit_owner_name;
 										?>
 											<div class="col-xs-6 form-group">
 												<label>Complex Name :</label>
@@ -3689,11 +3472,7 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 
 						<div class="col-md-6 alignmentinside2">
 				    		<div class="contractnewclass minhightright">
-				    			<h4 class="box-title">
-				    				
-				    				
-
-				    			</h4>
+				    			<h4 class="box-title">Contract Period</h4>
 								<div class="box box-info">
 									<div class="insiderows">
 
@@ -3794,7 +3573,7 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 
 
 
-				<?php if($is_auto_invoice_contract) { ?>
+				
 				<section class="content contractnewclass" style="float:none;">
 					<div class="row">
 				  		<div class="col-md-12 insidecolstyle">
@@ -3805,39 +3584,6 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 				    		</h4>
 							<div class="box box-info">
 								<div class="" id="">
-
-									<div class="">
-
-										<div class="gj_col_div form-group">
-						            		Payment type
-						        		</div>
-
-						        		<!-- <div class="gj_col_div form-group">
-						            		Issue Date
-						        		</div> -->
-
-						        		<!-- <div class="gj_col_div form-group">
-						            		Payment Date
-						        		</div>
-
-						        		<div class="gj_col_div form-group">
-						            		Due Date
-						        		</div> -->
-
-						        		<div class="gj_col_div form-group">
-						            		Amount
-						        		</div>
-
-						        		<div class="gj_col_div form-group">
-						            		Status
-						        		</div>
-						        		<div class="gj_col_div form-group">
-						            		Description
-						        		</div>
-
-					        		</div>
-
-
 					        		<div class="classforviewpayments">
 					        		</div>
 
@@ -3847,7 +3593,6 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 					    </div>
 					</div>
 				</section>
-				<?php } ?>
 
 				<?php if(!$is_rental_contract) { ?>
 				<section class="content contractnewclass gj_ocrm_prvw" style="float:none;">
@@ -4052,8 +3797,8 @@ foreach ($slot_series_list as $parking_type_id => $series_list) {
 
       </div>
       <div class="modal-footer">
-      	<button type="submit" form="gatewayContractForm" name="submitcontract" value="submit" class="btn btn-success" id="submitcontractform">Create</button>
-        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+      	<button type="button" class="btn btn-default gw-cv-close">Close</button>
+      	<button type="submit" form="gatewayContractEditForm" name="submitcontract" value="submit" class="btn btn-success" id="submitcontractform"><i class="fa fa-check"></i> Create</button>
       </div>
     </div>
 
@@ -4715,7 +4460,7 @@ $(document).ready(function() {
 	});
 </script>
 
-<!-- <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script> -->
+<?php include __DIR__ . '/contract_form_review.php'; ?>
 
 
 <script>
@@ -4725,7 +4470,6 @@ $(document).ready(function() {
 $(document).ready(function()
 {  
 	var isRentalContract = $('#is_rental_contract_flag').val() === '1';
-	var isAutoInvoiceContract = $('#is_auto_invoice_contract_flag').val() === '1';
 	var currentDate = '<?php echo date('Y-m-d'); ?>';
 
 	function updateDepositAmountState() {
@@ -4738,26 +4482,6 @@ $(document).ready(function()
 	$('[name=deposit_avilable]').on('change', updateDepositAmountState);
 	updateDepositAmountState();
 
-
-
-	window.validateMe = function() {
-		var valid = true;
-		if(isAutoInvoiceContract) {
-			$('.invoice_date').each(function() {
-				if(!$(this).val()) {
-					$(this).css('border', '1px solid red').focus();
-					valid = false;
-					return false;
-				}
-				$(this).css('border', '');
-			});
-		}
-
-		if(!valid) {
-			alert('Please enter an invoice date for every invoice row.');
-		}
-		return valid;
-	};
 
 
 	$(document).off('click.generateContractPreview', '#contractgenview').on('click.generateContractPreview', '#contractgenview', function(event){
@@ -4821,30 +4545,30 @@ $(document).ready(function()
 			$('[name=checkout]').val($('[name=contract_date]').val());
 		}
 
-		// alert(bcun +'---'+ bcfr +'---'+ bcto +'---'+ bcrt);
+		// gwContractCheck.notify(bcun +'---'+ bcfr +'---'+ bcto +'---'+ bcrt);
 		
 		if(isRentalContract && (bcun == 0 || bcfr == 0 || bcto == 0 || bcrt == 0)) {
-			alert("Please fill the fields of Active Billing Cycle");
+			gwContractCheck.notify("Please fill the fields of Active Billing Cycle");
 		} else if(!isRentalContract && $('[name=contract_date]').val()==""){
 			$('[name=contract_date]').css('border','1px solid red');
 			$('[name=contract_date]').focus();
-			alert('Please enter the contract date.');
+			gwContractCheck.notify('Please enter the contract date.');
 		} else if($('[name=checkin]').val()==""){
 			$('[name=checkin]').css('border','1px solid red');
 			$('[name=checkin]').focus();
-			alert('Please enter the contract start date.');
+			gwContractCheck.notify('Please enter the contract start date.');
 		}else if($('[name=checkout]').val()==""){
 			$('[name=checkout]').css('border','1px solid red');
 			$('[name=checkout]').focus();
-			alert('Please enter the contract end date.');
+			gwContractCheck.notify('Please enter the contract end date.');
 		}else if(isRentalContract && $('[name=billing_cycle]').val()==""){
 			$('[name=billing_cycle]').css('border','1px solid red');
 			$('[name=billing_cycle]').focus();
-			alert('Please select the billing cycle.');
+			gwContractCheck.notify('Please select the billing cycle.');
 		}else if($('[name=sale_or_rent_amount]').val()==""){
 			$('[name=sale_or_rent_amount]').css('border','1px solid red');
 			$('[name=sale_or_rent_amount]').focus();
-			alert('Please enter the contract amount.');
+			gwContractCheck.notify('Please enter the contract amount.');
 		}/*else if($('[name=witnes_name]').val()==""){
 			$('[name=witnes_name]').css('border','1px solid red');
 			$('[name=witnes_name]').focus();
@@ -4860,7 +4584,7 @@ $(document).ready(function()
 		}*/else if($('[name=deposit_avilable]').val()=="1" && $('[name=deposit_amount]').val()==""){
 			$('[name=deposit_amount]').css('border','1px solid red');
 			$('[name=deposit_amount]').focus();
-			alert('Please enter the deposit amount.');
+			gwContractCheck.notify('Please enter the deposit amount.');
 		}/*else if($('[name=witness_document]').val()==""){
 			$('[name=witness_document]').css('border','1px solid red');
 			$('[name=witness_document]').focus();
@@ -4870,22 +4594,24 @@ $(document).ready(function()
 		}*/else if($('[name=contract_date]').val()==""){
 			$('[name=contract_date]').css('border','1px solid red');
 			$('[name=contract_date]').focus();
-			alert('Please enter the contract date.');
+			gwContractCheck.notify('Please enter the contract date.');
 		}else if($('[name=contract_place]').val()==""){
 			$('[name=contract_place]').css('border','1px solid red');
 			$('[name=contract_place]').focus();
-			alert('Please enter the contract place.');
+			gwContractCheck.notify('Please enter the contract place.');
 		}else if($('[name=template]').val()==""){
 			$('[name=template]').css('border','1px solid red');
 			$('[name=template]').focus();
-			alert('Please select a contract template.');
+			gwContractCheck.notify('Please select a contract template.');
+		}else if(!gwContractCheck()){
+			return;
 		}else{
 
 
 			$("#fromdateid").html($('[name=checkin]').val());
 			$("#todateid").html($('[name=checkout]').val());
 			$("#bilingcycleid").html(isRentalContract ? $('[name=billing_cycle] option:selected').text() : 'N/A');
-			$("#salorrentamountid").html($('[name=sale_or_rent_amount]').val());
+			$("#salorrentamountid").text(isRentalContract ? $('[name=monthly_contract_rent]').val() : (parseFloat($('[name=sale_or_rent_amount]').val()) ? $('[name=sale_or_rent_amount]').val() : '-'));
 			$("#depositamountid").html($('[name=deposit_amount]').val());
 			$("#contractdateid").html($('[name=contract_date]').val());
 			$("#contractplaceid").html($('[name=contract_place]').val());
@@ -4921,33 +4647,8 @@ $(document).ready(function()
 
 			$('.classforviewutility').html(utilitycontent);
 
-			var installmenttype='';
-			var payment_issue_date='';
-			var payname='';
-			var payamount='';
-			var payduedate='';
-			var paystatus='';
-			var paynote = '';
-			var paymentcontent = '';
-			$( ".rowsforpaymentmanagement" ).each(function( index ) {
-			  installmenttype=$(this).find('.gj_installmenttype option:selected').text();
-			  payment_issue_date=$(this).find('.payment_issue_date').val();
-			  // payname=$(this).find('.payment_name').val();
-			  payamount =$(this).find('.payment_amount').val();
-			  // payduedate =$(this).find('.payment_duedate').val();
-			  paystatus =$(this).find('.paymentstatus option:selected').text();
-			  paynote = $(this).find('.notesforpayment').val();
-			  paymentcontent+='<div class=""><div class="gj_col_div form-group">'+installmenttype+'</div>';
-			  // paymentcontent+='<div class="gj_col_div form-group">'+payment_issue_date+'</div>';
-			  // paymentcontent+='<div class="gj_col_div form-group">'+payname+'</div>';
-			  // paymentcontent+='<div class="gj_col_div form-group">'+payduedate+'</div>';
-			  paymentcontent+='<div class="gj_col_div form-group">'+payamount+'</div>';
-			  paymentcontent+='<div class="gj_col_div form-group">'+paystatus+'</div>';
-			  paymentcontent+='<div class="gj_col_div form-group">'+paynote+'</div></div>';
-			});
-			$('.classforviewpayments').html(paymentcontent);
-			
-			
+			gwAutoInvoicePreview();
+
 			var readingcontent = '';
 			var meter_no = '';
 			var meter_type = '';
@@ -4967,7 +4668,8 @@ $(document).ready(function()
 			    billing_type = $(this).find('.billing_type').val();
 			    
 			    
-			    readingcontent+='<div class="gj_col_div form-group">'+meter_no+'</div><div class="gj_col_div form-group">'+meter_type+'</div><div class="gj_col_div form-group">'+reading_at+'</div><div class="gj_col_div form-group">'+reading_rate+'</div><div class="gj_col_div form-group">'+duedate+'</div><div class="gj_col_div form-group">'+billing_type+'</div>';
+			    var billing_option = $(this).find('select[name="types[]"]').val() || '';
+			    readingcontent+='<div><div class="gj_col_div form-group">'+meter_no+'</div><div class="gj_col_div form-group">'+meter_type+'</div><div class="gj_col_div form-group">'+reading_at+'</div><div class="gj_col_div form-group">'+reading_rate+'</div><div class="gj_col_div form-group">'+duedate+'</div><div class="gj_col_div form-group">'+billing_type+'</div><div class="gj_col_div form-group">'+$('<span>').text(billing_option).html()+'</div></div>';
 			});
 			
 			$('.classforviewreadings').html(readingcontent);
@@ -5012,7 +4714,7 @@ $(document).ready(function()
 
 
 
-			$('#contractviewmodal').modal('show');
+			gwContractModal('show');
 		}
 
 
@@ -5202,122 +4904,6 @@ $('body').on('keyup', '.depodit_amount', function(){
     $('.gj_contract_deposit').val(sub_total);
 });
 
-
-
-
-
-$("#createrowpayment").click(function() {
-    var html = "";
-
-    html += '<div class="rowsforpaymentmanagement">';
-
-    html += '<div class="col-xs-2 gj_col_div form-group" style="width: 3.667%;">';
-    html += '<span class="floatinputcheck"><input type="checkbox" name="paymentcheck[]"></span>';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<input type="date" name="invoice_date[]" value="' + currentDate + '" class="invoice_date" placeholder="Invoice Date"' + (isAutoInvoiceContract ? ' required' : '') + '>';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<input type="date" name="invoice_due_date[]" value="' + currentDate + '" class="invoice_due_date" placeholder="Invoice Due Date">';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<input type="date" name="item_date[]" value="' + currentDate + '" class="item_date" placeholder="Item Date">';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<select name="item_type[]" class="item_type gj_inv_itm_type">';
-    html += '<option value="">Select Item Type</option>';
-    html += '<option value="Utility">Utility</option>';
-    html += '<option value="Payment">Payment</option>';
-    html += '</select>';
-    html += '</div>';
-    
-    
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<select class="gj_inv_itm" name="invoice_item[]">';
-    html += '<option value="">Select Invoice Item</option>';
-    
-    <?php
-    $payment = mysql_query("SELECT tbl_payment_types.* FROM tbl_payment_types", $link);
-                                    while($rows = mysql_fetch_array($payment)) { ?>
-    html +=  '<option value="<?php echo $rows['payment_type_id'] ?>"><?php echo $rows['type_name'] ?> </option>';
-    <?php  } ?>
-    
-    html += '</select>';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<input type="text" class="notesforpayment" name="notesforpayment[]" placeholder="Description">';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<input type="text" name="units[]" class="units" placeholder="Units">';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<input type="text" name="rate[]" class="rate" placeholder="Rate">';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<input type="text" name="total[]" class="total" placeholder="Total">';
-    html += '</div>';
-
-    html += '<div class="gj_col_div form-group">';
-    html += '<select class="yes_no" name="yes_no[]">';
-    html += '<option value="Yes">Yes</option>';
-    html += '<option value="No">No</option>';
-    html += '</select>';
-    html += '</div>';
-    
-    html += '<div class="gj_col_div form-group">';
-    html += '<input type="number" name="recurring_frequency[]" min="1" max="1200" value="12" aria-label="Recurring Frequency (months)">';
-    html += '<input type="text" name="invoice_day[]" class="invoice_day" placeholder="Invoice day">';
-    html += '</div>';
-
-
-    $("#insiderowspaymentinsertdiv").append(html);
-});
-
-
- 	$("#delete-rowpayment").click(function()
-    {
-    	$("#insiderowspaymentinsertdiv").find('input[name="paymentcheck[]"]').each(function()
-        {
-            if($(this).is(":checked"))
-            {
-                $(this).parents("#insiderowspaymentinsertdiv .rowsforpaymentmanagement").remove();
-            }
-        });
-        /*var row_count         = $("#insiderowspaymentinsertdiv").find('input[name="paymentcheck[]"]').length;
-        var checked_row_count = $('[name="paymentcheck[]"]:checked').length;
- 
-        if(row_count != checked_row_count)
-        {
-	        $("#insiderowspaymentinsertdiv").find('input[name="paymentcheck[]"]').each(function()
-	        {
-	            if($(this).is(":checked"))
-	            {
-	                $(this).parents("#insiderowspaymentinsertdiv .rowsforpaymentmanagement").remove();
-	            }
-	        });
-        }
-        else
-        {
-            alert("All rows can't be deleted");
-            return false;
-        }*/
-    });
-
- 	$("#gj_clone_rowpayment").click(function() {
-    	$("#insiderowspaymentinsertdiv .rowsforpaymentmanagement").each(function () {
-    		var clone = $(this).clone();
-    	    $("#insiderowspaymentinsertdiv").append(clone);
-        });
-    });
 
 
 
@@ -6069,35 +5655,10 @@ $(document).on('change', '.contract-service-status', function () {
   $('.contract-service-days[data-service="' + this.name + '"]').toggle($(this).val() === '1');
 });
 $(function () { $('.contract-service-status').trigger('change'); });
-</script>
-<script>
-(function($){
-    function refreshMonthlyDescription(){
-        var end=$('[name=checkout]').val() || '';
-        $('.yes_no').each(function(){
-            var select=$(this), row=select.closest('.rowsforpaymentmanagement');
-            if(!row.length) row=select.closest('.gj_payment_row');
-            if(!row.length) row=select.parent().parent();
-            var date=row.find('[name="invoice_date[]"]').val() || '';
-            var text='Yes — repeat monthly';
-            if(/^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{4}-\d{2}-\d{2}$/.test(end)){
-                var base=date.split('-').map(Number), finish=end.split('-').map(Number), count=0;
-                for(var i=1;i<=1200;i++){
-                    var next=new Date(Date.UTC(base[0],base[1]-1+i,1));
-                    var day=Math.min(base[2],new Date(Date.UTC(next.getUTCFullYear(),next.getUTCMonth()+1,0)).getUTCDate());
-                    if(Date.UTC(next.getUTCFullYear(),next.getUTCMonth(),day)>=Date.UTC(finish[0],finish[1]-1,finish[2])) break;
-                    count++;
-                }
-                text='Yes — next '+count+' month'+(count===1 ? '' : 's');
-            }
-            select.find('option').filter(function(){return $(this).val()==='Yes';}).text(text);
-            select.attr('title','Monthly recurrence excludes the first invoice; the remaining periods end before the contract end date.');
-        });
-    }
-    $(document).on('change input','[name="invoice_date[]"],[name="checkout"],[name="billing_to[]"],.yes_no',function(){setTimeout(refreshMonthlyDescription,0);});
-    $(document).on('click','#createrowpayment',function(){setTimeout(refreshMonthlyDescription,0);});
-    $(refreshMonthlyDescription);
-})(jQuery);
+// Choosing a biller refreshes the tax and templates shown in Auto Invoice (same event as Edit Contract).
+$('#contract_unit_biller').on('change', function () {
+	$(this).closest('form').trigger('contract:biller-choice', [$(this).find(':selected').data('profile') || null]);
+});
 </script>
 <?php include('../footer.php'); ?>
 
@@ -6125,32 +5686,6 @@ $(function () { $('.contract-service-status').trigger('change'); });
 	        height: 200
       	});
     });
-$(document).ready(function() {
-    
-    function calculateTotal($row) {
-        var units = parseFloat($row.find('.units').val()) || 0;
-        var rate = parseFloat($row.find('.rate').val()) || 0;
-        var total = units * rate;
-        $row.find('.total').val(total.toFixed(2)); 
-    }
-
-
-    $(document).on('input', '.units, .rate', function() {
-        var $row = $(this).closest('.rowsforpaymentmanagement'); 
-        calculateTotal($row); 
-    });
-
-    $(document).on('click', '.cloneinvoice', function() {
-
-        var $currentRow = $(this).closest('.rowsforpaymentmanagement');
-        
-
-        var $clonedRow = $currentRow.clone();
-
-
-        $currentRow.after($clonedRow);
-    });
-});
 </script>
 
  
