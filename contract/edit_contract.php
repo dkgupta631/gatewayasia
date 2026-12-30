@@ -185,6 +185,8 @@ if(isset($_POST['submitcontract'])){
               http_response_code(404);
               exit('Contract not found.');
           }
+          require_once __DIR__ . '/contract_activity_log.php';
+          $gatewayActivityBefore = gateway_contract_activity_snapshot($contract_data, $link);
           try {
               $selected_template_id = gateway_contract_template_selection(
                   isset($_POST['template']) ? $_POST['template'] : $row['contract_template_id'],
@@ -480,6 +482,7 @@ if(mysql_query($sql,$link)){
         // echo $us_item_sql;die();
             
         $result_usitm_qry=mysql_query($us_item_sql,$link);
+        $gatewayActivityStamp=$result_usitm_qry ? mysql_insert_id($link) : 0;
 
 		if($termination_date != '') {
 			$sql_cup = "UPDATE tbl_contract SET termination_date='".$termination_date."' WHERE contract_id='".$_GET['contractid']."'";
@@ -1284,6 +1287,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 		require_once __DIR__ . '/../invoice/unit_biller_sync.php';
 		try { gateway_sync_booking_invoice_billers((int)$fcid, $link); }
 		catch (Exception $e) { error_log('Contract biller sync failed: ' . $e->getMessage()); }
+		gateway_contract_activity_save($gatewayActivityStamp, $contract_data, $gatewayActivityBefore, $link);
 		mysql_close($link);
 		$url = WEB_URL . 'booking/booking_list_final.php?check_his_id='.(int)$fcid;
 		// Stop here: rendering the edit page after the DB link is closed only produced warnings.

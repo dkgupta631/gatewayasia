@@ -54,6 +54,14 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 }
 
 $form_url = WEB_URL . "contract/contract_user_log.php";
+
+require_once __DIR__ . '/contract_activity_log.php';
+$log_contract = isset($_GET['con_id']) ? (int)$_GET['con_id'] : 0;
+$log_head = $log_contract ? gateway_contract_activity_snapshot($log_contract, $link) : array('fields' => array());
+$log_value = function ($label) use ($log_head) {
+  return isset($log_head['fields'][$label]) ? $log_head['fields'][$label][0] : '';
+};
+$log_ref = $log_value('Contract No');
 ?>
 <!-- Content Header (Page header) -->
 
@@ -138,6 +146,40 @@ $form_url = WEB_URL . "contract/contract_user_log.php";
       </form>
     </div> -->
     
+    <?php if ($log_ref !== '') {
+      $log_period = trim($log_value('Start date') . ' – ' . $log_value('End date'), ' –');
+      $log_info = array('Type' => $log_value('Contract type'), 'Complex' => $log_value('Complex'), 'Unit' => $log_value('Unit'), 'Period' => $log_period);
+      $log_stage = $log_value('Contract stage');
+    ?>
+    <style>
+      .gw-loghead{display:flex;flex-wrap:wrap;align-items:center;gap:14px 36px;background:#fff;border:1px solid #dfe5ef;border-left:5px solid #364978;border-radius:10px;box-shadow:0 2px 8px rgba(31,45,77,.07);padding:16px 22px;margin-bottom:18px}
+      .gw-loghead-main{display:flex;align-items:center;gap:14px}
+      .gw-loghead-icon{flex:0 0 44px;height:44px;border-radius:10px;background:#364978;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px}
+      .gw-loghead-label{font-size:12px;color:#6b7488;line-height:1.4}
+      .gw-loghead-no{font-size:20px;font-weight:700;color:#1f2d4d;line-height:1.25}
+      .gw-loghead-value{font-size:14px;font-weight:600;color:#1f2d4d}
+      .gw-loghead-stage{margin-left:auto;padding:4px 16px;border-radius:14px;font-size:13px;font-weight:600;background:#eceff5;color:#4a5368}
+      .gw-loghead-open{background:#e0f5e7;color:#1a7f3c}
+      .gw-loghead-closed{background:#fde5e5;color:#c62828}
+    </style>
+    <div class="gw-loghead">
+      <div class="gw-loghead-main">
+        <span class="gw-loghead-icon"><i class="fa fa-file-text-o"></i></span>
+        <div>
+          <div class="gw-loghead-label">Contract No.</div>
+          <div class="gw-loghead-no"><?php echo htmlspecialchars($log_ref, ENT_QUOTES, 'UTF-8'); ?></div>
+        </div>
+      </div>
+      <?php foreach ($log_info as $label => $value) { if ($value === '') { continue; } ?>
+      <div>
+        <div class="gw-loghead-label"><?php echo $label; ?></div>
+        <div class="gw-loghead-value"><?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?></div>
+      </div>
+      <?php } ?>
+      <?php if ($log_stage !== '') { ?><span class="gw-loghead-stage gw-loghead-<?php echo htmlspecialchars(strtolower($log_stage), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($log_stage, ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+    </div>
+    <?php } ?>
+
     <div class="box box-info">
       <div class="box-header">
         <h3 class="box-title">User Log</h3>
@@ -146,76 +188,87 @@ $form_url = WEB_URL . "contract/contract_user_log.php";
       
 
       <div class="box-body">           
-        <table class="table checklists inv_lists table-bordered table-striped dt-responsive">
+        <style>
+          .gw-act td{vertical-align:top!important}
+          .gw-act .gw-act-user{font-weight:600;color:#1f2d4d}
+          .gw-act .gw-act-sub{color:#6b7488;font-size:13px}
+          .gw-act .gw-act-badge{display:inline-block;padding:2px 12px;border-radius:12px;font-size:12px;font-weight:600;margin-bottom:4px}
+          .gw-act .gw-act-update{background:#e3edff;color:#1d5fd1}
+          .gw-act .gw-act-create{background:#e0f5e7;color:#1a7f3c}
+          .gw-act .gw-act-delete{background:#fde5e5;color:#c62828}
+          .gw-act .gw-act-title{font-weight:600;color:#1f2d4d}
+          .gw-act .gw-act-line{color:#4a5368;font-size:13px;overflow-wrap:anywhere}
+        </style>
+        <table class="table checklists inv_lists gw-act table-bordered table-striped dt-responsive" style="width:100%">
           <thead>
             <tr>
-              <th>Contract</th>
-              <th>User Role</th>
-              <th>User Name</th>
-              <th>Module</th>
-              <th>Date</th>              
+              <th style="width:32%">User / Date</th>
+              <th>Activity Details</th>
             </tr>
           </thead>
           <tbody id="searchchecklist">
             <?php
-              $hs_inv_qry = '';
+            require_once __DIR__ . '/contract_template_choice.php';
+            $activities = array();
 
-              if(isset($_GET['con_id']) && $_GET['con_id']) {
-                $hs_inv_qry = " AND a.contract_id='".$_GET['con_id']."'";
+            $stamps = gateway_activity_rows("SELECT a.*, c.contreact_ref_no FROM contract_user_stamp a
+              LEFT JOIN tbl_contract c ON c.contract_id = a.contract_id" . ($log_contract ? " WHERE a.contract_id=$log_contract" : ''), $link);
+            foreach ($stamps as $row) {
+              $module = trim($row['module']);
+              $action = 'Update';
+              if ($module === 'Add') {
+                $action = 'Create';
+                $lines = array('Created a new contract');
+              } else if (stripos($module, 'Imported') === 0) {
+                $action = 'Create';
+                $lines = array($module);
+              } else if ($module === 'Edit') {
+                $lines = isset($row['details']) && $row['details'] !== ''
+                  ? explode("\n", $row['details']) : array('Edited the contract (changed fields were not recorded)');
+              } else {
+                if (stripos($module, 'Delete') === 0) { $action = 'Delete'; }
+                $lines = array($module);
               }
-              
-            // $result = mysql_query("SELECT a.*, a.created_at as ius_date, invoice.*, invoice_details.* FROM contract_user_stamp as a LEFT JOIN invoice ON invoice.invoice_id = a.invoice_id LEFT JOIN invoice_details ON invoice_details.invoice_detail_id = a.invoice_detail_id WHERE a.con_user_stamp_id IS NOT NULL".$hs_inv_qry);
+              $who = gateway_contract_activity_user($row['created_user_type'], $row['created_user'], $link);
+              $activities[] = array('at' => (int)strtotime($row['created_at']), 'id' => (int)$row['con_user_stamp_id'], 'user' => $who[0], 'role' => $who[1],
+                'action' => $action, 'ref' => $row['contreact_ref_no'], 'lines' => $lines);
+            }
 
-            $result = mysql_query("SELECT a.*, a.created_at as ius_date, tbl_contract.* FROM contract_user_stamp as a LEFT JOIN tbl_contract ON tbl_contract.contract_id = a.contract_id WHERE a.con_user_stamp_id IS NOT NULL".$hs_inv_qry);
-            
-            while($row = mysql_fetch_array($result)){
-              $role_id=$row['created_user_type'];
-              $role_user=$row['created_user'];
+            // Contract template changes are saved in their own log (contract_template_choice.php).
+            $documents = gateway_template_contract_documents();
+            $choices = gateway_activity_rows("SELECT l.*, c.contreact_ref_no FROM tbl_contract_template_choice_log l
+              LEFT JOIN tbl_contract c ON c.contract_id = l.contract_id" . ($log_contract ? " WHERE l.contract_id=$log_contract" : ''), $link);
+            foreach ($choices as $row) {
+              $old = $row['old_template_key']; $new = $row['template_key'];
+              $old = $old == '' ? '(empty)' : (isset($documents[$old]) ? $documents[$old]['name'] : $old);
+              $new = isset($documents[$new]) ? $documents[$new]['name'] : $new;
+              $who = gateway_contract_activity_user($row['changed_by_type'], $row['changed_by'], $link);
+              $activities[] = array('at' => (int)strtotime($row['changed_at']), 'id' => (int)$row['log_id'], 'user' => $row['changed_by_name'] != '' ? $row['changed_by_name'] : $who[0],
+                'role' => $who[1], 'action' => 'Update', 'ref' => $row['contreact_ref_no'], 'lines' => array('Contract template: ' . $old . ' → ' . $new));
+            }
 
-              $user_role='-----';
-              $role_user_name='-----';
-              if($role_id == 1) {
-                $qry = mysql_query("SELECT *,tbl_add_admin.aid as u_id,tbl_add_admin.name as u_name,tbl_add_admin.email as u_email FROM tbl_add_admin WHERE aid=".$role_user,$link);
-                $user_role = "Developer";
-              } else if($role_id == 2) {
-                $qry = mysql_query("SELECT *,tbl_add_owner.ownid as u_id,tbl_add_owner.o_name as u_name,tbl_add_owner.o_email as u_email FROM tbl_add_owner WHERE ownid=".$role_user,$link);
-                $user_role = "Owner";
-              } else if($role_id == 3) {
-                $qry = mysql_query("SELECT *,tbl_add_employee.eid as u_id,tbl_add_employee.e_name as u_name,tbl_add_employee.e_email as u_email FROM tbl_add_employee WHERE eid=".$role_user,$link);
-                $user_role = "Employee";
-              } else if($role_id == 4) {
-                $qry = mysql_query("SELECT *,tbl_add_rent.rid as u_id,tbl_add_rent.r_full_name as u_name,tbl_add_rent.r_email as u_email FROM tbl_add_rent WHERE rid=".$role_user,$link);
-                $user_role = "Renter";
-              } else if($role_id == 5) {
-                $qry = mysql_query("SELECT *,tblsuper_admin.user_id as u_id,tblsuper_admin.name as u_name,tblsuper_admin.email as u_email FROM tblsuper_admin WHERE user_id=".$role_user,$link);
-                $user_role = "Super Admin";
-              }
-
-              if($role_res = mysql_fetch_array($qry)) {
-                $role_user_name = $role_res['u_name'];
-              }
-            ?>
+            usort($activities, function ($a, $b) {
+              if ($a['at'] !== $b['at']) { return $a['at'] < $b['at'] ? 1 : -1; }
+              return $b['id'] - $a['id'];
+            });
+            $esc = function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
+            foreach ($activities as $activity) { ?>
             <tr>
-              <td>
-                <?php echo $row['contreact_ref_no']; ?>                           
-              </td>
+              <td data-order="<?php echo $activity['at']; ?>">
+                <div class="gw-act-user"><?php echo $esc($activity['user']); ?></div>
+                <?php if ($activity['role'] !== '') { ?><div class="gw-act-sub"><?php echo $esc($activity['role']); ?></div><?php } ?>
 
-              <td><?php echo $user_role; ?></td>
-
-              <td><?php echo $role_user_name; ?></td>
-
-              <td>
-                <?php echo $row['module']; ?>                           
+                <div class="gw-act-sub"><?php echo $activity['at'] ? date('d M Y · h:i A', $activity['at']) : '-----'; ?></div>
               </td>
-                
               <td>
-                <?php if($row['ius_date']) {
-                  echo date('d-m-Y h:i a', strtotime($row['ius_date']));
-                } else {
-                  echo "-----";
-                } ?>
+                <span class="gw-act-badge gw-act-<?php echo strtolower($activity['action']); ?>"><?php echo $activity['action']; ?></span>
+                <?php if ($log_ref === '') { // all contracts listed together: each row needs its number ?>
+                <div class="gw-act-title">Contract · <?php echo $esc($activity['ref']); ?></div>
+                <?php } ?>
+                <?php foreach ($activity['lines'] as $line) { ?>
+                <div class="gw-act-line"><?php echo $esc($line); ?></div>
+                <?php } ?>
               </td>
-             
             </tr>
             <?php } mysql_close($link); ?>
           </tbody>
@@ -238,12 +291,13 @@ $form_url = WEB_URL . "contract/contract_user_log.php";
       $("#me_void").hide(700);
   }, 7000);
 
+var logTitle = <?php echo json_encode('User Log' . ($log_ref !== '' ? ' - ' . $log_ref : ''), JSON_HEX_TAG); ?>;
 var tablecheck=$('.inv_lists').DataTable( {
         dom: 'Bfrtip',
         buttons: [
-          'csv', 'excel', 'pdf', 'print'
+          { extend: 'csv', title: logTitle }, { extend: 'excel', title: logTitle }, { extend: 'pdf', title: logTitle }, { extend: 'print', title: logTitle }
         ],
-        aaSorting: [[0, 'desc']],
+        aaSorting: [], // rows arrive newest first
         select: true,
         
     } );

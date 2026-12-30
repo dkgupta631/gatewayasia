@@ -808,7 +808,6 @@ foreach ($contracts as $row) { ?>
                   <?php if($can_edit_contracts && !$gwSubs['open']) { ?><a class="btn btn-danger btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/edit_contract.php?id=<?php echo (int)$row['contract_booking_id']; ?>&contractid=<?php echo (int)$row['contract_id']; ?>#gj_insiderows_close_cont_insertdiv" data-original-title="Close Contract"><i class="fa fa-times"></i> Close</a><?php } ?>
                   <?php if ($share_email) { ?><a class="btn btn-warning btn-xs" data-toggle="tooltip" href="<?php echo htmlspecialchars($share_mailto, ENT_QUOTES, 'UTF-8'); ?>" data-original-title="Share via email"><i class="fa fa-envelope"></i> Share via email</a><?php } else { ?><span class="btn btn-default btn-xs disabled" title="No renter or lead email is available"><i class="fa fa-envelope"></i> Share via email</span><?php } ?>
                 <?php } else { ?>
-                  <a target="_blank" rel="noopener" class="btn btn-info btn-xs" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&amp;contractid=<?php echo (int)$row['contract_id']; ?>&amp;document=1"><i class="fa fa-file-text-o"></i> Leasing Contract</a>
                   <a target="_blank" rel="noopener" class="btn btn-warning btn-xs" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&amp;contractid=<?php echo (int)$row['contract_id']; ?>&amp;pdf=1"><i class="fa fa-file-pdf-o"></i> Download PDF</a>
                 <?php } ?>
               </td>
