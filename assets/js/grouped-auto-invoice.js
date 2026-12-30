@@ -214,13 +214,8 @@
     }
     function sinkingFund($group,$row) {
         if(Number($row.find('.ga-item-select').val())!==34 || $row.find('.ga-type-select').val()!=='Payment')return;
-        var period=$group.find('.ga-period').val(), date=$group.find('.ga-invoice-date').val();
+        var period=$group.find('.ga-period').val();
         if(period==='quarterly' && Number($row.find('.ga-units').val())!==3){var amount=Math.round(Number($row.find('.ga-units').val())*Number($row.find('.ga-rate').val())*100)/100;$row.find('.ga-units').val(3);$row.find('.ga-rate').val((amount/3).toFixed(6));$row.find('.ga-rate-display').val((amount/3).toFixed(2));}
-        if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
-        var d=new Date(date+'T00:00:00Z'), months={monthly:1,two_months:2,quarterly:3,trimester:4,semester:6,yearly:12}, count=months[period] || 1, names=['January','February','March','April','May','June','July','August','September','October','November','December'];
-        var e=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+count-1,1)), range=names[d.getUTCMonth()];
-        if(count===1)range+=' '+d.getUTCFullYear();else range+=(d.getUTCFullYear()===e.getUTCFullYear()?'':' '+d.getUTCFullYear())+' to '+names[e.getUTCMonth()]+' '+e.getUTCFullYear();
-        $row.find('input[name$="[description]"]').val('Sinking Fund & Service Charge ('+range+')');
     }
     function recalculate() {
         var contractTotal = 0;

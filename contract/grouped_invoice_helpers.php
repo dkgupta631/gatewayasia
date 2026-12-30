@@ -24,18 +24,9 @@ function gateway_invoice_is_future($value,$today=null) {
     return strcmp($value,$today)>0;
 }
 
-function gateway_sinking_fund_description($date,$period='quarterly') {
-    $start=DateTime::createFromFormat('!Y-m-d',gateway_invoice_date($date,'Invoice date'));
-    $months=array('monthly'=>1,'two_months'=>2,'quarterly'=>3,'trimester'=>4,'semester'=>6,'yearly'=>12);
-    $count=isset($months[$period]) ? $months[$period] : 1;
-    $end=clone $start;$end->modify('first day of this month')->modify('+'.($count-1).' months');
-    $range=$count===1 ? $start->format('F Y') : ($start->format('Y')===$end->format('Y') ? $start->format('F').' to '.$end->format('F Y') : $start->format('F Y').' to '.$end->format('F Y'));
-    return 'Sinking Fund & Service Charge ('.$range.')';
-}
 function gateway_sinking_fund_line($item,$date,$period) {
     if((int)$item['item']!==34 || $item['type']!=='Payment')return $item;
     if($period==='quarterly' && (float)$item['units']!==3.0){$total=round((float)$item['units']*(float)$item['rate'],2);$item['units']=3;$item['rate']=round($total/3,6);}
-    $item['description']=gateway_sinking_fund_description($date,$period);
     return $item;
 }
 
@@ -218,7 +209,7 @@ function gateway_expand_invoice_months(&$post, &$groups, $end, $today=null) {
                 $post['invoice_date'][$next]=$occurrence;
                 foreach(array('invoice_due_date','item_date') as $field)if(isset($post[$field][$next]))$post[$field][$next]=gateway_invoice_offset_date($post[$field][$index],$date,$occurrence);
                 $groups[$next]=$groups[$index];
-                foreach($groups[$next] as &$item){$item['date']=gateway_invoice_offset_date($item['date'],$date,$occurrence);$item['due_date']=gateway_invoice_offset_date($item['due_date'],$date,$occurrence);if((int)$item['item']===34 && $item['type']==='Payment')$item['description']=gateway_sinking_fund_description($occurrence,$post['invoice_period'][$index]);}unset($item);
+                foreach($groups[$next] as &$item){$item['date']=gateway_invoice_offset_date($item['date'],$date,$occurrence);$item['due_date']=gateway_invoice_offset_date($item['due_date'],$date,$occurrence);}unset($item);
                 $copies[$next]=true;$post['gateway_frequency_copy'][$next]=true;$next++;
             }
             continue;
@@ -242,7 +233,7 @@ function gateway_expand_invoice_months(&$post, &$groups, $end, $today=null) {
                 foreach(array('invoice_due_date','item_date') as $field) if(isset($post[$field][$next])) $post[$field][$next]=gateway_invoice_offset_date($post[$field][$index],$date,$occurrence);
                 if(isset($groups[$index])) {
                     $groups[$next]=$groups[$index];
-                    foreach($groups[$next] as &$item) { $item['date']=gateway_invoice_offset_date($item['date'],$date,$occurrence);$item['due_date']=gateway_invoice_offset_date($item['due_date'],$date,$occurrence);if((int)$item['item']===34 && $item['type']==='Payment')$item['description']=gateway_sinking_fund_description($occurrence,$post['invoice_period'][$index]); }
+                    foreach($groups[$next] as &$item) { $item['date']=gateway_invoice_offset_date($item['date'],$date,$occurrence);$item['due_date']=gateway_invoice_offset_date($item['due_date'],$date,$occurrence); }
                     unset($item);
                 }
                 $copies[$next]=true;$post['gateway_frequency_copy'][$next]=true;$next++;
