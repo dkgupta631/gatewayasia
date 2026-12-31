@@ -1,7 +1,7 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 function gateway_biller_document_logo($filename) {
-    $filename = trim((string)$filename);
+    $filename = gw_trim((string)$filename);
     if ($filename === '') return '';
 
     $root = realpath(__DIR__.'/../img/upload');
@@ -11,18 +11,18 @@ function gateway_biller_document_logo($filename) {
 }
 
 function gateway_biller_company_name_lines($value) {
-    $value = trim((string)$value);
+    $value = gw_trim((string)$value);
     if ($value === '') return array();
 
     $lines = array();
     foreach (preg_split('/\R/u', $value) ?: array($value) as $line) {
-        $line = trim($line);
+        $line = gw_trim($line);
         if ($line === '') continue;
 
         // Older profiles can store both names in the same field without a newline.
         if (preg_match('/^([^\p{Latin}]*\p{Khmer}[^\p{Latin}]*?)\h*(\p{Latin}.*)$/u', $line, $names)
             || preg_match('/^([^\p{Khmer}]*\p{Latin}[^\p{Khmer}]*?)\h*(\p{Khmer}.*)$/u', $line, $names)) {
-            $lines[] = trim($names[1]);
+            $lines[] = gw_trim($names[1]);
             $lines[] = $names[2];
         } else {
             $lines[] = $line;
@@ -70,14 +70,14 @@ function gateway_biller_document_address($fields, $prefix = 'address_') {
     foreach (array('house','street','commune','district','city','country') as $key) {
         if ($fields[$prefix.$key] !== '') $parts[] = $fields[$prefix.$key];
     }
-    return implode(', ', array_unique($parts));
+    return gw_implode(', ', gw_array_unique($parts));
 }
 
 function gateway_biller_document_address_parts($text, $prefix) {
     $parts = array();
     $unclassified = array();
-    foreach (preg_split('/[,\r\n]+/u', trim((string)$text), -1, PREG_SPLIT_NO_EMPTY) as $part) {
-        $part = trim($part);
+    foreach (preg_split('/[,\r\n]+/u', gw_trim((string)$text), -1, PREG_SPLIT_NO_EMPTY) as $part) {
+        $part = gw_trim($part);
         if ($part === '') continue;
         if (preg_match('/^(street|st\.?|road)\s/i', $part)) $key = 'street';
         elseif (preg_match('/^(sangkat|commune)\s/i', $part)) $key = 'commune';
@@ -91,7 +91,7 @@ function gateway_biller_document_address_parts($text, $prefix) {
         $field = $prefix.$key;
         $parts[$field] = isset($parts[$field]) ? $parts[$field].', '.$part : $part;
     }
-    if ($unclassified) $parts[$prefix.'house'] = implode(', ', $unclassified);
+    if ($unclassified) $parts[$prefix.'house'] = gw_implode(', ', $unclassified);
     return $parts;
 }
 
@@ -113,24 +113,24 @@ function gateway_biller_legacy_payment_for_invoice($fields, $labels, $bank_addre
     // Suppress the archive text only when every part is already visible in the
     // structured bank section. Keep distinct accounts and free-form instructions.
     $normalize = function ($value) {
-        return trim((string)preg_replace('/[\s,:]+/u', ' ', strtolower($value)));
+        return gw_trim((string)preg_replace('/[\s,:]+/u', ' ', strtolower($value)));
     };
     $remaining = preg_replace('/^bank details(?: |$)/', '', $normalize($legacy));
     $account_matches = false;
     $field_aliases = gateway_biller_bank_field_aliases();
     foreach ($labels as $key => $label) {
         if ($fields[$key] === '') continue;
-        $aliases = array_keys($field_aliases, $key, true);
+        $aliases = gw_array_keys($field_aliases, $key, true);
         $aliases[] = $normalize($label);
-        $names = '(?:'.implode('|', array_map(function ($name) { return preg_quote($name, '~'); }, array_unique($aliases))).')';
+        $names = '(?:'.gw_implode('|', gw_array_map(function ($name) { return preg_quote($name, '~'); }, gw_array_unique($aliases))).')';
         $value = preg_quote($normalize($fields[$key]), '~');
         if ($value === '') continue;
         $pair = $key === 'bank_account_type' ? '(?:'.$names.' '.$value.'|'.$value.' '.$names.')' : $names.' '.$value;
-        $remaining = preg_replace('~(?:^| )'.$pair.'(?= |$)~', ' ', trim($remaining), 1, $matches);
+        $remaining = preg_replace('~(?:^| )'.$pair.'(?= |$)~', ' ', gw_trim($remaining), 1, $matches);
         if ($key === 'bank_account_number') $account_matches = $matches === 1;
     }
 
-    $remaining = trim(preg_replace("/^bank(?:'s)? address(?: |$)/", '', trim($remaining)));
+    $remaining = gw_trim(preg_replace("/^bank(?:'s)? address(?: |$)/", '', gw_trim($remaining)));
     if ($account_matches && ($remaining === '' || $remaining === $normalize($bank_address))) return '';
 
     // Archive text that repeats the same account number is the same bank
@@ -140,7 +140,7 @@ function gateway_biller_legacy_payment_for_invoice($fields, $labels, $bank_addre
         return preg_replace('/[^a-z0-9]/', '', strtolower((string)$value));
     };
     $account = $alnum($fields['bank_account_number']);
-    if (strlen($account) >= 6 && strpos($alnum($legacy), $account) !== false) return '';
+    if (gw_strlen($account) >= 6 && gw_strpos($alnum($legacy), $account) !== false) return '';
     return $legacy;
 }
 
@@ -148,13 +148,13 @@ function gateway_biller_document_fields($profile = array()) {
     if (!$profile) $profile = array();
     $fields = array();
     foreach (gateway_biller_document_field_groups() as $group) {
-        $fields += array_fill_keys(array_keys($group), '');
+        $fields = gw_num($fields) + gw_num( array_fill_keys(gw_array_keys($group), ''));
     }
-    $raw = isset($profile['invoice_payment_details']) ? trim((string)$profile['invoice_payment_details']) : '';
+    $raw = isset($profile['invoice_payment_details']) ? gw_trim((string)$profile['invoice_payment_details']) : '';
     $stored = json_decode($raw, true);
     if (is_array($stored) && isset($stored['fields']) && is_array($stored['fields'])) {
         foreach ($stored['fields'] as $key => $value) {
-            if (isset($fields[$key]) && is_string($value)) $fields[$key] = trim($value);
+            if (isset($fields[$key]) && is_string($value)) $fields[$key] = gw_trim($value);
         }
         $fields['legacy_payment_text'] = isset($stored['legacy_payment_text']) && is_string($stored['legacy_payment_text']) ? $stored['legacy_payment_text'] : '';
         return $fields;
@@ -162,28 +162,28 @@ function gateway_biller_document_fields($profile = array()) {
 
     $fields = array_replace($fields, gateway_biller_document_address_parts(isset($profile['address']) ? $profile['address'] : '', 'address_'));
     foreach (array('street','city') as $key) {
-        if (!empty($profile[$key])) $fields['address_'.$key] = trim($profile[$key]);
+        if (!empty($profile[$key])) $fields['address_'.$key] = gw_trim($profile[$key]);
     }
     $aliases = gateway_biller_bank_field_aliases();
     $other = array();
     $entries = array();
     $ambiguous = false;
     foreach (preg_split('/\R/u', $raw) as $line) {
-        if (trim($line) === '') continue;
-        $pair = explode(':', $line, 2);
-        $label = strtolower(trim($pair[0]));
-        if (count($pair) === 2 && isset($aliases[$label])) {
+        if (gw_trim($line) === '') continue;
+        $pair = gw_explode(':', $line, 2);
+        $label = strtolower(gw_trim($pair[0]));
+        if (gw_count($pair) === 2 && isset($aliases[$label])) {
             $field = $aliases[$label];
-        } elseif (count($pair) === 2 && in_array($label, array('bank address', "bank's address"), true)) {
+        } elseif (gw_count($pair) === 2 && gw_in_array($label, array('bank address', "bank's address"), true)) {
             $field = 'bank_address';
         } else {
             // A heading or labeled item may identify a separate payment option.
-            if (count($pair) === 2) $ambiguous = true;
+            if (gw_count($pair) === 2) $ambiguous = true;
             $other[] = $line;
             continue;
         }
-        if (array_key_exists($field, $entries)) $ambiguous = true;
-        $entries[$field] = trim($pair[1]);
+        if (gw_array_key_exists($field, $entries)) $ambiguous = true;
+        $entries[$field] = gw_trim($pair[1]);
     }
     if ($ambiguous) {
         // Repeated or mixed payment options need their original grouping and order.
@@ -197,7 +197,7 @@ function gateway_biller_document_fields($profile = array()) {
             $fields[$field] = $value;
         }
     }
-    $fields['legacy_payment_text'] = implode("\n", $other);
+    $fields['legacy_payment_text'] = gw_implode("\n", $other);
     return $fields;
 }
 
@@ -206,7 +206,7 @@ function gateway_biller_encode_document_fields($posted, $previous) {
     $legacy = $fields['legacy_payment_text'];
     unset($fields['legacy_payment_text']);
     foreach ($fields as $key => $value) {
-        if (isset($posted[$key]) && is_string($posted[$key])) $fields[$key] = trim($posted[$key]);
+        if (isset($posted[$key]) && is_string($posted[$key])) $fields[$key] = gw_trim($posted[$key]);
     }
     $out = array('fields'=>$fields, 'legacy_payment_text'=>$legacy);
     // keep the biller's selected templates (templates/template_helpers.php)

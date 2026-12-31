@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH . 'language/' . $lang_code_global . '/lang_member_type_setup.php');
 if (!isset($_SESSION['objLogin'])) {
@@ -7,10 +7,10 @@ if (!isset($_SESSION['objLogin'])) {
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'", $link);
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -30,11 +30,11 @@ $img_track = '';
 
 if (isset($_POST['txtleadsource'])) {
     if ($_POST['hdnSpid'] == '0') {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['add'] == 1) {
+                if (gw_num($accs_row['add']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -49,11 +49,11 @@ if (isset($_POST['txtleadsource'])) {
         mysql_close($link);
         redirectTo(WEB_URL . 'setting/leadsource.php?m=add');
     } else {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['edit'] == 1) {
+                if (gw_num($accs_row['edit']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -171,7 +171,7 @@ VALUES ('$meter_no', '$meter_type', '$meter_reading_type', '$complex','$division
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label for="txtleadsource">Enter Meter no:</label>
-                                    <input type="text" name="meterno" value="<? if ($_GET['edit']) {
+                                    <input type="text" name="meterno" value="<?php if ($_GET['edit']) {
                                         echo $meter_no_get;
                                     } ?>" class="form-control" required/>
                                 </div>
@@ -221,17 +221,17 @@ VALUES ('$meter_no', '$meter_type', '$meter_reading_type', '$complex','$division
                                         <option value="">Select</option>
                                         <?php
                                         $result = '';
-                                        if ($_SESSION['login_type'] != 5) {
+                                        if (gw_num($_SESSION['login_type']) != 5) {
                                             $clx_ids = [];
                                             if (isset($_SESSION['objLogin']['user_id']) && $_SESSION['objLogin']['user_id']) {
                                                 $result_ppc = mysql_query("SELECT * FROM user_property_privileges WHERE role=" . $_SESSION['login_type'] . " AND user_id=" . $_SESSION['objLogin']['user_id']);
                                                 while ($row_ppc = mysql_fetch_array($result_ppc)) {
-                                                    array_push($clx_ids, $row_ppc['complex_id']);
+                                                    gw_array_push($clx_ids, $row_ppc['complex_id']);
                                                 }
                                             }
 
-                                            if (sizeof($clx_ids) != 0) {
-                                                $result = mysql_query("SELECT b.*,b.name as complexname,b.address as b_address,o.name as develpername,o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid WHERE b.bldid IN (" . implode(',', $clx_ids) . ")");
+                                            if (gw_count($clx_ids) != 0) {
+                                                $result = mysql_query("SELECT b.*,b.name as complexname,b.address as b_address,o.name as develpername,o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid WHERE b.bldid IN (" . gw_implode(',', $clx_ids) . ")");
                                             }
                                         } else {
                                             $result = mysql_query("SELECT b.*,b.name as complexname,b.address as b_address,o.name as develpername,o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid and ".get_complex_query('b'));
@@ -241,7 +241,7 @@ VALUES ('$meter_no', '$meter_type', '$meter_reading_type', '$complex','$division
 
                                             ?>
                                             <option value="<?php echo $row['complexname']; ?>" <?php if ($_GET['edit']) {
-                                                if ($complex_get == $row['complexname']) echo 'selected';
+                                                if (gw_eq($complex_get , $row['complexname'])) echo 'selected';
                                             } ?>><?php echo $row['complexname']; ?></option>
 
 
@@ -282,7 +282,7 @@ VALUES ('$meter_no', '$meter_type', '$meter_reading_type', '$complex','$division
 
                                             ?>
                                             <option value="<?php echo $row['floor_no']; ?>" <?php if ($_GET['edit']) {
-                                                if (base64_encode($division_get) == base64_encode($row['floor_no'])) echo 'selected';
+                                                if (gw_eq(base64_encode($division_get) , base64_encode($row['floor_no']))) echo 'selected';
                                             } ?>> <?php echo $row['floor_no']; ?>
                                                 - <?php echo $row['name']; ?> </option>
                                         <?php } ?>
@@ -296,13 +296,13 @@ VALUES ('$meter_no', '$meter_type', '$meter_reading_type', '$complex','$division
 
                                     <select class="form-control" name="unit" required>
                                         <option value="">Select</option>
-                                        <?
+                                        <?php
                                         $result = mysql_query("Select b.name,g.floor_no,u.unit_no,u.uid,gd,sd,at,lt,u.building_floor_id,u.status as unitstatus,u.availability_status as availability_status from tbl_add_unit u inner join tbl_building_floor f on f.building_floor_id = u.building_floor_id inner join tbl_add_floor g on g.fid = f.floor_id inner join tbl_add_building_info b on b.bldid = f.building_id  where u.uid IS NOT NULL" . $idgetcondition . $srh_qry . $unit_status_qry . " order by u.uid ASC", $link);
                                         // echo "Select b.name,g.floor_no,u.unit_no,u.uid,gd,sd,at,lt,u.building_floor_id,u.status as unitstatus,u.availability_status as availability_status from tbl_add_unit u inner join tbl_building_floor f on f.building_floor_id = u.building_floor_id inner join tbl_add_floor g on g.fid = f.floor_id inner join tbl_add_building_info b on b.bldid = f.building_id  where u.uid IS NOT NULL".$idgetcondition.$srh_qry.$unit_status_qry. " order by u.uid ASC";die();
                                         while ($row = mysql_fetch_array($result)) {
                                             ?>
                                             <option value="<?php echo $row['unit_no']; ?>" <?php if ($_GET['edit']) {
-                                                if ($unit_get == $row['unit_no']) echo 'selected';
+                                                if (gw_eq($unit_get , $row['unit_no'])) echo 'selected';
                                             } ?>><?php echo $row['unit_no']; ?>
                                                 - <?php echo $row['floor_no']; ?></option>
                                         <?php } ?>
@@ -355,12 +355,12 @@ VALUES ('$meter_no', '$meter_type', '$meter_reading_type', '$complex','$division
                 $delinfo = 'none';
                 $addinfo = 'none';
                 $msg = "";
-                if (isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0) {
-                    if ($_SESSION['login_type'] != 5) {
+                if (isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0) {
+                    if (gw_num($_SESSION['login_type']) != 5) {
                         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'", $link);
                         if ($accs_row = mysql_fetch_array($accs_qry)) {
                             // print_r($accs_row);die();
-                            if ($accs_row['delete'] == 1) {
+                            if (gw_num($accs_row['delete']) == 1) {
                             } else {
                                 header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                             }

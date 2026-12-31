@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -34,7 +34,7 @@ $pro_stg_id=0;
 $project_desc='';
 $project_cost='';
 $actual_cost='';
-$project_start_date=date('d-m-Y');
+$project_start_date=gw_date('d-m-Y');
 $project_end_date='';
 $project_date_complete='';
 $project_complete_percentage='';
@@ -44,7 +44,7 @@ $project_internal='';
 $project_remark='';
 $project_status=1;
 $progress_status='';
-$updated_at=date("Y-m-d H:i:s");
+$updated_at=gw_date("Y-m-d H:i:s");
 
 if(isset($_POST['project_name'])){
     // echo "doing";die();
@@ -81,7 +81,7 @@ if(isset($_POST['project_name'])){
     }
 
     if(isset($_POST['project_start_date']) && $_POST['project_start_date']) { } else {
-      $_POST['project_start_date'] = date('d-m-Y');
+      $_POST['project_start_date'] = gw_date('d-m-Y');
     }
 
     if(isset($_POST['project_end_date']) && $_POST['project_end_date']) { } else {
@@ -124,10 +124,10 @@ if(isset($_POST['project_name'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Projects'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -154,10 +154,10 @@ if(isset($_POST['project_name'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Projects'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -184,11 +184,11 @@ if(isset($_POST['project_name'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -293,16 +293,16 @@ $data = mysql_query("SELECT work_flow_table.*,projects_table.project_name,projec
                                         }
 
                                         if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date'] && (isset($_GET['srh_projs_end_date']) && $_GET['srh_projs_end_date'])){
-                                            $s_date = date("Y-m-d", strtotime($_GET['srh_projs_date']));
-                                            $e_date = date("Y-m-d", strtotime($_GET['srh_projs_end_date']));
+                                            $s_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_projs_date']));
+                                            $e_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_projs_end_date']));
 
                                             $hs_date_qry=" AND a.project_start_date >='".$s_date."' AND a.project_end_date <='".$e_date."'";
                                         } else if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date']){
-                                            $s_date = date("Y-m-d", strtotime($_GET['srh_projs_date']));
+                                            $s_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_projs_date']));
 
                                             $hs_date_qry=" AND a.project_start_date >='".$s_date."' AND a.project_start_date <='".$s_date."'";
                                         } else if(isset($_GET['srh_projs_end_date']) && $_GET['srh_projs_end_date']){
-                                            $e_date = date("Y-m-d", strtotime($_GET['srh_projs_end_date']));
+                                            $e_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_projs_end_date']));
 
                                             $hs_date_qry=" AND a.project_end_date >='".$e_date."' AND a.project_end_date <='".$e_date."'";
                                         }
@@ -320,11 +320,11 @@ $data = mysql_query("SELECT work_flow_table.*,projects_table.project_name,projec
                                             </td>
 
                                             <td>
-                                                <?php echo date('d-m-Y', strtotime($row['project_start_date'])); ?>
+                                                <?php echo gw_date('d-m-Y', gw_strtotime($row['project_start_date'])); ?>
                                             </td>
 
                                             <td>
-                                                <?php echo $row['project_end_date'] ? date('d-m-Y', strtotime($row['project_end_date'])) : '-----'; ?>
+                                                <?php echo $row['project_end_date'] ? gw_date('d-m-Y', gw_strtotime($row['project_end_date'])) : '-----'; ?>
                                             </td>
 
                                             <td>
@@ -344,11 +344,11 @@ $data = mysql_query("SELECT work_flow_table.*,projects_table.project_name,projec
                                             </td>
 
                                             <td>
-                                                $ <?php echo number_format($row['project_cost'], 2, '.', ','); ?>
+                                                $ <?php echo gw_number_format($row['project_cost'], 2, '.', ','); ?>
                                             </td>
 
                                             <td>
-                                                <?php echo $row['project_date_complete'] ? date('d-m-Y', strtotime($row['project_date_complete'])) : '-----'; ?>
+                                                <?php echo $row['project_date_complete'] ? gw_date('d-m-Y', gw_strtotime($row['project_date_complete'])) : '-----'; ?>
                                             </td>
 
                                             <td>
@@ -411,12 +411,12 @@ $data = mysql_query("SELECT work_flow_table.*,projects_table.project_name,projec
                                             <td><?php echo $row['pro_stf_name']; ?></td>
 
                                             <td>
-                                                <?php echo date('d-m-Y', strtotime($row['pro_quot_approved_date'])); ?>
+                                                <?php echo gw_date('d-m-Y', gw_strtotime($row['pro_quot_approved_date'])); ?>
                                             </td>
 
                                             <td>
                                                 <?php  
-                                                if($row['pro_quot_selected'] == 1) {
+                                                if(gw_num($row['pro_quot_selected']) == 1) {
                                                     echo "Yes";
                                                 } else {
                                                     echo "No";
@@ -469,29 +469,29 @@ $data = mysql_query("SELECT work_flow_table.*,projects_table.project_name,projec
                                                 <td><?php echo $row['pro_task_code']; ?></td>
 
                                                 <td>
-                                                    <?php echo date('d-m-Y', strtotime($row['wrk_fw_start_date'])); ?>
+                                                    <?php echo gw_date('d-m-Y', gw_strtotime($row['wrk_fw_start_date'])); ?>
                                                 </td>
 
                                                 <td>
-                                                    <?php echo $row['wrk_fw_end_date'] ? date('d-m-Y', strtotime($row['wrk_fw_end_date'])) : '-----'; ?>
+                                                    <?php echo $row['wrk_fw_end_date'] ? gw_date('d-m-Y', gw_strtotime($row['wrk_fw_end_date'])) : '-----'; ?>
                                                 </td>
 
                                                 <td>
                                                     <?php 
-                                                    if($row['wrk_fw_complete_percentage'] == 1) {
+                                                    if(gw_num($row['wrk_fw_complete_percentage']) == 1) {
                                                         echo "To Start";
-                                                    } else if($row['wrk_fw_complete_percentage'] == 2) {
+                                                    } else if(gw_num($row['wrk_fw_complete_percentage']) == 2) {
                                                         echo "On Hold";
-                                                    } else if($row['wrk_fw_complete_percentage'] == 3) {
+                                                    } else if(gw_num($row['wrk_fw_complete_percentage']) == 3) {
                                                         echo "Ongoing";
-                                                    } else if($row['wrk_fw_complete_percentage'] == 4) {
+                                                    } else if(gw_num($row['wrk_fw_complete_percentage']) == 4) {
                                                         echo "Finished";
                                                     }
                                                     ?>
                                                 </td>
 
                                                 <td>
-                                                    <?php echo $row['wrk_fw_date_complete'] ? date('d-m-Y', strtotime($row['wrk_fw_date_complete'])) : '-----'; ?>
+                                                    <?php echo $row['wrk_fw_date_complete'] ? gw_date('d-m-Y', gw_strtotime($row['wrk_fw_date_complete'])) : '-----'; ?>
                                                 </td>
 
                                                         

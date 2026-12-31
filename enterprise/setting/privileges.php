@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../header.php');
 include_once get_lang_path('lang_member_type_setup.php');
 
@@ -30,7 +30,7 @@ $img_track = '';
                 <!-- /.box-body -->
                 <?php
 
-                if (isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0) {
+                if (isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0) {
                     $sqlx = "DELETE FROM `privileges` WHERE privilege_id = " . $_GET['delid'];
                     mysql_query($sqlx, $link);
                     setFlashMessage("del");
@@ -58,7 +58,7 @@ $img_track = '';
                                                 $ust = mysql_query("SELECT * FROM roles Where role_id != '5' order by role_id ASC ", $link);
                                                 if ($ust) {
                                                     while ($roles = mysql_fetch_array($ust)) {
-                                                        if ($_GET['srh_user_type'] == $roles['role_id']) {
+                                                        if (gw_eq($_GET['srh_user_type'] , $roles['role_id'])) {
                                                             echo '<option selected value="' . $roles['role_id'] . '">' . $roles['role_name'] . '</option>';
                                                         } else {
                                                             echo '<option value="' . $roles['role_id'] . '">' . $roles['role_name'] . '</option>';
@@ -112,13 +112,13 @@ $img_track = '';
                                                 <td><?php echo $role_name; ?></td>
 
                                                 <!-- <td>
-                      <?php if ($row['user_type'] == 1) {
+                      <?php if (gw_num($row['user_type']) == 1) {
                                                     echo "Developer";
-                                                } else if ($row['user_type'] == 2) {
+                                                } else if (gw_num($row['user_type']) == 2) {
                                                     echo "Owner";
-                                                } else if ($row['user_type'] == 3) {
+                                                } else if (gw_num($row['user_type']) == 3) {
                                                     echo "Employee";
-                                                } else if ($row['user_type'] == 4) {
+                                                } else if (gw_num($row['user_type']) == 4) {
                                                     echo "Renter";
                                                 } else {
                                                     echo "-----";
@@ -128,7 +128,7 @@ $img_track = '';
 
                                                 <td>
                                                     <?php
-                                                    if ($row['list'] == 1) {
+                                                    if (gw_num($row['list']) == 1) {
                                                         echo "Enable";
                                                     } else {
                                                         echo "Disable";
@@ -138,7 +138,7 @@ $img_track = '';
 
                                                 <td>
                                                     <?php
-                                                    if ($row['add'] == 1) {
+                                                    if (gw_num($row['add']) == 1) {
                                                         echo "Enable";
                                                     } else {
                                                         echo "Disable";
@@ -148,7 +148,7 @@ $img_track = '';
 
                                                 <td>
                                                     <?php
-                                                    if ($row['edit'] == 1) {
+                                                    if (gw_num($row['edit']) == 1) {
                                                         echo "Enable";
                                                     } else {
                                                         echo "Disable";
@@ -158,7 +158,7 @@ $img_track = '';
 
                                                 <td>
                                                     <?php
-                                                    if ($row['view'] == 1) {
+                                                    if (gw_num($row['view']) == 1) {
                                                         echo "Enable";
                                                     } else {
                                                         echo "Disable";
@@ -168,7 +168,7 @@ $img_track = '';
 
                                                 <td>
                                                     <?php
-                                                    if ($row['delete'] == 1) {
+                                                    if (gw_num($row['delete']) == 1) {
                                                         echo "Enable";
                                                     } else {
                                                         echo "Disable";
@@ -178,7 +178,7 @@ $img_track = '';
 
                                                 <td>
                                                     <?php
-                                                    if ($row['status'] == 1) {
+                                                    if (gw_num($row['status']) == 1) {
                                                         echo "Enable";
                                                     } else {
                                                         echo "Disable";

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $html ='';
@@ -15,7 +15,7 @@ if(isset($_POST['type']) && $_POST['type'] == "day_to_get_timeslot") {
     $rel_ts = mysql_query("SELECT a.* FROM hkrs_timeslot_table as a WHERE a.hkrs_ts_day='".$day."'",$link);
     while($res_ts=mysql_fetch_object($rel_ts)) {
       $rts_val = $res_ts->hkrs_ts_from.' - '.$res_ts->hkrs_ts_to;
-      if(isset($_POST['timeslot']) && $_POST['timeslot'] == $rts_val) {
+      if(isset($_POST['timeslot']) && gw_eq($_POST['timeslot'] , $rts_val)) {
           $data.='<option selected value="'.$rts_val.'">'.$rts_val.'</option>';
       } else {
           $data.='<option value="'.$rts_val.'">'.$rts_val.'</option>';

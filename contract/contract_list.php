@@ -1,17 +1,17 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 require_once __DIR__.'/../booking/record_deletion.php';
 require_once __DIR__.'/contract_relationship_rules.php';
 // Keep this listing deployable without an additional utility file.
 if (!function_exists('gateway_contract_listing_cells')) {
 function gateway_contract_listing_cells($contract, $client, $contact, $complex, $floor, $unit, $fallbackType = '') {
     $contract = is_array($contract) ? $contract : array();
-    $escape = function($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
+    $escape = function($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
     $hasContract = !empty($contract['contract_id']);
     $type = !empty($contract['contract_type']) ? $contract['contract_type'] : $fallbackType;
-    $reference = !empty($contract['contreact_ref_no']) ? trim($contract['contreact_ref_no']) : '';
+    $reference = !empty($contract['contreact_ref_no']) ? gw_trim($contract['contreact_ref_no']) : '';
     if ($hasContract) {
         $prefix = strtolower($type) === 'deal' ? 'SCON' : 'RCON';
-        $reference = $reference === '' ? $prefix . '/' . date('Y') . '/' . str_pad((int)$contract['contract_id'], 3, '0', STR_PAD_LEFT) : preg_replace('/^CON\//i', $prefix . '/', $reference);
+        $reference = $reference === '' ? $prefix . '/' . gw_date('Y') . '/' . str_pad((int)$contract['contract_id'], 3, '0', STR_PAD_LEFT) : preg_replace('/^CON\//i', $prefix . '/', $reference);
     }
     $referenceHtml = $escape($reference !== '' ? $reference : '------');
     if ($hasContract) {
@@ -19,35 +19,35 @@ function gateway_contract_listing_cells($contract, $client, $contact, $complex, 
         $referenceHtml = '<a href="'.$escape($viewUrl).'">'.$referenceHtml.'</a>';
     }
     $relationship = $hasContract ? '<span class="label '.(!empty($contract['master_contract_id']) ? 'label-info' : 'label-primary').'">'.(!empty($contract['master_contract_id']) ? 'SUB CONTRACT' : 'MASTER CONTRACT').'</span>' : '---';
-    if ($hasContract && empty($contract['master_contract_id']) && isset($contract['master_label']) && trim((string)$contract['master_label']) !== '') {
-        $relationship .= '<div style="margin-top:6px"><span title="Master contract label" style="display:inline-block;max-width:100%;padding:2px 8px;border-radius:12px;background:#fff4e5;border:1px solid #f6d7a7;color:#9a5b00;font-size:11px;font-weight:700;line-height:1.35;word-break:break-word"><i class="fa fa-tag"></i> '.$escape(trim((string)$contract['master_label'])).'</span></div>';
+    if ($hasContract && empty($contract['master_contract_id']) && isset($contract['master_label']) && gw_trim((string)$contract['master_label']) !== '') {
+        $relationship .= '<div style="margin-top:6px"><span title="Master contract label" style="display:inline-block;max-width:100%;padding:2px 8px;border-radius:12px;background:#fff4e5;border:1px solid #f6d7a7;color:#9a5b00;font-size:11px;font-weight:700;line-height:1.35;word-break:break-word"><i class="fa fa-tag"></i> '.$escape(gw_trim((string)$contract['master_label'])).'</span></div>';
     }
     if (!empty($contract['master_contract_id'])) {
         $relationship .= '<br><small>Master Contract: '.(!empty($contract['master_reference']) && !empty($contract['master_booking_id']) ? '<a target="_blank" rel="noopener" href="'.WEB_URL.'contract/edit_contract.php?id='.(int)$contract['master_booking_id'].'&amp;contractid='.(int)$contract['master_contract_id'].'">'.$escape($contract['master_reference']).'</a>' : 'Unavailable').'</small>';
     }
-    $endDate = !empty($contract['contract_check_out']) ? substr($contract['contract_check_out'], 0, 10) : '';
+    $endDate = !empty($contract['contract_check_out']) ? gw_substr($contract['contract_check_out'], 0, 10) : '';
     $end = $endDate !== '' && $endDate !== '0000-00-00' ? DateTime::createFromFormat('!Y-m-d', $endDate) : false;
     if ($end && $end->format('Y-m-d') !== $endDate) { $end = false; }
     $today = new DateTime('today');
-    $days = $end ? (string)max(0, (int)$today->diff($end)->format('%r%a')) : '---';
+    $days = $end ? (string)gw_max(0, (int)$today->diff($end)->format('%r%a')) : '---';
     $status = 'Draft'; $statusClass = 'label-default';
     if ($hasContract) {
         if (isset($contract['contract_extension']) && (int)$contract['contract_extension'] === 2) { $status = 'Terminated'; $statusClass = 'label-danger'; }
         elseif (isset($contract['c_status']) && (int)$contract['c_status'] === 3) { $status = 'Closed'; $statusClass = 'label-danger'; }
         elseif (isset($contract['c_status']) && (int)$contract['c_status'] === 2) { $status = 'Ended'; $statusClass = 'label-default'; }
         elseif (isset($contract['c_status']) && (int)$contract['c_status'] === 1) {
-            $status = $end && $end < $today ? 'Expired' : 'Active';
+            $status = $end && gw_rel($end , '<',  $today) ? 'Expired' : 'Active';
             $statusClass = $status === 'Expired' ? 'label-danger' : 'label-success';
         }
     }
     $statusBadge = '<span class="label '.$statusClass.'">'.$status.'</span>';
     $locations = array();
-    foreach (array($complex, $floor, $unit) as $location) { $locations[] = trim((string)$location) !== '' ? $location : '---'; }
+    foreach (array($complex, $floor, $unit) as $location) { $locations[] = gw_trim((string)$location) !== '' ? $location : '---'; }
     return '<td data-order="'.$escape((isset($contract['contract_date']) ? $contract['contract_date'] : '').' '.str_pad(isset($contract['contract_id']) ? $contract['contract_id'] : 0,10,'0',STR_PAD_LEFT)).'">'.$referenceHtml.'<br>'.$statusBadge.'<br><small><b>Type:</b> '.$escape($type !== '' ? $type : '---').'</small><br><small><b>Days to Expire:</b> '.$days.'</small></td>'.
         '<td data-order="'.(!empty($contract['master_contract_id']) ? '1' : '0').'">'.$relationship.'</td>'.
-        '<td>'.$escape(trim((string)$client) !== '' ? $client : '---').'</td>'.
-        '<td>'.$escape(trim((string)$contact) !== '' ? $contact : '---').'</td>'.
-        '<td>'.$escape(implode(' / ', $locations)).'</td>';
+        '<td>'.$escape(gw_trim((string)$client) !== '' ? $client : '---').'</td>'.
+        '<td>'.$escape(gw_trim((string)$contact) !== '' ? $contact : '---').'</td>'.
+        '<td>'.$escape(gw_implode(' / ', $locations)).'</td>';
 }
 }
 
@@ -59,15 +59,15 @@ function gateway_contract_action($post, $session, $permission, $scope, $link) {
     $isAdmin=(int)$session['login_type']===5;
     if ($action==='delete') { throw new RuntimeException('Contracts cannot be deleted. Close or terminate the contract instead.'); }
     if ($action==='switch_type') throw new RuntimeException('Switch Type has been removed. Use Switch to Sub instead.');
-    if (!in_array($action,array('switch_type','delete'),true) || (!$isAdmin && empty($permission[$action==='delete' ? 'delete' : 'edit']))) { throw new RuntimeException('You do not have permission for this contract action.'); }
+    if (!gw_in_array($action,array('switch_type','delete'),true) || (!$isAdmin && empty($permission[$action==='delete' ? 'delete' : 'edit']))) { throw new RuntimeException('You do not have permission for this contract action.'); }
     $id=isset($post['contract_id']) ? (int)$post['contract_id'] : 0;
-    if($id<=0) { throw new RuntimeException('Select a contract.'); }
+    if(gw_num($id)<=0) { throw new RuntimeException('Select a contract.'); }
     if($action==='delete')return gateway_delete_contract_tree($id,$session,$scope,$link);
     $query=function($sql) use($link) { $result=mysql_query($sql,$link); if(!$result) { throw new RuntimeException('Unable to save the contract action.'); } return $result; };
     $tables=array('tbl_contract','tbl_checklist_history','contract_user_stamp','tbl_call_checklist');
     $deleteTables=array('contract_billing'=>'contract_id','contract_unit_history'=>'contract_id','tbl_contract_meter'=>'contract_id','tbl_utility_contract'=>'utility_contract_ids','contract_invoice_total'=>'contract_id','contract_user_stamp'=>'contract_id');
     if($action==='switch_type') { $tables[]='tbl_add_unit'; $tables[]='tbl_contract_meter'; }
-    if($action==='delete') { $tables=array_unique(array_merge($tables,array_keys($deleteTables))); }
+    if($action==='delete') { $tables=gw_array_unique(gw_array_merge($tables,gw_array_keys($deleteTables))); }
     foreach($tables as $table) { $definition=mysql_fetch_row($query('SHOW CREATE TABLE '.$table)); if(!preg_match('/ENGINE=InnoDB\b/i',$definition[1])) { throw new RuntimeException('The contract database upgrade is required before this action.'); } }
     $query('START TRANSACTION');
     try {
@@ -82,7 +82,7 @@ function gateway_contract_action($post, $session, $permission, $scope, $link) {
         if(mysql_num_rows($query("SELECT contract_id FROM tbl_contract WHERE contract_booking_id=$booking AND contract_id<>$id LIMIT 1"))) { throw new RuntimeException('This booking is shared by multiple contracts. Review its contracts before making this change.'); }
         if($action==='switch_type') {
             $target=isset($post['target_type']) ? $post['target_type'] : '';
-            if(!in_array($target,array('rental','deal'),true)) { throw new RuntimeException('Choose Rental or Sales.'); }
+            if(!gw_in_array($target,array('rental','deal'),true)) { throw new RuntimeException('Choose Rental or Sales.'); }
             if((int)$contract['c_status']!==1 || (int)$contract['contract_extension']===2) { throw new RuntimeException('Only an open contract can change type.'); }
             // A master and its sub contracts must stay the same customer type (Renter / Owner / Hotel).
             if((int)$contract['master_contract_id']>0) { throw new RuntimeException('A sub contract must keep the same type as its master contract, so its type cannot be changed.'); }
@@ -92,7 +92,7 @@ function gateway_contract_action($post, $session, $permission, $scope, $link) {
                     $unit=(int)$contract['gateway_unit_id'];
                     $start=(string)$contract['contract_checkin'];$end=(string)$contract['contract_check_out'];
                     $startDate=DateTime::createFromFormat('!Y-m-d',$start);$endDate=DateTime::createFromFormat('!Y-m-d',$end);
-                    if($unit<=0 || !$startDate || !$endDate || $startDate->format('Y-m-d')!==$start || $endDate->format('Y-m-d')!==$end || $end<$start) { throw new RuntimeException('Review the contract unit and dates before changing it to Rental.'); }
+                    if(gw_num($unit)<=0 || !$startDate || !$endDate || $startDate->format('Y-m-d')!==$start || $endDate->format('Y-m-d')!==$end || gw_rel($end, '<', $start)) { throw new RuntimeException('Review the contract unit and dates before changing it to Rental.'); }
                     $start=mysql_real_escape_string($start,$link);$end=mysql_real_escape_string($end,$link);
                     $overlap=$query("SELECT other.contract_id FROM tbl_contract other
                       LEFT JOIN tbl_checklist_history other_history ON other_history.checlist_his_id=other.contract_booking_id
@@ -220,9 +220,9 @@ mail($to,$subject,$message,$headers);
 
 
 
-<?php if(!empty($_SESSION['gateway_contract_flash']['message'])) { $gw_flash=$_SESSION['gateway_contract_flash']; unset($_SESSION['gateway_contract_flash']); ?><div class="alert alert-<?php echo $gw_flash['type']==='success' ? 'success' : 'danger'; ?>" role="<?php echo $gw_flash['type']==='success' ? 'status' : 'alert'; ?>"><?php echo htmlspecialchars($gw_flash['message'],ENT_QUOTES,'UTF-8'); ?></div><?php } ?>
-<?php if($gateway_contract_action_error!=='') { ?><div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($gateway_contract_action_error,ENT_QUOTES,'UTF-8'); ?></div><?php } ?>
-<?php if(isset($_GET['action_done']) && in_array($_GET['action_done'],array('switch_type','delete'),true)) { ?><div class="alert alert-success" role="status"><?php echo $_GET['action_done']==='delete' ? 'Contract deleted. Its lead and booking are retained.' : 'Contract type updated.'; ?></div><?php } ?>
+<?php if(!empty($_SESSION['gateway_contract_flash']['message'])) { $gw_flash=$_SESSION['gateway_contract_flash']; unset($_SESSION['gateway_contract_flash']); ?><div class="alert alert-<?php echo $gw_flash['type']==='success' ? 'success' : 'danger'; ?>" role="<?php echo $gw_flash['type']==='success' ? 'status' : 'alert'; ?>"><?php echo gw_htmlspecialchars($gw_flash['message'],ENT_QUOTES,'UTF-8'); ?></div><?php } ?>
+<?php if($gateway_contract_action_error!=='') { ?><div class="alert alert-danger" role="alert"><?php echo gw_htmlspecialchars($gateway_contract_action_error,ENT_QUOTES,'UTF-8'); ?></div><?php } ?>
+<?php if(isset($_GET['action_done']) && gw_in_array($_GET['action_done'],array('switch_type','delete'),true)) { ?><div class="alert alert-success" role="status"><?php echo $_GET['action_done']==='delete' ? 'Contract deleted. Its lead and booking are retained.' : 'Contract type updated.'; ?></div><?php } ?>
 
 <style>
 
@@ -391,7 +391,7 @@ mail($to,$subject,$message,$headers);
       <ol class="breadcrumb" style="background:transparent;">
     <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i><?php echo $_data['home_breadcam'];?></a></li>
     <?php /* breadcrumb follows the RCON / SCON menu (2026-12-25); it used to say Renter Information / Renter List */ ?>
-    <li class="active"><?php echo (isset($_GET['type']) && strtolower(trim($_GET['type'])) === 'deal') ? 'Sales Contracts (SCON)' : 'Rental Contracts (RCON)'; ?></li>
+    <li class="active"><?php echo (isset($_GET['type']) && strtolower(gw_trim($_GET['type'])) === 'deal') ? 'Sales Contracts (SCON)' : 'Rental Contracts (RCON)'; ?></li>
 	<li class="active">Contracts</li>
   </ol>
    <div  >
@@ -421,15 +421,15 @@ mail($to,$subject,$message,$headers);
       $filter_booking_id=isset($_GET['booking_id']) && ctype_digit((string)$_GET['booking_id']) ? (int)$_GET['booking_id'] : 0;
       $filter_contract_id=isset($_GET['contract_id']) && ctype_digit((string)$_GET['contract_id']) ? (int)$_GET['contract_id'] : 0;
       $filter_deal_id=isset($_GET['deal_id']) && ctype_digit((string)$_GET['deal_id']) ? (int)$_GET['deal_id'] : 0;
-      $filter_status=isset($_GET['status']) && in_array($_GET['status'],array('active','expired','terminated','closed','ended','draft'),true) ? $_GET['status'] : '';
-      $filter_relationship=isset($_GET['relationship']) && in_array($_GET['relationship'],array('master','sub'),true) ? $_GET['relationship'] : '';
+      $filter_status=isset($_GET['status']) && gw_in_array($_GET['status'],array('active','expired','terminated','closed','ended','draft'),true) ? $_GET['status'] : '';
+      $filter_relationship=isset($_GET['relationship']) && gw_in_array($_GET['relationship'],array('master','sub'),true) ? $_GET['relationship'] : '';
       $filter_building_id = isset($_GET['building_id']) && ctype_digit((string)$_GET['building_id']) ? (int)$_GET['building_id'] : 0;
       $filter_sub_division_id = isset($_GET['sub_division_id']) && ctype_digit((string)$_GET['sub_division_id']) ? (int)$_GET['sub_division_id'] : 0;
       $filter_unit_id = isset($_GET['unit_id']) && ctype_digit((string)$_GET['unit_id']) ? (int)$_GET['unit_id'] : 0;
       $filter_biller_profile_id = isset($_GET['biller_profile_id']) && ctype_digit((string)$_GET['biller_profile_id']) ? (int)$_GET['biller_profile_id'] : 0;
       $filter_renter_profile_id = isset($_GET['renter_profile_id']) && ctype_digit((string)$_GET['renter_profile_id']) ? (int)$_GET['renter_profile_id'] : 0;
       $filter_owner_profile_id = isset($_GET['owner_profile_id']) && ctype_digit((string)$_GET['owner_profile_id']) ? (int)$_GET['owner_profile_id'] : 0;
-      $requested_type = isset($_GET['type']) ? trim($_GET['type']) : '';
+      $requested_type = isset($_GET['type']) ? gw_trim($_GET['type']) : '';
       // Keep Complex > Sub Division > Unit consistent (2026-12-25). A Sub Division or
       // Unit left over from another Complex used to stay in the URL and empty the list.
       if ($filter_sub_division_id) {
@@ -476,7 +476,7 @@ mail($to,$subject,$message,$headers);
             LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id,NULLIF(cuh.complex,0),lh.histor_building)
             WHERE (".$complex_scope.") AND COALESCE(child.is_delete,0)<>1 ORDER BY client_name",$link);
           while($lead_option=mysql_fetch_assoc($lead_options)) { ?>
-          <option value="<?php echo (int)$lead_option['call_checklist_id']; ?>"<?php echo $filter_lead_id===(int)$lead_option['call_checklist_id'] ? ' selected' : ''; ?>><?php echo htmlspecialchars($lead_option['client_name'],ENT_QUOTES,'UTF-8'); ?></option>
+          <option value="<?php echo (int)$lead_option['call_checklist_id']; ?>"<?php echo $filter_lead_id===(int)$lead_option['call_checklist_id'] ? ' selected' : ''; ?>><?php echo gw_htmlspecialchars($lead_option['client_name'],ENT_QUOTES,'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>
@@ -498,7 +498,7 @@ mail($to,$subject,$message,$headers);
         </select>
       </div>
 
-      <input type="hidden" name="type" value="<?php echo htmlspecialchars($requested_type, ENT_QUOTES, 'UTF-8'); ?>">
+      <input type="hidden" name="type" value="<?php echo gw_htmlspecialchars($requested_type, ENT_QUOTES, 'UTF-8'); ?>">
       
       <div class="col-sm-3">
         <label for="renterProfileDropdown">Rental Profile</label>
@@ -507,7 +507,7 @@ mail($to,$subject,$message,$headers);
           <?php
             $renters = mysql_query("SELECT DISTINCT renter.rid, renter.r_full_name FROM tbl_add_rent renter INNER JOIN tbl_contract renter_contract ON renter_contract.contract_current_o_or_r_type=4 AND renter_contract.contract_current_renter_or_owner=renter.rid INNER JOIN tbl_checklist_history renter_history ON renter_history.checlist_his_id=renter_contract.contract_booking_id INNER JOIN tbl_add_building_info b ON b.bldid=renter_history.histor_building WHERE " . $complex_scope . " AND renter_contract.contract_type='".mysql_real_escape_string($requested_type,$link)."' ORDER BY renter.r_full_name ASC", $link);
             while ($renter = mysql_fetch_array($renters)) { ?>
-              <option value="<?php echo (int)$renter['rid']; ?>"<?php echo $filter_renter_profile_id === (int)$renter['rid'] ? ' selected' : ''; ?>><?php echo htmlspecialchars($renter['r_full_name'], ENT_QUOTES, 'UTF-8'); ?></option>
+              <option value="<?php echo (int)$renter['rid']; ?>"<?php echo $filter_renter_profile_id === (int)$renter['rid'] ? ' selected' : ''; ?>><?php echo gw_htmlspecialchars($renter['r_full_name'], ENT_QUOTES, 'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>
@@ -518,7 +518,7 @@ mail($to,$subject,$message,$headers);
           <?php
             $owners = mysql_query("SELECT DISTINCT owner.ownid, owner.o_name FROM tbl_add_owner owner INNER JOIN tbl_add_unit owner_unit ON owner_unit.unit_owner_id=owner.ownid INNER JOIN tbl_checklist_history owner_history ON owner_history.history_unit=owner_unit.uid INNER JOIN tbl_contract owner_contract ON owner_contract.contract_booking_id=owner_history.checlist_his_id INNER JOIN tbl_add_building_info b ON b.bldid=owner_unit.building_id WHERE " . $complex_scope . " AND owner_contract.contract_type='".mysql_real_escape_string($requested_type,$link)."' ORDER BY owner.o_name ASC", $link);
             while ($owner = mysql_fetch_array($owners)) { ?>
-              <option value="<?php echo (int)$owner['ownid']; ?>"<?php echo $filter_owner_profile_id === (int)$owner['ownid'] ? ' selected' : ''; ?>><?php echo htmlspecialchars($owner['o_name'], ENT_QUOTES, 'UTF-8'); ?></option>
+              <option value="<?php echo (int)$owner['ownid']; ?>"<?php echo $filter_owner_profile_id === (int)$owner['ownid'] ? ' selected' : ''; ?>><?php echo gw_htmlspecialchars($owner['o_name'], ENT_QUOTES, 'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>
@@ -529,7 +529,7 @@ mail($to,$subject,$message,$headers);
           <?php
             $buildings = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info b WHERE " . $complex_scope . " ORDER BY b.name ASC", $link);
             while ($building = mysql_fetch_array($buildings)) { ?>
-              <option value="<?php echo (int)$building['bldid']; ?>"<?php echo $filter_building_id === (int)$building['bldid'] ? ' selected' : ''; ?>><?php echo htmlspecialchars($building['name'], ENT_QUOTES, 'UTF-8'); ?></option>
+              <option value="<?php echo (int)$building['bldid']; ?>"<?php echo $filter_building_id === (int)$building['bldid'] ? ' selected' : ''; ?>><?php echo gw_htmlspecialchars($building['name'], ENT_QUOTES, 'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>
@@ -542,7 +542,7 @@ mail($to,$subject,$message,$headers);
             if ($filter_building_id) { $floor_where .= " AND bf.building_id=" . $filter_building_id; }
             $floors = mysql_query("SELECT bf.building_floor_id, f.floor_no, b.name AS complex_name FROM tbl_building_floor bf INNER JOIN tbl_add_floor f ON f.fid=bf.floor_id INNER JOIN tbl_add_building_info b ON b.bldid=bf.building_id WHERE " . $floor_where . " ORDER BY " . ($filter_building_id ? '' : 'b.name ASC, ') . "f.floor_no ASC", $link);
             while ($floor = mysql_fetch_array($floors)) { ?>
-              <option value="<?php echo (int)$floor['building_floor_id']; ?>"<?php echo $filter_sub_division_id === (int)$floor['building_floor_id'] ? ' selected' : ''; ?>><?php echo htmlspecialchars(($filter_building_id ? '' : $floor['complex_name'] . ' / ') . $floor['floor_no'], ENT_QUOTES, 'UTF-8'); ?></option>
+              <option value="<?php echo (int)$floor['building_floor_id']; ?>"<?php echo $filter_sub_division_id === (int)$floor['building_floor_id'] ? ' selected' : ''; ?>><?php echo gw_htmlspecialchars(($filter_building_id ? '' : $floor['complex_name'] . ' / ') . $floor['floor_no'], ENT_QUOTES, 'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>
@@ -556,7 +556,7 @@ mail($to,$subject,$message,$headers);
             if ($filter_sub_division_id) { $unit_where .= " AND u.building_floor_id=" . $filter_sub_division_id; }
             $units = mysql_query("SELECT u.uid, u.unit_no, b.name AS complex_name FROM tbl_add_unit u INNER JOIN tbl_add_building_info b ON b.bldid=u.building_id WHERE " . $unit_where . " ORDER BY " . ($filter_building_id ? '' : 'b.name ASC, ') . "u.unit_no ASC", $link);
             while ($unit = mysql_fetch_array($units)) { ?>
-              <option value="<?php echo (int)$unit['uid']; ?>"<?php echo $filter_unit_id === (int)$unit['uid'] ? ' selected' : ''; ?>><?php echo htmlspecialchars(($filter_building_id ? '' : $unit['complex_name'] . ' / ') . $unit['unit_no'], ENT_QUOTES, 'UTF-8'); ?></option>
+              <option value="<?php echo (int)$unit['uid']; ?>"<?php echo $filter_unit_id === (int)$unit['uid'] ? ' selected' : ''; ?>><?php echo gw_htmlspecialchars(($filter_building_id ? '' : $unit['complex_name'] . ' / ') . $unit['unit_no'], ENT_QUOTES, 'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>
@@ -572,7 +572,7 @@ mail($to,$subject,$message,$headers);
             if ($filter_unit_id) { $biller_where .= " AND u.uid=" . $filter_unit_id; }
             $billers = mysql_query("SELECT DISTINCT COALESCE(bp_unit.biller_profile_id, bp_developer.biller_profile_id) AS biller_profile_id, COALESCE(bp_unit.company_name, bp_developer.company_name) AS company_name FROM tbl_contract rental_contract INNER JOIN tbl_checklist_history rental_history ON rental_history.checlist_his_id=rental_contract.contract_booking_id LEFT JOIN contract_unit_history cuh ON cuh.cuh_id=(SELECT MAX(cuh_lookup.cuh_id) FROM contract_unit_history cuh_lookup WHERE cuh_lookup.contract_id=rental_contract.contract_id) LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(cuh.unit, 0), NULLIF(rental_contract.contract_entity_id, 0), NULLIF(rental_history.history_unit, 0)) LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id, NULLIF(cuh.complex, 0), rental_history.histor_building) LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=COALESCE(u.building_floor_id, NULLIF(cuh.sub_division, 0), rental_history.history_floor) " . $listing_biller_joins . " WHERE " . $biller_where . " ORDER BY company_name ASC", $link);
             while ($billers && ($biller = mysql_fetch_array($billers))) { ?>
-              <option value="<?php echo (int)$biller['biller_profile_id']; ?>"<?php echo $filter_biller_profile_id === (int)$biller['biller_profile_id'] ? ' selected' : ''; ?>><?php echo htmlspecialchars($biller['company_name'], ENT_QUOTES, 'UTF-8'); ?></option>
+              <option value="<?php echo (int)$biller['biller_profile_id']; ?>"<?php echo $filter_biller_profile_id === (int)$biller['biller_profile_id'] ? ' selected' : ''; ?>><?php echo gw_htmlspecialchars($biller['company_name'], ENT_QUOTES, 'UTF-8'); ?></option>
           <?php } ?>
         </select>
       </div>
@@ -580,11 +580,11 @@ mail($to,$subject,$message,$headers);
         <a class="btn btn-default" href="<?php echo WEB_URL; ?>contract/contract_list.php<?php echo $requested_type !== '' ? '?type=' . urlencode($requested_type) : ''; ?>">Reset</a>
         <?php // Developer (login_type 1) and staff roles (login_type > 5) do not get the Bookings shortcut (2026-12-26).
           $gw_login_type=(int)$_SESSION['login_type'];
-          if($gw_login_type!==1 && $gw_login_type<=5){
+          if($gw_login_type!==1 && gw_num($gw_login_type)<=5){
           $booking_filters=array('srh_show_type'=>'Deal','con_sts'=>'Generate','type'=>$requested_type==='rental' ? 'rental' : 'deal');
           if($filter_lead_id) $booking_filters['lead_id']=$filter_lead_id;
           if($filter_deal_id) $booking_filters['dlid']=$filter_deal_id; ?>
-        <a class="btn btn-primary" href="<?php echo WEB_URL.'booking/checklist.php?'.htmlspecialchars(http_build_query($booking_filters),ENT_QUOTES,'UTF-8'); ?>">Bookings / Generate Contract</a>
+        <a class="btn btn-primary" href="<?php echo WEB_URL.'booking/checklist.php?'.gw_htmlspecialchars(http_build_query($booking_filters),ENT_QUOTES,'UTF-8'); ?>">Bookings / Generate Contract</a>
         <?php } ?>
       </div>
     </form>
@@ -624,9 +624,9 @@ mail($to,$subject,$message,$headers);
     $deal_parent=$deal_parent_result ? mysql_fetch_assoc($deal_parent_result) : false;
     if($deal_parent && (int)$deal_parent['siblings']===1 && (int)$deal_parent['lead_id']>0 &&
       ($requested_type==='' || $requested_type===$deal_parent['deal_type'])) $deal_leads[]=(int)$deal_parent['lead_id'];
-    $where[]='lead.call_checklist_id IN ('.implode(',',$deal_leads).') AND COALESCE(lead.is_delete,0)<>1';
+    $where[]='lead.call_checklist_id IN ('.gw_implode(',',$deal_leads).') AND COALESCE(lead.is_delete,0)<>1';
   }
-  $listing_today=mysql_real_escape_string(date('Y-m-d'),$link);
+  $listing_today=mysql_real_escape_string(gw_date('Y-m-d'),$link);
   if($filter_status==='active') $where[]="t.c_status=1 AND COALESCE(t.contract_extension,0)<>2 AND (t.contract_check_out IS NULL OR t.contract_check_out='0000-00-00' OR t.contract_check_out>='$listing_today')";
   if($filter_status==='expired') $where[]="t.c_status=1 AND COALESCE(t.contract_extension,0)<>2 AND t.contract_check_out>'0000-00-00' AND t.contract_check_out<'$listing_today'";
   if($filter_status==='terminated') $where[]="t.contract_extension=2";
@@ -642,7 +642,7 @@ mail($to,$subject,$message,$headers);
   if ($filter_renter_profile_id) { $where[] = 't.contract_current_o_or_r_type=4 AND t.contract_current_renter_or_owner=' . $filter_renter_profile_id; }
   if ($filter_owner_profile_id) { $where[] = 'u.unit_owner_id=' . $filter_owner_profile_id; }
   if ($requested_type !== '') { $where[] = "t.contract_type='" . mysql_real_escape_string($requested_type) . "'"; }
-  $query = "SELECT t.*, h.contract_generated_status,lead.call_checklist_id AS deal_lead_id,u.uid AS listing_unit_id, COALESCE(NULLIF(lead.guest_name,''), NULLIF(lead.checklist_name,''), NULLIF(t.guest_name,''), '-') AS lead_name, lead.checklist__email AS lead_email, lead.checklist_contact_no AS contact_no, renter_profile.r_email AS renter_email, COALESCE(bp_unit.company_name, bp_developer.company_name) AS biller_profile_name, b.name AS complex_name, f.floor_no AS sub_division_name, u.unit_no AS unit_name FROM tbl_contract t INNER JOIN tbl_checklist_history h ON h.checlist_his_id=t.contract_booking_id LEFT JOIN tbl_call_checklist lead ON lead.call_checklist_id=h.checklist_forin_id LEFT JOIN contract_unit_history cuh ON cuh.cuh_id=(SELECT MAX(cuh_lookup.cuh_id) FROM contract_unit_history cuh_lookup WHERE cuh_lookup.contract_id=t.contract_id) LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(cuh.unit, 0), NULLIF(t.contract_entity_id, 0), NULLIF(h.history_unit, 0)) LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id, NULLIF(cuh.complex, 0), h.histor_building) LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=COALESCE(u.building_floor_id, NULLIF(cuh.sub_division, 0), h.history_floor) LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id " . $listing_biller_joins . " LEFT JOIN tbl_add_rent renter_profile ON renter_profile.rid=t.contract_current_renter_or_owner AND t.contract_current_o_or_r_type=4 WHERE " . implode(' AND ', $where) . " ORDER BY t.contract_date DESC, t.contract_id DESC";
+  $query = "SELECT t.*, h.contract_generated_status,lead.call_checklist_id AS deal_lead_id,u.uid AS listing_unit_id, COALESCE(NULLIF(lead.guest_name,''), NULLIF(lead.checklist_name,''), NULLIF(t.guest_name,''), '-') AS lead_name, lead.checklist__email AS lead_email, lead.checklist_contact_no AS contact_no, renter_profile.r_email AS renter_email, COALESCE(bp_unit.company_name, bp_developer.company_name) AS biller_profile_name, b.name AS complex_name, f.floor_no AS sub_division_name, u.unit_no AS unit_name FROM tbl_contract t INNER JOIN tbl_checklist_history h ON h.checlist_his_id=t.contract_booking_id LEFT JOIN tbl_call_checklist lead ON lead.call_checklist_id=h.checklist_forin_id LEFT JOIN contract_unit_history cuh ON cuh.cuh_id=(SELECT MAX(cuh_lookup.cuh_id) FROM contract_unit_history cuh_lookup WHERE cuh_lookup.contract_id=t.contract_id) LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(cuh.unit, 0), NULLIF(t.contract_entity_id, 0), NULLIF(h.history_unit, 0)) LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id, NULLIF(cuh.complex, 0), h.histor_building) LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=COALESCE(u.building_floor_id, NULLIF(cuh.sub_division, 0), h.history_floor) LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id " . $listing_biller_joins . " LEFT JOIN tbl_add_rent renter_profile ON renter_profile.rid=t.contract_current_renter_or_owner AND t.contract_current_o_or_r_type=4 WHERE " . gw_implode(' AND ', $where) . " ORDER BY t.contract_date DESC, t.contract_id DESC";
   $result = mysql_query($query, $link);
   $contracts=array(); $booking_ids=array(); $contract_invoices=array();
   while($contract=mysql_fetch_assoc($result)) {
@@ -662,7 +662,7 @@ mail($to,$subject,$message,$headers);
       LEFT JOIN contract_unit_history mu ON mu.cuh_id=(SELECT MAX(mx.cuh_id) FROM contract_unit_history mx WHERE mx.contract_id=m.contract_id)
       LEFT JOIN tbl_add_unit unit ON unit.uid=COALESCE(NULLIF(mu.unit,0),NULLIF(m.contract_entity_id,0),NULLIF(mh.history_unit,0))
       LEFT JOIN tbl_add_building_info mb ON mb.bldid=COALESCE(unit.building_id,NULLIF(mu.complex,0),mh.histor_building)
-      WHERE m.contract_id IN (".implode(',',$master_ids).") AND (".$master_scope.")",$link);
+      WHERE m.contract_id IN (".gw_implode(',',$master_ids).") AND (".$master_scope.")",$link);
     while($master_result && ($master_row=mysql_fetch_assoc($master_result))) { $master_bookings[(int)$master_row['contract_id']]=(int)$master_row['contract_booking_id'];$master_references[(int)$master_row['contract_id']]=preg_replace('/^CON\//i',strtolower($master_row['contract_type'])==='deal' ? 'SCON/' : 'RCON/',$master_row['contreact_ref_no']); }
   }
   foreach($contracts as &$contract) { $contract['master_booking_id']=isset($master_bookings[(int)$contract['master_contract_id']]) ? $master_bookings[(int)$contract['master_contract_id']] : 0; $contract['master_reference']=isset($master_references[(int)$contract['master_contract_id']]) ? $master_references[(int)$contract['master_contract_id']] : ''; }
@@ -684,26 +684,26 @@ mail($to,$subject,$message,$headers);
       LEFT JOIN tbl_building_floor bf ON bf.building_floor_id=u.building_floor_id
       LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id
       LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id,NULLIF(su.complex,0),h.histor_building)
-      WHERE s.master_contract_id IN (".implode(',',array_keys($gatewaySubLists)).") AND (".get_complex_query('b').")
+      WHERE s.master_contract_id IN (".gw_implode(',',gw_array_keys($gatewaySubLists)).") AND (".get_complex_query('b').")
       ORDER BY s.master_contract_id,s.contract_id",$link);
-    $gwToday=date('Y-m-d');
+    $gwToday=gw_date('Y-m-d');
     while($gwSubResult && ($gwSub=mysql_fetch_assoc($gwSubResult))) {
-      $gwEnd=substr((string)$gwSub['contract_check_out'],0,10); if($gwEnd==='0000-00-00') $gwEnd='';
-      $gwStart=substr((string)$gwSub['contract_checkin'],0,10); if($gwStart==='0000-00-00') $gwStart='';
+      $gwEnd=gw_substr((string)$gwSub['contract_check_out'],0,10); if($gwEnd==='0000-00-00') $gwEnd='';
+      $gwStart=gw_substr((string)$gwSub['contract_checkin'],0,10); if($gwStart==='0000-00-00') $gwStart='';
       if((int)$gwSub['contract_extension']===2) $gwState=array('Terminated','danger');
       elseif((int)$gwSub['c_status']===3) $gwState=array('Closed','danger');
       elseif((int)$gwSub['c_status']===2) $gwState=array('Ended','default');
-      elseif((int)$gwSub['c_status']===1) $gwState=$gwEnd!=='' && $gwEnd<$gwToday ? array('Expired','warning') : array('Active','success');
+      elseif((int)$gwSub['c_status']===1) $gwState=$gwEnd!=='' && gw_rel($gwEnd, '<', $gwToday) ? array('Expired','warning') : array('Active','success');
       else $gwState=array('Draft','default');
       $gatewaySubLists[(int)$gwSub['master_contract_id']][]=array(
         'id'=>(int)$gwSub['contract_id'],
         'ref'=>preg_replace('/^CON\//i',strtolower($gwSub['contract_type'])==='deal' ? 'SCON/' : 'RCON/',(string)$gwSub['contreact_ref_no']),
-        'client'=>trim((string)$gwSub['client']),
-        'unit'=>implode(' / ',array_filter(array($gwSub['complex'],$gwSub['subdivision'],$gwSub['unit_no']),'strlen')),
-        'start'=>$gwStart!=='' ? implode('-',array_reverse(explode('-',$gwStart))) : '',
-        'end'=>$gwEnd!=='' ? implode('-',array_reverse(explode('-',$gwEnd))) : '',
+        'client'=>gw_trim((string)$gwSub['client']),
+        'unit'=>gw_implode(' / ',gw_array_filter(array($gwSub['complex'],$gwSub['subdivision'],$gwSub['unit_no']),'strlen')),
+        'start'=>$gwStart!=='' ? gw_implode('-',gw_array_reverse(gw_explode('-',$gwStart))) : '',
+        'end'=>$gwEnd!=='' ? gw_implode('-',gw_array_reverse(gw_explode('-',$gwEnd))) : '',
         'status'=>$gwState[0],'tone'=>$gwState[1],
-        'open'=>!in_array($gwState[0],array('Terminated','Closed'),true),
+        'open'=>!gw_in_array($gwState[0],array('Terminated','Closed'),true),
         'edit'=>$can_edit_contracts ? WEB_URL.'contract/edit_contract.php?id='.(int)$gwSub['contract_booking_id'].'&contractid='.(int)$gwSub['contract_id'] : '',
       );
     }
@@ -713,7 +713,7 @@ mail($to,$subject,$message,$headers);
   $masterChoices=mysql_query("SELECT m.contract_id,m.contreact_ref_no,m.contract_type,COALESCE(NULLIF(lead.guest_name,''),NULLIF(lead.checklist_name,''),NULLIF(m.guest_name,''),'') AS client_name,b.name AS complex_name,u.unit_no FROM tbl_contract m JOIN tbl_checklist_history h ON h.checlist_his_id=m.contract_booking_id LEFT JOIN tbl_call_checklist lead ON lead.call_checklist_id=h.checklist_forin_id LEFT JOIN contract_unit_history cuh ON cuh.cuh_id=(SELECT MAX(ch.cuh_id) FROM contract_unit_history ch WHERE ch.contract_id=m.contract_id) LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(cuh.unit,0),NULLIF(m.contract_entity_id,0),h.history_unit) LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id,NULLIF(cuh.complex,0),h.histor_building) WHERE COALESCE(m.master_contract_id,0)=0 AND NOT ".gateway_contract_finished_sql('m')." AND (".get_complex_query('b').") ORDER BY m.contract_id DESC",$link);
   while($masterChoices && ($choice=mysql_fetch_assoc($masterChoices))){
     $type=strtolower((string)$choice['contract_type']);
-    $gatewayMasterList[]=array('id'=>(int)$choice['contract_id'],'ref'=>preg_replace('/^CON\//i',$type==='deal' ? 'SCON/' : 'RCON/',(string)$choice['contreact_ref_no']),'type'=>$type==='deal' ? 'Sale' : ($type==='rental' ? 'Rental' : ucfirst($type)),'client'=>trim((string)$choice['client_name']),'unit'=>implode(' / ',array_filter(array(trim((string)$choice['complex_name']),trim((string)$choice['unit_no'])))));
+    $gatewayMasterList[]=array('id'=>(int)$choice['contract_id'],'ref'=>preg_replace('/^CON\//i',$type==='deal' ? 'SCON/' : 'RCON/',(string)$choice['contreact_ref_no']),'type'=>$type==='deal' ? 'Sale' : ($type==='rental' ? 'Rental' : ucfirst($type)),'client'=>gw_trim((string)$choice['client_name']),'unit'=>gw_implode(' / ',gw_array_filter(array(gw_trim((string)$choice['complex_name']),gw_trim((string)$choice['unit_no'])))));
   }
   $can_list_invoices=(int)$_SESSION['login_type']===5;
   if(!$can_list_invoices) {
@@ -730,21 +730,21 @@ mail($to,$subject,$message,$headers);
         AND (COALESCE(i.lead_id,0)=0 OR i.lead_id=legacy_booking.checklist_forin_id)
       LEFT JOIN tbl_add_unit invoice_unit ON invoice_unit.uid=i.invoice_unit
       LEFT JOIN (SELECT invoice_id,SUM(amount_paid) AS paid FROM receipt_details GROUP BY invoice_id) p ON p.invoice_id=i.invoice_id
-      WHERE COALESCE(current_booking.checlist_his_id,legacy_booking.checlist_his_id) IN (".implode(',',$booking_ids).") AND i.status IN (1,2,3) AND COALESCE(i.is_delete,0)<>1
+      WHERE COALESCE(current_booking.checlist_his_id,legacy_booking.checlist_his_id) IN (".gw_implode(',',$booking_ids).") AND i.status IN (1,2,3) AND COALESCE(i.is_delete,0)<>1
       ORDER BY i.invoice_date DESC,i.invoice_id DESC",$link);
     if(!$invoice_result) throw new RuntimeException('Unable to load contract invoices.');
     while($invoice=mysql_fetch_assoc($invoice_result)) {
-      $invoice['automatic']=in_array($invoice['invoice_type'],array('auto_invoice','auto_bill_invoice'),true);
+      $invoice['automatic']=gw_in_array($invoice['invoice_type'],array('auto_invoice','auto_bill_invoice'),true);
       $contract_invoices[(int)$invoice['invoice_booking_id']][]=$invoice;
     }
   }
   $serial_no = 1;
 foreach ($contracts as $row) { ?>
             <?php
-            $contract_ref_no = trim((string)$row['contreact_ref_no']);
+            $contract_ref_no = gw_trim((string)$row['contreact_ref_no']);
             $contractPrefix = strtolower((string)$row['contract_type']) === 'deal' ? 'SCON' : 'RCON';
             if ($contract_ref_no === '') {
-                $contract_ref_no = $contractPrefix . '/' . date('Y') . '/' . str_pad((int)$row['contract_id'], 3, '0', STR_PAD_LEFT);
+                $contract_ref_no = $contractPrefix . '/' . gw_date('Y') . '/' . str_pad((int)$row['contract_id'], 3, '0', STR_PAD_LEFT);
             } else {
                 $contract_ref_no = preg_replace('/^CON\//i', $contractPrefix . '/', $contract_ref_no);
             }
@@ -756,12 +756,12 @@ foreach ($contracts as $row) { ?>
                 $invoices=isset($contract_invoices[(int)$row['contract_booking_id']]) ? $contract_invoices[(int)$row['contract_booking_id']] : array();
                 $automatic=0;foreach($invoices as $invoice) { if($invoice['automatic']) ++$automatic; }
               ?>
-                <span>Auto: <?php echo $automatic; ?></span><br><span>Manual: <?php echo count($invoices)-$automatic; ?></span><br>
+                <span>Auto: <?php echo $automatic; ?></span><br><span>Manual: <?php echo gw_count($invoices)-gw_num($automatic); ?></span><br>
               <?php } else { ?>Restricted<?php } ?>
               </td>
               <td class="gateway-contract-actions" style="min-width:340px;white-space:normal;">
                 <a target="_blank" class="btn btn-success btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&amp;document=1&amp;contractid=<?php echo (int)$row['contract_id']; ?>" data-original-title="Open the contract in its template format and generate its PDF" data-generate-contract="<?php echo (int)$row['contract_id']; ?>"><i class="fa fa-file-text-o"></i> Generate Contract</a>
-                <?php if(isset($generated_contracts[(int)$row['contract_id']])) { $generated=$generated_contracts[(int)$row['contract_id']]; ?><a target="_blank" class="btn btn-primary btn-xs gw-generated-btn" data-toggle="tooltip" href="<?php echo htmlspecialchars(gateway_generated_contract_url($row['contract_id']),ENT_QUOTES,'UTF-8'); ?>" data-original-title="<?php echo htmlspecialchars('Generated by '.$generated['generated_by_name'].' on '.date('d M Y, h:i A',strtotime($generated['generated_at'])),ENT_QUOTES,'UTF-8'); ?>"><i class="fa fa-eye"></i> View Generated Contract</a><?php } ?>
+                <?php if(isset($generated_contracts[(int)$row['contract_id']])) { $generated=$generated_contracts[(int)$row['contract_id']]; ?><a target="_blank" class="btn btn-primary btn-xs gw-generated-btn" data-toggle="tooltip" href="<?php echo gw_htmlspecialchars(gateway_generated_contract_url($row['contract_id']),ENT_QUOTES,'UTF-8'); ?>" data-original-title="<?php echo gw_htmlspecialchars('Generated by '.$generated['generated_by_name'].' on '.gw_date('d M Y, h:i A',gw_strtotime($generated['generated_at'])),ENT_QUOTES,'UTF-8'); ?>"><i class="fa fa-eye"></i> View Generated Contract</a><?php } ?>
                 <?php if($can_edit_contracts) { ?><a class="btn btn-primary btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/edit_contract.php?id=<?php echo (int)$row['contract_booking_id']; ?>&contractid=<?php echo (int)$row['contract_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i> Edit</a><?php } ?>
                 <?php if($can_edit_contracts && !empty($row['deal_lead_id'])) { ?><a class="btn btn-primary btn-xs" href="<?php echo WEB_URL; ?>booking/add_deal.php?edit=1&amp;cc_id=<?php echo (int)$row['deal_lead_id']; ?>">Edit Deal</a><?php } ?>
                 <?php
@@ -770,28 +770,28 @@ foreach ($contracts as $row) { ?>
                   $gwFamilyReason=$gwIsSub ? 'A sub contract keeps the same type as its master contract.' : ($gwSubs['total'] ? 'This master contract has '.$gwSubs['total'].' sub contract(s) of the same type.' : '');
                 ?>
                 <?php if(!$gwIsSub) {
-                  $gwMEnd=substr((string)$row['contract_check_out'],0,10); if($gwMEnd==='0000-00-00') $gwMEnd='';
-                  $gwMStart=substr((string)$row['contract_checkin'],0,10); if($gwMStart==='0000-00-00') $gwMStart='';
+                  $gwMEnd=gw_substr((string)$row['contract_check_out'],0,10); if($gwMEnd==='0000-00-00') $gwMEnd='';
+                  $gwMStart=gw_substr((string)$row['contract_checkin'],0,10); if($gwMStart==='0000-00-00') $gwMStart='';
                   if((int)$row['contract_extension']===2) $gwMStatus='Terminated';
                   elseif((int)$row['c_status']===3) $gwMStatus='Closed';
                   elseif((int)$row['c_status']===2) $gwMStatus='Ended';
-                  elseif((int)$row['c_status']===1) $gwMStatus=$gwMEnd!=='' && $gwMEnd<date('Y-m-d') ? 'Expired' : 'Active';
+                  elseif((int)$row['c_status']===1) $gwMStatus=$gwMEnd!=='' && gw_rel($gwMEnd, '<', gw_date('Y-m-d')) ? 'Expired' : 'Active';
                   else $gwMStatus='Draft';
                   $gwMDays='---';
-                  if($gwMEnd!=='') { $gwMEndDate=DateTime::createFromFormat('!Y-m-d',$gwMEnd); if($gwMEndDate) $gwMDays=(string)max(0,(int)(new DateTime('today'))->diff($gwMEndDate)->format('%r%a')); }
+                  if($gwMEnd!=='') { $gwMEndDate=DateTime::createFromFormat('!Y-m-d',$gwMEnd); if($gwMEndDate) $gwMDays=(string)gw_max(0,(int)(new DateTime('today'))->diff($gwMEndDate)->format('%r%a')); }
                   $gwMInvoices=isset($contract_invoices[(int)$row['contract_booking_id']]) ? $contract_invoices[(int)$row['contract_booking_id']] : array();
                   $gwMAuto=0; foreach($gwMInvoices as $gwMInv) { if($gwMInv['automatic']) ++$gwMAuto; }
                   $gwMasterInfo=array(
                     'ref'=>$contract_ref_no,'type'=>ucfirst((string)$row['contract_type']),'status'=>$gwMStatus,
-                    'client'=>trim((string)$row['lead_name']),'contact'=>trim((string)$row['contact_no']),
-                    'unit'=>implode(' / ',array_filter(array($row['complex_name'],$row['sub_division_name'],$row['unit_name']),'strlen')),
-                    'start'=>$gwMStart!=='' ? implode('-',array_reverse(explode('-',$gwMStart))) : '',
-                    'end'=>$gwMEnd!=='' ? implode('-',array_reverse(explode('-',$gwMEnd))) : '',
+                    'client'=>gw_trim((string)$row['lead_name']),'contact'=>gw_trim((string)$row['contact_no']),
+                    'unit'=>gw_implode(' / ',gw_array_filter(array($row['complex_name'],$row['sub_division_name'],$row['unit_name']),'strlen')),
+                    'start'=>$gwMStart!=='' ? gw_implode('-',gw_array_reverse(gw_explode('-',$gwMStart))) : '',
+                    'end'=>$gwMEnd!=='' ? gw_implode('-',gw_array_reverse(gw_explode('-',$gwMEnd))) : '',
                     'days'=>$gwMDays,
-                    'invoices'=>$can_list_invoices ? 'Auto: '.$gwMAuto.' · Manual: '.(count($gwMInvoices)-$gwMAuto) : 'Restricted',
+                    'invoices'=>$can_list_invoices ? 'Auto: '.$gwMAuto.' · Manual: '.(gw_count($gwMInvoices)-gw_num($gwMAuto)) : 'Restricted',
                   );
-                ?><?php /* Sub Contracts button only when the list is opened for a lead (?lead_id=...) */ if(isset($_GET['lead_id']) && (int)$_GET['lead_id']>0) { ?><button type="button" class="btn btn-xs gw-subs-btn" data-info="<?php echo htmlspecialchars(json_encode($gwMasterInfo),ENT_QUOTES,'UTF-8'); ?>" data-master="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" title="Show the contracts attached to this master contract"><i class="fa fa-sitemap"></i> Sub Contracts <span class="gw-subs-count"><?php echo (int)$gwSubs['total']; ?></span></button><?php } ?><?php /* shown on every master contract, also with 0 sub contracts */ ?><?php } ?>
-                <?php if($can_edit_contracts && !$gwIsSub && !$gwSubs['total'] && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2) { ?><button type="button" class="btn btn-xs gw-switch-sub-btn gateway-generate-sub" data-contract="<?php echo (int)$row['contract_id']; ?>" data-lead="<?php echo (int)$row['deal_lead_id']; ?>" data-type="<?php echo htmlspecialchars(strtolower($row['contract_type']),ENT_QUOTES,'UTF-8'); ?>" data-reference="<?php echo htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" data-client="<?php echo htmlspecialchars(trim((string)$row['lead_name']),ENT_QUOTES,'UTF-8'); ?>" data-unit="<?php echo htmlspecialchars(implode(' / ',array_filter(array(trim((string)$row['complex_name']),trim((string)$row['sub_division_name']),trim((string)$row['unit_name'])))),ENT_QUOTES,'UTF-8'); ?>" title="Make this master contract a sub contract of another master"><i class="fa fa-level-down"></i> Switch to Sub</button><?php } ?>
+                ?><?php /* Sub Contracts button only when the list is opened for a lead (?lead_id=...) */ if(isset($_GET['lead_id']) && (int)$_GET['lead_id']>0) { ?><button type="button" class="btn btn-xs gw-subs-btn" data-info="<?php echo gw_htmlspecialchars(json_encode($gwMasterInfo),ENT_QUOTES,'UTF-8'); ?>" data-master="<?php echo (int)$row['contract_id']; ?>" data-reference="<?php echo gw_htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" title="Show the contracts attached to this master contract"><i class="fa fa-sitemap"></i> Sub Contracts <span class="gw-subs-count"><?php echo (int)$gwSubs['total']; ?></span></button><?php } ?><?php /* shown on every master contract, also with 0 sub contracts */ ?><?php } ?>
+                <?php if($can_edit_contracts && !$gwIsSub && !$gwSubs['total'] && (int)$row['c_status']===1 && (int)$row['contract_extension']!==2) { ?><button type="button" class="btn btn-xs gw-switch-sub-btn gateway-generate-sub" data-contract="<?php echo (int)$row['contract_id']; ?>" data-lead="<?php echo (int)$row['deal_lead_id']; ?>" data-type="<?php echo gw_htmlspecialchars(strtolower($row['contract_type']),ENT_QUOTES,'UTF-8'); ?>" data-reference="<?php echo gw_htmlspecialchars($contract_ref_no,ENT_QUOTES,'UTF-8'); ?>" data-client="<?php echo gw_htmlspecialchars(gw_trim((string)$row['lead_name']),ENT_QUOTES,'UTF-8'); ?>" data-unit="<?php echo gw_htmlspecialchars(gw_implode(' / ',gw_array_filter(array(gw_trim((string)$row['complex_name']),gw_trim((string)$row['sub_division_name']),gw_trim((string)$row['unit_name'])))),ENT_QUOTES,'UTF-8'); ?>" title="Make this master contract a sub contract of another master"><i class="fa fa-level-down"></i> Switch to Sub</button><?php } ?>
                 <?php if ((int)$row['inhouse_status'] === 1) { ?><span class="label label-success">Hand Over Complete</span><?php } elseif ($can_edit_contracts && (int)$row['c_status'] === 1) { ?>
                   <button type="button" class="btn btn-success btn-xs gateway-check-in" data-contract="<?php echo (int)$row['contract_id']; ?>"<?php echo empty($row['contract_generated_status']) ? ' disabled title="Generate the contract first"' : ''; ?>>Add to Check In</button>
                 <?php } ?>
@@ -804,9 +804,9 @@ foreach ($contracts as $row) { ?>
                   $share_url = WEB_URL . 'contract/view_contract.php?readonly=1&contractid=' . (int)$row['contract_id'];
                   $share_mailto = 'mailto:' . rawurlencode($share_email) . '?subject=' . rawurlencode('Contract ' . $contract_ref_no) . '&body=' . rawurlencode('Please view the contract here: ' . $share_url);
                 ?>
-                  <?php if($can_edit_contracts && $gwSubs['open']) { ?><span class="btn btn-danger btn-xs disabled" title="<?php echo htmlspecialchars('Close or terminate the '.$gwSubs['open'].' open sub contract(s) before closing this master contract.',ENT_QUOTES,'UTF-8'); ?>"><i class="fa fa-times"></i> Close</span><?php } ?>
+                  <?php if($can_edit_contracts && $gwSubs['open']) { ?><span class="btn btn-danger btn-xs disabled" title="<?php echo gw_htmlspecialchars('Close or terminate the '.$gwSubs['open'].' open sub contract(s) before closing this master contract.',ENT_QUOTES,'UTF-8'); ?>"><i class="fa fa-times"></i> Close</span><?php } ?>
                   <?php if($can_edit_contracts && !$gwSubs['open']) { ?><a class="btn btn-danger btn-xs" data-toggle="tooltip" href="<?php echo WEB_URL; ?>contract/edit_contract.php?id=<?php echo (int)$row['contract_booking_id']; ?>&contractid=<?php echo (int)$row['contract_id']; ?>#gj_insiderows_close_cont_insertdiv" data-original-title="Close Contract"><i class="fa fa-times"></i> Close</a><?php } ?>
-                  <?php if ($share_email) { ?><a class="btn btn-warning btn-xs" data-toggle="tooltip" href="<?php echo htmlspecialchars($share_mailto, ENT_QUOTES, 'UTF-8'); ?>" data-original-title="Share via email"><i class="fa fa-envelope"></i> Share via email</a><?php } else { ?><span class="btn btn-default btn-xs disabled" title="No renter or lead email is available"><i class="fa fa-envelope"></i> Share via email</span><?php } ?>
+                  <?php if ($share_email) { ?><a class="btn btn-warning btn-xs" data-toggle="tooltip" href="<?php echo gw_htmlspecialchars($share_mailto, ENT_QUOTES, 'UTF-8'); ?>" data-original-title="Share via email"><i class="fa fa-envelope"></i> Share via email</a><?php } else { ?><span class="btn btn-default btn-xs disabled" title="No renter or lead email is available"><i class="fa fa-envelope"></i> Share via email</span><?php } ?>
                 <?php } else { ?>
                   <a target="_blank" rel="noopener" class="btn btn-warning btn-xs" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&amp;contractid=<?php echo (int)$row['contract_id']; ?>&amp;pdf=1"><i class="fa fa-file-pdf-o"></i> Download PDF</a>
                 <?php } ?>
@@ -821,14 +821,14 @@ foreach ($contracts as $row) { ?>
         <?php if($can_list_invoices) { foreach($contracts as $contract) {
           $modal_id='contract-invoices-'.(int)$contract['contract_id'];
           $invoices=isset($contract_invoices[(int)$contract['contract_booking_id']]) ? $contract_invoices[(int)$contract['contract_booking_id']] : array();
-          $net=0;$paid=0;foreach($invoices as $invoice){$net+=(float)$invoice['invoice_net_total'];$paid+=(float)$invoice['paid'];}
+          $net=0;$paid=0;foreach($invoices as $invoice){$net= gw_num($net) + gw_num((float)$invoice['invoice_net_total']);$paid= gw_num($paid) + gw_num((float)$invoice['paid']);}
         ?>
         <div class="modal fade" id="<?php echo $modal_id; ?>" tabindex="-1" role="dialog" aria-label="Contract invoices">
           <div class="modal-dialog modal-lg"><div class="modal-content">
             <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
-              <h4 class="modal-title">Invoices: <?php echo htmlspecialchars(preg_replace('/^CON\//i',strtolower($contract['contract_type'])==='deal' ? 'SCON/' : 'RCON/',$contract['contreact_ref_no']),ENT_QUOTES,'UTF-8'); ?></h4></div>
+              <h4 class="modal-title">Invoices: <?php echo gw_htmlspecialchars(preg_replace('/^CON\//i',strtolower($contract['contract_type'])==='deal' ? 'SCON/' : 'RCON/',$contract['contreact_ref_no']),ENT_QUOTES,'UTF-8'); ?></h4></div>
             <div class="modal-body">
-              <p>Total: $ <?php echo number_format($net,2); ?> &nbsp; Paid: $ <?php echo number_format($paid,2); ?> &nbsp; Balance: $ <?php echo number_format($net-$paid,2); ?></p>
+              <p>Total: $ <?php echo gw_number_format($net,2); ?> &nbsp; Paid: $ <?php echo gw_number_format($paid,2); ?> &nbsp; Balance: $ <?php echo gw_number_format(gw_num($net)-gw_num($paid),2); ?></p>
               <ul class="nav nav-tabs" role="tablist">
               <?php foreach(array('all'=>'All Invoices','auto'=>'Auto Generated','manual'=>'Manual Invoices') as $tab=>$label) { ?>
                 <li<?php echo $tab==='all' ? ' class="active"' : ''; ?> role="presentation"><a href="#<?php echo $modal_id.'-'.$tab; ?>" data-toggle="tab" role="tab"><?php echo $label; ?></a></li>
@@ -841,14 +841,14 @@ foreach ($contracts as $row) { ?>
                     <?php $shown=0;foreach($invoices as $invoice) {
                       if(($tab==='auto' && !$invoice['automatic']) || ($tab==='manual' && $invoice['automatic']))continue;
                       ++$shown;$statuses=array(1=>'Unpaid',2=>'Paid',3=>'Partial'); ?>
-                      <tr><td><?php echo htmlspecialchars($invoice['invoice_no'],ENT_QUOTES,'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars($invoice['invoice_date'],ENT_QUOTES,'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars($invoice['invoice_due_date'],ENT_QUOTES,'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars(!empty($invoice['invoice_unit_name']) ? $invoice['invoice_unit_name'] : $contract['unit_name'],ENT_QUOTES,'UTF-8'); ?></td>
+                      <tr><td><?php echo gw_htmlspecialchars($invoice['invoice_no'],ENT_QUOTES,'UTF-8'); ?></td>
+                        <td><?php echo gw_htmlspecialchars($invoice['invoice_date'],ENT_QUOTES,'UTF-8'); ?></td>
+                        <td><?php echo gw_htmlspecialchars($invoice['invoice_due_date'],ENT_QUOTES,'UTF-8'); ?></td>
+                        <td><?php echo gw_htmlspecialchars(!empty($invoice['invoice_unit_name']) ? $invoice['invoice_unit_name'] : $contract['unit_name'],ENT_QUOTES,'UTF-8'); ?></td>
                         <td><?php echo $invoice['automatic'] ? 'Auto' : 'Manual'; ?></td>
-                        <td><?php echo number_format((float)$invoice['invoice_net_total'],2); ?></td>
-                        <td><?php echo number_format((float)$invoice['paid'],2); ?></td>
-                        <td><?php echo number_format((float)$invoice['invoice_net_total']-(float)$invoice['paid'],2); ?></td>
+                        <td><?php echo gw_number_format((float)$invoice['invoice_net_total'],2); ?></td>
+                        <td><?php echo gw_number_format((float)$invoice['paid'],2); ?></td>
+                        <td><?php echo gw_number_format((float)$invoice['invoice_net_total']-(float)$invoice['paid'],2); ?></td>
                         <td><?php echo $statuses[(int)$invoice['status']]; ?></td>
                         <td><a class="btn btn-success btn-xs" target="_blank" href="<?php echo WEB_URL; ?>invoice/view_invoice.php?id=<?php echo (int)$invoice['invoice_id']; ?>">View</a>
                           <a class="btn btn-default btn-xs" target="_blank" href="<?php echo WEB_URL; ?>invoice/view_invoice.php?pdf=1&amp;id=<?php echo (int)$invoice['invoice_id']; ?>">PDF</a></td></tr>
@@ -926,7 +926,7 @@ $(document).on('click','.gateway-check-in',function(){
   <div class="modal-body"><p>Contract: <strong class="gateway-action-reference"></strong></p>
    <?php if($action_modal==='switch') { ?><p>Change this contract to <strong class="gateway-action-target"></strong>?</p><?php } else { ?><p>Delete this contract and all of its subcontracts? Their lead and bookings will remain available.</p><p>Linked invoices, receipts, deposits and operational entries will also be deleted and archived. This cannot be undone from this page.</p><?php } ?>
    <input type="hidden" name="contract_action" value="<?php echo $action_modal==='switch' ? 'switch_type' : 'delete'; ?>"><input type="hidden" name="contract_id"><input type="hidden" name="target_type">
-   <input type="hidden" name="token" value="<?php echo htmlspecialchars($_SESSION['gateway_contract_action_token'],ENT_QUOTES,'UTF-8'); ?>">
+   <input type="hidden" name="token" value="<?php echo gw_htmlspecialchars($_SESSION['gateway_contract_action_token'],ENT_QUOTES,'UTF-8'); ?>">
   </div><div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button><button type="submit" class="btn <?php echo $action_modal==='delete' ? 'btn-danger' : 'btn-primary'; ?>"><?php echo $action_title; ?></button></div>
  </form></div></div>
 </div>
@@ -1040,14 +1040,14 @@ button.gw-ss-btn.danger{background:#d92d20!important;color:#fff!important}button
   </div>
   <div class="gw-ss-pane" data-pane="2" hidden>
    <p class="gw-ss-lead">Confirm with <b>your own login</b>. Your name, the date and the time are recorded with this change.</p>
-   <dl class="gw-ss-summary"><div><dt>Contract</dt><dd class="gw-ss-src-ref"></dd></div><div><dt>Becomes sub of</dt><dd class="gw-ss-master-ref"></dd></div><div><dt>Signed in as</dt><dd><?php echo htmlspecialchars(isset($_SESSION['objLogin']['name']) ? $_SESSION['objLogin']['name'] : '', ENT_QUOTES, 'UTF-8'); ?></dd></div><div><dt>Date &amp; time stamp</dt><dd id="gwSsClock"></dd></div></dl>
+   <dl class="gw-ss-summary"><div><dt>Contract</dt><dd class="gw-ss-src-ref"></dd></div><div><dt>Becomes sub of</dt><dd class="gw-ss-master-ref"></dd></div><div><dt>Signed in as</dt><dd><?php echo gw_htmlspecialchars(isset($_SESSION['objLogin']['name']) ? $_SESSION['objLogin']['name'] : '', ENT_QUOTES, 'UTF-8'); ?></dd></div><div><dt>Date &amp; time stamp</dt><dd id="gwSsClock"></dd></div></dl>
    <div class="gw-ss-grid">
     <div><label for="gwSsUser">Username (login email)</label><input type="text" class="form-control" id="gwSsUser" name="confirm_username" autocomplete="off" placeholder="name@example.com"></div>
     <div><label for="gwSsPass">Password</label><input type="password" class="form-control" id="gwSsPass" name="confirm_password" autocomplete="new-password" placeholder="Your password"></div>
    </div>
   </div>
   <p class="gw-ss-error" role="alert" hidden></p>
-  <input type="hidden" name="contract_id"><input type="hidden" name="token" value="<?php echo htmlspecialchars($_SESSION['gateway_contract_action_token'],ENT_QUOTES,'UTF-8'); ?>">
+  <input type="hidden" name="contract_id"><input type="hidden" name="token" value="<?php echo gw_htmlspecialchars($_SESSION['gateway_contract_action_token'],ENT_QUOTES,'UTF-8'); ?>">
  </div>
  <div class="gw-ss-foot">
   <button type="button" class="gw-ss-btn ghost" data-dismiss="modal">Cancel</button>

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../../php_compat.php';
 include('../../../config.php');
 
 if (isset($_POST['complex_id'])) {
@@ -18,7 +18,7 @@ if (isset($_POST['complex_id'])) {
     
     if($result) {
         while($row = mysql_fetch_array($result)) {
-            echo '<option value="' . $row['fid'] . '">' . htmlspecialchars($row['floor_no']) . '</option>';
+            echo '<option value="' . $row['fid'] . '">' . gw_htmlspecialchars($row['floor_no']) . '</option>';
         }
     }
     
@@ -29,7 +29,7 @@ if (isset($_POST['complex_id'])) {
         
         if($result_all) {
             while($row = mysql_fetch_array($result_all)) {
-                echo '<option value="' . $row['fid'] . '">' . htmlspecialchars($row['floor_no']) . '</option>';
+                echo '<option value="' . $row['fid'] . '">' . gw_htmlspecialchars($row['floor_no']) . '</option>';
             }
         }
     }

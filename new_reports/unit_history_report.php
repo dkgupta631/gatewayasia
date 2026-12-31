@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -13,10 +13,10 @@ if(!isset($_SESSION['objLogin'])){
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Unit History Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -151,28 +151,28 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
 
         <div class="gj_filter_brd_crmb" >
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/unit_history_report.php">Unit History Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
               
               if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry'] && (isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry'])){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_sdate_qry'])).' - '.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])).' - '.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';
               } else if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_sdate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])).'</li>';                
               } else if(isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
-                $_GET['hs_sdate_qry'] = date('Y-m-d');
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
+                $_GET['hs_sdate_qry'] = gw_date('Y-m-d');
               }
             ?>
           </ol>
@@ -190,7 +190,7 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']== $buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'], $buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -233,11 +233,11 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
                    <div class="table-form-inp wid98" style="margin-left:13px;">
             <label for="unit_status">Status :</label>
             <div class="unit_status form-control" style=" display:flex; justify-content:center; align-items:center;  gap:15px; flex-wrap:wrap;">
-              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && $_GET['unit_status']==1){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="1"> Available</span>
-              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && $_GET['unit_status']==2){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="2"> Tenanted</span>
-              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && $_GET['unit_status']==3){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="3"> OOO-</span>
-              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && $_GET['unit_status']==4){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="4"> Reserved</span>
-              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && $_GET['unit_status']==5){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="5"> In House</span>
+              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && gw_num($_GET['unit_status'])==1){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="1"> Available</span>
+              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && gw_num($_GET['unit_status'])==2){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="2"> Tenanted</span>
+              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && gw_num($_GET['unit_status'])==3){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="3"> OOO-</span>
+              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && gw_num($_GET['unit_status'])==4){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="4"> Reserved</span>
+              <span ><input type="radio" <?php if(isset($_GET['unit_status']) && gw_num($_GET['unit_status'])==5){ echo "checked"; } ?> name="unit_status" class="gj_unit_status" value="5"> In House</span>
             </div>
           </div>
               </div>
@@ -252,7 +252,7 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -344,15 +344,15 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
         }
 
         if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry'] && (isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry'])){
-          $s_date = date("Y-m-d", strtotime($_GET['hs_sdate_qry']));
-          $e_date = date("Y-m-d", strtotime($_GET['hs_edate_qry']));
+          $s_date = gw_date("Y-m-d", gw_strtotime($_GET['hs_sdate_qry']));
+          $e_date = gw_date("Y-m-d", gw_strtotime($_GET['hs_edate_qry']));
 
           $hs_edate_qry=" AND tbl_contract.contract_checkin BETWEEN '" . $s_date . "' AND  '" . $e_date . "'";
         } else if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']){
-          $s_date = date("Y-m-d", strtotime($_GET['hs_sdate_qry']));
+          $s_date = gw_date("Y-m-d", gw_strtotime($_GET['hs_sdate_qry']));
           $hs_sdate_qry=" AND tbl_contract.contract_check_out >='".$s_date."'";
         } else if(isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry']){
-          $e_date = date("Y-m-d", strtotime($_GET['hs_edate_qry']));
+          $e_date = gw_date("Y-m-d", gw_strtotime($_GET['hs_edate_qry']));
           $hs_sdate_qry=" AND tbl_contract.contract_check_out <='".$e_date."'";
         }
 
@@ -375,11 +375,11 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
         }*/
         
         $user = '';
-        if($role_qu['asigned_role_id'] == 15){
+        if(gw_num($role_qu['asigned_role_id']) == 15){
         $user = " AND tbl_contract.user_id= '".$role_qu['user_id']."'";    
         } 
         
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
          $user = " AND tbl_contract.user_id= '".$user_id."'";
          }
                 
@@ -415,36 +415,36 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
                 $rent_amount = 0;
                 $result_bill = mysql_query("SELECT tbl_bills.* FROM tbl_bills WHERE tbl_bills.conract_id=".$row['contract_id']);
                 while($row_bill = mysql_fetch_array($result_bill)){ 
-                  $rent_amount = $rent_amount + $row_bill['total_amount'];
+                  $rent_amount = gw_num($rent_amount) + gw_num($row_bill['total_amount']);
                 }
 
                 $result_util = mysql_query("SELECT tbl_utility_contract.* FROM tbl_utility_contract WHERE tbl_utility_contract.utility_contract_ids=".$row['contract_id']);
                 while($row_util = mysql_fetch_array($result_util)){ 
-                  $util_amount = $util_amount + $row_util['utility_contract_amount_per_unit'];
+                  $util_amount = gw_num($util_amount) + gw_num($row_util['utility_contract_amount_per_unit']);
                 }
 
-                $util_amount = $util_amount + $rent_amount;
+                $util_amount = gw_num($util_amount) + gw_num($rent_amount);
 
 
                 $unitutilityv = mysql_query("SELECT tbl_utility_master.*,tbl_unit_utility.* FROM tbl_unit_utility LEFT JOIN tbl_utility_master ON tbl_utility_master.utility_master_id = tbl_unit_utility.utility_mastr_id WHERE tbl_unit_utility.utility_unit_primary_id='".$row['history_unit']."' AND tbl_unit_utility.unit_u_fixed_flag='0'",$link);
                 while($utilitycrowv=mysql_fetch_array($unitutilityv)) {
-                  $util_amount_fix = $util_amount_fix + $utilitycrowv['unit_u_amount_per_unit'];
+                  $util_amount_fix = gw_num($util_amount_fix) + gw_num($utilitycrowv['unit_u_amount_per_unit']);
                 }
 
 
-                $reven_amount = $util_amount_fix + $util_amount + $rent_amount;
-                $util_tot = $util_amount_fix + $util_amount;                   
+                $reven_amount = gw_num($util_amount_fix) + gw_num($util_amount) + gw_num($rent_amount);
+                $util_tot = gw_num($util_amount_fix) + gw_num($util_amount);                   
 
-                $now = date('Y-m-d');
-                $now_7 = date('Y-m-d',strtotime('-7 days',strtotime($row['contract_check_out'])));
+                $now = gw_date('Y-m-d');
+                $now_7 = gw_date('Y-m-d',gw_strtotime('-7 days',gw_strtotime($row['contract_check_out'])));
                 ?>
                   <tr>
                       <td><?php echo $i; ?></td>
                       <td><?php echo $row['complex']; ?></td>
                       <td><?php echo $row['flr_no']; ?></td>
                       <td><?php echo $row['un_name']; ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($row['contract_checkin'])); ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($row['contract_check_out'])); ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($row['contract_checkin'])); ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($row['contract_check_out'])); ?></td>
                       <td><?php echo $row['checklist_name']; ?></td>
                       <td><?php echo $row['checklist_contact_no']; ?></td>
                       <td><?php echo $row['checklist__email']; ?></td>
@@ -463,7 +463,7 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
                       <td>$ <?php echo $util_tot; ?></td> -->
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
               <?php } ?>
           </tbody>
       </table>
@@ -540,7 +540,7 @@ $form_url = WEB_URL . "new_reports/unit_history_report.php";
   });
 
   var ttttt = "";
-  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
 
   $(".gj_filter_brd_crmb li").each(function(){
     ttttt+=$(this).text()+' / ';

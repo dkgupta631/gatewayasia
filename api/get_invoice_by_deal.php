@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include("status.php");
 include("../config.php");
 include("middleware.php");
@@ -64,7 +64,7 @@ while ($invoice = mysql_fetch_assoc($query)) {
 }
 
 if (!empty($invoices)) {
-    $invoiceIds = implode(',', array_keys($invoices));
+    $invoiceIds = gw_implode(',', gw_array_keys($invoices));
     
     $detailsQuery = mysql_query("
         SELECT 
@@ -80,7 +80,7 @@ if (!empty($invoices)) {
     }
 }
 
-$result = array_values($invoices);
+$result = gw_array_values($invoices);
 
 
 

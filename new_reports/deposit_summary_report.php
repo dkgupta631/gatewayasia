@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,10 +12,10 @@ if(!isset($_SESSION['objLogin'])){
       $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Deposit Summary Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -158,32 +158,32 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
 
         <div class="gj_filter_brd_crmb" >
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>report/deposit_summary_report.php">Deposit Summary Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
               
               if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry'] && (isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry'])){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_sdate_qry'])).' - '.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])).' - '.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';
               } else if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_sdate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])).'</li>';                
               } else if(isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
                 // $_GET['hs_sdate_qry'] = date('Y-m-d');
               }
 
               if(isset($_GET) && $_GET) {} else {
-                $_GET['hs_sdate_qry'] = date('Y-m-d');
+                $_GET['hs_sdate_qry'] = gw_date('Y-m-d');
               }
             ?>
           </ol>
@@ -202,7 +202,7 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -245,7 +245,7 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -263,7 +263,7 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
               <option value="">All</option>
               <?php 
                 foreach ($inv_pm as $pkey => $pvalue) {
-                  if(isset($_GET['srh_pm']) && $_GET['srh_pm']==$pvalue){
+                  if(isset($_GET['srh_pm']) && gw_eq($_GET['srh_pm'],$pvalue)){
                     echo '<option selected value="'.$pvalue.'">'.$pvalue.'</option>';
                   } else {
                     echo '<option value="'.$pvalue.'">'.$pvalue.'</option>';
@@ -335,7 +335,7 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
         }
 
         if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']){
-          $s_date = date("Y-m-d", strtotime($_GET['hs_sdate_qry']));
+          $s_date = gw_date("Y-m-d", gw_strtotime($_GET['hs_sdate_qry']));
           $hs_sdate_qry=" AND a.deposit_date <='".$s_date."' AND a.deposit_date >='".$s_date."'";
         }
 
@@ -344,43 +344,43 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
 
         $user = '';
         
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
         $user = " AND a.user_id= '".$user_id."'";
         }
         
-        if($role_qu['asigned_role_id'] == 15){
+        if(gw_num($role_qu['asigned_role_id']) == 15){
         $user = " AND a.user_id= '".$role_qu['user_id']."'";    
         } 
         $result = mysql_query("SELECT a.*, tbl_contract.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM deposit_history as a LEFT JOIN tbl_contract ON tbl_contract.contract_id = a.contract_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_contract.contract_entity_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id where a.deposit_id IS NOT NULL".$user.$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_sdate_qry.$hs_pm_qry.$hs_unt_pfl_qry);
 
         while($row_qry = mysql_fetch_array($result)){ 
-          if($row['deposit_action'] == 1) {
-            $tot_val = $tot_val + $row_qry['depodit_amount'];
+          if(gw_num($row['deposit_action']) == 1) {
+            $tot_val = gw_num($tot_val) + gw_num($row_qry['depodit_amount']);
           } else {
-            $tot_val = $tot_val - $row_qry['depodit_amount'];
+            $tot_val = gw_num($tot_val) - gw_num($row_qry['depodit_amount']);
           }
 
           // echo $row_qry['invoice_date'].'---'.$row_qry['invoice_due_date'];
           $keyy = $row_qry['deposit_pay_method'];
           $res_arr[$keyy][] = $row_qry; 
           if(isset($res_arr[$keyy]['amount_val'])) {
-              if($row['deposit_action'] == 1) {
-                $res_arr[$keyy]['amount_val'] = $res_arr[$keyy]['amount_val'] + $row_qry['depodit_amount'];
+              if(gw_num($row['deposit_action']) == 1) {
+                $res_arr[$keyy]['amount_val'] = gw_num($res_arr[$keyy]['amount_val']) + gw_num($row_qry['depodit_amount']);
               } else {
-                $res_arr[$keyy]['amount_val'] = $res_arr[$keyy]['amount_val'] - $row_qry['depodit_amount'];
+                $res_arr[$keyy]['amount_val'] = gw_num($res_arr[$keyy]['amount_val']) - gw_num($row_qry['depodit_amount']);
               }
           } else {
-              if($row['deposit_action'] == 1) {
+              if(gw_num($row['deposit_action']) == 1) {
                 $res_arr[$keyy]['amount_val'] = $row_qry['depodit_amount'];
               } else {
-                $res_arr[$keyy]['amount_val'] = -$row_qry['depodit_amount'];
+                $res_arr[$keyy]['amount_val'] = -gw_num($row_qry['depodit_amount']);
               }
           }
         }
       ?>
 
       <div class="gj_rep_tot_div text-center">
-        <span class="gj_tot_col_amt label label-primary " style="font-size:16px; padding:5px;">Net Total : <b>$ <?php echo round($tot_val, 2); ?></b></span>
+        <span class="gj_tot_col_amt label label-primary " style="font-size:16px; padding:5px;">Net Total : <b>$ <?php echo gw_round($tot_val, 2); ?></b></span>
       </div>
 
     <div class="box-body bdr-0 input-main bdr-table dt-none  " style="border-radius:10px !important; margin-top:10px;  ">
@@ -396,7 +396,7 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
           </thead>
           <tbody>
               <?php $i = 1; 
-              if(isset($res_arr) && sizeof($res_arr) != 0) {
+              if(isset($res_arr) && gw_count($res_arr) != 0) {
                 foreach($res_arr as $rsk => $rsv){  ?>
                   <tr>
                       <td><?php echo $i; ?></td>
@@ -404,17 +404,17 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
                       <td>
                         <?php 
                           if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']) {
-                            echo date('d-m-Y', strtotime($_GET['hs_sdate_qry'])); 
+                            echo gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])); 
                           } else {
-                            echo date('d-m-Y'); 
+                            echo gw_date('d-m-Y'); 
                           }
                         ?>                            
                       </td>
-                      <td align="right"> <?php echo number_format((float)$rsv['amount_val'], 2, '.', ''); ?></td>
+                      <td align="right"> <?php echo gw_number_format((float)$rsv['amount_val'], 2, '.', ''); ?></td>
 
-                      <td><?php echo count($rsv) - 1; ?></td>
+                      <td><?php echo gw_count($rsv) - 1; ?></td>
                   </tr>
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
                 <?php } 
               } ?>
           </tbody>
@@ -490,7 +490,7 @@ $form_url = WEB_URL . "new_reports/deposit_summary_report.php";
     }
   });
 
-  var ttttt = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var ttttt = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
   var bot_msg = "";
 
   $(".gj_filter_brd_crmb li").each(function(){

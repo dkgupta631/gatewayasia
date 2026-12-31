@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 include("../config.php");
 include("middleware.php");
@@ -10,7 +10,7 @@ header("Access-Control-Max-Age: 3600");
 header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
 
 function generate_salt($cost = 10) {
-    $salt = sprintf('$2y$%02d$', $cost) . substr(strtr(base64_encode(openssl_random_pseudo_bytes(16)), '+', '.'), 0, 22);
+    $salt = sprintf('$2y$%02d$', $cost) . gw_substr(strtr(base64_encode(openssl_random_pseudo_bytes(16)), '+', '.'), 0, 22);
     return $salt;
 }
 
@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo api_json([],$msg);
         die();
     }
-    if (empty($depen_gender) || !in_array($depen_gender, ['Male', 'Female'])) {
+    if (empty($depen_gender) || !gw_in_array($depen_gender, ['Male', 'Female'])) {
         
         $msg = "Gender should have one of the following values: Male, Female.";
         http_response_code(400);

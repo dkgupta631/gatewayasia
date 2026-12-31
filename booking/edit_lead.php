@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -47,7 +47,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
           <?php $salutaion = array('Mr','Ms','Dr') ?>
           <select  name="txtsalutation" id="txtsalutation">
             <?php foreach($salutaion as $salut) { ?>
-            <option value="<?php echo $salut ?>" <?php if($salut==$rows['lead_salutation']){echo 'selected';}  ?>>
+            <option value="<?php echo $salut ?>" <?php if(gw_eq($salut,$rows['lead_salutation'])){echo 'selected';}  ?>>
               <?php echo $salut; ?>
             </option>
           <?php } ?>
@@ -66,7 +66,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
           <?php $positions = array('Chairman','Internal Manager','Finance Manager','Accounting Manager','HR & Administration','IT Manager','Marketing Manager','Sales Manager','Sales','Construction Manager','Govt Officer','Sales Agent') ?>
           <select  name="txtposition" id="txtposition">
             <?php foreach($positions as $position) { ?>
-            <option value="<?php echo $position ?>" <?php if($position==$rows['lead_position']){echo 'selected';}  ?>>
+            <option value="<?php echo $position ?>" <?php if(gw_eq($position,$rows['lead_position'])){echo 'selected';}  ?>>
               <?php echo $position; ?>
             </option>
           <?php } ?>
@@ -198,7 +198,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
                         $sourcestatus = mysql_query("SELECT tbl_lead_source.* FROM tbl_lead_source ORDER BY tbl_lead_source.lead_source_id ASC"); 
 
                        while($source = mysql_fetch_array($sourcestatus)){ ?>
-                          <option value="<?php echo $source['lead_source_id']; ?>" <?php if($rows['lead_source']==$source['lead_source_id']){echo 'selected';} ?>>
+                          <option value="<?php echo $source['lead_source_id']; ?>" <?php if(gw_eq($rows['lead_source'],$source['lead_source_id'])){echo 'selected';} ?>>
                             <?php echo $source['lead_source_name']; ?>
                           </option>
                         <?php } ?>
@@ -216,7 +216,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
                        <?php 
                       $employees = mysql_query("SELECT tbl_add_employee.* FROM tbl_add_employee ORDER BY tbl_add_employee.eid DESC");
                        while($emp = mysql_fetch_array($employees)){ ?>
-                          <option value="<?php echo $emp['eid']; ?>" <?php if($rows['leademployee_referal']==$emp['eid']){echo 'selected';} ?>>
+                          <option value="<?php echo $emp['eid']; ?>" <?php if(gw_eq($rows['leademployee_referal'],$emp['eid'])){echo 'selected';} ?>>
                             <?php echo $emp['e_name']; ?>
                           </option>
                         <?php } ?>
@@ -243,7 +243,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
                       <label for="txtFPrice">Assigned to :</label>
                         <select name="txtempid" >
                        <?php while($emp = mysql_fetch_array($employees)){ ?>
-                          <option value="<?php echo $emp['eid']; ?>" <?php if($emp['eid']==$rows['lead_employee']){echo 'selected';} ?>>
+                          <option value="<?php echo $emp['eid']; ?>" <?php if(gw_eq($emp['eid'],$rows['lead_employee'])){echo 'selected';} ?>>
                             <?php echo $emp['e_name']; ?>
                           </option>
                         <?php } ?>
@@ -267,7 +267,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
                        <?php 
                        $employees = mysql_query("SELECT tbl_add_employee.* FROM tbl_add_employee ORDER BY tbl_add_employee.eid DESC");
                        while($emp = mysql_fetch_array($employees)){ ?>
-                          <option value="<?php echo $emp['eid']; ?>" <?php if($emp['eid']==$rows['lead_assigned_by']){echo 'selected';} ?>>
+                          <option value="<?php echo $emp['eid']; ?>" <?php if(gw_eq($emp['eid'],$rows['lead_assigned_by'])){echo 'selected';} ?>>
                             <?php echo $emp['e_name']; ?>
                           </option>
                         <?php } ?>
@@ -285,7 +285,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
                         $agents = mysql_query("SELECT tbl_add_agency.* FROM tbl_add_agency ORDER BY tbl_add_agency.fid DESC"); 
 
                        while($agnt = mysql_fetch_array($agents)){ ?>
-                          <option value="<?php echo $agnt['fid']; ?>" <?php if($agnt['fid']==$rows['lead_agent']){echo 'selected';} ?>>
+                          <option value="<?php echo $agnt['fid']; ?>" <?php if(gw_eq($agnt['fid'],$rows['lead_agent'])){echo 'selected';} ?>>
                             <?php echo $agnt['floor_no']; ?>
                           </option>
                         <?php } ?>
@@ -307,7 +307,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
                         $leadtypes = mysql_query("SELECT tbl_leadmain_type.* FROM tbl_leadmain_type ORDER BY tbl_leadmain_type.leads_type_id ASC"); 
 
                        while($leadtype = mysql_fetch_array($leadtypes)){ ?>
-                          <option value="<?php echo $leadtype['leads_type_id']; ?>" <?php if($rows['lead_type']==$leadtype['leads_type_id']){echo 'selected';} ?>>
+                          <option value="<?php echo $leadtype['leads_type_id']; ?>" <?php if(gw_eq($rows['lead_type'],$leadtype['leads_type_id'])){echo 'selected';} ?>>
                             <?php echo $leadtype['leads_type_name']; ?>
                           </option>
                         <?php } ?>
@@ -325,7 +325,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
                         $contacttypes = mysql_query("SELECT tbl_lead_contact_type.* FROM tbl_lead_contact_type ORDER BY tbl_lead_contact_type.contact_type_id ASC"); 
 
                        while($contacttype = mysql_fetch_array($contacttypes)){ ?>
-                          <option value="<?php echo $contacttype['contact_type_id']; ?>" <?php if($rows['lead_contact_type']==$leadtype['contact_type_id']){echo 'selected';} ?>>
+                          <option value="<?php echo $contacttype['contact_type_id']; ?>" <?php if(gw_eq($rows['lead_contact_type'],$leadtype['contact_type_id'])){echo 'selected';} ?>>
                             <?php echo $contacttype['contact_type_name']; ?>
                           </option>
                         <?php } ?>
@@ -344,7 +344,7 @@ $booking = mysql_query("SELECT tbl_leads.*, tbl_add_employee.* FROM tbl_leads LE
                         $status = mysql_query("SELECT tbl_lead_status.* FROM tbl_lead_status ORDER BY tbl_lead_status.lead_status_id ASC"); 
 
                        while($leadstatus = mysql_fetch_array($status)){ ?>
-                          <option value="<?php echo $leadstatus['lead_status_id']; ?>" <?php if($rows['lead_status']==$leadstatus['lead_status_id']){echo 'selected';} ?>>
+                          <option value="<?php echo $leadstatus['lead_status_id']; ?>" <?php if(gw_eq($rows['lead_status'],$leadstatus['lead_status_id'])){echo 'selected';} ?>>
                             <?php echo $leadstatus['lead_status_name']; ?>
                           </option>
                         <?php } ?>

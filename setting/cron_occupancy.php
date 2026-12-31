@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
     include('../config.php');
 
     session_start();
@@ -13,40 +13,40 @@
         $res_arr[$keyy]['floor'] = $row_qry['flr_no'];
         $res_arr[$keyy]['unit'] = $row_qry['unit_no'];
       if(isset($res_arr[$keyy]['tots'])) {
-        $res_arr[$keyy]['tots'] = $res_arr[$keyy]['tots'] + 1;
+        $res_arr[$keyy]['tots'] = gw_num($res_arr[$keyy]['tots']) + 1;
       } else {
         $res_arr[$keyy]['tots'] = 1;
       }
 
       if($row_qry['availability_status'] == "1") {
         if(isset($res_arr[$keyy]['avl'])) {
-          $res_arr[$keyy]['avl'] = $res_arr[$keyy]['avl'] + 1;
+          $res_arr[$keyy]['avl'] = gw_num($res_arr[$keyy]['avl']) + 1;
         } else {
           $res_arr[$keyy]['avl'] = 1;
         }
       } else if($row_qry['availability_status'] == "2") {
-        $tot_tent = $tot_tent + 1;
+        $tot_tent = gw_num($tot_tent) + 1;
 
         if(isset($res_arr[$keyy]['ten'])) {
-          $res_arr[$keyy]['ten'] = $res_arr[$keyy]['ten'] + 1;
+          $res_arr[$keyy]['ten'] = gw_num($res_arr[$keyy]['ten']) + 1;
         } else {
           $res_arr[$keyy]['ten'] = 1;
         }
       } else if($row_qry['availability_status'] == "3") {
         if(isset($res_arr[$keyy]['ooo'])) {
-          $res_arr[$keyy]['ooo'] = $res_arr[$keyy]['ooo'] + 1;
+          $res_arr[$keyy]['ooo'] = gw_num($res_arr[$keyy]['ooo']) + 1;
         } else {
           $res_arr[$keyy]['ooo'] = 1;
         }
       } else if($row_qry['availability_status'] == "4") {
         if(isset($res_arr[$keyy]['rerv'])) {
-          $res_arr[$keyy]['rerv'] = $res_arr[$keyy]['rerv'] + 1;
+          $res_arr[$keyy]['rerv'] = gw_num($res_arr[$keyy]['rerv']) + 1;
         } else {
           $res_arr[$keyy]['rerv'] = 1;
         }
       } else if($row_qry['availability_status'] == "5") {
         if(isset($res_arr[$keyy]['inh'])) {
-          $res_arr[$keyy]['inh'] = $res_arr[$keyy]['inh'] + 1;
+          $res_arr[$keyy]['inh'] = gw_num($res_arr[$keyy]['inh']) + 1;
         } else {
           $res_arr[$keyy]['inh'] = 1;
         }
@@ -60,11 +60,11 @@
     $rerv = 0; 
     $inh = 0; 
     $tot_occ = 0; 
-    if(isset($res_arr) && sizeof($res_arr) != 0) {
-        $now = date('Y-m-d');
+    if(isset($res_arr) && gw_count($res_arr) != 0) {
+        $now = gw_date('Y-m-d');
         foreach ($res_arr as $okey => $ovalue) {
-            $tot_occ = (($ovalue['ten'] + $ovalue['inh']) / ($ovalue['tots'] - $ovalue['ooo'])) * 100;
-            $tot_occ = number_format((float)$tot_occ, 2, '.', '');
+            $tot_occ = (gw_div((gw_num($ovalue['ten']) + gw_num($ovalue['inh'])) , (gw_num($ovalue['tots']) - gw_num($ovalue['ooo'])))) * 100;
+            $tot_occ = gw_number_format((float)$tot_occ, 2, '.', '');
 
             if(isset($ovalue['tots']) && $ovalue['tots']) {
                 $u_tots = $ovalue['tots'];

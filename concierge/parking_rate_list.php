@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -11,10 +11,10 @@ $session = $_SESSION['objLogin'];
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parking Rates'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -39,14 +39,14 @@ $msg = "";
   $station_logo = WEB_URL . 'img/no_image.jpg';
   $img_track = '';
 
-if(isset($_POST['parking_type']) && $_POST['parking_type'] != 0){
+if(isset($_POST['parking_type']) && gw_num($_POST['parking_type']) != 0){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parking Rates'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -62,12 +62,12 @@ if(isset($_POST['parking_type']) && $_POST['parking_type'] != 0){
       mysql_close($link);
         redirectTo(WEB_URL . 'concierge/parking_rate_list.php?m=add');
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parking Rates'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -135,16 +135,16 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 $chk_pt_arr = array();
                 $chk_res_stype = mysql_query("SELECT * FROM parking_rates ORDER BY pr_id DESC",$link);
                 while($chk_stype = mysql_fetch_array($chk_res_stype)) {
-                  array_push($chk_pt_arr, $chk_stype['parking_type']);
+                  gw_array_push($chk_pt_arr, $chk_stype['parking_type']);
                 } 
 
                 $res_stype = mysql_query("SELECT * FROM parking_types ORDER BY pt_id DESC",$link);
                 while($stype = mysql_fetch_array($res_stype)) { 
-                  if($parking_type && $parking_type != 0) { ?>
-                    <option value="<?php echo $stype['pt_id'] ?>" <?php if($parking_type == $stype['pt_id']){echo 'selected';} else {echo 'disabled';}?> > <?php echo $stype['pt_type']; ?> </option>
+                  if($parking_type && gw_num($parking_type) != 0) { ?>
+                    <option value="<?php echo $stype['pt_id'] ?>" <?php if(gw_eq($parking_type , $stype['pt_id'])){echo 'selected';} else {echo 'disabled';}?> > <?php echo $stype['pt_type']; ?> </option>
                   <?php } else {
-                    if(in_array($stype['pt_id'], $chk_pt_arr)) { } else { ?>
-                      <option value="<?php echo $stype['pt_id'] ?>" <?php if($parking_type == $stype['pt_id']){echo 'selected';}?> > <?php echo $stype['pt_type']; ?> </option>
+                    if(gw_in_array($stype['pt_id'], $chk_pt_arr)) { } else { ?>
+                      <option value="<?php echo $stype['pt_id'] ?>" <?php if(gw_eq($parking_type , $stype['pt_id'])){echo 'selected';}?> > <?php echo $stype['pt_type']; ?> </option>
                     <?php }                   
                   }
                 } ?>
@@ -185,13 +185,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parking Rates'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -243,7 +243,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </thead>
                 <tbody>
                   <?php
-        if($role_qu['role_id'] == 15){          
+        if(gw_num($role_qu['role_id']) == 15){          
         $result = mysql_query("SELECT parking_rates.*, parking_types.pt_code, parking_types.pt_type  FROM parking_rates LEFT JOIN parking_types ON parking_rates.parking_type = parking_types.pt_id where parking_rates.user_id='$user_id' order by pr_id ASC ",$link);
         }else{
          $result = mysql_query("SELECT parking_rates.*, parking_types.pt_code, parking_types.pt_type  FROM parking_rates LEFT JOIN parking_types ON parking_rates.parking_type = parking_types.pt_id order by pr_id ASC ",$link);   

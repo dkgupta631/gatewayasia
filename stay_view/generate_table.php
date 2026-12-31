@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $complexId = $_POST['complexId'];
@@ -41,11 +41,11 @@ echo '</tr></thead><tbody>';
 
 foreach ($units as $unit_type2 => $unit_rows) {
     echo '<tr>';
-    echo '<td colspan="' . ($dateColumns + 1) . '" class="text-start bg-gray text-white ps-4">' . htmlspecialchars($unit_type2) . '</td>';
+    echo '<td colspan="' . (gw_num($dateColumns) + 1) . '" class="text-start bg-gray text-white ps-4">' . gw_htmlspecialchars($unit_type2) . '</td>';
     echo '</tr>';
 
     foreach ($unit_rows as $unit_row) {
-        echo '<tr><td>' . htmlspecialchars($unit_row['unit_no']) . ' (' . htmlspecialchars($unit_row['uid']) . ')</td>';
+        echo '<tr><td>' . gw_htmlspecialchars($unit_row['unit_no']) . ' (' . gw_htmlspecialchars($unit_row['uid']) . ')</td>';
 
         $current_date = clone $begin;
 
@@ -86,7 +86,7 @@ foreach ($units as $unit_type2 => $unit_rows) {
         $contract_index = 0;
         $reservation_index = 0;
 
-        while ($current_date < $end) {
+        while (gw_rel($current_date , '<',  $end)) {
             $contract_found = false;
             $reservation_found = false;
 
@@ -95,25 +95,25 @@ foreach ($units as $unit_type2 => $unit_rows) {
                 $checkin_date = new DateTime($contract['contract_checkin']);
                 $checkout_date = new DateTime($contract['contract_check_out']);
 
-                if ($checkin_date < $begin) {
+                if (gw_rel($checkin_date , '<',  $begin)) {
                     $checkin_date = clone $begin;
                 }
-                if ($checkout_date > $end) {
+                if (gw_rel($checkout_date , '>',  $end)) {
                     $checkout_date = clone $end;
                     $checkout_date->modify('-1 day');
                 }
 
-                if ($current_date >= $checkin_date && $current_date <= $checkout_date) {
-                    $colspan = ($checkout_date->diff($current_date)->days + 1);
-                    $year = date('Y', strtotime($contract['added_date']));
-                    $prefix = ($contract['direct_lead'] == 1) ? 'DL' : 'LD';
+                if (gw_rel($current_date , '>=',  $checkin_date) && gw_rel($current_date , '<=',  $checkout_date)) {
+                    $colspan = (gw_num($checkout_date->diff($current_date)->days) + 1);
+                    $year = gw_date('Y', gw_strtotime($contract['added_date']));
+                    $prefix = (gw_num($contract['direct_lead']) == 1) ? 'DL' : 'LD';
                     $modified_leadID = $prefix . $year . '/' . $contract['checklist_forin_id'];
 
                     echo '<td class="p-0" colspan="' . $colspan . '">';
                     echo '<div class="d-flex justify-content-center align-items-center bg-orange td-div">';
                     echo '<div class="table-center-bx">';
-                    echo '<h3>Deal ID : <span><a href="' . WEB_URL . 'booking/add_deal.php?edit=1&cc_id=' . htmlspecialchars($contract['checklist_forin_id']) . '">' . htmlspecialchars($modified_leadID) . '</a></span></h3>';
-                    echo '<h3>Contract ID : <span><a href="' . WEB_URL . 'contract/edit_contract.php?id=' . htmlspecialchars($contract['contract_booking_id']) . '&contractid=' . htmlspecialchars($contract['contract_id']) . '">' . htmlspecialchars($contract['contreact_ref_no']) . '</a></span></h3>';
+                    echo '<h3>Deal ID : <span><a href="' . WEB_URL . 'booking/add_deal.php?edit=1&cc_id=' . gw_htmlspecialchars($contract['checklist_forin_id']) . '">' . gw_htmlspecialchars($modified_leadID) . '</a></span></h3>';
+                    echo '<h3>Contract ID : <span><a href="' . WEB_URL . 'contract/edit_contract.php?id=' . gw_htmlspecialchars($contract['contract_booking_id']) . '&contractid=' . gw_htmlspecialchars($contract['contract_id']) . '">' . gw_htmlspecialchars($contract['contreact_ref_no']) . '</a></span></h3>';
                     echo '<h3>Expires on : <span class="text-danger">' . (new DateTime($contract['contract_check_out']))->format('jS F Y') . '</span></h3>';
                     echo '</div></div></td>';
 
@@ -129,20 +129,20 @@ foreach ($units as $unit_type2 => $unit_rows) {
                 $reservation_start = new DateTime($reservation['historydate']);
                 $reservation_end = new DateTime($reservation['history_to_date']);
 
-                if ($reservation_start < $begin) {
+                if (gw_rel($reservation_start , '<',  $begin)) {
                     $reservation_start = clone $begin;
                 }
-                if ($reservation_end > $end) {
+                if (gw_rel($reservation_end , '>',  $end)) {
                     $reservation_end = clone $end;
                     $reservation_end->modify('-1 day');
                 }
 
-                if ($current_date >= $reservation_start && $current_date <= $reservation_end) {
-                    $colspan = ($reservation_end->diff($current_date)->days + 1);
+                if (gw_rel($current_date , '>=',  $reservation_start) && gw_rel($current_date , '<=',  $reservation_end)) {
+                    $colspan = (gw_num($reservation_end->diff($current_date)->days) + 1);
                     echo '<td class="p-0" colspan="' . $colspan . '">';
                     echo '<div class="d-flex justify-content-center align-items-center bg-sk-blue td-div">';
                     echo '<div class="table-center-bx">';
-                    echo '<h3>Reservation No : <span>' . htmlspecialchars($reservation['reservation_no']) . '</span></h3>';
+                    echo '<h3>Reservation No : <span>' . gw_htmlspecialchars($reservation['reservation_no']) . '</span></h3>';
                     echo '</div></div></td>';
 
                     $current_date = clone $reservation_end;

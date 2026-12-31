@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../header.php');
 
 if(!isset($_SESSION['objLogin'])){
@@ -13,7 +13,7 @@ $transfer_history = array();
 $assignment_history_result = null;
 
 // Get asset information only if asset_id is provided
-if($asset_id > 0) {
+if(gw_num($asset_id) > 0) {
   $asset_info_sql = "SELECT at.*, bat.type_name as asset_type_name
                      FROM bmms_asset_type at
                      LEFT JOIN bmms_asset_types bat ON at.asset_type_code = bat.asset_id
@@ -95,7 +95,7 @@ if($asset_id > 0) {
   <div class="row">
     <div class="col-xs-12">
 
-      <?php if($asset_id == 0): ?>
+      <?php if(gw_num($asset_id) == 0): ?>
         <div class="alert alert-warning">
           <h4><i class="icon fa fa-warning"></i> Alert!</h4>
           No asset ID provided. Please select an asset from the <a href="<?php echo WEB_URL; ?>bmms/master/asset_setting.php">Asset Management</a> page.
@@ -283,7 +283,7 @@ if($asset_id > 0) {
                 
                 // Sort by date (newest first)
                 usort($all_history, function($a, $b) {
-                  return strtotime($b['date']) - strtotime($a['date']);
+                  return gw_strtotime($b['date']) - gw_strtotime($a['date']);
                 });
                 
                 if(empty($all_history)): ?>
@@ -346,7 +346,7 @@ if($asset_id > 0) {
                                 $assignment_check = mysql_query("SELECT COUNT(*) as count FROM bmms_unit_asset_assignment WHERE asset_name_id = '".$row['asset_id']."' AND unit_id = '".$row['to_unit_id']."' AND status = 'Assigned' AND (to_date IS NULL OR to_date = '0000-00-00')", $link);
                                 if($assignment_check) {
                                     $assignment_row = mysql_fetch_array($assignment_check);
-                                    $is_assigned = ($assignment_row['count'] > 0);
+                                    $is_assigned = (gw_num($assignment_row['count']) > 0);
                                 }
                             }
                             $row_class = $is_assigned ? 'assigned-row' : '';
@@ -361,14 +361,14 @@ if($asset_id > 0) {
                           <td><?php echo $row['to_building'] ? $row['to_building'] : 'N/A'; ?></td>
                           <td><?php echo $row['to_floor'] ? $row['to_floor'] : 'N/A'; ?></td>
                           <td><?php echo $row['to_unit'] ? $row['to_unit'] : 'N/A'; ?></td>
-                          <td><?php echo date('d-m-Y', strtotime($row['transfer_date'])); ?></td>
-                          <td><?php echo isset($row['from_date']) && $row['from_date'] ? date('d-m-Y', strtotime($row['from_date'])) : 'N/A'; ?></td>
-                          <td><?php echo isset($row['to_date']) && $row['to_date'] ? date('d-m-Y', strtotime($row['to_date'])) : 'N/A'; ?></td>
+                          <td><?php echo gw_date('d-m-Y', gw_strtotime($row['transfer_date'])); ?></td>
+                          <td><?php echo isset($row['from_date']) && $row['from_date'] ? gw_date('d-m-Y', gw_strtotime($row['from_date'])) : 'N/A'; ?></td>
+                          <td><?php echo isset($row['to_date']) && $row['to_date'] ? gw_date('d-m-Y', gw_strtotime($row['to_date'])) : 'N/A'; ?></td>
                           <td><span class="label label-success"><?php echo $row['condition_status']; ?></span></td>
-                          <td><?php echo $row['purpose'] ? htmlspecialchars($row['purpose']) : 'N/A'; ?></td>
-                          <td><?php echo $row['history_type'] ? htmlspecialchars($row['history_type']) : 'N/A'; ?></td>
-                          <td><?php echo $row['remarks'] ? htmlspecialchars($row['remarks']) : 'N/A'; ?></td>
-                          <td><?php echo $row['created_by_name'] ? htmlspecialchars($row['created_by_name']) : 'N/A'; ?></td>
+                          <td><?php echo $row['purpose'] ? gw_htmlspecialchars($row['purpose']) : 'N/A'; ?></td>
+                          <td><?php echo $row['history_type'] ? gw_htmlspecialchars($row['history_type']) : 'N/A'; ?></td>
+                          <td><?php echo $row['remarks'] ? gw_htmlspecialchars($row['remarks']) : 'N/A'; ?></td>
+                          <td><?php echo $row['created_by_name'] ? gw_htmlspecialchars($row['created_by_name']) : 'N/A'; ?></td>
                         </tr>
                         <?php endwhile; ?>
                         <?php else: ?>

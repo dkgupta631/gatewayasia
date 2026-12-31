@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 require "../Common.php";
 $error = 0;
 if(isset($_POST['type']) && $_POST['type'] == "get_profile_details") {

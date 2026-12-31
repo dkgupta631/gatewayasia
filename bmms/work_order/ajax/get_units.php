@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../../php_compat.php';
 include('../../../config.php');
 
 if (isset($_POST['floor_id']) && isset($_POST['complex_id'])) {
@@ -18,7 +18,7 @@ if (isset($_POST['floor_id']) && isset($_POST['complex_id'])) {
     
     if($result && mysql_num_rows($result) > 0) {
         while($row = mysql_fetch_array($result)) {
-            echo '<option value="' . $row['uid'] . '">' . htmlspecialchars($row['unit_no']) . '</option>';
+            echo '<option value="' . $row['uid'] . '">' . gw_htmlspecialchars($row['unit_no']) . '</option>';
         }
     } else {
         // Fallback: get units by building_id if the above relationship doesn't work
@@ -31,7 +31,7 @@ if (isset($_POST['floor_id']) && isset($_POST['complex_id'])) {
         
         if($result_fallback) {
             while($row = mysql_fetch_array($result_fallback)) {
-                echo '<option value="' . $row['uid'] . '">' . htmlspecialchars($row['unit_no']) . '</option>';
+                echo '<option value="' . $row['uid'] . '">' . gw_htmlspecialchars($row['unit_no']) . '</option>';
             }
         }
     }

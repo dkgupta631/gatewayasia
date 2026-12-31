@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 	session_start();
 	include("../config.php");
 	
@@ -25,32 +25,32 @@
 
                 $result_prevs = mysql_query("SELECT * from privileges where user_type='".(int)$_POST['ust']."' AND module =".$modules['module_id'],$link);
     			if($row_prevs = mysql_fetch_array($result_prevs)){ 
-                    if($row_prevs['list'] == 1) {
+                    if(gw_num($row_prevs['list']) == 1) {
                         $checked_list = 'Checked';
                         $val_list = 1;
                     }
 
-                    if($row_prevs['add'] == 1) {
+                    if(gw_num($row_prevs['add']) == 1) {
                         $checked_add = 'Checked';
                         $val_add = 1;
                     }
 
-                    if($row_prevs['edit'] == 1) {
+                    if(gw_num($row_prevs['edit']) == 1) {
                         $checked_edit = 'Checked';
                         $val_edit = 1;
                     }
 
-                    if($row_prevs['view'] == 1) {
+                    if(gw_num($row_prevs['view']) == 1) {
                         $checked_view = 'Checked';
                         $val_view = 1;
                     }
 
-                    if($row_prevs['delete'] == 1) {
+                    if(gw_num($row_prevs['delete']) == 1) {
                         $checked_delete = 'Checked';
                         $val_delete = 1;
                     }
 
-                    if($row_prevs['status'] == 1) {
+                    if(gw_num($row_prevs['status']) == 1) {
                         $checked_status = 'Checked';
                         $val_status = 1;
                     }
@@ -89,7 +89,7 @@
                     </td>
                 </tr>';
 
-                $i = $i+1;
+                $i = gw_num($i)+1;
     		}
     	}
     }

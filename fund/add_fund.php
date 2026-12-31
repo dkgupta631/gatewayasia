@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_fund.php');
 if(!isset($_SESSION['objLogin'])){
@@ -30,10 +30,10 @@ if(isset($_POST['ddlOwnerName'])){
 	if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
 	
 	$in_date = str_replace('/', '-', $_POST['invoice_date']);
-	$invoice_date = date('Y-m-d', strtotime($in_date));
+	$invoice_date = gw_date('Y-m-d', gw_strtotime($in_date));
 	
 	$pay_date = str_replace('/', '-', $_POST['payment_date']);
-	$payment_date = date('Y-m-d', strtotime($pay_date));
+	$payment_date = gw_date('Y-m-d', gw_strtotime($pay_date));
 	
 	$sql = "INSERT INTO tbl_add_fund(owner_id,month_id,xyear,f_date,total_amount,purpose,branch_id,rental_unit,  invoice_date, invoice_details, remarks, action_token, billing_detail, payment_date, settled_by, payment_status) values('$_POST[ddlOwnerName]','$_POST[ddlMonth]','$_POST[ddlYear]','$_POST[txtDate]','$_POST[txtTotalAmount]','$_POST[txtPurpose]','" . $_SESSION['objLogin']['branch_id'] . "','$_POST[rental_unit]','$invoice_date','$_POST[invoice_details]','$_POST[remarks]','$_POST[action_token]','$_POST[billing_detail]','$payment_date','$_POST[settled_by]','$_POST[payment_status]')";
 	mysql_query($sql,$link);
@@ -58,10 +58,10 @@ else{
 	}
 	
 	$in_date = str_replace('/', '-', $_POST['invoice_date']);
-	$invoice_date = date('Y-m-d', strtotime($in_date));
+	$invoice_date = gw_date('Y-m-d', gw_strtotime($in_date));
 	
 	$pay_date = str_replace('/', '-', $_POST['payment_date']);
-	$payment_date = date('Y-m-d', strtotime($pay_date));
+	$payment_date = gw_date('Y-m-d', gw_strtotime($pay_date));
 	
 	$sql = "UPDATE `tbl_add_fund` SET `owner_id`='".$_POST['ddlOwnerName']."',`month_id`='".$_POST['ddlMonth']."',`xyear`='".$_POST['ddlYear']."',`f_date`='".$_POST['txtDate']."',`total_amount`='".$_POST['txtTotalAmount']."',`purpose`='".$_POST['txtPurpose']."',`rental_unit`='".$_POST['rental_unit']."',`invoice_date`='".$invoice_date."',`invoice_details`='".$_POST['invoice_details']."',`remarks`='".$_POST['remarks']."',`action_token`='".$_POST['action_token']."',`billing_detail`='".$_POST['billing_detail']."',`payment_date`='".$payment_date."',`settled_by`='".$_POST['settled_by']."',`payment_status`='".$_POST['payment_status']."' WHERE fund_id='".$_GET['id']."'";
 	
@@ -91,12 +91,12 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 		$button_text = $_data['update_button_text'] ;
 		$successful_msg = $_data['update_fund_successfully'];
 		$rental_unit = $_data['rental_unit'];
-		$invoice_date = date('d/m/Y',strtotime($row['invoice_date']));
+		$invoice_date = gw_date('d/m/Y',gw_strtotime($row['invoice_date']));
 		$invoice_details = $_data['invoice_details'];
 		$remarks = $_data['remarks'];
 		$action_token = $_data['action_token'];
 		$billing_detail = $_data['billing_detail'];
-		$payment_date = date('d/m/Y',strtotime($row['payment_date']));
+		$payment_date = gw_date('d/m/Y',gw_strtotime($row['payment_date']));
 		$settled_by = $_data['settled_by'];
 		$payment_status = $_data['payment_status'];
 		$form_url = WEB_URL . "fund/add_fund.php?id=".$_GET['id'];
@@ -122,7 +122,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 		$file_tmp 	=	$files['tmp_name'][$key];
 		$file_type	=	$files['type'][$key];
 
-		if($file_size > 2097152){
+		if(gw_num($file_size) > 2097152){
 			$errors[]='File size must be less than 2 MB';
 		}   
 				
@@ -177,7 +177,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php 
 				  	$result_owner = mysql_query("SELECT * FROM tbl_add_owner order by ownid ASC",$link);
 					while($row_owner = mysql_fetch_array($result_owner)){?>
-              <option <?php if($owner_id == $row_owner['ownid']){echo 'selected';}?> value="<?php echo $row_owner['ownid'];?>"><?php echo $row_owner['o_name'];?></option>
+              <option <?php if(gw_eq($owner_id , $row_owner['ownid'])){echo 'selected';}?> value="<?php echo $row_owner['ownid'];?>"><?php echo $row_owner['o_name'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -188,7 +188,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php 
 				  	$result_month = mysql_query("SELECT * FROM tbl_add_month_setup order by m_id ASC",$link);
 					while($row_month = mysql_fetch_array($result_month)){?>
-              <option <?php if($month_id == $row_month['m_id']){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
+              <option <?php if(gw_eq($month_id , $row_month['m_id'])){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -199,7 +199,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php 
 				  	$result_month = mysql_query("SELECT * FROM tbl_add_year_setup order by y_id ASC",$link);
 					while($row_month = mysql_fetch_array($result_month)){?>
-              <option <?php if($xyear == $row_month['y_id']){echo 'selected';}?> value="<?php echo $row_month['y_id'];?>"><?php echo $row_month['xyear'];?></option>
+              <option <?php if(gw_eq($xyear , $row_month['y_id'])){echo 'selected';}?> value="<?php echo $row_month['y_id'];?>"><?php echo $row_month['xyear'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -265,7 +265,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             <label for="settled_by">Settled by :</label>
 			<select name="settled_by" class="form-control">
 				<?php foreach($settled_by_values as $settled): ?>
-					<option value="<?= $settled ?>" <?php if($settled == $settled_by) echo 'selected'; ?>><?= $settled ?></option>
+					<option value="<?= $settled ?>" <?php if(gw_eq($settled , $settled_by)) echo 'selected'; ?>><?= $settled ?></option>
 				<?php endforeach; ?>
 			</select>
           </div>
@@ -275,7 +275,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             <label for="payment_status">Payment Status :</label>
 			<select name="payment_status" class="form-control">
 				<?php foreach($payment_status_values as $payment): ?>
-					<option value="<?= $payment ?>" <?php if($payment == $payment_status) echo 'selected'; ?>><?= ucwords($payment) ?></option>
+					<option value="<?= $payment ?>" <?php if(gw_eq($payment , $payment_status)) echo 'selected'; ?>><?= ucwords($payment) ?></option>
 				<?php endforeach; ?>
 			</select>
           </div>

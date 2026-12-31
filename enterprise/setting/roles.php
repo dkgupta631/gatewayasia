@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../header.php');
 include_once get_lang_path('lang_member_type_setup.php');
 
@@ -73,8 +73,8 @@ if (isset($_GET['spid']) && $_GET['spid'] != '') {
     $delinfo = 'none';
     $addinfo = 'none';
     $msg = "";
-    if (isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0) {
-        if ($_GET['delid'] > 5) {
+    if (isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0) {
+        if (gw_num($_GET['delid']) > 5) {
             $sqlx = "DELETE FROM `roles` WHERE role_id = " . $_GET['delid'];
             mysql_query($sqlx, $link);
             setFlashMessage("del");
@@ -113,7 +113,7 @@ if (isset($_GET['spid']) && $_GET['spid'] != '') {
                                            data-original-title="<?php echo $_data['edit_text']; ?>"><i
                                                     class="fa fa-pencil"></i></a>
 
-                                        <?php if ($row['role_id'] > 5) { ?>
+                                        <?php if (gw_num($row['role_id']) > 5) { ?>
                                             <a class="btn btn-danger" data-toggle="tooltip"
                                                onclick="deletestatusType(<?php echo $row['role_id']; ?>);"
                                                href="javascript:;"

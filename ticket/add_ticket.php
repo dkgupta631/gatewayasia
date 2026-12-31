@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,7 +12,7 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "ticket/add_ticket.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $ts_urgency = array('1' => 'Normal','2' => 'Priority','3' => 'High');
 
@@ -35,7 +35,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 
 $ticket_id='';
 $ticket_no='';
-$ticket_date=date("Y-m-d");
+$ticket_date=gw_date("Y-m-d");
 $ticket_ref_complaint='';
 $ticket_service_type='';
 $ticket_complex='';
@@ -50,7 +50,7 @@ $ticket_res_desc='';
 $ticket_status=1;
 $ticket_report_by='';
 $ticket_attended_by='';
-$updated_at=date("Y-m-d");
+$updated_at=gw_date("Y-m-d");
 $asset_type_id='';
 $asset_id='';
 $interval='';
@@ -61,9 +61,9 @@ if(isset($_POST['ticket_service_type'])){
     // print_r($_FILES);
     // die();
     if(isset($_POST['ticket_date']) && $_POST['ticket_date']) {
-      $_POST['ticket_date'] = date('Y-m-d', strtotime($_POST['ticket_date']));
+      $_POST['ticket_date'] = gw_date('Y-m-d', gw_strtotime($_POST['ticket_date']));
     } else {
-      $_POST['ticket_date'] = date('Y-m-d');
+      $_POST['ticket_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['ticket_service_type']) && $_POST['ticket_service_type']) { } else {
@@ -108,9 +108,9 @@ if(isset($_POST['ticket_service_type'])){
       $_POST['ticket_report_by'] = 0;
     }
 
-    $asset_type_id = !empty($_POST['asset_type_id']) ? implode(',', $_POST['asset_type_id']) : NULL;
-    $asset_id = !empty($_POST['asset_id']) ? implode(',', $_POST['asset_id']) : NULL;
-    $interval = !empty($_POST['interval']) ? implode(',', $_POST['interval']) : NULL;
+    $asset_type_id = !empty($_POST['asset_type_id']) ? gw_implode(',', $_POST['asset_type_id']) : NULL;
+    $asset_id = !empty($_POST['asset_id']) ? gw_implode(',', $_POST['asset_id']) : NULL;
+    $interval = !empty($_POST['interval']) ? gw_implode(',', $_POST['interval']) : NULL;
 
     $res_n_code = mysql_query("SELECT * FROM tickets_table ORDER BY ticket_id DESC LIMIT 1",$link);
     $n_code = mysql_fetch_array($res_n_code);
@@ -119,10 +119,10 @@ if(isset($_POST['ticket_service_type'])){
     $res_n_coplx = mysql_query("SELECT * FROM tbl_add_building_info WHERE bldid=".$_POST['ticket_complex'],$link);
     if($n_coplx = mysql_fetch_array($res_n_coplx)) {
       // $copx = str_replace(" ","",$n_coplx['name']);
-      $copx = trim(str_replace(' ','',$n_coplx['name']));
+      $copx = gw_trim(str_replace(' ','',$n_coplx['name']));
     }
     
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = "000001";
     $m_no = 1;
     $max_st = "TK_".$copx.'/';
@@ -131,7 +131,7 @@ if(isset($_POST['ticket_service_type'])){
         $max = $n_code['ticket_no'];
         // echo $max;
         // $max_no = substr($max, 9);
-        $max_no = explode('-', $max);
+        $max_no = gw_explode('-', $max);
         if(isset($max_no[1]) && $max_no[1]) {
           $m_no = $max_no[1];
         } else {
@@ -139,9 +139,9 @@ if(isset($_POST['ticket_service_type'])){
         }
 
         if(isset($max_no['0']) && $max_no['0']) {
-          $max_yr = explode('/', $max_no['0']);
+          $max_yr = gw_explode('/', $max_no['0']);
 
-          if(isset($max_yr[1]) && $year == $max_yr[1]) {
+          if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
             $increment = (int)$m_no + 1;
             $ticket_no = $max_st.sprintf("%06d", $increment);
           } else {
@@ -169,7 +169,7 @@ if(isset($_POST['ticket_service_type'])){
             $max = $n_code['ticket_no'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = explode('-', $max);
+                $max_no = gw_explode('-', $max);
                 if(isset($max_no[1]) && $max_no[1]) {
                   $m_no = $max_no[1];
                 } else {
@@ -177,9 +177,9 @@ if(isset($_POST['ticket_service_type'])){
                 }
 
                 if(isset($max_no['0']) && $max_no['0']) {
-                  $max_yr = explode('/', $max_no['0']);
+                  $max_yr = gw_explode('/', $max_no['0']);
 
-                  if(isset($max_yr[1]) && $year == $max_yr[1]) {
+                  if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
                     $increment = (int)$max_rid + 1;
                     $ticket_no = $max_st.sprintf("%06d", $increment);
                   } else {
@@ -201,10 +201,10 @@ if(isset($_POST['ticket_service_type'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Tickets'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -222,7 +222,7 @@ if(isset($_POST['ticket_service_type'])){
             $last_id = mysql_insert_id();    
             // $last_id = 1;    
           
-            $tck_img_item=count($_FILES['ticket_image']['name']);
+            $tck_img_item=gw_count($_FILES['ticket_image']['name']);
             // $tck_img_hdn_item=count($_POST['ticket_image_hdn']);
             $ticket_image=$_FILES['ticket_image'];
             // $ticket_image_hdn=$_POST['ticket_image_hdn'];
@@ -231,16 +231,16 @@ if(isset($_POST['ticket_service_type'])){
             // print_r($_POST['invoice_item_type'][0]);
             // die();
                   
-            for($i=0;$i<$tck_img_item;$i++) {
+            for($i=0;gw_rel($i, '<', $tck_img_item);$i++) {
                 if($_FILES['ticket_image']['name'][$i]!='') {  
                     $t_img = '';
-                    if((!empty($_FILES["ticket_image"])) && ($_FILES['ticket_image']['error'][$i] == 0)) {
+                    if((!empty($_FILES["ticket_image"])) && (gw_num($_FILES['ticket_image']['error'][$i]) == 0)) {
                       // print_r($_FILES['ticket_image']['name'][$i]);die();
                       $filename = basename($_FILES['ticket_image']['name'][$i]);
-                      $ext = substr($filename, strrpos($filename, '.') + 1);
+                      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
                       if(($ext == "jpg" && $_FILES["ticket_image"]["type"][$i] == 'image/jpeg') || ($ext == "png" && $_FILES["ticket_image"]["type"][$i] == 'image/png') || ($ext == "gif" && $_FILES["ticket_image"]["type"][$i] == 'image/gif')){   
-                        $temp = explode(".",$_FILES["ticket_image"]["name"][$i]);
-                        $newfilename = NewGuid() . '.' .end($temp);
+                        $temp = gw_explode(".",$_FILES["ticket_image"]["name"][$i]);
+                        $newfilename = NewGuid() . '.' .gw_end($temp);
                         move_uploaded_file($_FILES["ticket_image"]["tmp_name"][$i], ROOT_PATH . '/img/upload/tck_img/' . $newfilename);
                         $t_img = $newfilename;
                       }
@@ -254,21 +254,21 @@ if(isset($_POST['ticket_service_type'])){
                 }  
             }
 
-            $tck_vid_item=count($_FILES['ticket_video']['name']);
+            $tck_vid_item=gw_count($_FILES['ticket_video']['name']);
             // $tck_vid_hdn_item=count($_POST['ticket_video_hdn']);
             $ticket_video=$_FILES['ticket_video'];
             // $ticket_video_hdn=$_POST['ticket_video_hdn'];
 
-            for($i=0;$i<$tck_vid_item;$i++) {
+            for($i=0;gw_rel($i, '<', $tck_vid_item);$i++) {
                 if($_FILES['ticket_video']['name'][$i]!='') {  
                     $t_vid = '';
-                    if((!empty($_FILES["ticket_video"])) && ($_FILES['ticket_video']['error'][$i] == 0)) {
+                    if((!empty($_FILES["ticket_video"])) && (gw_num($_FILES['ticket_video']['error'][$i]) == 0)) {
                       // print_r($_FILES['ticket_video']['name'][$i]);die();
                       $filename = basename($_FILES['ticket_video']['name'][$i]);
-                      $ext = substr($filename, strrpos($filename, '.') + 1);
+                      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
                       
-                      $temp = explode(".",$_FILES["ticket_video"]["name"][$i]);
-                      $newfilename = NewGuid() . '.' .end($temp);
+                      $temp = gw_explode(".",$_FILES["ticket_video"]["name"][$i]);
+                      $newfilename = NewGuid() . '.' .gw_end($temp);
                       move_uploaded_file($_FILES["ticket_video"]["tmp_name"][$i], ROOT_PATH . '/img/upload/tck_vid/' . $newfilename);
                       $t_vid = $newfilename;
                     }
@@ -281,7 +281,7 @@ if(isset($_POST['ticket_service_type'])){
                 }  
             }
 
-            if($_POST['ticket_status'] == 2) {
+            if(gw_num($_POST['ticket_status']) == 2) {
               if(isset($_POST['ticket_ref_complaint']) && $_POST['ticket_ref_complaint']) {
                 $sql_com = "UPDATE `tbl_add_complain` SET `c_re`='yes',`status`='closed' WHERE complain_id='".$_POST['ticket_ref_complaint']."'";
                 mysql_query($sql_com,$link);
@@ -296,10 +296,10 @@ if(isset($_POST['ticket_service_type'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Tickets'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -312,8 +312,8 @@ if(isset($_POST['ticket_service_type'])){
         // echo $sqlupdate;die();
         $query= mysql_query($sqlupdate,$link);
         if($query) {
-            $tck_img_item=count($_FILES['ticket_image']['name']);
-            $tck_img_hdn_item=count($_POST['ticket_image_hdn']);
+            $tck_img_item=gw_count($_FILES['ticket_image']['name']);
+            $tck_img_hdn_item=gw_count($_POST['ticket_image_hdn']);
             $ticket_image=$_FILES['ticket_image'];
             $ticket_image_hdn=$_POST['ticket_image_hdn'];
             
@@ -325,16 +325,16 @@ if(isset($_POST['ticket_service_type'])){
             mysql_query($sqlx,$link);
                   
             if($tck_img_item) {
-              for($i=0;$i<$tck_img_item;$i++) {
+              for($i=0;gw_rel($i, '<', $tck_img_item);$i++) {
                   if($_FILES['ticket_image']['name'][$i]!='') {  
                       $t_img = '';
-                      if((!empty($_FILES["ticket_image"])) && ($_FILES['ticket_image']['error'][$i] == 0)) {
+                      if((!empty($_FILES["ticket_image"])) && (gw_num($_FILES['ticket_image']['error'][$i]) == 0)) {
                         // print_r($_FILES['ticket_image']['name'][$i]);die();
                         $filename = basename($_FILES['ticket_image']['name'][$i]);
-                        $ext = substr($filename, strrpos($filename, '.') + 1);
+                        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
                         if(($ext == "jpg" && $_FILES["ticket_image"]["type"][$i] == 'image/jpeg') || ($ext == "png" && $_FILES["ticket_image"]["type"][$i] == 'image/png') || ($ext == "gif" && $_FILES["ticket_image"]["type"][$i] == 'image/gif')){   
-                          $temp = explode(".",$_FILES["ticket_image"]["name"][$i]);
-                          $newfilename = NewGuid() . '.' .end($temp);
+                          $temp = gw_explode(".",$_FILES["ticket_image"]["name"][$i]);
+                          $newfilename = NewGuid() . '.' .gw_end($temp);
                           move_uploaded_file($_FILES["ticket_image"]["tmp_name"][$i], ROOT_PATH . '/img/upload/tck_img/' . $newfilename);
                           $t_img = $newfilename;
                         }
@@ -350,7 +350,7 @@ if(isset($_POST['ticket_service_type'])){
             }
 
             if($tck_img_hdn_item) {
-              for($i=0;$i<$tck_img_hdn_item;$i++) {
+              for($i=0;gw_rel($i, '<', $tck_img_hdn_item);$i++) {
                   if($_POST['ticket_image_hdn'][$i]!='') {  
                       $t_img = $_POST['ticket_image_hdn'][$i];
                       
@@ -364,24 +364,24 @@ if(isset($_POST['ticket_service_type'])){
               }
             }
 
-            $tck_vid_item=count($_FILES['ticket_video']['name']);
-            $tck_vid_hdn_item=count($_POST['ticket_video_hdn']);
+            $tck_vid_item=gw_count($_FILES['ticket_video']['name']);
+            $tck_vid_hdn_item=gw_count($_POST['ticket_video_hdn']);
             $ticket_video=$_FILES['ticket_video'];
             $ticket_video_hdn=$_POST['ticket_video_hdn'];
 
             $sqly= "DELETE FROM `tickets_videos` WHERE ticket_id = ".$_POST['ticket_id'];
             mysql_query($sqly,$link);
 
-            for($i=0;$i<$tck_vid_item;$i++) {
+            for($i=0;gw_rel($i, '<', $tck_vid_item);$i++) {
                 if($_FILES['ticket_video']['name'][$i]!='') {  
                     $t_vid = '';
-                    if((!empty($_FILES["ticket_video"])) && ($_FILES['ticket_video']['error'][$i] == 0)) {
+                    if((!empty($_FILES["ticket_video"])) && (gw_num($_FILES['ticket_video']['error'][$i]) == 0)) {
                       // print_r($_FILES['ticket_video']['name'][$i]);die();
                       $filename = basename($_FILES['ticket_video']['name'][$i]);
-                      $ext = substr($filename, strrpos($filename, '.') + 1);
+                      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
                       
-                      $temp = explode(".",$_FILES["ticket_video"]["name"][$i]);
-                      $newfilename = NewGuid() . '.' .end($temp);
+                      $temp = gw_explode(".",$_FILES["ticket_video"]["name"][$i]);
+                      $newfilename = NewGuid() . '.' .gw_end($temp);
                       move_uploaded_file($_FILES["ticket_video"]["tmp_name"][$i], ROOT_PATH . '/img/upload/tck_vid/' . $newfilename);
                       $t_vid = $newfilename;
                     }
@@ -395,7 +395,7 @@ if(isset($_POST['ticket_service_type'])){
             }
 
             if($tck_vid_hdn_item) {
-              for($i=0;$i<$tck_vid_hdn_item;$i++) {
+              for($i=0;gw_rel($i, '<', $tck_vid_hdn_item);$i++) {
                   if($_POST['ticket_video_hdn'][$i]!='') {  
                       $t_vid = $_POST['ticket_video_hdn'][$i];
                       
@@ -409,7 +409,7 @@ if(isset($_POST['ticket_service_type'])){
               }
             }
 
-            if($_POST['ticket_status'] == 2) {
+            if(gw_num($_POST['ticket_status']) == 2) {
               if(isset($_POST['ticket_ref_complaint']) && $_POST['ticket_ref_complaint']) {
                 $sql_com = "UPDATE `tbl_add_complain` SET `c_re`='yes',`status`='closed' WHERE complain_id='".$_POST['ticket_ref_complaint']."'";
                 // echo $sql_com;die();
@@ -429,11 +429,11 @@ if(isset($_POST['ticket_service_type'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -527,7 +527,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Reference</option>
                                     <?php $res_com_ref = mysql_query("SELECT * FROM tbl_add_complain Where status='open' ORDER BY complain_id DESC",$link);
                                     while($com_ref = mysql_fetch_array($res_com_ref)) { ?>
-                                        <option value="<?php echo $com_ref['complain_id'] ?>" <?php if($ticket_ref_complaint == $com_ref['complain_id']){echo 'selected';}?> > <?php echo $com_ref['complaint_code']; ?> </option>
+                                        <option value="<?php echo $com_ref['complain_id'] ?>" <?php if(gw_eq($ticket_ref_complaint , $com_ref['complain_id'])){echo 'selected';}?> > <?php echo $com_ref['complaint_code']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -541,7 +541,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select service</option>
                                     <?php $res_stype = mysql_query("SELECT * FROM service_types ORDER BY serv_type_id DESC",$link);
                                     while($stype = mysql_fetch_array($res_stype)) { ?>
-                                        <option value="<?php echo $stype['serv_type_id'] ?>" <?php if($ticket_service_type == $stype['serv_type_id']){echo 'selected';}?> > <?php echo $stype['service_type']; ?> </option>
+                                        <option value="<?php echo $stype['serv_type_id'] ?>" <?php if(gw_eq($ticket_service_type , $stype['serv_type_id'])){echo 'selected';}?> > <?php echo $stype['service_type']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -555,7 +555,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Complex</option>
                                     <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
                                     while($row_cpomplex = mysql_fetch_array($result_complex)) { ?>
-                                        <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if($ticket_complex == $row_cpomplex['bldid']){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
+                                        <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if(gw_eq($ticket_complex , $row_cpomplex['bldid'])){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -593,7 +593,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Service Urgency</option>
 
                                     <?php foreach ($ts_urgency as $tsu_key => $tsu_value) {
-                                      if($tsu_key == $ticket_service_urgency) {
+                                      if(gw_eq($tsu_key , $ticket_service_urgency)) {
                                         echo '<option selected value="'.$tsu_key.'">'.$tsu_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tsu_key.'">'.$tsu_value.'</option>';
@@ -611,7 +611,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Bill Type</option>
 
                                     <?php foreach ($t_bills as $tbil_key => $tbil_value) {
-                                      if($tbil_key == $ticket_bill) {
+                                      if(gw_eq($tbil_key , $ticket_bill)) {
                                         echo '<option selected value="'.$tbil_key.'">'.$tbil_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tbil_key.'">'.$tbil_value.'</option>';
@@ -637,7 +637,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Status</option>
 
                                     <?php foreach ($t_sts as $tsts_key => $tsts_value) {
-                                      if($tsts_key == $ticket_status) {
+                                      if(gw_eq($tsts_key , $ticket_status)) {
                                         echo '<option selected value="'.$tsts_key.'">'.$tsts_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tsts_key.'">'.$tsts_value.'</option>';
@@ -674,10 +674,10 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <?php
                                     $result_asset_types = mysql_query("SELECT asset_id, type_name FROM bmms_asset_types WHERE status = 1 ORDER BY type_name ASC", $link);
                                     if ($result_asset_types) {
-                                        $selected_asset_types = $asset_type_id ? explode(',', $asset_type_id) : [];
+                                        $selected_asset_types = $asset_type_id ? gw_explode(',', $asset_type_id) : [];
                                         while ($row_asset_type = mysql_fetch_array($result_asset_types)) {
-                                            $selected = in_array($row_asset_type['asset_id'], $selected_asset_types) ? 'selected' : '';
-                                            echo '<option value="' . $row_asset_type['asset_id'] . '" ' . $selected . '>' . htmlspecialchars($row_asset_type['type_name']) . '</option>';
+                                            $selected = gw_in_array($row_asset_type['asset_id'], $selected_asset_types) ? 'selected' : '';
+                                            echo '<option value="' . $row_asset_type['asset_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_asset_type['type_name']) . '</option>';
                                         }
                                         mysql_free_result($result_asset_types);
                                     }
@@ -693,10 +693,10 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <?php
                                     $result_assets = mysql_query("SELECT asset_type_id, asset_type FROM tbl_asset_type ORDER BY asset_type ASC", $link);
                                     if ($result_assets) {
-                                        $selected_assets = $asset_id ? explode(',', $asset_id) : [];
+                                        $selected_assets = $asset_id ? gw_explode(',', $asset_id) : [];
                                         while ($row_asset = mysql_fetch_array($result_assets)) {
-                                            $selected = in_array($row_asset['asset_type_id'], $selected_assets) ? 'selected' : '';
-                                            echo '<option value="' . $row_asset['asset_type_id'] . '" ' . $selected . '>' . htmlspecialchars($row_asset['asset_type']) . '</option>';
+                                            $selected = gw_in_array($row_asset['asset_type_id'], $selected_assets) ? 'selected' : '';
+                                            echo '<option value="' . $row_asset['asset_type_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_asset['asset_type']) . '</option>';
                                         }
                                         mysql_free_result($result_assets);
                                     }
@@ -711,9 +711,9 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <select name="interval[]" id="interval" class="form-control" multiple>
                                     <?php
                                     $interval_options = ['Daily', 'Weekly', 'Bi Weekly', 'Monthly', 'Quarterly', 'Half Yearly', 'Yearly'];
-                                    $selected_intervals = $interval ? explode(',', $interval) : [];
+                                    $selected_intervals = $interval ? gw_explode(',', $interval) : [];
                                     foreach ($interval_options as $option) {
-                                        $selected = in_array($option, $selected_intervals) ? 'selected' : '';
+                                        $selected = gw_in_array($option, $selected_intervals) ? 'selected' : '';
                                         echo '<option value="' . $option . '" ' . $selected . '>' . $option . '</option>';
                                     }
                                     ?>

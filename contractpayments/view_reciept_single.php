@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -201,13 +201,13 @@ if($contractownertype=="4")
                     $invoicequerydue = mysql_query("SELECT a.* FROM payment_transactions a where a.payment_bill_id='".$invoicerow['payment_bill_id']."'");
                     $totalpaid = 0;
                   while($invoicerowdue = mysql_fetch_array($invoicequerydue)){
-                        $totalpaid = $totalpaid+$invoicerowdue['payment_amount_paid'];            
+                        $totalpaid = gw_num($totalpaid)+gw_num($invoicerowdue['payment_amount_paid']);            
                   }
                   
-                  $dueamount=$invoicerow['total_amount']-$totalpaid;
+                  $dueamount=gw_num($invoicerow['total_amount'])-gw_num($totalpaid);
                 
                 ?>
-                <?php if($dueamount<0){ echo 0; }else{
+                <?php if(gw_num($dueamount)<0){ echo 0; }else{
               echo   $dueamount;  }?>
             </div>
             <div class="recieptrow">

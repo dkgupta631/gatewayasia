@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Receipt templates (2026-12-16):
  *   tax      – Tax Receipt (official receipt with company header and VAT No.)
  *   non_tax  – Non Tax Receipt (plain official receipt)
@@ -37,9 +37,9 @@ function gateway_receipt_template_key($layout, $has_invoice_tax, $stored) {
 
 /* Same tax amount as shown on the invoice, including older amounts derived from its totals. */
 function gateway_receipt_invoice_has_tax($invoice) {
-    $tax = is_numeric($invoice['invoice_tax']) ? (float)$invoice['invoice_tax']
-        : max(0, (float)$invoice['invoice_net_total'] - (float)$invoice['invoice_sub_total']);
-    return $tax != 0;
+    $tax = gw_is_numeric($invoice['invoice_tax']) ? (float)$invoice['invoice_tax']
+        : gw_max(0, (float)$invoice['invoice_net_total'] - (float)$invoice['invoice_sub_total']);
+    return gw_num($tax) != 0;
 }
 
 /* Receipt templates for one invoice: array('default' => key, 'options' => key => name).
@@ -48,7 +48,7 @@ function gateway_receipt_invoice_has_tax($invoice) {
 function gateway_receipt_invoice_templates($invoice_id, $stored, $link) {
     require_once __DIR__ . '/../templates/template_helpers.php';
     $invoice_id = (int)$invoice_id;
-    $result = $invoice_id > 0 ? mysql_query("SELECT i.*, b.ownername AS gateway_document_developer
+    $result = gw_num($invoice_id) > 0 ? mysql_query("SELECT i.*, b.ownername AS gateway_document_developer
         FROM invoice i
         LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
         LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(i.invoice_complex,0))
@@ -63,7 +63,7 @@ function gateway_receipt_invoice_templates($invoice_id, $stored, $link) {
         isset($invoice['invoice_template']) ? $invoice['invoice_template'] : ''));
     $default = gateway_receipt_template_key($layout, gateway_receipt_invoice_has_tax($invoice), '');
     $ticked = gateway_biller_templates($biller, $link);
-    $offered = array_merge($ticked['receipt'], array($default, (string)$stored));
+    $offered = gw_array_merge($ticked['receipt'], array($default, (string)$stored));
     return array('default' => $default,
         'options' => array_intersect_key(gateway_receipt_template_options(), array_flip($offered)));
 }

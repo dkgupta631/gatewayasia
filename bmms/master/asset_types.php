@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 // File: bmms/master/asset_types.php
 include('../../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
@@ -12,9 +12,9 @@ $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id 
 $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Asset Types'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
-    if($accs_row['list'] == 1) {
+    if(gw_num($accs_row['list']) == 1) {
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -39,10 +39,10 @@ $msg = '';
 
 if(isset($_POST['submitmainstage'])){
   if($_POST['hdnSpid'] == '0'){
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Asset Types'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
-        if($accs_row['add'] == 1) {
+        if(gw_num($accs_row['add']) == 1) {
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -54,7 +54,7 @@ if(isset($_POST['submitmainstage'])){
     // Auto-generate type code with ATC prefix
     $result_count = mysql_query("SELECT COUNT(*) as total FROM bmms_asset_types", $link);
     $count_row = mysql_fetch_array($result_count);
-    $next_number = $count_row['total'] + 1;
+    $next_number = gw_num($count_row['total']) + 1;
     $auto_type_code = 'ATC' . $next_number;
 
     // Check if code already exists and increment if needed
@@ -79,10 +79,10 @@ if(isset($_POST['submitmainstage'])){
       $msg = 'Error: Failed to add asset type.';
     }
   } else {
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Asset Types'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
-        if($accs_row['edit'] == 1) {
+        if(gw_num($accs_row['edit']) == 1) {
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -117,11 +117,11 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
   }
 }
 
-if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Asset Types'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
-      if($accs_row['delete'] == 1) {
+      if(gw_num($accs_row['delete']) == 1) {
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -172,12 +172,12 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
             <div class="table-form-inp">
               <label for="ddlStatus">Status:</label>
               <select name="ddlStatus" id="ddlStatus" class="form-control">
-                <option value="1" <?php if($status == 1) echo 'selected'; ?>>Enable</option>
-                <option value="0" <?php if($status == 0) echo 'selected'; ?>>Disable</option>
+                <option value="1" <?php if(gw_num($status) == 1) echo 'selected'; ?>>Enable</option>
+                <option value="0" <?php if(gw_num($status) == 0) echo 'selected'; ?>>Disable</option>
               </select>
             </div>
             <div class="flex-end fars buttonrightclass">
-              <?php if($role_qu['role_id'] == 15){ ?>
+              <?php if(gw_num($role_qu['role_id']) == 15){ ?>
                 <input disabled type="submit" name="submitmainstage" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
               <?php } else { ?>
                 <input type="submit" name="submitmainstage" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
@@ -220,8 +220,8 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                     <tr>
                       <td><?php echo $row['type_code']; ?></td>
                       <td><?php echo $row['type_name']; ?></td>
-                      <td><?php echo ($row['status'] == 1) ? 'Enable' : 'Disable'; ?></td>
-                      <?php if($role_qu['role_id'] == 15){ ?>
+                      <td><?php echo (gw_num($row['status']) == 1) ? 'Enable' : 'Disable'; ?></td>
+                      <?php if(gw_num($role_qu['role_id']) == 15){ ?>
                         <td>
                           <a disabled class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>bmms/master/asset_types.php?spid=<?php echo $row['asset_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a>
                           <a disabled class="btn btn-danger" data-toggle="tooltip" onclick="deleteAssetType(<?php echo $row['asset_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>

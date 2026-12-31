@@ -1,14 +1,14 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Unit'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -157,8 +157,8 @@ $form_url = WEB_URL . "unit/unit_status_history.php";
                   <td><?php echo $row['contreact_ref_no']; ?></td>
                   <td><?php echo $row['renter_profile'] !== '' ? $row['renter_profile'] : '-'; ?></td>
                   <td><?php echo $owner_profile !== '' ? $owner_profile : '-'; ?></td>
-                  <td><?php echo $row['contract_checkin'] ? date('d-m-Y', strtotime($row['contract_checkin'])) : '-'; ?></td>
-                  <td><?php echo $row['contract_check_out'] ? date('d-m-Y', strtotime($row['contract_check_out'])) : '-'; ?></td>
+                  <td><?php echo $row['contract_checkin'] ? gw_date('d-m-Y', gw_strtotime($row['contract_checkin'])) : '-'; ?></td>
+                  <td><?php echo $row['contract_check_out'] ? gw_date('d-m-Y', gw_strtotime($row['contract_check_out'])) : '-'; ?></td>
                   <td><?php echo $status; ?></td>
                 </tr>
               <?php } mysql_close($link); ?>

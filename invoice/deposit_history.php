@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -27,10 +27,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Deposit History'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -97,7 +97,7 @@ $form_url = WEB_URL . "invoice/deposit_history.php";
 
     <div class="gj_filt_invoice">
       <form action="<?php echo $form_url; ?>" method="get" enctype="multipart/form-data" style="display:flex; gap:15px; flex-wrap:wrap; " class="table-form input-main margin-top-50"> 
-        <?php /* keep RCON / SCON type when filtering (2026-12-25) */ if(isset($_GET['type']) && in_array($_GET['type'],array('rental','deal'),true)) { ?><input type="hidden" name="type" value="<?php echo $_GET['type']; ?>"><?php } ?>
+        <?php /* keep RCON / SCON type when filtering (2026-12-25) */ if(isset($_GET['type']) && gw_in_array($_GET['type'],array('rental','deal'),true)) { ?><input type="hidden" name="type" value="<?php echo $_GET['type']; ?>"><?php } ?>
         <!--<div class="gj_srh_complex_sec">-->
           <select id="buildingselect" name="srh_complex" class="gj_srh_complex" style="width:20%;">
               <option value="">Select Complex</option>
@@ -105,7 +105,7 @@ $form_url = WEB_URL . "invoice/deposit_history.php";
                 $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                   while($buildrow = mysql_fetch_array($buildings)){
                       $selected = false;
-                      if(!empty($_GET["srh_complex"])&& $_GET["srh_complex"]==$buildrow['bldid']){
+                      if(!empty($_GET["srh_complex"])&& gw_eq($_GET["srh_complex"],$buildrow['bldid'])){
                           $selected=true;
                       }
                       ?>
@@ -122,7 +122,7 @@ $form_url = WEB_URL . "invoice/deposit_history.php";
                   $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '".$_GET["srh_complex"]."'",$link);
                   while($row = mysql_fetch_array($floors_all)){
                       $selected = false;
-                      if(!empty($_GET["srh_section"])&&$_GET["srh_section"]==$row['building_floor_id']){
+                      if(!empty($_GET["srh_section"])&&gw_eq($_GET["srh_section"],$row['building_floor_id'])){
                           $selected=true;
                       }
                       ?>
@@ -140,7 +140,7 @@ $form_url = WEB_URL . "invoice/deposit_history.php";
                   $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".$_GET["srh_section"],$link);;
                   while($row = mysql_fetch_array($units_all)){
                       $selected = false;
-                      if(!empty($_GET["srh_unit"])&&$_GET["srh_unit"]==$row['uid']){
+                      if(!empty($_GET["srh_unit"])&&gw_eq($_GET["srh_unit"],$row['uid'])){
                           $selected=true;
                       }
                       ?>
@@ -154,7 +154,7 @@ $form_url = WEB_URL . "invoice/deposit_history.php";
 
         <!-- <input type="text" name="srh_cust_no" id="srh_cust_no" class="gj_srh_cust_no" placeholder="Contact No"> -->
 
-        <input type="date" name="srh_date" id="srh_date" value="<?php if(!empty($_GET["srh_date"])){echo htmlspecialchars((string)$_GET["srh_date"], ENT_QUOTES, 'UTF-8');}?>" class="gj_srh_date" placeholder="Date" style="width:20%;">
+        <input type="date" name="srh_date" id="srh_date" value="<?php if(!empty($_GET["srh_date"])){echo gw_htmlspecialchars((string)$_GET["srh_date"], ENT_QUOTES, 'UTF-8');}?>" class="gj_srh_date" placeholder="Date" style="width:20%;">
 
 
         <button type="submit" class="btn btn-success gj_srh_unit_but" style="border-radius:7px;">Submit</button>
@@ -219,7 +219,7 @@ $form_url = WEB_URL . "invoice/deposit_history.php";
     $inv_type = " and a.type='" . $_GET['type'] . "'";
 }
               
-              if($role_qu['role_id'] == 15 OR $role_qu['asigned_role_id'] == 15){
+              if(gw_num($role_qu['role_id']) == 15 OR gw_num($role_qu['asigned_role_id']) == 15){
             $where_user=" AND a.user_id='".$user_id."'";       
 
             $result = mysql_query("SELECT a.*, tbl_contract.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM deposit_history as a LEFT JOIN tbl_contract ON tbl_contract.contract_id = a.contract_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_contract.contract_entity_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id where a.deposit_id IS NOT NULL".$where_user.$inv_compl_qry.$inv_sd_qry.$inv_unt_qry.$inv_date_qry.$inv_type);
@@ -236,15 +236,15 @@ $form_url = WEB_URL . "invoice/deposit_history.php";
               </td>
                 
               <td>
-                <?php if($row['c_status'] == 1) {
+                <?php if(gw_num($row['c_status']) == 1) {
                   echo '<p class="badge badge-pill badge-success label-success gj_inv_badge">Open</p>';
-                } if($row['c_status'] == 2) {
+                } if(gw_num($row['c_status']) == 2) {
                   echo '<p class="badge badge-pill badge-success label-primary gj_inv_badge">Ended</p>';
-                } if($row['c_status'] == 3) {
+                } if(gw_num($row['c_status']) == 3) {
                   echo '<p class="badge badge-pill badge-success label-danger gj_inv_badge">Closed</p>';
                 } ?>
 
-                <?php if($row['contract_extension'] == 2) {
+                <?php if(gw_num($row['contract_extension']) == 2) {
                   echo '<p class="badge badge-pill badge-success label-warning gj_inv_badge">Contract Terminated</p>';
                 } ?>
               </td>
@@ -255,7 +255,7 @@ $form_url = WEB_URL . "invoice/deposit_history.php";
 
               <td>
                 <?php if(isset($row['deposit_date']) && $row['deposit_date']) { 
-                  echo date('d-m-Y', strtotime($row['deposit_date']));
+                  echo gw_date('d-m-Y', gw_strtotime($row['deposit_date']));
                 } else {
                   echo "------";
                 } ?>

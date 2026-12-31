@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../../php_compat.php'; include('../header.php');
 include_once get_lang_path('lang_unit_list.php');
 
 $srh_complex = '';
@@ -96,8 +96,8 @@ $form_url = EPMS_URL . "unit/unit_status_history.php";
 
               while($row = mysql_fetch_array($result)){?>
                 <tr>
-                  <td><?php echo date('d-m-Y', strtotime($row['from_date'])); ?></td>
-                  <td><?php echo date('d-m-Y', strtotime($row['to_date'])); ?></td>
+                  <td><?php echo gw_date('d-m-Y', gw_strtotime($row['from_date'])); ?></td>
+                  <td><?php echo gw_date('d-m-Y', gw_strtotime($row['to_date'])); ?></td>
                   <td><?php if($row['unit_status']=="1"){echo "Active";} else if($row['unit_status']=="2"){echo "OOO";}else{echo "Deactive";} ?></td>
                 </tr>
               <?php } mysql_close($link); ?>

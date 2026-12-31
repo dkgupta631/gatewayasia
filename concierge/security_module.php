@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -10,10 +10,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Security Module'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -31,10 +31,10 @@ $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
 if(isset($_POST['quick_security_update']) && $_POST['quick_security_update'] == '1'){
-  if($_SESSION['login_type'] != 5) {
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Security Module'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
-      if($accs_row['edit'] != 1) {
+      if(gw_num($accs_row['edit']) != 1) {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         die();
       }
@@ -47,8 +47,8 @@ if(isset($_POST['quick_security_update']) && $_POST['quick_security_update'] == 
   $quick_seq_module_id = isset($_POST['seq_module_id']) ? (int)$_POST['seq_module_id'] : 0;
   $quick_action_taken = (isset($_POST['seq_action_taken']) && $_POST['seq_action_taken'] === 'closed') ? 'closed' : 'open';
   $quick_status = $quick_action_taken === 'closed' ? 2 : 1;
-  $quick_remarks = isset($_POST['seq_remarks']) ? mysql_real_escape_string(trim($_POST['seq_remarks']), $link) : '';
-  if($quick_seq_module_id > 0) {
+  $quick_remarks = isset($_POST['seq_remarks']) ? mysql_real_escape_string(gw_trim($_POST['seq_remarks']), $link) : '';
+  if(gw_num($quick_seq_module_id) > 0) {
     $quick_update_sql = "UPDATE seq_module_table SET seq_action_taken='$quick_action_taken', seq_remarks='$quick_remarks', seq_module_status='$quick_status', updated_at=NOW() WHERE seq_module_id='$quick_seq_module_id' AND seq_module_status != 2 AND (seq_action_taken IS NULL OR seq_action_taken != 'closed')";
     mysql_query($quick_update_sql, $link);
   }
@@ -56,13 +56,13 @@ if(isset($_POST['quick_security_update']) && $_POST['quick_security_update'] == 
   redirectTo(WEB_URL . "concierge/security_module.php?m=quickup");
   die();
 }
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Security Module'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -75,7 +75,7 @@ if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
   // Closed incidents are retained as final records and cannot be deleted.
   $sqlx = "DELETE FROM `seq_module_table` WHERE seq_module_id = $security_id AND seq_module_status != 2 AND (seq_action_taken IS NULL OR seq_action_taken != 'closed')";
   mysql_query($sqlx,$link);
-  if (mysql_affected_rows($link) > 0) {
+  if (gw_num(mysql_affected_rows($link)) > 0) {
     $sqlxx= "DELETE FROM `seq_module_images` WHERE seq_module_id = $security_id";
     mysql_query($sqlxx,$link);
     $sqlxxx= "DELETE FROM `seq_module_videos` WHERE seq_module_id = $security_id";
@@ -165,7 +165,7 @@ if(isset($_GET['srh_seq_date']) && $_GET['srh_seq_date']){ } else {
                       <?php
                       $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                         while($buildrow = mysql_fetch_array($buildings)){ 
-                          if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                          if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                             <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                           <?php } else { ?>
                             <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -198,8 +198,8 @@ if(isset($_GET['srh_seq_date']) && $_GET['srh_seq_date']){ } else {
                 <label for="srh_seq_status">Status :</label>
                 <select id="srh_seq_status" name="srh_seq_status" class="gj_srh_seq_status form-control">
                   <option value="">All</option>
-                  <option <?php if(isset($_GET['srh_seq_status']) && $_GET['srh_seq_status'] == 1) { echo "selected"; } ?> value="1">Open</option>
-                  <option <?php if(isset($_GET['srh_seq_status']) && $_GET['srh_seq_status'] == 2) { echo "selected"; } ?> value="2">Closed</option>
+                  <option <?php if(isset($_GET['srh_seq_status']) && gw_num($_GET['srh_seq_status']) == 1) { echo "selected"; } ?> value="1">Open</option>
+                  <option <?php if(isset($_GET['srh_seq_status']) && gw_num($_GET['srh_seq_status']) == 2) { echo "selected"; } ?> value="2">Closed</option>
                 </select>
               </div>
 
@@ -233,10 +233,10 @@ if(isset($_GET['srh_seq_date']) && $_GET['srh_seq_date']){ } else {
 
               if((int)$_SESSION['login_type'] == 1) {
                 // Developers can view security records for every complex assigned to them.
-                $developer_building_ids = !empty($_SESSION['building_ids']) ? array_map('intval', $_SESSION['building_ids']) : array();
+                $developer_building_ids = !empty($_SESSION['building_ids']) ? gw_array_map('intval', $_SESSION['building_ids']) : array();
                 if(!empty($developer_building_ids)) {
-                  $hs_clx_qry = " AND tbl_add_building_info.bldid IN (".implode(',', $developer_building_ids).")";
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex'] && in_array((int)$_GET['srh_complex'], $developer_building_ids)) {
+                  $hs_clx_qry = " AND tbl_add_building_info.bldid IN (".gw_implode(',', $developer_building_ids).")";
+                  if(isset($_GET['srh_complex']) && $_GET['srh_complex'] && gw_in_array((int)$_GET['srh_complex'], $developer_building_ids)) {
                     $hs_clx_qry = " AND tbl_add_building_info.bldid='".(int)$_GET['srh_complex']."'";
                   }
                 } else {
@@ -265,23 +265,23 @@ if(isset($_GET['srh_seq_date']) && $_GET['srh_seq_date']){ } else {
               }
 
               if(isset($_GET['srh_seq_date']) && $_GET['srh_seq_date']){
-                $s_date = date('Y-m-d', strtotime($_GET['srh_seq_date']));
+                $s_date = gw_date('Y-m-d', gw_strtotime($_GET['srh_seq_date']));
                 $hs_date_qry=" AND a.seq_module_date <='".$s_date."' AND a.seq_module_date >='".$s_date."'";
               }
               $result = mysql_query("SELECT a.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM seq_module_table as a LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.seq_module_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id WHERE a.seq_module_id IS NOT NULL".$hs_date_qry.$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_sts_qry);
               while($row = mysql_fetch_array($result)){
                 
               ?>
-                <tr<?php echo ($row['seq_module_status'] == 2 || $row['seq_action_taken'] === 'closed') ? ' class="security-closed-row"' : ''; ?>>
+                <tr<?php echo (gw_num($row['seq_module_status']) == 2 || $row['seq_action_taken'] === 'closed') ? ' class="security-closed-row"' : ''; ?>>
                   <td>
                     <?php echo $row['seq_module_code']; ?>
                   </td>
                     
                   <td>
                     <?php if($row['seq_module_time']) {
-                      echo date('d-m-Y h:i A', strtotime($row['seq_module_time']));
+                      echo gw_date('d-m-Y h:i A', gw_strtotime($row['seq_module_time']));
                     } else if($row['seq_module_date']) {
-                      echo date('d-m-Y', strtotime($row['seq_module_date']));
+                      echo gw_date('d-m-Y', gw_strtotime($row['seq_module_date']));
                     } else {
                       echo "-----";
                     } ?>
@@ -301,9 +301,9 @@ if(isset($_GET['srh_seq_date']) && $_GET['srh_seq_date']){ } else {
 
                    <td>
                     <?php 
-                    if($row['seq_module_status'] == 1) {
+                    if(gw_num($row['seq_module_status']) == 1) {
                       echo "Open";
-                    } else if($row['seq_module_status'] == 2) {
+                    } else if(gw_num($row['seq_module_status']) == 2) {
                       echo "Closed";
                     } else {
                       echo "-----";
@@ -313,13 +313,13 @@ if(isset($_GET['srh_seq_date']) && $_GET['srh_seq_date']){ } else {
                  
                     <td>
                         <div style="display:flex;">
-                              <?php if($row['seq_module_status'] == 1) { ?>
+                              <?php if(gw_num($row['seq_module_status']) == 1) { ?>
                             <a class="btn btn-primary"  style="padding-top:8px;" data-toggle="tooltip" href="<?php echo WEB_URL.'concierge/add_security_module.php?id='.$row['seq_module_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
 
                             <a class="btn btn-danger"  style="padding-top:8px;" data-toggle="tooltip" onclick="deleteTicket(<?php echo $row['seq_module_id']; ?>);" href="javascript:void(0);" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                         <?php } ?>
-                        <?php if($row['seq_module_status'] == 1 && $row['seq_action_taken'] !== 'closed') { ?>
-                        <button type="button" class="btn btn-warning quick-security-update" style="padding-top:8px;" data-id="<?php echo (int)$row['seq_module_id']; ?>" data-action="<?php echo $row['seq_action_taken'] === 'closed' ? 'closed' : 'open'; ?>" data-remarks="<?php echo htmlspecialchars($row['seq_remarks'], ENT_QUOTES, 'UTF-8'); ?>" data-toggle="tooltip" title="Quick Update"><i class="fa fa-check"></i></button>
+                        <?php if(gw_num($row['seq_module_status']) == 1 && $row['seq_action_taken'] !== 'closed') { ?>
+                        <button type="button" class="btn btn-warning quick-security-update" style="padding-top:8px;" data-id="<?php echo (int)$row['seq_module_id']; ?>" data-action="<?php echo $row['seq_action_taken'] === 'closed' ? 'closed' : 'open'; ?>" data-remarks="<?php echo gw_htmlspecialchars($row['seq_remarks'], ENT_QUOTES, 'UTF-8'); ?>" data-toggle="tooltip" title="Quick Update"><i class="fa fa-check"></i></button>
                         <?php } else { ?>
                         <span class="label label-default" style="margin:8px 0 0 8px;">Closed</span>
                         <?php } ?>

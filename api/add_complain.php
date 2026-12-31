@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 include("status.php");
 include("../config.php");
@@ -11,24 +11,24 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 } 
 
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
    //   echo "sdsd";
     $filename = basename($_FILES['uploaded_file']['name']);
     //echo $filename;
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     //echo $ext;
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -110,7 +110,7 @@ if(empty($unit)){
 $res_n_code = mysql_query("SELECT * FROM tbl_add_complain ORDER BY complain_id DESC LIMIT 1",$link);
 $n_code = mysql_fetch_array($res_n_code);
 
- $year = date('Y');
+ $year = gw_date('Y');
     $max_id = "000001";
     $max_st = "COM/";
     $max_st = $max_st.$year.'-';
@@ -118,11 +118,11 @@ $n_code = mysql_fetch_array($res_n_code);
         $max = $n_code['complaint_code'];
         // echo $max;
         if(($max)) {
-            $max_no = substr($max, 9);
-            $max_y = substr($max, 4);
-            $max_yr = explode('-', $max_y);
+            $max_no = gw_substr($max, 9);
+            $max_y = gw_substr($max, 4);
+            $max_yr = gw_explode('-', $max_y);
 
-            if(isset($max_yr[0]) && $year == $max_yr[0]) {
+            if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
               $increment = (int)$max_no + 1;
               $complaint_code = $max_st.sprintf("%06d", $increment);
             } else {
@@ -148,11 +148,11 @@ $n_code = mysql_fetch_array($res_n_code);
             $max = $n_code['complaint_code'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = substr($max, 9);
-                $max_y = substr($max, 4);
-                $max_yr = explode('-', $max_y);
+                $max_no = gw_substr($max, 9);
+                $max_y = gw_substr($max, 4);
+                $max_yr = gw_explode('-', $max_y);
 
-                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                   $increment = (int)$max_rid + 1;
                   $complaint_code = $max_st.sprintf("%06d", $increment);
                 } else {

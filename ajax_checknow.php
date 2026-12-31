@@ -1,18 +1,18 @@
-<?php 
+<?php require_once __DIR__ . '/php_compat.php'; 
 include('config.php');
 session_start();
 
 $building_id = isset($_POST['build']) ? (int)$_POST['build'] : 0;
 $floor_id = isset($_POST['floorid']) ? (int)$_POST['floorid'] : 0;
-$unit_type = isset($_POST['unittype']) ? strtolower(trim($_POST['unittype'])) : '0';
-$unit_code = isset($_POST['unitcode']) ? trim($_POST['unitcode']) : '0';
+$unit_type = isset($_POST['unittype']) ? strtolower(gw_trim($_POST['unittype'])) : '0';
+$unit_code = isset($_POST['unitcode']) ? gw_trim($_POST['unitcode']) : '0';
 $profile_type = isset($_POST['rdtype']) ? $_POST['rdtype'] : '';
 
 $where = array('c.bldid=' . $building_id);
-if ($floor_id > 0) {
+if (gw_num($floor_id) > 0) {
     $where[] = 'a.building_floor_id=' . $floor_id;
 }
-if (in_array($unit_type, array('rent', 'sale', 'both'), true)) {
+if (gw_in_array($unit_type, array('rent', 'sale', 'both'), true)) {
     if ($unit_type === 'rent') {
         $where[] = "a.unit_availability IN ('available_for_rent','available_for_both')";
     } elseif ($unit_type === 'sale') {
@@ -40,7 +40,7 @@ $unitfields = mysql_query("SELECT a.*, b.*, c.*, d.*, e.*
         WHERE latest_contract.contract_entity_id=a.uid
         ORDER BY latest_contract.contract_id DESC LIMIT 1
     )
-    WHERE " . implode(' AND ', $where) . " ORDER BY a.uid DESC");
+    WHERE " . gw_implode(' AND ', $where) . " ORDER BY a.uid DESC");
 
 //$empresult = mysql_query("SELECT *,mt.member_type FROM tbl_add_employee e inner join tbl_add_member_type mt on mt.member_id = e.e_designation where e.eid= '" . $_POST['build'] . "'",$link);
   //$emprow = mysql_fetch_array($empresult);
@@ -87,13 +87,13 @@ $unitfields = mysql_query("SELECT a.*, b.*, c.*, d.*, e.*
                 <td><?php echo $rowsfds['price']; ?></td>
                 <td><?php  echo $rowsfds['unit_sale_price']; ?></td>
                 <?php
-                    if($rowsfds['net_amount_for_sale']>=$rowsfds['unit_sale_price']){
+                    if(gw_rel($rowsfds['net_amount_for_sale'], '>=', $rowsfds['unit_sale_price'])){
                       $salecolor="greenlargenew";
                     }else{
                       $salecolor="redlargenew";
                     }
 
-                    if($rowsfds['net_amount_for_rent']>=$rowsfds['price']){
+                    if(gw_rel($rowsfds['net_amount_for_rent'], '>=', $rowsfds['price'])){
                       $rencolor="greenlargenew";
                     }else{
                       $rencolor="redlargenew";
@@ -134,7 +134,7 @@ $unitfields = mysql_query("SELECT a.*, b.*, c.*, d.*, e.*
               </tr>
              <!--  <tr>
            <td><a target="_blank" href="<?php //echo WEB_URL.'building/viewbuilding_floor.php?id='.$rowsfds['building_floor_id']; ?>"><?php //echo $rowsfds['floor_no']; ?></a></td>
-                <td><a target="_blank" href="<?php //echo WEB_URL.'unit/viewunit.php?id='.$rowsfds['uid']; ?>"><?php// echo $rowsfds['unit_no']; ?></a></td>
+                <td><a target="_blank" href="<?php //echo WEB_URL.'unit/viewunit.php?id='.$rowsfds['uid']; ?>"><?php // echo $rowsfds['unit_no']; ?></a></td>
                 <td><?php //echo $rowsfds['unit_booking_type']; ?></td>
                 <td><?php //echo $rowsfds['unitcode']; ?></td>
                 

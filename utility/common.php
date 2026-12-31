@@ -1,14 +1,14 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 function generateStrongPassword($length = 9, $add_dashes = false, $available_sets = 'luds')
 {
 	$sets = array();
-	if(strpos($available_sets, 'l') !== false)
+	if(gw_strpos($available_sets, 'l') !== false)
 		$sets[] = 'abcdefghjkmnpqrstuvwxyz';
-	if(strpos($available_sets, 'u') !== false)
+	if(gw_strpos($available_sets, 'u') !== false)
 		$sets[] = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-	if(strpos($available_sets, 'd') !== false)
+	if(gw_strpos($available_sets, 'd') !== false)
 		$sets[] = '23456789';
-	if(strpos($available_sets, 's') !== false)
+	if(gw_strpos($available_sets, 's') !== false)
 		$sets[] = '!@#$%&*?';
 
 	$all = '';
@@ -20,7 +20,7 @@ function generateStrongPassword($length = 9, $add_dashes = false, $available_set
 	}
 
 	$all = str_split($all);
-	for($i = 0; $i < $length - count($sets); $i++)
+	for($i = 0; gw_num($i) < gw_num($length) - gw_count($sets); $i++)
 		$password .= $all[array_rand($all)];
 
 	$password = str_shuffle($password);
@@ -28,12 +28,12 @@ function generateStrongPassword($length = 9, $add_dashes = false, $available_set
 	if(!$add_dashes)
 		return $password;
 
-	$dash_len = floor(sqrt($length));
+	$dash_len = gw_floor(sqrt($length));
 	$dash_str = '';
-	while(strlen($password) > $dash_len)
+	while(gw_strlen($password) > gw_num($dash_len))
 	{
-		$dash_str .= substr($password, 0, $dash_len) . '-';
-		$password = substr($password, $dash_len);
+		$dash_str .= gw_substr($password, 0, $dash_len) . '-';
+		$password = gw_substr($password, $dash_len);
 	}
 	$dash_str .= $password;
 	return $dash_str;

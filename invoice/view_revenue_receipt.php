@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -10,13 +10,13 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "invoice/add_invoice.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $lead_id = 0;
 $receipt_ref_no = 0;
 $deal_id = 0;
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = $_GET['lead_id'];
 }
 
@@ -72,7 +72,7 @@ if(isset($_GET['id']) && $_GET['id']){
         $result_invids = mysql_query("SELECT a.* FROM other_revenues as a WHERE a.revenue_id=".$orr_rowcheck['revenue_id']);
         $row_invids = mysql_fetch_array($result_invids);
         if($row_invids) {
-            $result_biller = mysql_query("SELECT * from biller_profiles where biller_profile_id = '" . (int) $row_invids[revenue_developer]. "'",$link);
+            $result_biller = mysql_query("SELECT * from biller_profiles where biller_profile_id = '" . (int) $row_invids['revenue_developer']. "'",$link);
             $rows_biller = mysql_fetch_array($result_biller);
             if($rows_biller) {
                 $biller_company_name = $rows_biller['company_name'];
@@ -167,9 +167,9 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <div class="gj_vwinv_cus_dets3">
                                     <p class="gj_vwinv_no">Payment Receipt No : <?php echo $receipt_no; ?></p>
 
-                                    <p class="gj_vwinv_vat_isdate">Payment Date : <?php echo date('d-m-Y', strtotime($receipt_date)); ?></p>
+                                    <p class="gj_vwinv_vat_isdate">Payment Date : <?php echo gw_date('d-m-Y', gw_strtotime($receipt_date)); ?></p>
 
-                                    <p class="gj_vwinv_vat_billdate">Period : <?php echo date('d-m-Y', strtotime($receipt_date)); ?> - <?php echo date('d-m-Y', strtotime($receipt_due_date)); ?></p>
+                                    <p class="gj_vwinv_vat_billdate">Period : <?php echo gw_date('d-m-Y', gw_strtotime($receipt_date)); ?> - <?php echo gw_date('d-m-Y', gw_strtotime($receipt_due_date)); ?></p>
                                 </div>
                             </td>
                         </tr>

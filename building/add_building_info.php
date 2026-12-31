@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_building_info.php');
@@ -59,12 +59,12 @@ if(isset($_POST['txtBName'])){
 
 //for image upload
 function uploadImage(){
-	if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+	if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
 	  $filename = basename($_FILES['uploaded_file']['name']);
-	  $ext = substr($filename, strrpos($filename, '.') + 1);
+	  $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
 	  if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-	  	$temp = explode(".",$_FILES["uploaded_file"]["name"]);
-	  	$newfilename = NewGuid() . '.' .end($temp);
+	  	$temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+	  	$newfilename = NewGuid() . '.' .gw_end($temp);
 		move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
 		return $newfilename;
 	  }
@@ -77,11 +77,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }	
 ?>
@@ -142,7 +142,7 @@ function NewGuid() {
             <?php 
 				  	$rs = mysql_query("SELECT * FROM tbl_add_year_setup order by y_id ASC",$link);
 					while($rows = mysql_fetch_array($rs)){?>
-            <option <?php if($building_make_year == $rows['y_id']){echo 'selected';}?> value="<?php echo $rows['y_id'];?>"><?php echo $rows['xyear'];?></option>
+            <option <?php if(gw_eq($building_make_year , $rows['y_id'])){echo 'selected';}?> value="<?php echo $rows['y_id'];?>"><?php echo $rows['xyear'];?></option>
             <?php }mysql_close($link); ?>
           </select>
         </div>

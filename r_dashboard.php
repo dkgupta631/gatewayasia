@@ -1,4 +1,4 @@
-<?php include('header_ten.php'); ?>
+<?php require_once __DIR__ . '/php_compat.php'; include('header_ten.php'); ?>
 <?php include('customfunctions.php'); ?>
 <?php
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_left_menu.php');
@@ -42,13 +42,13 @@ $maxprice = 0;
 $minprice = 0;
 $i=1;
 foreach($pricenewarray as $au){
-  if($i==1){
+  if(gw_num($i)==1){
     $minprice = $au;
   }
-  if($au<$minprice){
+  if(gw_rel($au, '<', $minprice)){
     $minprice = $au;
   }
-  if($au>$maxprice){
+  if(gw_rel($au, '>', $maxprice)){
     $maxprice = $au;
   }
   $i++;
@@ -65,17 +65,17 @@ $addinfo = 'none';
 if(isset($_POST["submit"]))
 {
   $date = str_replace('/', '-', $_POST['txtcheckin']);
-    $checkin_date = date('Y-m-d', strtotime($date));
+    $checkin_date = gw_date('Y-m-d', gw_strtotime($date));
     
     $date1 = str_replace('/', '-', $_POST['txtcheckout']);
-    $checkout_date = date('Y-m-d', strtotime($date1));
+    $checkout_date = gw_date('Y-m-d', gw_strtotime($date1));
     $bookingstatus="onprocess";
 
 /*$result = mysql_query("SELECT * FROM tbl_booking ORDER BY booking_id DESC LIMIT 1",$link);
   while($row = mysql_fetch_array($result)){
 
   }*/ 
-$sql = "INSERT INTO tbl_booking(owner_id,renter_id,booking_block_id,block_status,booking_type,appointment_date,check_in,check_out,price,notes,status,created_by,created_by_type,created_date) values('$_POST[txtownerid]','$_POST[txtRName]','$_POST[blockid]','$_POST[blockstatus]','$_POST[txtBType]','$_POST[txtappointment]','$checkin_date','$checkout_date','$_POST[txtprice]','$_POST[txt_booking_notes]','$bookingstatus','" . $_SESSION['objLogin']['user_id'] . "','" . $_SESSION['login_type'] . "','" .date("Y-m-d"). "')";
+$sql = "INSERT INTO tbl_booking(owner_id,renter_id,booking_block_id,block_status,booking_type,appointment_date,check_in,check_out,price,notes,status,created_by,created_by_type,created_date) values('$_POST[txtownerid]','$_POST[txtRName]','$_POST[blockid]','$_POST[blockstatus]','$_POST[txtBType]','$_POST[txtappointment]','$checkin_date','$checkout_date','$_POST[txtprice]','$_POST[txt_booking_notes]','$bookingstatus','" . $_SESSION['objLogin']['user_id'] . "','" . $_SESSION['login_type'] . "','" .gw_date("Y-m-d"). "')";
   //mysql_query($sql,$link);
  // $sql = "INSERT INTO tbl_booking(renter_id) values('1')";
 
@@ -163,20 +163,20 @@ $sql = "INSERT INTO tbl_booking(owner_id,renter_id,booking_block_id,block_status
               All Price
             </option>
             <?php
-              $calculator = ($maxprice-$minprice)/5;
+              $calculator = (gw_num($maxprice)-gw_num($minprice))/5;
               $initialamnt = $minprice;
-              for($a=1;$a<=5;$a++){ 
-                $finalamount = $initialamnt+$calculator;
+              for($a=1;gw_num($a)<=5;$a++){ 
+                $finalamount = gw_num($initialamnt)+gw_num($calculator);
                 $display = '$'.$initialamnt.' - $'.$finalamount;
                 $valdisp = $initialamnt.','.$finalamount;
                 ?>
-                    <option value="<?php echo  $valdisp; ?>" <?php if($valdisp == $priceval ){ echo 'selected'; } ?>>
+                    <option value="<?php echo  $valdisp; ?>" <?php if(gw_eq($valdisp , $priceval) ){ echo 'selected'; } ?>>
                       <?php 
                         
                       echo  $display?>
                     </option>
             <?php 
-                $initialamnt = $initialamnt+$calculator;
+                $initialamnt = gw_num($initialamnt)+gw_num($calculator);
              }
              ?>
           </select>

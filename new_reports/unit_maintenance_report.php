@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -13,10 +13,10 @@ if(!isset($_SESSION['objLogin'])){
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Unit Maintenance Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -159,23 +159,23 @@ $form_url = WEB_URL . "new_reports/unit_maintenance_report.php";
 
         <div class="gj_filter_brd_crmb" >
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/unit_maintenance_report.php">Unit Maintenance Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
 
               if(isset($_GET['srh_date']) && $_GET['srh_date']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['srh_date'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['srh_date'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
               }
             ?>
           </ol>
@@ -193,7 +193,7 @@ $form_url = WEB_URL . "new_reports/unit_maintenance_report.php";
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -234,7 +234,7 @@ $form_url = WEB_URL . "new_reports/unit_maintenance_report.php";
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -298,11 +298,11 @@ $form_url = WEB_URL . "new_reports/unit_maintenance_report.php";
         }
         
         $user = '';
-        if($role_qu['asigned_role_id'] == 15){
+        if(gw_num($role_qu['asigned_role_id']) == 15){
         $user = " AND tbl_add_unit.user_id= '".$role_qu['user_id']."'";    
         } 
         
-         if($role_qu['role_id'] == 15){
+         if(gw_num($role_qu['role_id']) == 15){
          $user = " AND tbl_add_unit.user_id= '".$user_id."'";
          }
          
@@ -339,7 +339,7 @@ $form_url = WEB_URL . "new_reports/unit_maintenance_report.php";
                       <td><?php echo $row['o_contact']; ?></td>
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
               <?php } ?>
           </tbody>
       </table>
@@ -416,7 +416,7 @@ $form_url = WEB_URL . "new_reports/unit_maintenance_report.php";
   });
 
   var ttttt = "";
-  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
 
   $(".gj_filter_brd_crmb li").each(function(){
     ttttt+=$(this).text()+' / ';

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $result_all_members_array = mysql_query("SELECT tbl_add_management_committee.* FROM tbl_add_management_committee WHERE tbl_add_management_committee.complex_id = '".$_POST['buildid']."'",$link);

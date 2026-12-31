@@ -171,7 +171,7 @@
 
 </style>
 
-    <?php
+    <?php require_once __DIR__ . '/php_compat.php';
     include('config.php');
     $cms_content = array();
     $result = mysql_query("SELECT * from cms_contents",$link);
@@ -212,7 +212,7 @@
                                         } else {
                                             echo '<li><a href="'.$row_hm['link_url'].'" target="_blank">'.$row_hm['link_name'].'</a></li>';
                                         }
-                                        $iii = $iii + 1;
+                                        $iii = gw_num($iii) + 1;
                                     } ?>
 
                                    <!-- <li class="active"><a href="#home">Home</a></li>
@@ -273,7 +273,7 @@
                                 <li>Total Sub division Allowed <?php echo $result['member_sub_allowed']?></li>
                                 <li>Total Units Allowed <?php echo $result['member_total_allowed']?></li>
                                 <?php  $des= json_decode($result['member_privilege']); 
-                                for($i=0; $i<count($des); $i++){
+                                for($i=0; gw_num($i)<gw_count($des); $i++){
                                     echo "<li>".$des[$i]."</li>";
                                 }
                             ?>
@@ -360,7 +360,7 @@
             </div>
         </div>
         <div class="footer-bottom  text-center">
-            <p><?php echo date('Y'); ?> @Copyright | <a href="home.php"> PMS </a> | All Right Reserved</p>
+            <p><?php echo gw_date('Y'); ?> @Copyright | <a href="home.php"> PMS </a> | All Right Reserved</p>
         </div>
     </footer>
   

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,10 +12,10 @@ if(!isset($_SESSION['objLogin'])){
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Occupancy History Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -40,7 +40,7 @@ if(isset($_GET['xyear'])){
 }
 
 $form_url = WEB_URL . "new_reports/occupancy_history_report.php";
-$occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_company_name()); ?>_".date('dmY')."_occupancy_history_report.doc";
+$occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_company_name()); ?>_".gw_date('dmY')."_occupancy_history_report.doc";
 ?>
 <style type="text/css">
         .top-buffer {
@@ -159,23 +159,23 @@ $occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_com
 
         <div class="gj_filter_brd_crmb" >
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/occupancy_history_report.php">Occupancy History Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
 
               if(isset($_GET['srh_date']) && $_GET['srh_date']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['srh_date'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['srh_date'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
                 // $_GET['srh_date'] = date('Y-m-d');
               }
             ?>
@@ -192,7 +192,7 @@ $occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_com
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -293,10 +293,10 @@ $occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_com
           
           
         $user = '';
-        if($role_qu['asigned_role_id'] == 15){
+        if(gw_num($role_qu['asigned_role_id']) == 15){
         $user = " AND occupancy_history.user_id= '".$role_qu['user_id']."'";    
         } 
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
                 $user = " AND occupancy_history.user_id= '".$user_id."'";
                 }
                 
@@ -317,7 +317,7 @@ $occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_com
                       <span class="gj_occp_time pull-right">
                         <?php  
                         if(isset($row_qry['his_date']) && $row_qry['his_date']){
-                          echo date('d F Y', strtotime($row_qry['his_date']));
+                          echo gw_date('d F Y', gw_strtotime($row_qry['his_date']));
                         } else {
                           echo '------';
                         }
@@ -373,7 +373,7 @@ $occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_com
                           <span>Total Occupancy </span>
                           <span>
                             <?php 
-                              echo number_format((float)$row_qry['total_occupan'], 2, '.', '') .'% Occupancy'; 
+                              echo gw_number_format((float)$row_qry['total_occupan'], 2, '.', '') .'% Occupancy'; 
                             ?>                        
                           </span>
                         </p>
@@ -455,7 +455,7 @@ $occp_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_com
   });
 
   var ttttt = "";
-  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
 
   $(".gj_filter_brd_crmb li").each(function(){
     ttttt+=$(this).text()+' / ';

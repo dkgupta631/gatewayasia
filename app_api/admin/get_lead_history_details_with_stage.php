@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 // required headers
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
@@ -54,7 +54,7 @@ if(($userid == "") && ($authenticationcode == "") && ($leadhisid=="")) {
     $stmt = $admin->getleadhistorydetails($data->leadhistory_id);
     $num = $stmt->rowCount();
    
-    if($num>0) {
+    if(gw_num($num)>0) {
 
          //$lead_arr=array();
 
@@ -83,7 +83,7 @@ if(($userid == "") && ($authenticationcode == "") && ($leadhisid=="")) {
                     
             $stmt1 = $admin->get_all_stagelist($checlist_his_id);
             $num1 = $stmt1->rowCount();
-            if($num1>0) {
+            if(gw_num($num1)>0) {
                 
                  $leadstage_arr=array();
                  $currentstageid ="";
@@ -96,7 +96,7 @@ if(($userid == "") && ($authenticationcode == "") && ($leadhisid=="")) {
                        
                     if($previousmainstageid==""){
                         $j=1;$i=1; 
-                    }else if($currentstageid==$previousmainstageid){
+                    }else if(gw_eq($currentstageid,$previousmainstageid)){
                             $j++;
                         }else{
                            $i++;$j=1;
@@ -123,7 +123,7 @@ if(($userid == "") && ($authenticationcode == "") && ($leadhisid=="")) {
             
                     );
                     
-                    array_push($leadstage_arr, $lead_stage_item);
+                    gw_array_push($leadstage_arr, $lead_stage_item);
                     
                     
             

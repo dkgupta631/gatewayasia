@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -11,10 +11,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contractor'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -55,7 +55,7 @@ if($_SESSION['login_type'] != 5) {
   $res_n_code = mysql_query("SELECT * FROM contractor_table ORDER BY contractor_id DESC LIMIT 1",$link);
   $n_code = mysql_fetch_array($res_n_code);
   
-  $year = date('Y');
+  $year = gw_date('Y');
   $max_id = "001";
   $max_st = "COTR/";
   $max_st = $max_st.$year.'-';
@@ -63,11 +63,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['contractor_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 10);
-          $max_y = substr($max, 5);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 10);
+          $max_y = gw_substr($max, 5);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$max_no + 1;
             $contractor_code = $max_st.sprintf("%03d", $increment);
           } else {
@@ -88,11 +88,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['contractor_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 10);
-          $max_y = substr($max, 5);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 10);
+          $max_y = gw_substr($max, 5);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$clast_pstg_id + 1;
             $contractor_code = $max_st.sprintf("%03d", $increment);
           } else {
@@ -109,45 +109,45 @@ if(isset($_POST['contractor_name'])){
       $_POST['contractor_status'] = 1;
     }
 
-    if((!empty($_FILES["contractor_doc_1"])) && ($_FILES['contractor_doc_1']['error'] == 0)) {
+    if((!empty($_FILES["contractor_doc_1"])) && (gw_num($_FILES['contractor_doc_1']['error']) == 0)) {
       $filename = basename($_FILES['contractor_doc_1']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["contractor_doc_1"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["contractor_doc_1"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["contractor_doc_1"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $contractor_doc_1 = $newfilename;
       /*if(($ext == "jpg" && $_FILES["contractor_doc_1"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["contractor_doc_1"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["contractor_doc_1"]["type"] == 'image/gif')){   
       }*/
     }
 
-    if((!empty($_FILES["contractor_doc_2"])) && ($_FILES['contractor_doc_2']['error'] == 0)) {
+    if((!empty($_FILES["contractor_doc_2"])) && (gw_num($_FILES['contractor_doc_2']['error']) == 0)) {
       $filename = basename($_FILES['contractor_doc_2']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["contractor_doc_2"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["contractor_doc_2"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["contractor_doc_2"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $contractor_doc_2 = $newfilename;
     }
 
-    if((!empty($_FILES["contractor_doc_3"])) && ($_FILES['contractor_doc_3']['error'] == 0)) {
+    if((!empty($_FILES["contractor_doc_3"])) && (gw_num($_FILES['contractor_doc_3']['error']) == 0)) {
       $filename = basename($_FILES['contractor_doc_3']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["contractor_doc_3"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["contractor_doc_3"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["contractor_doc_3"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $contractor_doc_3 = $newfilename;
     }
 
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contractor'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -166,12 +166,12 @@ if(isset($_POST['contractor_name'])){
       echo "<script>window.location.href='".$url."';</script>";
       exit;
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contractor'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -212,11 +212,11 @@ $success = "block";
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -334,8 +334,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                     <div class=" table-form-inp">
             <label for="contractor_status">Status :</label>
             <select class="form-control"name="contractor_status" id="contractor_status">
-              <option <?php if($contractor_status == 1) { echo "selected"; } ?> value='1'>Active</option>
-              <option <?php if($contractor_status == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
+              <option <?php if(gw_num($contractor_status) == 1) { echo "selected"; } ?> value='1'>Active</option>
+              <option <?php if(gw_num($contractor_status) == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
             </select>          
           </div>
                 </div>
@@ -400,13 +400,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contractor'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -460,7 +460,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </thead>
                 <tbody>
                   <?php
-                    if($role_qu['role_id'] == 15){  
+                    if(gw_num($role_qu['role_id']) == 15){  
                     $result = mysql_query("SELECT contractor_table.* FROM contractor_table where contractor_table.user_id='$user_id' order by contractor_table.contractor_id ASC ",$link);
                     }else{
                     $result = mysql_query("SELECT contractor_table.* FROM contractor_table order by contractor_table.contractor_id ASC ",$link);    
@@ -473,7 +473,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <td><?php echo $row['contractor_tel']; ?></td>
                     <td>
                       <?php  
-                      if($row['contractor_status'] == 1) {
+                      if(gw_num($row['contractor_status']) == 1) {
                         echo "Active";
                       } else {
                         echo "Deactive";

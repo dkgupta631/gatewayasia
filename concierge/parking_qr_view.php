@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -8,10 +8,10 @@ if(!isset($_SESSION['objLogin'])){
 include('../qr_code/qrlib.php');
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parkings'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -106,15 +106,15 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
           $filename = $PNG_WEB_DIR.$file;
 
           $park_stas = "Open";
-          if($rowcheck['park_status'] == 2) {
+          if(gw_num($rowcheck['park_status']) == 2) {
             $park_stas = "Closed";
           }
 
           // we building raw data
           $codeContents  = 'BEGIN:VCARD'."\n";
           $codeContents .= 'Parking Code:'.$rowcheck['park_code']."\n";
-          $codeContents .= 'Parking From Date:'.date('d-m-Y h:i A', strtotime($rowcheck['park_from_date_time']))."\n";
-          $codeContents .= 'Parking To Date:'.date('d-m-Y h:i A', strtotime($rowcheck['park_to_date_time']))."\n";
+          $codeContents .= 'Parking From Date:'.gw_date('d-m-Y h:i A', gw_strtotime($rowcheck['park_from_date_time']))."\n";
+          $codeContents .= 'Parking To Date:'.gw_date('d-m-Y h:i A', gw_strtotime($rowcheck['park_to_date_time']))."\n";
           $codeContents .= 'Parking Type:'.$rowcheck['pt_type']."\n";
           $codeContents .= 'Parking Spot:'.$rowcheck['ps_code']."\n";
           $codeContents .= 'Parking Complex:'.$rowcheck['complex']."\n";
@@ -129,7 +129,7 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
           // $codeContents .= 'PHOTO;JPEG;ENCODING=BASE64:'.$c_photo."\n";
           // generating
           // QRcode::png($codeContents, $filename, QR_ECLEVEL_L, 3);
-          QRcode::png($codeContents, $filename, H, 8);
+          QRcode::png($codeContents, $filename, 'H', 8);
 
           $park_qr_code_image = WEB_URL . 'qr_code/temp/' . $file;
         }
@@ -146,8 +146,8 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
             </div>
 
             <p class="gj_qr_dets">Slot No : <?php echo $rowcheck['ps_code']; ?></p>
-            <p class="gj_qr_dets">From : <?php echo date('d-m-Y h:i A', strtotime($rowcheck['park_from_date_time'])); ?></p>
-            <p class="gj_qr_dets">To : <?php echo date('d-m-Y h:i A', strtotime($rowcheck['park_to_date_time'])); ?></p>
+            <p class="gj_qr_dets">From : <?php echo gw_date('d-m-Y h:i A', gw_strtotime($rowcheck['park_from_date_time'])); ?></p>
+            <p class="gj_qr_dets">To : <?php echo gw_date('d-m-Y h:i A', gw_strtotime($rowcheck['park_to_date_time'])); ?></p>
             <p class="gj_qr_dets">Duration : <?php echo $rowcheck['park_total_time']; ?> Mins</p>
             <p class="gj_qr_dets">Amount : $ <?php echo $rowcheck['park_amount_pay']; ?></p>
           </div> 

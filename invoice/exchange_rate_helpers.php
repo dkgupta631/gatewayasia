@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 function gateway_invoice_business_date($connection=null) {
     global $link;
     if($connection===null)$connection=$link;

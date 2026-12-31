@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Property Privileges'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['add'] == 1) {      
+    if(gw_num($accs_row['add']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -31,7 +31,7 @@ if($_SESSION['login_type'] != 5) {
   if(isset($_POST['role'])){
     // print_r($_POST);die();
 
-    if(sizeof($_POST['complex_id']) != 0) {
+    if(gw_count($_POST['complex_id']) != 0) {
       // $sqlx= "DELETE FROM `privileges` WHERE user_type = ".$_POST['role'];
       // mysql_query($sqlx,$link); 
 
@@ -139,7 +139,7 @@ if($_SESSION['login_type'] != 5) {
 
                         <td><?php echo $row_complx['b_address']; ?></td>
                     </tr>
-                    <?php $i = $i+1;
+                    <?php $i = gw_num($i)+1;
                   }
                 } ?>
               </tbody>

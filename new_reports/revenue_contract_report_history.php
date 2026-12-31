@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Revenue Contract Report History'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -153,19 +153,19 @@ $form_url = WEB_URL . "new_reports/revenue_contract_report_history.php";
 
         <div class="gj_filter_brd_crmb" >
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/revenue_contract_report_history.php">Revenue Contract Report</a></li>
 
             <?php  
               if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry'] && (isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry'])){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_sdate_qry'])).' - '.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])).' - '.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';
               } else if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_sdate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])).'</li>';                
               } else if(isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
-                $_GET['hs_sdate_qry'] = date('Y-m-d');
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
+                $_GET['hs_sdate_qry'] = gw_date('Y-m-d');
               }
             ?>
           </ol>
@@ -181,7 +181,7 @@ $form_url = WEB_URL . "new_reports/revenue_contract_report_history.php";
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -219,7 +219,7 @@ $form_url = WEB_URL . "new_reports/revenue_contract_report_history.php";
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -287,7 +287,7 @@ $form_url = WEB_URL . "new_reports/revenue_contract_report_history.php";
         }*/
 
         if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']){
-          $s_date = date("Y-m-d", strtotime($_GET['hs_sdate_qry']));
+          $s_date = gw_date("Y-m-d", gw_strtotime($_GET['hs_sdate_qry']));
           $hs_sdate_qry=" AND revenue_contact_report_history.rcrh_date ='".$s_date."'";
           // $hs_sdate_qry=" AND tbl_contract.contract_checkin <='".$s_date."' AND tbl_contract.contract_check_out >='".$s_date."'";
           // $hs_sdate_qry=" AND tbl_contract.contract_checkin <='".$s_date."' AND tbl_contract.contract_checkin >='".$s_date."'";
@@ -312,7 +312,7 @@ $form_url = WEB_URL . "new_reports/revenue_contract_report_history.php";
         }*/
         
         if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']){
-          $s_date = date("Y-m-d", strtotime($_GET['hs_sdate_qry']));
+          $s_date = gw_date("Y-m-d", gw_strtotime($_GET['hs_sdate_qry']));
           $hs_sdate_qryx=" AND contract_billing.billing_from <='".$s_date."' AND contract_billing.billing_to >='".$s_date."'";
           // $hs_sdate_qry=" AND tbl_contract.contract_checkin <='".$s_date."' AND tbl_contract.contract_check_out >='".$s_date."'";
           // $hs_sdate_qry=" AND tbl_contract.contract_checkin <='".$s_date."' AND tbl_contract.contract_checkin >='".$s_date."'";
@@ -327,13 +327,13 @@ $form_url = WEB_URL . "new_reports/revenue_contract_report_history.php";
           $rent_amount = 0;
 
           $leep = 0;
-          $my_year = date('Y');
-          if ($my_year % 400 == 0) {
+          $my_year = gw_date('Y');
+          if (gw_num($my_year) % 400 == 0) {
             $leep = 1;
           } else {
-            if ($my_year % 4 == 0) {
+            if (gw_num($my_year) % 4 == 0) {
               $leep = 1;
-            } else if ($my_year % 100 == 0) {
+            } else if (gw_num($my_year) % 100 == 0) {
               $leep = 0;
             } else {
               $leep = 0;
@@ -344,29 +344,29 @@ $form_url = WEB_URL . "new_reports/revenue_contract_report_history.php";
           $month = 6;
 
           if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']) {
-            $month = date('m', strtotime($_GET['hs_sdate_qry']));
+            $month = gw_date('m', gw_strtotime($_GET['hs_sdate_qry']));
           } else if(isset($row_qry['billing_from']) && $row_qry['billing_from']) {
-            $month = date('m', strtotime($row_qry['billing_from']));
+            $month = gw_date('m', gw_strtotime($row_qry['billing_from']));
           }
 
-          if($row_qry['billing_daily_rate'] == 2) {
-            if($month == 2) {
-              if($leep == 1) {
+          if(gw_num($row_qry['billing_daily_rate']) == 2) {
+            if(gw_num($month) == 2) {
+              if(gw_num($leep) == 1) {
                 $month_d = 29;
-                $tot_rev = $tot_rev + ($row_qry['billing_monthly_contract_rent']/29);
+                $tot_rev = gw_num($tot_rev) + (gw_num($row_qry['billing_monthly_contract_rent'])/29);
               } else {
                 $month_d = 28;
-                $tot_rev = $tot_rev + ($row_qry['billing_monthly_contract_rent']/28);
+                $tot_rev = gw_num($tot_rev) + (gw_num($row_qry['billing_monthly_contract_rent'])/28);
               }
-            } else if($month == 1 || $month == 3 || $month == 5 || $month == 7 || $month == 8 || $month == 10 || $month == 12) {
+            } else if(gw_num($month) == 1 || gw_num($month) == 3 || gw_num($month) == 5 || gw_num($month) == 7 || gw_num($month) == 8 || gw_num($month) == 10 || gw_num($month) == 12) {
               $month_d = 31;
-              $tot_rev = $tot_rev + ($row_qry['billing_monthly_contract_rent']/31);
-            } else if($month == 4 || $month == 6 || $month == 9 || $month == 11) {
+              $tot_rev = gw_num($tot_rev) + (gw_num($row_qry['billing_monthly_contract_rent'])/31);
+            } else if(gw_num($month) == 4 || gw_num($month) == 6 || gw_num($month) == 9 || gw_num($month) == 11) {
               $month_d = 30;
-              $tot_rev = $tot_rev + ($row_qry['billing_monthly_contract_rent']/30);
+              $tot_rev = gw_num($tot_rev) + (gw_num($row_qry['billing_monthly_contract_rent'])/30);
             }
           } else {
-            $tot_revs = $tot_rev + $row_qry['billing_monthly_contract_rent'];
+            $tot_revs = gw_num($tot_rev) + gw_num($row_qry['billing_monthly_contract_rent']);
             //changed by me $tot_rev to $tot_revs
           }
         }
@@ -382,7 +382,7 @@ $form_url = WEB_URL . "new_reports/revenue_contract_report_history.php";
         }
       ?>
 
-      <h4 class="gj_tot_detal text-right" style="margin-right:25px;">Total Rental Revenue : <b>$ <?php echo number_format((float)$tot_rev, 2, '.', ','); ?></b></h4>
+      <h4 class="gj_tot_detal text-right" style="margin-right:25px;">Total Rental Revenue : <b>$ <?php echo gw_number_format((float)$tot_rev, 2, '.', ','); ?></b></h4>
 
      <div class="box-body bdr-0 input-main bdr-table dt-none  " style="border-radius:10px !important;  ">
           <table class="table sakotable_x_gj table-bordered table-striped dt-responsive tble-cstm" style="border:0 !important;border:1px solid #cccccc2e !important;">
@@ -426,20 +426,20 @@ WHERE tbl_contract.contreact_ref_no='".$row['contract_id']."' and is_active=1 li
                       <td><?php echo $row['complex']; ?></td>
                       <td><?php echo $row['sub_division']; ?></td>
                       <td><?php echo $row['unit']; ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($row['period_from_date'])); ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($row['period_to_date'])); ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($row['period_from_date'])); ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($row['period_to_date'])); ?></td>
                       <td><?php echo $row['cus_name']; ?></td>
                       <td><?php echo $row['cus_no']; ?></td>
                       <td><?php echo $row['contract_id']; ?></td>
                       <td><?php echo $row['status']; ?></td>
 
-                      <td align="right"><?php echo number_format((float)$row['contract_deposit_sum'], 2, '.', ','); ?></td>
-                      <td align="right"><?php echo number_format((float)$row_rent_sum['billing_monthly_contract_rent'], 2, '.', ','); ?></td>
-                      <td align="right"><?php echo number_format((float)$row['revenue'], 2, '.', ','); ?></td>
+                      <td align="right"><?php echo gw_number_format((float)$row['contract_deposit_sum'], 2, '.', ','); ?></td>
+                      <td align="right"><?php echo gw_number_format((float)$row_rent_sum['billing_monthly_contract_rent'], 2, '.', ','); ?></td>
+                      <td align="right"><?php echo gw_number_format((float)$row['revenue'], 2, '.', ','); ?></td>
                       <!-- <td>$ <?php echo $util_tot; ?></td> -->
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
               <?php } ?>
           </tbody>
       </table>
@@ -514,8 +514,8 @@ WHERE tbl_contract.contreact_ref_no='".$row['contract_id']."' and is_active=1 li
     }
   });
 
-  var ttttt = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> \n";
-  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var ttttt = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> \n";
+  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
 
   var d = gwNow(),
     month = '' + (d.getMonth() + 1),

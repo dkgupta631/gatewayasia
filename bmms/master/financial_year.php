@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../header.php');
 
 if (!isset($_SESSION['objLogin'])) {
@@ -16,11 +16,11 @@ $message = '';
 $message_type = 'success';
 
 if (isset($_POST['save_financial_year'])) {
-    $year_label = mysql_real_escape_string(trim($_POST['year_label']), $link);
+    $year_label = mysql_real_escape_string(gw_trim($_POST['year_label']), $link);
     $start_date = isset($_POST['start_date']) ? $_POST['start_date'] : '';
     $end_date = isset($_POST['end_date']) ? $_POST['end_date'] : '';
 
-    if ($year_label === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $start_date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $end_date) || $start_date > $end_date) {
+    if ($year_label === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $start_date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $end_date) || gw_rel($start_date , '>',  $end_date)) {
         $message = 'Enter a financial year label and a valid start and end date.';
         $message_type = 'danger';
     } else {
@@ -59,7 +59,7 @@ if ($financial_year_query && ($financial_year = mysql_fetch_array($financial_yea
         <?php if ($message !== '') { ?>
             <div class="alert alert-<?php echo $message_type; ?> alert-dismissable">
                 <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
-                <?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?>
+                <?php echo gw_htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?>
             </div>
         <?php } ?>
         <div class="box box-info">
@@ -68,16 +68,16 @@ if ($financial_year_query && ($financial_year = mysql_fetch_array($financial_yea
                 <div class="box-body">
                     <div class="form-group">
                         <label for="year_label">Financial Year</label>
-                        <input type="text" id="year_label" name="year_label" class="form-control" placeholder="Example: 2026-2027" required value="<?php echo htmlspecialchars($active_financial_year['year_label'], ENT_QUOTES, 'UTF-8'); ?>">
+                        <input type="text" id="year_label" name="year_label" class="form-control" placeholder="Example: 2026-2027" required value="<?php echo gw_htmlspecialchars($active_financial_year['year_label'], ENT_QUOTES, 'UTF-8'); ?>">
                     </div>
                     <div class="row">
                         <div class="col-md-6 form-group">
                             <label for="start_date">Start Date</label>
-                            <input type="date" id="start_date" name="start_date" class="form-control" required value="<?php echo htmlspecialchars($active_financial_year['start_date'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="date" id="start_date" name="start_date" class="form-control" required value="<?php echo gw_htmlspecialchars($active_financial_year['start_date'], ENT_QUOTES, 'UTF-8'); ?>">
                         </div>
                         <div class="col-md-6 form-group">
                             <label for="end_date">End Date</label>
-                            <input type="date" id="end_date" name="end_date" class="form-control" required value="<?php echo htmlspecialchars($active_financial_year['end_date'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="date" id="end_date" name="end_date" class="form-control" required value="<?php echo gw_htmlspecialchars($active_financial_year['end_date'], ENT_QUOTES, 'UTF-8'); ?>">
                         </div>
                     </div>
                     <p class="text-muted">Saving a new year automatically makes it the active financial year for your developer account.</p>

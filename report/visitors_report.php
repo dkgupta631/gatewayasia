@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Visitors Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -65,7 +65,7 @@ if(isset($_GET['xyear'])){
               <?php 
         $result_floor = mysql_query("SELECT * FROM tbl_visitor order by vid ASC",$link);
           while($row_floor = mysql_fetch_array($result_floor)){?>
-              <option <?php if($v_date == $row_floor['issue_date']){echo 'selected';}?> value="<?php echo $row_floor['issue_date'];?>"><?php echo $row_floor['issue_date'];?></option>
+              <option <?php if(gw_eq($v_date , $row_floor['issue_date'])){echo 'selected';}?> value="<?php echo $row_floor['issue_date'];?>"><?php echo $row_floor['issue_date'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -76,7 +76,7 @@ if(isset($_GET['xyear'])){
               <?php 
             $result_month = mysql_query("SELECT * FROM tbl_add_month_setup order by m_id ASC",$link);
           while($row_month = mysql_fetch_array($result_month)){?>
-              <option <?php if($month_id == $row_month['m_id']){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
+              <option <?php if(gw_eq($month_id , $row_month['m_id'])){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -87,7 +87,7 @@ if(isset($_GET['xyear'])){
               <?php 
             $result_month = mysql_query("SELECT * FROM tbl_add_year_setup order by y_id ASC",$link);
           while($row_month = mysql_fetch_array($result_month)){?>
-              <option <?php if($xyear == $row_month['xyear']){echo 'selected';}?> value="<?php echo $row_month['xyear'];?>"><?php echo $row_month['xyear'];?></option>
+              <option <?php if(gw_eq($xyear , $row_month['xyear'])){echo 'selected';}?> value="<?php echo $row_month['xyear'];?>"><?php echo $row_month['xyear'];?></option>
               <?php } ?>
             </select>
           </div>

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -10,11 +10,11 @@ $user_id = $session['user_id'];
 
 // Developers use the report/module assignments maintained from
 // developer_assign_modules.php; staff roles use the Work Orders list privilege.
-$can_access_work_order_bom = $_SESSION['login_type'] == 5;
-if($_SESSION['login_type'] == 1) {
+$can_access_work_order_bom = gw_num($_SESSION['login_type']) == 5;
+if(gw_num($_SESSION['login_type']) == 1) {
   $developer_module_qry = mysql_query("SELECT id FROM developer_assign_modules WHERE user_id = '" . (int)$user_id . "' AND module_name IN ('Work Orders', 'Maintenance') LIMIT 1", $link);
   $can_access_work_order_bom = $developer_module_qry && mysql_num_rows($developer_module_qry) > 0;
-} elseif($_SESSION['login_type'] != 5) {
+} elseif(gw_num($_SESSION['login_type']) != 5) {
   $accs_qry = mysql_query("SELECT p.`list` FROM privileges p JOIN modules m ON m.module_id = p.module WHERE p.user_type = '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Orders'", $link);
   $accs_row = $accs_qry ? mysql_fetch_array($accs_qry) : false;
   $can_access_work_order_bom = $accs_row && (int)$accs_row['list'] === 1;
@@ -46,10 +46,10 @@ $addinfo = 'none';
 $msg = '';
 
 if(isset($_POST['submitbom'])) {
-  if($_SESSION['login_type'] != 5 && $_SESSION['login_type'] != 1) {
+  if(gw_num($_SESSION['login_type']) != 5 && gw_num($_SESSION['login_type']) != 1) {
     $accs_qry_post = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Orders'",$link);
     if($accs_row = mysql_fetch_array($accs_qry_post)){
-      if($accs_row['edit'] == 1) {
+      if(gw_num($accs_row['edit']) == 1) {
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -67,20 +67,20 @@ if(isset($_POST['submitbom'])) {
   mysql_query("DELETE FROM bmms_work_order_bom_items WHERE work_order_id = '" . (int)$work_order_id . "'", $link);
 
   $insert_count = 0;
-  $total_rows = count($wo_items);
-  for($i = 0; $i < $total_rows; $i++) {
+  $total_rows = gw_count($wo_items);
+  for($i = 0; gw_rel($i , '<',  $total_rows); $i++) {
     $wo_item_id = (int)$wo_items[$i];
     $line_type = isset($item_types[$i]) ? mysql_real_escape_string($item_types[$i]) : '';
-    $description = isset($item_desc[$i]) ? mysql_real_escape_string(trim($item_desc[$i])) : '';
-    $line_no = $i + 1;
+    $description = isset($item_desc[$i]) ? mysql_real_escape_string(gw_trim($item_desc[$i])) : '';
+    $line_no = gw_num($i) + 1;
 
-    if($wo_item_id > 0 && ($line_type === 'Labour' || $line_type === 'Material')) {
+    if(gw_num($wo_item_id) > 0 && ($line_type === 'Labour' || $line_type === 'Material')) {
       $item_result = mysql_query("SELECT wo_item_id FROM bmms_wo_items WHERE wo_item_id = '" . (int)$wo_item_id . "' AND status = 1", $link);
       if(!mysql_fetch_array($item_result)) {
         continue;
       }
-      $cost_price = isset($cost_prices[$i]) && is_numeric($cost_prices[$i]) ? max(0, (float)$cost_prices[$i]) : 0;
-      $selling_price = isset($selling_prices[$i]) && is_numeric($selling_prices[$i]) ? max(0, (float)$selling_prices[$i]) : 0;
+      $cost_price = isset($cost_prices[$i]) && gw_is_numeric($cost_prices[$i]) ? gw_max(0, (float)$cost_prices[$i]) : 0;
+      $selling_price = isset($selling_prices[$i]) && gw_is_numeric($selling_prices[$i]) ? gw_max(0, (float)$selling_prices[$i]) : 0;
       $sql = "INSERT INTO bmms_work_order_bom_items (work_order_id, line_no, wo_item_id, cost_price, selling_price, item_type, description, created_at, created_by) VALUES ('" . (int)$work_order_id . "', '" . (int)$line_no . "', '" . (int)$wo_item_id . "', '" . $cost_price . "', '" . $selling_price . "', '" . $line_type . "', '" . $description . "', NOW(), '" . (int)$user_id . "')";
       if(mysql_query($sql, $link)) {
         $insert_count++;
@@ -89,7 +89,7 @@ if(isset($_POST['submitbom'])) {
   }
 
   $addinfo = 'block';
-  $msg = $insert_count > 0 ? "BOM Saved Successfully" : "No valid BOM item was added.";
+  $msg = gw_num($insert_count) > 0 ? "BOM Saved Successfully" : "No valid BOM item was added.";
 }
 
 $result_items = mysql_query("SELECT wo_item_id, item_name, item_price, selling_price FROM bmms_wo_items WHERE status = 1 ORDER BY item_name ASC",$link);
@@ -108,7 +108,7 @@ if($result_bom) {
   }
 }
 
-if(count($bom_rows) == 0) {
+if(gw_count($bom_rows) == 0) {
   $bom_rows[] = array(
     'wo_item_id' => '',
     'cost_price' => 0,
@@ -120,7 +120,7 @@ if(count($bom_rows) == 0) {
 ?>
 <!-- Content Header (Page header) -->
 <section class="content-header">
-  <h1>BOM for Work Order <?php echo htmlspecialchars($work_order_no); ?></h1>
+  <h1>BOM for Work Order <?php echo gw_htmlspecialchars($work_order_no); ?></h1>
   <ol class="breadcrumb">
     <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i> Home</a></li>
     <li><a href="<?php echo WEB_URL?>bmms/work_order/work_order_list.php">Work Orders</a></li>
@@ -167,7 +167,7 @@ if(count($bom_rows) == 0) {
                       <select class="form-control wo-item-select">
                         <option value="">-- Select Item --</option>
                         <?php foreach($wo_items_list as $item) { ?>
-                          <option value="<?php echo (int)$item['wo_item_id']; ?>" data-cost="<?php echo number_format((float)$item['item_price'], 2, '.', ''); ?>" data-selling-price="<?php echo number_format((float)$item['selling_price'], 2, '.', ''); ?>"><?php echo htmlspecialchars($item['item_name']); ?></option>
+                          <option value="<?php echo (int)$item['wo_item_id']; ?>" data-cost="<?php echo gw_number_format((float)$item['item_price'], 2, '.', ''); ?>" data-selling-price="<?php echo gw_number_format((float)$item['selling_price'], 2, '.', ''); ?>"><?php echo gw_htmlspecialchars($item['item_name']); ?></option>
                         <?php } ?>
                       </select>
                     </td>
@@ -190,19 +190,19 @@ if(count($bom_rows) == 0) {
 
                   <?php foreach($bom_rows as $index => $row): ?>
                     <tr class="bom-row">
-                      <td class="bom-serial"><?php echo $index + 1; ?></td>
+                      <td class="bom-serial"><?php echo gw_num($index) + 1; ?></td>
                       <td>
                         <select name="wo_item_id[]" class="form-control wo-item-select">
                           <option value="">-- Select Item --</option>
                           <?php foreach($wo_items_list as $item) { ?>
-                            <option value="<?php echo (int)$item['wo_item_id']; ?>" data-cost="<?php echo number_format((float)$item['item_price'], 2, '.', ''); ?>" data-selling-price="<?php echo number_format((float)$item['selling_price'], 2, '.', ''); ?>" <?php echo ((int)$item['wo_item_id'] == (int)$row['wo_item_id']) ? 'selected' : ''; ?>>
-                              <?php echo htmlspecialchars($item['item_name']); ?>
+                            <option value="<?php echo (int)$item['wo_item_id']; ?>" data-cost="<?php echo gw_number_format((float)$item['item_price'], 2, '.', ''); ?>" data-selling-price="<?php echo gw_number_format((float)$item['selling_price'], 2, '.', ''); ?>" <?php echo ((int)$item['wo_item_id'] == (int)$row['wo_item_id']) ? 'selected' : ''; ?>>
+                              <?php echo gw_htmlspecialchars($item['item_name']); ?>
                             </option>
                           <?php } ?>
                         </select>
                       </td>
-                      <td><input type="number" name="cost_price[]" class="form-control bom-cost" min="0" step="0.01" value="<?php echo number_format((float)(isset($row['cost_price']) && $row['cost_price'] !== null ? $row['cost_price'] : $row['master_cost_price']), 2, '.', ''); ?>"></td>
-                      <td><input type="number" name="selling_price[]" class="form-control bom-selling-price" min="0" step="0.01" value="<?php echo number_format((float)(isset($row['selling_price']) && $row['selling_price'] !== null ? $row['selling_price'] : $row['master_selling_price']), 2, '.', ''); ?>"></td>
+                      <td><input type="number" name="cost_price[]" class="form-control bom-cost" min="0" step="0.01" value="<?php echo gw_number_format((float)(isset($row['cost_price']) && $row['cost_price'] !== null ? $row['cost_price'] : $row['master_cost_price']), 2, '.', ''); ?>"></td>
+                      <td><input type="number" name="selling_price[]" class="form-control bom-selling-price" min="0" step="0.01" value="<?php echo gw_number_format((float)(isset($row['selling_price']) && $row['selling_price'] !== null ? $row['selling_price'] : $row['master_selling_price']), 2, '.', ''); ?>"></td>
                       <td>
                         <select name="item_type[]" class="form-control item-type-select">
                           <option value="Labour" <?php echo (($row['item_type'] == 'Labour' || $row['item_type'] == '') ? 'selected' : ''); ?>>Labour</option>
@@ -210,7 +210,7 @@ if(count($bom_rows) == 0) {
                         </select>
                       </td>
                       <td>
-                        <textarea name="item_description[]" class="form-control" rows="2" placeholder="Description"><?php echo htmlspecialchars(isset($row['description']) ? $row['description'] : ''); ?></textarea>
+                        <textarea name="item_description[]" class="form-control" rows="2" placeholder="Description"><?php echo gw_htmlspecialchars(isset($row['description']) ? $row['description'] : ''); ?></textarea>
                       </td>
                       <td>
                         <button type="button" class="btn btn-success btn-sm add-bom-row">+</button>

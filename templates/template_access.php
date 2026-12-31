@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* All Templates (2026-12-15): menu/page access check. Loaded by header.php on every page, so it has no other includes. */
 
 /* Who sees the "All Templates" menu and page:
@@ -12,9 +12,9 @@ function gateway_all_templates_allowed($link) {
     if (empty($_SESSION['objLogin']) || !isset($_SESSION['login_type'])) return $allowed = false;
     $type = (int)$_SESSION['login_type'];
     if ($type === 5 || $type === 1) return $allowed = true;
-    if ($type > 5) {
+    if (gw_num($type) > 5) {
         $user_id = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
-        $result = $user_id > 0 ? mysql_query("SELECT 1 FROM staff_assign_modules
+        $result = gw_num($user_id) > 0 ? mysql_query("SELECT 1 FROM staff_assign_modules
             WHERE user_id=$user_id AND module_name='All Templates' LIMIT 1", $link) : false;
         return $allowed = ($result && mysql_num_rows($result) > 0);
     }

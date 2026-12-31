@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -23,7 +23,7 @@ if(isset($_GET['seq_id']) && $_GET['seq_id']) {
 $form_url = WEB_URL . "concierge/add_security_history.php?seq_id=".$seq_module_id;
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 // $t_action = array('1' => 'Fixed','2' => 'Not Fixed','3' => 'Pending');
 
@@ -42,15 +42,15 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 
 $seq_his_id='';
 
-$seq_his_date=date("Y-m-d");
-$seq_his_time=date("Y-m-d H:i:s");
+$seq_his_date=gw_date("Y-m-d");
+$seq_his_time=gw_date("Y-m-d H:i:s");
 $seq_his_staff='';
 $seq_his_action_type='';
 $seq_his_action_desc='';
 $seq_his_doc='';
 $seq_his_video='';
 $seq_his_status=3;
-$updated_at=date("Y-m-d H:i:s");
+$updated_at=gw_date("Y-m-d H:i:s");
 
 if(isset($_POST['seq_his_action_type'])){
     // echo "doing";die();
@@ -58,17 +58,17 @@ if(isset($_POST['seq_his_action_type'])){
     // print_r($_FILES);
     // die();
     if(isset($_POST['seq_his_date']) && $_POST['seq_his_date']) {
-      $_POST['seq_his_date'] = date('Y-m-d', strtotime($_POST['seq_his_date']));
+      $_POST['seq_his_date'] = gw_date('Y-m-d', gw_strtotime($_POST['seq_his_date']));
     } else {
-      $_POST['seq_his_date'] = date('Y-m-d');
+      $_POST['seq_his_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['seq_his_time']) && $_POST['seq_his_time']) {
       $_POST['seq_his_time'] = $_POST['seq_his_date'] .' '.$_POST['seq_his_time'];
 
-      $_POST['seq_his_time'] = date('Y-m-d H:i:s', strtotime($_POST['seq_his_time']));
+      $_POST['seq_his_time'] = gw_date('Y-m-d H:i:s', gw_strtotime($_POST['seq_his_time']));
     } else {
-      $_POST['seq_his_time'] = date('Y-m-d H:i:s');
+      $_POST['seq_his_time'] = gw_date('Y-m-d H:i:s');
     }
 
     if(isset($_POST['seq_his_action_type']) && $_POST['seq_his_action_type']) { } else {
@@ -90,12 +90,12 @@ if(isset($_POST['seq_his_action_type'])){
 
     $add_seq_his_doc = '';
     if($_FILES['seq_his_doc']['name']!='') {  
-      if((!empty($_FILES["seq_his_doc"])) && ($_FILES['seq_his_doc']['error'] == 0)) {
+      if((!empty($_FILES["seq_his_doc"])) && (gw_num($_FILES['seq_his_doc']['error']) == 0)) {
         // print_r($_FILES['seq_his_doc']['name']);die();
         $filename = basename($_FILES['seq_his_doc']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
-        $temp = explode(".",$_FILES["seq_his_doc"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+        $temp = gw_explode(".",$_FILES["seq_his_doc"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["seq_his_doc"]["tmp_name"], ROOT_PATH . '/img/upload/seq_his_img/' . $newfilename);
         $add_seq_his_doc = $newfilename;
       }
@@ -103,12 +103,12 @@ if(isset($_POST['seq_his_action_type'])){
 
     $add_seq_his_video = '';
     if($_FILES['seq_his_video']['name']!='') {  
-      if((!empty($_FILES["seq_his_video"])) && ($_FILES['seq_his_video']['error'] == 0)) {
+      if((!empty($_FILES["seq_his_video"])) && (gw_num($_FILES['seq_his_video']['error']) == 0)) {
         // print_r($_FILES['seq_his_video']['name']);die();
         $filename = basename($_FILES['seq_his_video']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
-        $temp = explode(".",$_FILES["seq_his_video"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+        $temp = gw_explode(".",$_FILES["seq_his_video"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["seq_his_video"]["tmp_name"], ROOT_PATH . '/img/upload/seq_his_vid/' . $newfilename);
         $add_seq_his_video = $newfilename;
       }
@@ -119,10 +119,10 @@ if(isset($_POST['seq_his_action_type'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Security History'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -147,10 +147,10 @@ if(isset($_POST['seq_his_action_type'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Tickets'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -187,11 +187,11 @@ if(isset($_POST['seq_his_action_type'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -285,7 +285,7 @@ if(isset($_GET['id']) && $_GET['id']){
                               <div class="form-group">
                                 <label for="seq_his_time">History Time :</label>
 
-                                <input type="time" name="seq_his_time" id="seq_his_time" value="<?php echo date('H:i:s', strtotime($seq_his_time)); ?>">                      
+                                <input type="time" name="seq_his_time" id="seq_his_time" value="<?php echo gw_date('H:i:s', gw_strtotime($seq_his_time)); ?>">                      
                               </div>
                             </div>
 
@@ -305,7 +305,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Type</option>
                                     <?php $res_stype = mysql_query("SELECT * FROM security_action_types ORDER BY seq_act_type_id DESC",$link);
                                     while($stype = mysql_fetch_array($res_stype)) { ?>
-                                        <option value="<?php echo $stype['seq_act_type_id'] ?>" <?php if($seq_his_action_type == $stype['seq_act_type_id']){echo 'selected';}?> > <?php echo $stype['action_type']; ?> </option>
+                                        <option value="<?php echo $stype['seq_act_type_id'] ?>" <?php if(gw_eq($seq_his_action_type , $stype['seq_act_type_id'])){echo 'selected';}?> > <?php echo $stype['action_type']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -319,7 +319,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Status</option>
 
                                     <?php foreach ($t_sts as $tsts_key => $tsts_value) {
-                                      if($tsts_key == $seq_his_status) {
+                                      if(gw_eq($tsts_key , $seq_his_status)) {
                                         echo '<option selected value="'.$tsts_key.'">'.$tsts_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tsts_key.'">'.$tsts_value.'</option>';

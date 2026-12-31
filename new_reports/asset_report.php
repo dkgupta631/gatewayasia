@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -16,10 +16,10 @@ if(!isset($_SESSION['objLogin'])){
       $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Asset Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -178,27 +178,27 @@ div.dt-buttons{
 
         <div class="gj_filter_brd_crmb">
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/asset_report.php">Asset Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
               
               if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry'] && (isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry'])){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_sdate_qry'])).' - '.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])).' - '.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';
               } else if(isset($_GET['hs_sdate_qry']) && $_GET['hs_sdate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_sdate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_sdate_qry'])).'</li>';                
               } else if(isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
               }
             ?>
           </ol>
@@ -218,7 +218,7 @@ div.dt-buttons{
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -259,7 +259,7 @@ div.dt-buttons{
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -328,12 +328,12 @@ div.dt-buttons{
         }
         
         $user ='';
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
             $user = " AND tbl_unit_asset.user_id= '".$user_id."'";
         }
         $result = mysql_query("SELECT tbl_unit_asset.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no, tbl_asset_type.asset_type as ass_type, tbl_unit_asset.contact_no as con_no, tbl_unit_asset.amount as u_amount, tbl_unit_asset.remarks as u_remarks FROM tbl_unit_asset LEFT JOIN tbl_asset_type ON tbl_asset_type.asset_type_id = tbl_unit_asset.asset_type LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_unit_asset.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id WHERE tbl_unit_asset.unit_asset_id IS NOT NULL".$user.$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_unt_pfl_qry);
         
-        if($role_qu['asigned_role_id'] == 15){
+        if(gw_num($role_qu['asigned_role_id']) == 15){
             $user = " AND tbl_unit_asset.user_id= '".$role_qu['user_id']."'";
             $result = mysql_query("SELECT tbl_unit_asset.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no, tbl_asset_type.asset_type as ass_type, tbl_unit_asset.contact_no as con_no, tbl_unit_asset.amount as u_amount, tbl_unit_asset.remarks as u_remarks FROM tbl_unit_asset LEFT JOIN tbl_asset_type ON tbl_asset_type.asset_type_id = tbl_unit_asset.asset_type LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_unit_asset.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id WHERE tbl_unit_asset.unit_asset_id IS NOT NULL".$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_unt_pfl_qry.$user);
         }
@@ -369,15 +369,15 @@ div.dt-buttons{
                       <td><?php echo $row['unit_no']; ?></td>
                       <td><?php echo $row['ass_type']; ?></td>
                       <td><?php echo $row['asset_name']; ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($row['pur_date'])); ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($row['pur_date'])); ?></td>
                       <td><?php echo $row['pur_place']; ?></td>
                       <td><?php echo $row['con_no']; ?></td>
                       <td><?php echo $row['bill_no']; ?></td>
-                      <td align="right"><?php echo number_format((float)$row['u_amount'], 2, '.', ''); ?></td>
+                      <td align="right"><?php echo gw_number_format((float)$row['u_amount'], 2, '.', ''); ?></td>
                       <td><?php echo $row['u_remarks']; ?></td>
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
               <?php } ?>
           </tbody>
       </table>
@@ -456,7 +456,7 @@ div.dt-buttons{
   });
 
   var ttttt = "";
-  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
  
   $(".gj_filter_brd_crmb li").each(function(){
     ttttt+=$(this).text()+' / ';

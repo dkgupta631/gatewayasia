@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -6,10 +6,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Banners'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -31,11 +31,11 @@ if($_SESSION['login_type'] != 5) {
   $hval = 0;
   if(isset($_POST['heading'])){
     if($_POST['m_id'] == ''){   
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Banners'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -59,11 +59,11 @@ if($_SESSION['login_type'] != 5) {
       header("Location: $url");
     }
     } else{  
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Banners'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -118,11 +118,11 @@ if($_SESSION['login_type'] != 5) {
   function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
   }
   if(isset($_GET['delid'])){
@@ -198,7 +198,7 @@ if($_SESSION['login_type'] != 5) {
           <div class="form-group" id='description_div'>
             <label for="banner_caption">Description :</label><button type="button" class="btn btn-primary" id='row_adder'>Add Row</button>
             <?php if(($description!='')){
-                for($k=0; $k<count($description); $k++){
+                for($k=0; gw_num($k)<gw_count($description); $k++){
                     echo ' <input type="text" name="description[]" id="banner_caption" value="'.$description[$k].'" class="form-control"/>';
                 }
             }
@@ -251,7 +251,7 @@ if($_SESSION['login_type'] != 5) {
                       <td><?php echo $result['heading']; ?></td>
                       <td><?php echo $result['m_amount'].".".$result['s_amount']; ?></td>
                       <td><?php  $des= json_decode($result['description']); 
-                        for($i=0; $i<count($des); $i++){
+                        for($i=0; gw_num($i)<gw_count($des); $i++){
                             echo $des[$i]. ",";
                         }
                       ?></td>

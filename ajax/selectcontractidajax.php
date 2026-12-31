@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 if($_POST['billid']!=NULL){
 		$billid=$_POST['billid'];
@@ -368,10 +368,10 @@ if($_POST['billid']!=NULL){
               <td><?php 
 
               $date = $rowb['deposit_bill_paid_date'];
-              $sec = strtotime($date); 
+              $sec = gw_strtotime($date); 
   
         // convert seconds into a specific format 
-                $date = date("d/m/Y", $sec); 
+                $date = gw_date("d/m/Y", $sec); 
            echo $date; ?></td>
              <td>
               <a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL;?>contractdeposit/view_deposit_reciept.php?id=<?php echo $rowb['deposit_bill_id']; ?>" data-original-title="<?php echo 'View reciept'; ?>"><i class="fa fa-eye"></i>View Reciept</a> 

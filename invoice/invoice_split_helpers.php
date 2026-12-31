@@ -1,7 +1,7 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 function gateway_invoice_split_escape($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 
 function gateway_invoice_split_ensure_table($link) {
@@ -22,28 +22,28 @@ function gateway_invoice_split_ensure_table($link) {
 }
 
 function gateway_invoice_split_item_name($detail, $unitId, $link) {
-    $description = isset($detail['invoice_item_desc']) ? trim((string)$detail['invoice_item_desc']) : '';
+    $description = isset($detail['invoice_item_desc']) ? gw_trim((string)$detail['invoice_item_desc']) : '';
     if ($description !== '') {
         return $description;
     }
 
     $itemId = isset($detail['invoice_item']) ? (int)$detail['invoice_item'] : 0;
     $itemType = isset($detail['invoice_item_type']) ? (string)$detail['invoice_item_type'] : '';
-    if ($itemType === 'Utility' && $unitId > 0) {
+    if ($itemType === 'Utility' && gw_num($unitId) > 0) {
         $result = mysql_query("SELECT m.utility_master_name FROM tbl_unit_utility u LEFT JOIN tbl_utility_master m ON m.utility_master_id=u.utility_mastr_id WHERE u.utility_unit_primary_id='".(int)$unitId."' AND u.unit_utility_id='".$itemId."' LIMIT 1", $link);
-        if ($result && ($row = mysql_fetch_assoc($result)) && trim((string)$row['utility_master_name']) !== '') {
+        if ($result && ($row = mysql_fetch_assoc($result)) && gw_trim((string)$row['utility_master_name']) !== '') {
             return $row['utility_master_name'];
         }
     }
     if ($itemType === 'Payment') {
         $result = mysql_query("SELECT type_name FROM tbl_payment_types WHERE payment_type_id='".$itemId."' LIMIT 1", $link);
-        if ($result && ($row = mysql_fetch_assoc($result)) && trim((string)$row['type_name']) !== '') {
+        if ($result && ($row = mysql_fetch_assoc($result)) && gw_trim((string)$row['type_name']) !== '') {
             return $row['type_name'];
         }
     }
     if ($itemType === 'Laundry') {
         $result = mysql_query("SELECT ldy_itm_name FROM ldy_items_table WHERE ldy_itm_id='".$itemId."' LIMIT 1", $link);
-        if ($result && ($row = mysql_fetch_assoc($result)) && trim((string)$row['ldy_itm_name']) !== '') {
+        if ($result && ($row = mysql_fetch_assoc($result)) && gw_trim((string)$row['ldy_itm_name']) !== '') {
             return $row['ldy_itm_name'];
         }
     }
@@ -59,7 +59,7 @@ function gateway_invoice_split_migrate_legacy_json($invoiceId, $link) {
 
     $invoiceResult = mysql_query("SELECT invoice_split_items FROM invoice WHERE invoice_id='".(int)$invoiceId."' LIMIT 1", $link);
     $invoice = $invoiceResult ? mysql_fetch_assoc($invoiceResult) : false;
-    if (!$invoice || trim((string)$invoice['invoice_split_items']) === '') {
+    if (!$invoice || gw_trim((string)$invoice['invoice_split_items']) === '') {
         return;
     }
 
@@ -86,7 +86,7 @@ function gateway_invoice_split_legacy_items($invoiceId, $link) {
 
     $invoiceResult = mysql_query("SELECT invoice_split_items FROM invoice WHERE invoice_id='".(int)$invoiceId."' LIMIT 1", $link);
     $invoice = $invoiceResult ? mysql_fetch_assoc($invoiceResult) : false;
-    if (!$invoice || trim((string)$invoice['invoice_split_items']) === '') {
+    if (!$invoice || gw_trim((string)$invoice['invoice_split_items']) === '') {
         return array();
     }
 
@@ -99,7 +99,7 @@ function gateway_invoice_split_legacy_items($invoiceId, $link) {
     foreach ($legacyItems as $item) {
         $quantity = isset($item['quantity']) ? (float)$item['quantity'] : 0;
         $rate = isset($item['rate_cents']) ? ((float)$item['rate_cents'] / 100) : (isset($item['unit_rate']) ? (float)$item['unit_rate'] : 0);
-        $total = isset($item['total_cents']) ? ((float)$item['total_cents'] / 100) : (isset($item['total_amount']) ? (float)$item['total_amount'] : round($quantity * $rate, 2));
+        $total = isset($item['total_cents']) ? ((float)$item['total_cents'] / 100) : (isset($item['total_amount']) ? (float)$item['total_amount'] : gw_round(gw_num($quantity) * gw_num($rate), 2));
         $items[] = array(
             'unit_no' => isset($item['unit']) ? (string)$item['unit'] : (isset($item['unit_no']) ? (string)$item['unit_no'] : ''),
             'item_name' => isset($item['item']) ? (string)$item['item'] : (isset($item['item_name']) ? (string)$item['item_name'] : ''),
@@ -153,7 +153,7 @@ function gateway_invoice_split_data($invoiceId, $link) {
 
     $total = 0;
     foreach ($items as $item) {
-        $total += (float)$item['total_amount'];
+        $total = gw_num($total) + gw_num( (float)$item['total_amount']);
     }
 
     return array(
@@ -188,7 +188,7 @@ function gateway_invoice_split_choices($invoiceId, $link) {
     $unitResult = mysql_query($unitSql, $link);
     if ($unitResult) {
         while ($row = mysql_fetch_assoc($unitResult)) {
-            $unitNo = trim((string)$row['unit_no']);
+            $unitNo = gw_trim((string)$row['unit_no']);
             if ($unitNo !== '' && !isset($unitSeen[$unitNo])) {
                 $units[] = array('id' => (int)$row['uid'], 'name' => $unitNo);
                 $unitSeen[$unitNo] = true;
@@ -197,10 +197,10 @@ function gateway_invoice_split_choices($invoiceId, $link) {
     }
 
     $invoiceUnit = (int)$invoice['invoice_unit'];
-    if ($invoiceUnit > 0) {
+    if (gw_num($invoiceUnit) > 0) {
         $fallbackResult = mysql_query("SELECT uid,unit_no FROM tbl_add_unit WHERE uid='$invoiceUnit' LIMIT 1", $link);
         $fallback = $fallbackResult ? mysql_fetch_assoc($fallbackResult) : false;
-        if ($fallback && trim((string)$fallback['unit_no']) !== '' && !isset($unitSeen[$fallback['unit_no']])) {
+        if ($fallback && gw_trim((string)$fallback['unit_no']) !== '' && !isset($unitSeen[$fallback['unit_no']])) {
             array_unshift($units, array('id' => (int)$fallback['uid'], 'name' => (string)$fallback['unit_no']));
             $unitSeen[$fallback['unit_no']] = true;
         }
@@ -219,7 +219,7 @@ function gateway_invoice_split_choices($invoiceId, $link) {
             continue;
         }
         while ($row = mysql_fetch_assoc($itemResult)) {
-            $name = trim((string)$row['item_name']);
+            $name = gw_trim((string)$row['item_name']);
             $key = strtolower($name);
             if ($name !== '' && !isset($itemSeen[$key])) {
                 $items[] = $name;

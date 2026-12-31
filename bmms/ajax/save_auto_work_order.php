@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../config.php');
 session_start();
 header('Content-Type: application/json');
@@ -72,36 +72,36 @@ if(!$current_assignment) {
 }
 
 // Validate schedule date is in the future
-$schedule_timestamp = strtotime($schedule_date);
-$today_timestamp = strtotime(date('Y-m-d'));
-if($schedule_timestamp <= $today_timestamp) {
+$schedule_timestamp = gw_strtotime($schedule_date);
+$today_timestamp = gw_strtotime(gw_date('Y-m-d'));
+if(gw_rel($schedule_timestamp , '<=',  $today_timestamp)) {
     echo json_encode(['success' => false, 'message' => 'Schedule date must be a future date']);
     exit;
 }
 
 // Validate priority values
 $valid_priorities = ['High', 'Medium', 'Low'];
-if(!in_array($priority, $valid_priorities)) {
+if(!gw_in_array($priority, $valid_priorities)) {
     echo json_encode(['success' => false, 'message' => 'Invalid priority value']);
     exit;
 }
 
 // Validate status values
 $valid_statuses = ['Open', 'In Progress', 'Completed', 'On Hold'];
-if(!in_array($status, $valid_statuses)) {
+if(!gw_in_array($status, $valid_statuses)) {
     echo json_encode(['success' => false, 'message' => 'Invalid status value']);
     exit;
 }
 
 // Validate maintenance type values
 $valid_maintenance_types = ['Preventive', 'Routine', 'Scheduled', 'Emergency', 'Corrective'];
-if(!in_array($maintenance_type, $valid_maintenance_types)) {
+if(!gw_in_array($maintenance_type, $valid_maintenance_types)) {
     echo json_encode(['success' => false, 'message' => 'Invalid maintenance type value']);
     exit;
 }
 
 // Validate duration intervals
-if($duration_intervals < 1) {
+if(gw_num($duration_intervals) < 1) {
     echo json_encode(['success' => false, 'message' => 'Duration intervals must be at least 1 day']);
     exit;
 }

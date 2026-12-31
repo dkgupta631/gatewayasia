@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -6,10 +6,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage CMS'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -51,7 +51,7 @@ if($_SESSION['login_type'] != 5) {
   $tt_url = '';
   $lk_url = '';
   $yt_url = '';
-  $updated_at = date('Y-m-d H:i:s');
+  $updated_at = gw_date('Y-m-d H:i:s');
 
   $head_id = '';
   $link_name = '';
@@ -109,12 +109,12 @@ if($_SESSION['login_type'] != 5) {
     $prop_manage_soft_img_save = '';
     $header_logo_save = '';
 
-    if((!empty($_FILES["footer_logo"])) && ($_FILES['footer_logo']['error'] == 0)) {
+    if((!empty($_FILES["footer_logo"])) && (gw_num($_FILES['footer_logo']['error']) == 0)) {
       $filename = basename($_FILES['footer_logo']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["footer_logo"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["footer_logo"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["footer_logo"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["footer_logo"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["footer_logo"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["footer_logo"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $footer_logo_save = 'img/upload/' .$newfilename;
       } 
@@ -122,12 +122,12 @@ if($_SESSION['login_type'] != 5) {
       $footer_logo_save = $_POST['hdn_footer_logo'];
     }
 
-    if((!empty($_FILES["supp_img3"])) && ($_FILES['supp_img3']['error'] == 0)) {
+    if((!empty($_FILES["supp_img3"])) && (gw_num($_FILES['supp_img3']['error']) == 0)) {
       $filename = basename($_FILES['supp_img3']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["supp_img3"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["supp_img3"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["supp_img3"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["supp_img3"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["supp_img3"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["supp_img3"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $supp_img3_save = 'img/upload/' .$newfilename;
       } 
@@ -135,12 +135,12 @@ if($_SESSION['login_type'] != 5) {
       $supp_img3_save = $_POST['hdn_supp_img3'];
     }
 
-    if((!empty($_FILES["supp_img2"])) && ($_FILES['supp_img2']['error'] == 0)) {
+    if((!empty($_FILES["supp_img2"])) && (gw_num($_FILES['supp_img2']['error']) == 0)) {
       $filename = basename($_FILES['supp_img2']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["supp_img2"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["supp_img2"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["supp_img2"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["supp_img2"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["supp_img2"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["supp_img2"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $supp_img2_save = 'img/upload/' .$newfilename;
       } 
@@ -148,12 +148,12 @@ if($_SESSION['login_type'] != 5) {
       $supp_img2_save = $_POST['hdn_supp_img2'];
     }
 
-    if((!empty($_FILES["supp_img1"])) && ($_FILES['supp_img1']['error'] == 0)) {
+    if((!empty($_FILES["supp_img1"])) && (gw_num($_FILES['supp_img1']['error']) == 0)) {
       $filename = basename($_FILES['supp_img1']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["supp_img1"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["supp_img1"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["supp_img1"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["supp_img1"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["supp_img1"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["supp_img1"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $supp_img1_save = 'img/upload/' .$newfilename;
       } 
@@ -161,12 +161,12 @@ if($_SESSION['login_type'] != 5) {
       $supp_img1_save = $_POST['hdn_supp_img1'];
     }
 
-    if((!empty($_FILES["facility_manage_img"])) && ($_FILES['facility_manage_img']['error'] == 0)) {
+    if((!empty($_FILES["facility_manage_img"])) && (gw_num($_FILES['facility_manage_img']['error']) == 0)) {
       $filename = basename($_FILES['facility_manage_img']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["facility_manage_img"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["facility_manage_img"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["facility_manage_img"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["facility_manage_img"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["facility_manage_img"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["facility_manage_img"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $facility_manage_img_save = 'img/upload/' .$newfilename;
       } 
@@ -174,12 +174,12 @@ if($_SESSION['login_type'] != 5) {
       $facility_manage_img_save = $_POST['hdn_facility_manage_img'];
     }
 
-    if((!empty($_FILES["tenancy_manage_img"])) && ($_FILES['tenancy_manage_img']['error'] == 0)) {
+    if((!empty($_FILES["tenancy_manage_img"])) && (gw_num($_FILES['tenancy_manage_img']['error']) == 0)) {
       $filename = basename($_FILES['tenancy_manage_img']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["tenancy_manage_img"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["tenancy_manage_img"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["tenancy_manage_img"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["tenancy_manage_img"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["tenancy_manage_img"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["tenancy_manage_img"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $tenancy_manage_img_save = 'img/upload/' .$newfilename;
       } 
@@ -187,12 +187,12 @@ if($_SESSION['login_type'] != 5) {
       $tenancy_manage_img_save = $_POST['hdn_tenancy_manage_img'];
     }
 
-    if((!empty($_FILES["lead_manage_img"])) && ($_FILES['lead_manage_img']['error'] == 0)) {
+    if((!empty($_FILES["lead_manage_img"])) && (gw_num($_FILES['lead_manage_img']['error']) == 0)) {
       $filename = basename($_FILES['lead_manage_img']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["lead_manage_img"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["lead_manage_img"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["lead_manage_img"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["lead_manage_img"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["lead_manage_img"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["lead_manage_img"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $lead_manage_img_save = 'img/upload/' .$newfilename;
       } 
@@ -200,12 +200,12 @@ if($_SESSION['login_type'] != 5) {
       $lead_manage_img_save = $_POST['hdn_lead_manage_img'];
     }
 
-    if((!empty($_FILES["prop_manage_soft_img"])) && ($_FILES['prop_manage_soft_img']['error'] == 0)) {
+    if((!empty($_FILES["prop_manage_soft_img"])) && (gw_num($_FILES['prop_manage_soft_img']['error']) == 0)) {
       $filename = basename($_FILES['prop_manage_soft_img']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["prop_manage_soft_img"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["prop_manage_soft_img"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["prop_manage_soft_img"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["prop_manage_soft_img"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["prop_manage_soft_img"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["prop_manage_soft_img"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $prop_manage_soft_img_save = 'img/upload/' .$newfilename;
       } 
@@ -213,12 +213,12 @@ if($_SESSION['login_type'] != 5) {
       $prop_manage_soft_img_save = $_POST['hdn_prop_manage_soft_img'];
     }
 
-    if((!empty($_FILES["header_logo"])) && ($_FILES['header_logo']['error'] == 0)) {
+    if((!empty($_FILES["header_logo"])) && (gw_num($_FILES['header_logo']['error']) == 0)) {
       $filename = basename($_FILES['header_logo']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["header_logo"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["header_logo"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["header_logo"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["header_logo"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["header_logo"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["header_logo"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         $header_logo_save = 'img/upload/' .$newfilename;
       } 
@@ -227,11 +227,11 @@ if($_SESSION['login_type'] != 5) {
     }
 
     if($_POST['cms_id']){   
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage CMS'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -247,13 +247,13 @@ if($_SESSION['login_type'] != 5) {
       // echo '--->'.$sql_update;die();
       mysql_query($sql_update, $link);
 
-      $count_link_name = count($_POST['link_name']);
-      if(sizeof($count_link_name) != 0) {
+      $count_link_name = gw_count($_POST['link_name']);
+      if(gw_count($count_link_name) != 0) {
         $sql_hm_d ="DELETE FROM `header_menus`";
         mysql_query($sql_hm_d,$link);
 
 
-        for($i=0;$i<$count_link_name;$i++){     
+        for($i=0;gw_rel($i, '<', $count_link_name);$i++){     
           $link_name = $_POST['link_name'][$i];
           $link_url = $_POST['link_url'][$i];
           $head_id = $_POST['head_id'][$i];
@@ -268,11 +268,11 @@ if($_SESSION['login_type'] != 5) {
       redirectTo(WEB_URL . 'cms/manage_cms.php?m=up');
       /*echo "<script>alert('Update Successfully');</script>";*/
     } else{  
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage CMS'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -286,13 +286,13 @@ if($_SESSION['login_type'] != 5) {
 
       // echo $sql;die();
 
-      $count_link_name = count($_POST['link_name']);
-      if(sizeof($count_link_name) != 0) {
+      $count_link_name = gw_count($_POST['link_name']);
+      if(gw_count($count_link_name) != 0) {
         $sql_hm_d ="DELETE FROM `header_menus`";
         mysql_query($sql_hm_d,$link);
 
 
-        for($i=0;$i<$count_link_name;$i++){     
+        for($i=0;gw_rel($i, '<', $count_link_name);$i++){     
           $link_name = $_POST['link_name'][$i];
           $link_url = $_POST['link_url'][$i];
           $head_id = $_POST['head_id'][$i];
@@ -311,22 +311,22 @@ if($_SESSION['login_type'] != 5) {
   function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
   }
 
   //for image upload
   function uploadImage(){
-    if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
       $filename = basename($_FILES['uploaded_file']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-        $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+        $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       return $newfilename;
       }

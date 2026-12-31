@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
     header("Location: " . WEB_URL . "logout.php");
@@ -9,12 +9,12 @@ if(!isset($_SESSION['objLogin'])){
 //for image upload
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -40,10 +40,10 @@ $hval = 0;
 if (isset($_POST['txtAdminName'])) {
 
     if ($_POST['hdnSpid'] == '0') {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
-                if ($accs_row['add'] == 1) {
+                if (gw_num($accs_row['add']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -63,13 +63,13 @@ if (isset($_POST['txtAdminName'])) {
             $numericPart = preg_replace("/[^0-9]/", "", $devCode);
 
             $newNumericPart = (int)$numericPart + 1;
-            $newDevCode = preg_replace("/[0-9]+/", str_pad($newNumericPart, strlen($numericPart), "0", STR_PAD_LEFT), $devCode);
+            $newDevCode = preg_replace("/[0-9]+/", str_pad($newNumericPart, gw_strlen($numericPart), "0", STR_PAD_LEFT), $devCode);
 
         }else{
             $newDevCode = "PMS_DEV#001";
         }
         
-         $propert_ids =implode(',', $_POST['property_ids']);
+         $propert_ids =gw_implode(',', $_POST['property_ids']);
         
 
         $sql = "INSERT INTO `tbl_add_admin`(`name`,`email`,`password`,`applicable_unit`,`contactno`,`address`,`profileimage`,`dev_code`,`assign_complex`,`status`) VALUES ('$_POST[txtAdminName]','$_POST[txtAdminEmail]','$_POST[txtAdminPassword]','$_POST[txtapplicable_unit]','$_POST[txtcontact]','$_POST[txtaddress]','$image_url','$newDevCode','$propert_ids',true)";
@@ -102,11 +102,11 @@ if (isset($_POST['txtAdminName'])) {
         mysql_close($link);
         redirectTo(WEB_URL . 'dashboard.php?m=add');
     } else {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['edit'] == 1) {
+                if (gw_num($accs_row['edit']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -134,7 +134,7 @@ if (isset($_GET['spid']) && $_GET['spid'] != '') {
         $contact = $row['contactno'];
         $address = $row['address'];
         $assign_complex = $row['assign_complex'];
-        $checkArrayValueAssign = explode(',',$assign_complex);
+        $checkArrayValueAssign = gw_explode(',',$assign_complex);
         
         if ($row['profileimage'] != '') {
             $image_emp = WEB_URL . 'img/upload/' . $row['profileimage'];
@@ -276,7 +276,7 @@ if (isset($_GET['spid']) && $_GET['spid'] != '') {
                         <?php
                              $complax_result = mysql_query("SELECT b.*, b.name as complexname, b.bldid, b.address as b_address, o.name as develpername, o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid");
                                 while ($crow = mysql_fetch_array($complax_result)) {
-                             echo '<option value="' . htmlspecialchars($crow['bldid']) . '">' . htmlspecialchars($crow['complexname']) . '</option>';
+                             echo '<option value="' . gw_htmlspecialchars($crow['bldid']) . '">' . gw_htmlspecialchars($crow['complexname']) . '</option>';
                             }
                          ?>
                     </select>
@@ -289,7 +289,7 @@ if (isset($_GET['spid']) && $_GET['spid'] != '') {
             <?php
             $subadmin_result = mysql_query("SELECT said, name FROM tbl_sub_admin where status=1");
             while ($srow = mysql_fetch_array($subadmin_result)) {
-                echo '<option value="' . htmlspecialchars($srow['said']) . '">' . htmlspecialchars($srow['name']) . '</option>';
+                echo '<option value="' . gw_htmlspecialchars($srow['said']) . '">' . gw_htmlspecialchars($srow['name']) . '</option>';
             }
             ?>
         </select>

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'/language/'.$lang_code_global.'/lang_add_rented.php');
@@ -47,10 +47,10 @@ if(isset($_POST['txtcmp'])){
 
 	if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Agency'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['add'] == 1) {      
+		    if(gw_num($accs_row['add']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -69,19 +69,19 @@ if(isset($_POST['txtcmp'])){
 		if(mysql_query($sql,$link)){
 			$last_id = mysql_insert_id();  
 
-			$doc_all_item=count($_POST['doc_type']);
+			$doc_all_item=gw_count($_POST['doc_type']);
 			$dcs_type=$_POST['doc_type'];
 			$dcs_att=$_FILES["att_doc"];
 			$dcs_att_e=$_POST['att_doc_exist'];
 
-			for($i=0;$i<$doc_all_item;$i++) {
+			for($i=0;gw_rel($i, '<', $doc_all_item);$i++) {
 				if($_POST['doc_type'][$i]!='') { 
 					$newfilename='';    
-					if((!empty($_FILES["att_doc"])) && ($_FILES['att_doc']['error'][$i] == 0)) {
+					if((!empty($_FILES["att_doc"])) && (gw_num($_FILES['att_doc']['error'][$i]) == 0)) {
 				      $filename = basename($_FILES['att_doc']['name'][$i]);
-				      $ext = substr($filename, strrpos($filename, '.') + 1);
-				        $temp = explode(".",$_FILES["att_doc"]["name"][$i]);
-				        $newfilename = NewGuid() . '.' .end($temp);
+				      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+				        $temp = gw_explode(".",$_FILES["att_doc"]["name"][$i]);
+				        $newfilename = NewGuid() . '.' .gw_end($temp);
 				        move_uploaded_file($_FILES["att_doc"]["tmp_name"][$i], ROOT_PATH . '/img/upload/' . $newfilename);
 				    }
 
@@ -125,10 +125,10 @@ if(isset($_POST['txtcmp'])){
 	} else{
 		// print_r($_FILES["att_doc"]);die();
 	    $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Agency'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['edit'] == 1) {      
+		    if(gw_num($accs_row['edit']) == 1) {      
 		    } else {
                 redirectTo(WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -175,25 +175,25 @@ if(isset($_POST['txtcmp'])){
 		if(mysql_query($sql,$link)){
 			$last_id = $_GET['id'];  
 
-			$doc_all_item=count($_POST['doc_type']);
+			$doc_all_item=gw_count($_POST['doc_type']);
 			$dcs_type=$_POST['doc_type'];
 			$dcs_att=$_FILES["att_doc"];
 			$dcs_att_e=$_POST['att_doc_exist'];
 
-			if($doc_all_item != 0) {
+			if(gw_num($doc_all_item) != 0) {
 				$sqlag_dc= "DELETE FROM `agent_docs` WHERE agent_id = ".$_GET['id'];
 
 				mysql_query($sqlag_dc,$link);
 			}
 
-			for($i=0;$i<$doc_all_item;$i++) {
+			for($i=0;gw_rel($i, '<', $doc_all_item);$i++) {
 				if($_POST['doc_type'][$i]!='') { 
 					$newfilename='';    
-					if((!empty($_FILES["att_doc"])) && ($_FILES['att_doc']['error'][$i] == 0)) {
+					if((!empty($_FILES["att_doc"])) && (gw_num($_FILES['att_doc']['error'][$i]) == 0)) {
 				      $filename = basename($_FILES['att_doc']['name'][$i]);
-				      $ext = substr($filename, strrpos($filename, '.') + 1);
-				        $temp = explode(".",$_FILES["att_doc"]["name"][$i]);
-				        $newfilename = NewGuid() . '.' .end($temp);
+				      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+				        $temp = gw_explode(".",$_FILES["att_doc"]["name"][$i]);
+				        $newfilename = NewGuid() . '.' .gw_end($temp);
 				        move_uploaded_file($_FILES["att_doc"]["tmp_name"][$i], ROOT_PATH . '/img/upload/' . $newfilename);
 				    } else {
 				    	$newfilename = $dcs_att_e[$i];
@@ -252,11 +252,11 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 
 //for image upload
 function uploadImage(){
-    if((!empty($_FILES["att_doc"])) && ($_FILES['att_doc']['error'] == 0)) {
+    if((!empty($_FILES["att_doc"])) && (gw_num($_FILES['att_doc']['error']) == 0)) {
       $filename = basename($_FILES['att_doc']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
-        $temp = explode(".",$_FILES["att_doc"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+        $temp = gw_explode(".",$_FILES["att_doc"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["att_doc"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         return $newfilename;
       /*if(($ext == "jpg" && $_FILES["att_doc"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["att_doc"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["att_doc"]["type"] == 'image/gif')){   
@@ -270,11 +270,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }	
 ?>
@@ -360,11 +360,11 @@ function NewGuid() {
                             $building_ids = $_SESSION['building_ids'];
 
                             $result_complex = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
-                                                           WHERE b.bldid IN (" . implode(',', array_unique($building_ids)) . ") 
+                                                           WHERE b.bldid IN (" . gw_implode(',', gw_array_unique($building_ids)) . ") 
                                                            ORDER BY b.bldid ASC", $link);
 
                             while ($row_complex = mysql_fetch_array($result_complex)) { ?>
-                                <option value="<?php echo $row_complex['bldid']; ?>" <?php if ($complex == $row_complex['bldid']) { echo 'selected'; } ?>>
+                                <option value="<?php echo $row_complex['bldid']; ?>" <?php if (gw_eq($complex , $row_complex['bldid'])) { echo 'selected'; } ?>>
                                     <?php echo $row_complex['name']; ?>
                                 </option>
                             <?php } 
@@ -414,7 +414,7 @@ function NewGuid() {
             <select name="doc_type" id="doc_type" class="form-control">
                 <option value=""> Select Type</option>
                 <?php foreach($d_types as $dc_type) { ?>
-                    <option value="<?php echo $dc_type ?>" <?php if($doc_type==$dc_type){echo 'selected';}?> > <?php echo $dc_type; ?> </option>
+                    <option value="<?php echo $dc_type ?>" <?php if(gw_eq($doc_type,$dc_type)){echo 'selected';}?> > <?php echo $dc_type; ?> </option>
                 <?php } ?>
             </select> 
 		</div> -->
@@ -450,7 +450,7 @@ function NewGuid() {
 				</tr>
 
 				<?php 
-				if($hdnid && $hdnid != 0) {  
+				if($hdnid && gw_num($hdnid) != 0) {  
 					$resulting = mysql_query("SELECT * FROM agent_docs WHERE agent_id='$hdnid'",$link);
                     $count =0;
 	  				while ($rowcheck = mysql_fetch_array($resulting)) {
@@ -461,7 +461,7 @@ function NewGuid() {
 						    	<select name="doc_type[]" id="doc_type" class="form-control td-inp">
 					                <option value=""> Select Type</option>
 					                <?php foreach($d_types as $dc_type) { ?>
-					                    <option value="<?php echo $dc_type ?>" <?php if($rowcheck['doc_type']==$dc_type){echo 'selected';}?> > <?php echo $dc_type; ?> </option>
+					                    <option value="<?php echo $dc_type ?>" <?php if(gw_eq($rowcheck['doc_type'],$dc_type)){echo 'selected';}?> > <?php echo $dc_type; ?> </option>
 					                <?php } ?>
 					            </select>
 						    </td>
@@ -492,7 +492,7 @@ function NewGuid() {
 					  	</tr>
 				  	<?php
                       }
-                    if($count==0){
+                    if(gw_num($count)==0){
                         { ?>
                             <tr>
                                 <td>

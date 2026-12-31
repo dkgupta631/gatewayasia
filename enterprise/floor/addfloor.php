@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../header.php');
 include_once get_lang_path('lang_add_floor.php');
 

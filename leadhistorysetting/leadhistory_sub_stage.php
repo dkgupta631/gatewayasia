@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -11,10 +11,10 @@ $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id 
 $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Sub Types'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -41,11 +41,11 @@ if($_SESSION['login_type'] != 5) {
 
 if(isset($_POST['submitmainstage'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Sub Types'",$link);
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['add'] == 1) {      
+    if(gw_num($accs_row['add']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -62,11 +62,11 @@ if(isset($_POST['submitmainstage'])){
         redirectTo( WEB_URL . 'leadhistorysetting/leadhistory_sub_stage.php?m=add');
     }
 else{
-  if($_SESSION['login_type'] != 5) {
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Sub Types'",$link);
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['edit'] == 1) {      
+    if(gw_num($accs_row['edit']) == 1) {      
     } else {
         redirectTo(WEB_URL . "dashboard.php?ad=acd");
     }
@@ -161,7 +161,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                        if($maincatid!=""){
                        $employees = mysql_query("SELECT tbl_main_category_lead_history.* FROM tbl_main_category_lead_history WHERE type='".$types."' ORDER BY tbl_main_category_lead_history.his_cat_id ASC");
                         while($emp = mysql_fetch_array($employees)){ ?>
-                          <option value="<?php echo $emp['his_cat_id']; ?>" <?php if($emp['his_cat_id']==$maincatid){echo 'selected';} ?>>
+                          <option value="<?php echo $emp['his_cat_id']; ?>" <?php if(gw_eq($emp['his_cat_id'],$maincatid)){echo 'selected';} ?>>
                             <?php echo $emp['his_cat_code'].'-'.$emp['his_cat_name'].'('.$emp['type'].')'; ?>
                           </option>
                         <?php } } ?>
@@ -263,7 +263,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 
 
           <div class="flex-end fars buttonrightclass">
-              <?php if($role_qu['role_id'] == 15){
+              <?php if(gw_num($role_qu['role_id']) == 15){
               ?>
             <input disabled type="submit" name="submitmainstage" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
             <?php }else{ ?>
@@ -281,12 +281,12 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Sub Types'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -373,7 +373,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           <td><?php echo $row['his_sub_name']; ?></td>
           <td><?php echo $row['order']; ?></td>
           
-             <?php if($role_qu['role_id'] == 15){
+             <?php if(gw_num($role_qu['role_id']) == 15){
               ?>
                     <td> <a disabled class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>leadhistorysetting/leadhistory_sub_stage.php?spid=<?php echo $row['his_sub_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> 
                     <!--<a disabled class="btn btn-danger" data-toggle="tooltip" onclick="deleteMemberType(<?php echo $row['his_sub_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>-->

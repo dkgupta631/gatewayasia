@@ -1,4 +1,4 @@
-<?php require_once __DIR__ . '/../../utility/gateway_site_keys.php'; ?><?php
+<?php require_once __DIR__ . '/../../php_compat.php'; require_once __DIR__ . '/../../utility/gateway_site_keys.php'; ?><?php
 require "../header.php";
 include_once get_lang_path('lang_add_building_info.php');
 
@@ -79,7 +79,7 @@ if (isset($_POST['txtBName'])) {
         $_POST['txtmaxrentprice'] = 0;
     }
 
-    $sql = "INSERT INTO tbl_add_building_info(user_id,name,address,landmark, security_guard_mobile, secrataty_mobile,moderator_mobile,building_make_year,building_image,branch_id,added_date,city,state,country,pincode,secretaryname,moderatorname,specification,totalsqft,totalfloor,totalunits,ownername,building_price,building_sale_price,building_availability,buildin_subcat_id,plot_land_type_id,plot_direction,building_booking_type,youtubelink,unitsaleprice,unitrentprice,unitsale_max,unitrent_max,location_latitude,location_longitude,created_user_type,created_user) values('$user_id','$_POST[txtBName]','$_POST[txtBAddress]','$_POST[txtBlandmark]','$_POST[txtBSecurityGuardMobile]','$_POST[txtBSecrataryMobile]','$_POST[txtBModeratorMobile]','$_POST[txtBMakeYear]','$image_url','0','" . date("Y-m-d") . "','$_POST[txtBCity]','$_POST[txtBState]','$_POST[txtBCountry]','$_POST[txtBPincode]','$_POST[txtBSecretaryName]','$_POST[txtBModeratorName]','$_POST[txtBSpecification]','$_POST[txtBTotalsqft]','$_POST[txtBTotalfloor]','$_POST[txtBTotalunits]','$_POST[txtdeveloper]','$_POST[txtBprice]','$_POST[txtsellprice]','$bookstatus','$_POST[txtSubcategory]','$_POST[txtlandtype]','$_POST[txtplotdir]','$_POST[txtbookingtype]','$_POST[txtyoutube]','$_POST[txtusaleprice]','$_POST[txturentprice]','$_POST[txtmaxsaleprice]','$_POST[txtmaxrentprice]','$_POST[latitude]','$_POST[longitude]','$created_user_type','$created_user')";
+    $sql = "INSERT INTO tbl_add_building_info(user_id,name,address,landmark, security_guard_mobile, secrataty_mobile,moderator_mobile,building_make_year,building_image,branch_id,added_date,city,state,country,pincode,secretaryname,moderatorname,specification,totalsqft,totalfloor,totalunits,ownername,building_price,building_sale_price,building_availability,buildin_subcat_id,plot_land_type_id,plot_direction,building_booking_type,youtubelink,unitsaleprice,unitrentprice,unitsale_max,unitrent_max,location_latitude,location_longitude,created_user_type,created_user) values('$user_id','$_POST[txtBName]','$_POST[txtBAddress]','$_POST[txtBlandmark]','$_POST[txtBSecurityGuardMobile]','$_POST[txtBSecrataryMobile]','$_POST[txtBModeratorMobile]','$_POST[txtBMakeYear]','$image_url','0','" . gw_date("Y-m-d") . "','$_POST[txtBCity]','$_POST[txtBState]','$_POST[txtBCountry]','$_POST[txtBPincode]','$_POST[txtBSecretaryName]','$_POST[txtBModeratorName]','$_POST[txtBSpecification]','$_POST[txtBTotalsqft]','$_POST[txtBTotalfloor]','$_POST[txtBTotalunits]','$_POST[txtdeveloper]','$_POST[txtBprice]','$_POST[txtsellprice]','$bookstatus','$_POST[txtSubcategory]','$_POST[txtlandtype]','$_POST[txtplotdir]','$_POST[txtbookingtype]','$_POST[txtyoutube]','$_POST[txtusaleprice]','$_POST[txturentprice]','$_POST[txtmaxsaleprice]','$_POST[txtmaxrentprice]','$_POST[latitude]','$_POST[longitude]','$created_user_type','$created_user')";
     mysql_query($sql, $link);
     // echo $sql;die();
     $last_id = mysql_insert_id();
@@ -114,12 +114,12 @@ while($row = mysql_fetch_array($result)){
 //for image upload
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -133,11 +133,11 @@ function NewGuid()
 {
     $s = strtoupper(md5(uniqid(rand(), true)));
     $guidText =
-        substr($s, 0, 8) . '-' .
-        substr($s, 8, 4) . '-' .
-        substr($s, 12, 4) . '-' .
-        substr($s, 16, 4) . '-' .
-        substr($s, 20);
+        gw_substr($s, 0, 8) . '-' .
+        gw_substr($s, 8, 4) . '-' .
+        gw_substr($s, 12, 4) . '-' .
+        gw_substr($s, 16, 4) . '-' .
+        gw_substr($s, 20);
     return $guidText;
 }
 
@@ -157,7 +157,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             $file_tmp = $files['tmp_name'][$key];
             $file_type = $files['type'][$key];
 
-            if ($file_size > 2097152) {
+            if (gw_num($file_size) > 2097152) {
                 $errors[] = 'File size must be less than 2 MB';
             }
 
@@ -329,7 +329,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
                         $rs = mysql_query("SELECT * FROM tbl_add_year_setup order by y_id ASC", $link);
                         while ($rows = mysql_fetch_array($rs)) {
                             ?>
-                            <option <?php if ($building_make_year == $rows['y_id']) {
+                            <option <?php if (gw_eq($building_make_year , $rows['y_id'])) {
                                 echo 'selected';
                             } ?> value="<?php echo $rows['y_id']; ?>"><?php echo $rows['xyear']; ?></option>
                         <?php }//mysql_close($link); ?>

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -23,10 +23,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -147,7 +147,7 @@ $log_ref = $log_value('Contract No');
     </div> -->
     
     <?php if ($log_ref !== '') {
-      $log_period = trim($log_value('Start date') . ' – ' . $log_value('End date'), ' –');
+      $log_period = gw_trim($log_value('Start date') . ' – ' . $log_value('End date'), ' –');
       $log_info = array('Type' => $log_value('Contract type'), 'Complex' => $log_value('Complex'), 'Unit' => $log_value('Unit'), 'Period' => $log_period);
       $log_stage = $log_value('Contract stage');
     ?>
@@ -167,16 +167,16 @@ $log_ref = $log_value('Contract No');
         <span class="gw-loghead-icon"><i class="fa fa-file-text-o"></i></span>
         <div>
           <div class="gw-loghead-label">Contract No.</div>
-          <div class="gw-loghead-no"><?php echo htmlspecialchars($log_ref, ENT_QUOTES, 'UTF-8'); ?></div>
+          <div class="gw-loghead-no"><?php echo gw_htmlspecialchars($log_ref, ENT_QUOTES, 'UTF-8'); ?></div>
         </div>
       </div>
       <?php foreach ($log_info as $label => $value) { if ($value === '') { continue; } ?>
       <div>
         <div class="gw-loghead-label"><?php echo $label; ?></div>
-        <div class="gw-loghead-value"><?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?></div>
+        <div class="gw-loghead-value"><?php echo gw_htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?></div>
       </div>
       <?php } ?>
-      <?php if ($log_stage !== '') { ?><span class="gw-loghead-stage gw-loghead-<?php echo htmlspecialchars(strtolower($log_stage), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($log_stage, ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+      <?php if ($log_stage !== '') { ?><span class="gw-loghead-stage gw-loghead-<?php echo gw_htmlspecialchars(strtolower($log_stage), ENT_QUOTES, 'UTF-8'); ?>"><?php echo gw_htmlspecialchars($log_stage, ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
     </div>
     <?php } ?>
 
@@ -214,23 +214,23 @@ $log_ref = $log_value('Contract No');
             $stamps = gateway_activity_rows("SELECT a.*, c.contreact_ref_no FROM contract_user_stamp a
               LEFT JOIN tbl_contract c ON c.contract_id = a.contract_id" . ($log_contract ? " WHERE a.contract_id=$log_contract" : ''), $link);
             foreach ($stamps as $row) {
-              $module = trim($row['module']);
+              $module = gw_trim($row['module']);
               $action = 'Update';
               if ($module === 'Add') {
                 $action = 'Create';
                 $lines = array('Created a new contract');
-              } else if (stripos($module, 'Imported') === 0) {
+              } else if (gw_stripos($module, 'Imported') === 0) {
                 $action = 'Create';
                 $lines = array($module);
               } else if ($module === 'Edit') {
                 $lines = isset($row['details']) && $row['details'] !== ''
-                  ? explode("\n", $row['details']) : array('Edited the contract (changed fields were not recorded)');
+                  ? gw_explode("\n", $row['details']) : array('Edited the contract (changed fields were not recorded)');
               } else {
-                if (stripos($module, 'Delete') === 0) { $action = 'Delete'; }
+                if (gw_stripos($module, 'Delete') === 0) { $action = 'Delete'; }
                 $lines = array($module);
               }
               $who = gateway_contract_activity_user($row['created_user_type'], $row['created_user'], $link);
-              $activities[] = array('at' => (int)strtotime($row['created_at']), 'id' => (int)$row['con_user_stamp_id'], 'user' => $who[0], 'role' => $who[1],
+              $activities[] = array('at' => (int)gw_strtotime($row['created_at']), 'id' => (int)$row['con_user_stamp_id'], 'user' => $who[0], 'role' => $who[1],
                 'action' => $action, 'ref' => $row['contreact_ref_no'], 'lines' => $lines);
             }
 
@@ -243,22 +243,22 @@ $log_ref = $log_value('Contract No');
               $old = $old == '' ? '(empty)' : (isset($documents[$old]) ? $documents[$old]['name'] : $old);
               $new = isset($documents[$new]) ? $documents[$new]['name'] : $new;
               $who = gateway_contract_activity_user($row['changed_by_type'], $row['changed_by'], $link);
-              $activities[] = array('at' => (int)strtotime($row['changed_at']), 'id' => (int)$row['log_id'], 'user' => $row['changed_by_name'] != '' ? $row['changed_by_name'] : $who[0],
+              $activities[] = array('at' => (int)gw_strtotime($row['changed_at']), 'id' => (int)$row['log_id'], 'user' => $row['changed_by_name'] != '' ? $row['changed_by_name'] : $who[0],
                 'role' => $who[1], 'action' => 'Update', 'ref' => $row['contreact_ref_no'], 'lines' => array('Contract template: ' . $old . ' → ' . $new));
             }
 
             usort($activities, function ($a, $b) {
-              if ($a['at'] !== $b['at']) { return $a['at'] < $b['at'] ? 1 : -1; }
-              return $b['id'] - $a['id'];
+              if ($a['at'] !== $b['at']) { return gw_rel($a['at'] , '<',  $b['at']) ? 1 : -1; }
+              return gw_num($b['id']) - gw_num($a['id']);
             });
-            $esc = function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
+            $esc = function ($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
             foreach ($activities as $activity) { ?>
             <tr>
               <td data-order="<?php echo $activity['at']; ?>">
                 <div class="gw-act-user"><?php echo $esc($activity['user']); ?></div>
                 <?php if ($activity['role'] !== '') { ?><div class="gw-act-sub"><?php echo $esc($activity['role']); ?></div><?php } ?>
 
-                <div class="gw-act-sub"><?php echo $activity['at'] ? date('d M Y · h:i A', $activity['at']) : '-----'; ?></div>
+                <div class="gw-act-sub"><?php echo $activity['at'] ? gw_date('d M Y · h:i A', $activity['at']) : '-----'; ?></div>
               </td>
               <td>
                 <span class="gw-act-badge gw-act-<?php echo strtolower($activity['action']); ?>"><?php echo $activity['action']; ?></span>

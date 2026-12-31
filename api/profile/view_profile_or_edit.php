@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../../php_compat.php'; 
 include("../status.php");
 include("../../config.php");
 header("Access-Control-Allow-Origin: *");
@@ -16,15 +16,15 @@ $edit = is_object($data) && isset($data->is_editable) ? $data->is_editable : fal
 
 $result=[];
 
- if($user_id < 1){
+ if(gw_num($user_id) < 1){
     $msg = "Userid is requiered ";
     echo api_json($result,$msg);
     die();
  }
 if($edit == true){
     
-    $name = isset($data->name) ? trim((string)$data->name) : '';
-    $email = isset($data->email) ? trim((string)$data->email) : '';
+    $name = isset($data->name) ? gw_trim((string)$data->name) : '';
+    $email = isset($data->email) ? gw_trim((string)$data->email) : '';
     $pass = isset($data->password) ? (string)$data->password : '';
     if($name === ''){
         echo api_json([],"Name is required");

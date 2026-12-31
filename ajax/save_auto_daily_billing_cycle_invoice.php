@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 require_once __DIR__.'/../invoice/exchange_rate_helpers.php';
 include('../config.php');
 
@@ -23,16 +23,16 @@ if( $_POST['contractid'] !="")
                     $result = mysql_query($recordExist,$link);
                     $row = mysql_fetch_array($result);
 
-    if($row['TotalContractCount'] >0 )
+    if(gw_num($row['TotalContractCount']) >0 )
     {
        
 	} 
     else 
     {   
         //insert into contract_billingcyclesetup table
-        $start =  date("Y-m-d");
-        $last_date = date("Y-m-d",strtotime($_POST['contract_history_to_date']));
-        $total = $_POST['auto_units'] * $_POST['auto_rate'];
+        $start =  gw_date("Y-m-d");
+        $last_date = gw_date("Y-m-d",gw_strtotime($_POST['contract_history_to_date']));
+        $total = gw_num($_POST['auto_units']) * gw_num($_POST['auto_rate']);
         $us_item_sql = "INSERT INTO `contract_billingcyclesetup`
         (
             contract_id,
@@ -84,30 +84,30 @@ if( $_POST['contractid'] !="")
         $result15 = mysql_query($recordExist15,$link);
         $row15 = mysql_fetch_array($result15);
         
-        if($row15['TotalContractCount15'] >0 )
+        if(gw_num($row15['TotalContractCount15']) >0 )
         {
             
     	} 
     	else 
     	{
     	   
-            $start = $month = strtotime(date("Y-m-d"));
-            $last_date = date("Y-m-d",strtotime($_POST['contract_history_to_date']));
+            $start = $month = gw_strtotime(gw_date("Y-m-d"));
+            $last_date = gw_date("Y-m-d",gw_strtotime($_POST['contract_history_to_date']));
            
             
-            $end = strtotime($last_date);
+            $end = gw_strtotime($last_date);
          
             
             
-            $biling_cycle_invoice_date = date("Y-m-d");
+            $biling_cycle_invoice_date = gw_date("Y-m-d");
             
             $rand11 = rand(100000,999999);
             $zz=1;
-            if($month <= $end)
+            if(gw_rel($month , '<=',  $end))
             {
 
-                $total = $_POST['auto_units'] * $_POST['auto_rate'];
-                 $rand_invoice_no11 = "INV/".date("Y")."-".$rand11."-".$zz;
+                $total = gw_num($_POST['auto_units']) * gw_num($_POST['auto_rate']);
+                 $rand_invoice_no11 = "INV/".gw_date("Y")."-".$rand11."-".$zz;
                  
                 $us_item_sql55 = "INSERT INTO `contract_invoice`
                 (
@@ -160,12 +160,12 @@ if( $_POST['contractid'] !="")
     
     // start new code
                                        $his_ststs = ['confirmed', 'reserved'];
-                                       $his_ststs = implode("','", $his_ststs);
+                                       $his_ststs = gw_implode("','", $his_ststs);
                                        $res_n_code = mysql_query("SELECT * FROM invoice ORDER BY invoice_id DESC LIMIT 1",$link);
                                        $n_code = mysql_fetch_array($res_n_code);
                                        
                                        
-                                        $year = date('Y');
+                                        $year = gw_date('Y');
                                         $max_id = "000001";
                                         $max_st = "INV/";
                                         $max_st = $max_st.$year.'-';
@@ -173,11 +173,11 @@ if( $_POST['contractid'] !="")
                                         $max = $n_code['invoice_no'];
                                         // echo $max;
                                         if(($max)) {
-                                            $max_no = substr($max, 9);
-                                            $max_y = substr($max, 4);
-                                            $max_yr = explode('-', $max_y);
+                                            $max_no = gw_substr($max, 9);
+                                            $max_y = gw_substr($max, 4);
+                                            $max_yr = gw_explode('-', $max_y);
                                         
-                                            if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                            if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                               $increment = (int)$max_no + 1;
                                               $invoice_no = $max_st.sprintf("%06d", $increment);
                                             } else {
@@ -199,11 +199,11 @@ if( $_POST['contractid'] !="")
                                                 $max = $n_code['invoice_no'];
                                             
                                                 if(($max_rid) && $max) {
-                                                    $max_no = substr($max, 9);
-                                                    $max_y = substr($max, 4);
-                                                    $max_yr = explode('-', $max_y);
+                                                    $max_no = gw_substr($max, 9);
+                                                    $max_y = gw_substr($max, 4);
+                                                    $max_yr = gw_explode('-', $max_y);
                                             
-                                                    if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                                    if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                                       $increment = (int)$max_rid + 1;
                                                       $invoice_no = $max_st.sprintf("%06d", $increment);
                                                     } else {
@@ -255,12 +255,12 @@ if( $_POST['contractid'] !="")
                                                         $data['tax_rate'] = $vat_dets['vat'];
                                         }
                                         
-                                        $data['invoice_date'] = date('Y-m-d');
-                                        $data['invoice_due_date'] = date('Y-m-d'); 
-                                        $data['invoice_billing_period_start'] = date('Y-m-d');
-                                        $data['invoice_billing_period_end'] = date('Y-m-d');
+                                        $data['invoice_date'] = gw_date('Y-m-d');
+                                        $data['invoice_due_date'] = gw_date('Y-m-d'); 
+                                        $data['invoice_billing_period_start'] = gw_date('Y-m-d');
+                                        $data['invoice_billing_period_end'] = gw_date('Y-m-d');
                                         
-                                        $total = $_POST['auto_units'] * $_POST['auto_rate'];
+                                        $total = gw_num($_POST['auto_units']) * gw_num($_POST['auto_rate']);
                                         $data['invoice_sub_total'] = $total;
                                         $data['invoice_net_total'] = $total;
                                         $data['balance_amount'] =  $total;
@@ -278,7 +278,7 @@ if( $_POST['contractid'] !="")
                                          $last_id = mysql_insert_id();
             gateway_capture_invoice_rate($last_id,$link);
             gateway_auto_invoice_log($last_id,'Generated','Invoice generated',$link);   
-                                         $ii_date=date('Y-m-d');
+                                         $ii_date=gw_date('Y-m-d');
                                          $ii_type=$_POST['auto_item_type'];
                                          $ii_item=$_POST['auto_item'];
                                          $ii_desc=$_POST['auto_description'];

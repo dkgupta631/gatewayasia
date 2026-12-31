@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,14 +12,14 @@ $form_url = WEB_URL . "invoice/add_document.php";
 $lead_id = 0;
 $doc_id='';
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = $_GET['lead_id'];
 }
 
 $doc_type='';
 $doc_no='';
 $country='';
-$issue_date=date("Y-m-d");
+$issue_date=gw_date("Y-m-d");
 $expiry_date='';
 $description='';
 $att_doc='';
@@ -29,25 +29,25 @@ if(isset($_POST['lead_id'])){
     // print_r($_POST);
     // die();
     if(isset($_POST['issue_date']) && $_POST['issue_date']) {
-      $_POST['issue_date'] = date('Y-m-d', strtotime($_POST['issue_date']));
+      $_POST['issue_date'] = gw_date('Y-m-d', gw_strtotime($_POST['issue_date']));
     } else {
-      $_POST['issue_date'] = date('Y-m-d');
+      $_POST['issue_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['expiry_date']) && $_POST['expiry_date']) {
-      $_POST['expiry_date'] = date('Y-m-d', strtotime($_POST['expiry_date']));
+      $_POST['expiry_date'] = gw_date('Y-m-d', gw_strtotime($_POST['expiry_date']));
     } else {
-      $_POST['expiry_date'] = date('Y-m-d');
+      $_POST['expiry_date'] = gw_date('Y-m-d');
     }
 
     $image_url = uploadImage();
 
     if($_POST['doc_id']==''){
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Documents'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -70,10 +70,10 @@ if(isset($_POST['lead_id'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Documents'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -121,11 +121,11 @@ if(isset($_GET['id']) && $_GET['id']){
 
 //for image upload
 function uploadImage(){
-    if((!empty($_FILES["att_doc"])) && ($_FILES['att_doc']['error'] == 0)) {
+    if((!empty($_FILES["att_doc"])) && (gw_num($_FILES['att_doc']['error']) == 0)) {
       $filename = basename($_FILES['att_doc']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
-        $temp = explode(".",$_FILES["att_doc"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+        $temp = gw_explode(".",$_FILES["att_doc"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
         move_uploaded_file($_FILES["att_doc"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
         return $newfilename;
       /*if(($ext == "jpg" && $_FILES["att_doc"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["att_doc"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["att_doc"]["type"] == 'image/gif')){   
@@ -139,11 +139,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 ?>
@@ -189,7 +189,7 @@ function NewGuid() {
                             <select name="doc_type" id="doc_type" required="">
                                 <option value=""> Select Type</option>
                                 <?php foreach($d_types as $dc_type) { ?>
-                                    <option value="<?php echo $dc_type ?>" <?php if($doc_type==$dc_type){echo 'selected';}?> > <?php echo $dc_type; ?> </option>
+                                    <option value="<?php echo $dc_type ?>" <?php if(gw_eq($doc_type,$dc_type)){echo 'selected';}?> > <?php echo $dc_type; ?> </option>
                                 <?php } ?>
                             </select> 
                         </div>                            

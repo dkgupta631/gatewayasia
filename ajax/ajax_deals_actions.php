@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $error = 0;
@@ -31,7 +31,7 @@ if(isset($_POST['type']) && $_POST['type'] == "cancel") {
 			if(isset($last_chk_list_row['history_unit']) && $last_chk_list_row['history_unit']) {
 				$unit_dets = mysql_query("SELECT * FROM tbl_add_unit WHERE uid=".$last_chk_list_row['history_unit'],$link);
 				if($u_row = mysql_fetch_array($unit_dets)) {
-					if($u_row['availability_status'] == 1 || $u_row['availability_status'] == 4) {
+					if(gw_num($u_row['availability_status']) == 1 || gw_num($u_row['availability_status']) == 4) {
 						$sql_callp_up="UPDATE tbl_checklist_history SET history_status = 'confirmed' WHERE checlist_his_id='$_POST[chk_id]'";	  
 		            	// echo $sql_callp_up;die;
 						if(mysql_query($sql_callp_up,$link)){

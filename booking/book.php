@@ -1,5 +1,5 @@
 
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 session_start();
@@ -52,7 +52,7 @@ if($blockstatus=='complex'){
             $roomsunavailable=$totoccuping['totcountsub'];
             $roomsavailable=$totoccuping['availcount'];
 
-            $occupancycount=$totrooms-$roomsavailable;
+            $occupancycount=gw_num($totrooms)-gw_num($roomsavailable);
 
         ?>
 <link rel="stylesheet" href="<?php echo WEB_URL; ?>assets/css/slider.css">
@@ -214,7 +214,7 @@ if($blockstatus=='complex'){
                 <td><?php //echo $i; ?></td>
                 <td><?php //echo $rowsubss['floor_no']; ?></td>
                 <td><?php //echo $rowsubss['sqft']; ?></td>
-                <td><?php// echo $rowsubss['floor_availability']; ?></td>
+                <td><?php // echo $rowsubss['floor_availability']; ?></td>
                 
                  
                 <td></td>  
@@ -357,16 +357,16 @@ if($blockstatus=='complex'){
                <!--  <td><?php //echo $rowsfds['unitcode']; ?></td> -->
                 
                 <!--<td><?php echo $rowsfds['price']; ?></td>-->
-                <td><? echo $rowsfds['net_amount_for_sale']; ?></td>
+                <td><?php echo $rowsfds['net_amount_for_sale']; ?></td>
                 <td><?php  echo $rowsfds['unit_sale_price']; ?></td>
                 <?php
-                    if($rowsfds['net_amount_for_sale']>=$rowsfds['unit_sale_price']){
+                    if(gw_rel($rowsfds['net_amount_for_sale'], '>=', $rowsfds['unit_sale_price'])){
                       $salecolor="greenlargenew";
                     }else{
                       $salecolor="redlargenew";
                     }
 
-                    if($rowsfds['net_amount_for_rent']>=$rowsfds['price']){
+                    if(gw_rel($rowsfds['net_amount_for_rent'], '>=', $rowsfds['price'])){
                       $rencolor="greenlargenew";
                     }else{
                       $rencolor="redlargenew";
@@ -380,7 +380,7 @@ if($blockstatus=='complex'){
                 <td></td>
                 <td>
                     <span class="opendescription">
-                        <?php echo substr($rowsfds['gd'], 0, 35); ?>
+                        <?php echo gw_substr($rowsfds['gd'], 0, 35); ?>
                         <div class="contentdescription" style="display:none">
                             <span class="closebuttondescription pull-right">X</span>
                             <?php echo $rowsfds['gd']; ?>
@@ -478,16 +478,16 @@ if($blockstatus=='complex'){
                <!--  <td><?php //echo $rowsfds['unitcode']; ?></td> -->
                 
                 <!--<td><?php echo $rowsfds['price']; ?></td>-->
-                <td><? echo $rowsfds['net_amount_for_rent']; ?></td>
+                <td><?php echo $rowsfds['net_amount_for_rent']; ?></td>
                 <td><?php  echo $rowsfds['price']; ?></td>
                 <?php
-                    if($rowsfds['net_amount_for_sale']>=$rowsfds['unit_sale_price']){
+                    if(gw_rel($rowsfds['net_amount_for_sale'], '>=', $rowsfds['unit_sale_price'])){
                       $salecolor="greenlargenew";
                     }else{
                       $salecolor="redlargenew";
                     }
 
-                    if($rowsfds['net_amount_for_rent']>=$rowsfds['price']){
+                    if(gw_rel($rowsfds['net_amount_for_rent'], '>=', $rowsfds['price'])){
                       $rencolor="greenlargenew";
                     }else{
                       $rencolor="redlargenew";
@@ -503,7 +503,7 @@ if($blockstatus=='complex'){
                 <td>
                     
                     <span class="opendescription">
-                        <?php echo substr($rowsfds['gd'], 0, 35); ?>
+                        <?php echo gw_substr($rowsfds['gd'], 0, 35); ?>
                         <div class="contentdescription" style="display:none">
                             <span class="closebuttondescription pull-right">X</span>
                             <?php echo $rowsfds['gd']; ?>
@@ -595,7 +595,7 @@ $occupingcount = mysql_query("SELECT COUNT(tbl_add_unit.uid) AS totcountsub, COU
             //$roomsunavailable=$totoccuping['totcountsub'];
             $roomsavailable=$totoccuping['availcount'];
 
-            $occupancycount=$totrooms-$roomsavailable;
+            $occupancycount=gw_num($totrooms)-gw_num($roomsavailable);
 
             if($row['floor_image']!=null){
               $imgbak=$row['floor_image'];
@@ -791,13 +791,13 @@ $occupingcount = mysql_query("SELECT COUNT(tbl_add_unit.uid) AS totcountsub, COU
                 <td><?php echo $rowsfds['price']; ?></td>
                 <td><?php  echo $rowsfds['unit_sale_price']; ?></td>
                 <?php
-                    if($rowsfds['net_amount_for_sale']>=$rowsfds['unit_sale_price']){
+                    if(gw_rel($rowsfds['net_amount_for_sale'], '>=', $rowsfds['unit_sale_price'])){
                       $salecolor="greenlargenew";
                     }else{
                       $salecolor="redlargenew";
                     }
 
-                    if($rowsfds['net_amount_for_rent']>=$rowsfds['price']){
+                    if(gw_rel($rowsfds['net_amount_for_rent'], '>=', $rowsfds['price'])){
                       $rencolor="greenlargenew";
                     }else{
                       $rencolor="redlargenew";

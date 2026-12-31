@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 // Copy to config.php and set the deployment values before launching the app.
 date_default_timezone_set(getenv('GATEWAYASIA_TIMEZONE') ?: 'Asia/Phnom_Penh');
 
@@ -11,7 +11,7 @@ if (!function_exists('gatewayasia_detect_web_url')) {
             return $fallback;
         }
         $https = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
-            || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)
+            || (isset($_SERVER['SERVER_PORT']) && gw_num($_SERVER['SERVER_PORT']) == 443)
             || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
         $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', $_SERVER['HTTP_HOST']);
         $docRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
@@ -20,8 +20,8 @@ if (!function_exists('gatewayasia_detect_web_url')) {
         if ($docRoot && $appRoot) {
             $docRoot = rtrim(str_replace('\\', '/', $docRoot), '/');
             $appRoot = rtrim(str_replace('\\', '/', $appRoot), '/');
-            if (stripos($appRoot, $docRoot) === 0) {
-                $path = trim(substr($appRoot, strlen($docRoot)), '/');
+            if (gw_stripos($appRoot, $docRoot) === 0) {
+                $path = gw_trim(gw_substr($appRoot, gw_strlen($docRoot)), '/');
             }
         }
         return ($https ? 'https' : 'http') . '://' . $host . ($path !== '' ? '/' . $path : '');

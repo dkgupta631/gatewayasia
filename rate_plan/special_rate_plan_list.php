@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -43,12 +43,12 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['d_id']) && $_GET['d_id'] != '' && $_GET['d_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['d_id']) && $_GET['d_id'] != '' && gw_num($_GET['d_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Special Rate Plan'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -169,17 +169,17 @@ $form_url = WEB_URL . "rate_plan/special_rate_plan_list.php";
                 <?php echo $rate_plan_name; ?>
               </td>
 
-              <td><?php echo date('d-m-Y', strtotime($row['from_date'])); ?></td>
+              <td><?php echo gw_date('d-m-Y', gw_strtotime($row['from_date'])); ?></td>
 
-              <td><?php echo date('d-m-Y', strtotime($row['to_date'])); ?></td>
+              <td><?php echo gw_date('d-m-Y', gw_strtotime($row['to_date'])); ?></td>
               
               <td>
-                $ <?php echo number_format((float)$row['base_rate'], 2, '.', ','); ?>
+                $ <?php echo gw_number_format((float)$row['base_rate'], 2, '.', ','); ?>
               </td>
 
               <td>
                 <?php  
-                  if($row['status'] == 1) {
+                  if(gw_num($row['status']) == 1) {
                     echo 'Active';
                   } else {
                     echo 'Deactive';                    

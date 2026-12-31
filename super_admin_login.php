@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 header('Location: https://gatewayasia.epenhasia.com/login.php?type=Super%20Admin');
 ob_start();
 session_start();
@@ -20,8 +20,8 @@ $sql = '';
 if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['password']) && $_POST['password'] != ''){
     $building_id=0;
     if (!empty($_POST['property_code'])) {
-        $temp = explode('_', $_POST['property_code']);
-        $building_id = (int)(!empty($temp) && sizeof($temp) > 1) ? $temp[1] : 0;
+        $temp = gw_explode('_', $_POST['property_code']);
+        $building_id = (int)(!empty($temp) && gw_count($temp) > 1) ? $temp[1] : 0;
     }
     if(!empty($building_id)){
         $building_qry= mysql_query("SELECT bldid from tbl_add_building_info where bldid='$building_id'",$link);
@@ -60,8 +60,8 @@ if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['passwo
                 $temp = str_replace("[", "", $row['assign_complex']);
                 $temp = str_replace("]", "", $temp);
                 $temp = str_replace('"', "", $temp);
-                $assign_complex = explode(',', $temp);
-                if (in_array($building_id, $assign_complex)) {
+                $assign_complex = gw_explode(',', $temp);
+                if (gw_in_array($building_id, $assign_complex)) {
                     $_SESSION['building_id'] = $building_id;
                 }
             }
@@ -189,7 +189,7 @@ if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['passwo
 }
 function make_safe($variable) 
 {
-   $variable = strip_tags(mysql_real_escape_string(trim($variable)));
+   $variable = strip_tags(mysql_real_escape_string(gw_trim($variable)));
    return $variable; 
 }
 ?>

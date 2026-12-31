@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/php_compat.php'; 
 include('config.php');
 session_start();
 
@@ -186,7 +186,7 @@ $leadachived = mysql_fetch_array($sqlx);
             <tr>
               <td><?php echo $row['lead_name']; ?></td>
               <td><?php echo $row['leadtarget']; ?></td>
-               <?php if($achived>=$row['leadtarget']){
+               <?php if(gw_rel($achived, '>=', $row['leadtarget'])){
                       $salecolor="greenlargenew";
                     }else{
                       $salecolor="redlargenew";
@@ -427,7 +427,7 @@ ON b.eid = a.lead_employee INNER JOIN tbl_lead_source c on c.lead_source_id=a.le
               <td>
                 <?php echo $row['lead_mobile']; ?>
                </td>
-             <!-- <td  ><?php $newdateec=explode("-",$row['lead_created_date']);  $newdate=$newdateec[2].'/'.$newdateec[1].'/'.$newdateec[0];echo $newdate; ?></td>-->
+             <!-- <td  ><?php $newdateec=gw_explode("-",$row['lead_created_date']);  $newdate=$newdateec[2].'/'.$newdateec[1].'/'.$newdateec[0];echo $newdate; ?></td>-->
 
               <td><?php echo $row['lead_alter_email']; ?></td>
 

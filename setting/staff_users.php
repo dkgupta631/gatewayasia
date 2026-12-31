@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -16,10 +16,10 @@ if(!isset($_SESSION['objLogin'])){
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Staff Users'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       redirectTo(WEB_URL . "dashboard.php?ad=acd");
     }
@@ -57,11 +57,11 @@ if($_SESSION['login_type'] != 5) {
     }
     
     if($_POST['hdnSpid'] == '0'){   
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Staff Users'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -80,12 +80,12 @@ if($_SESSION['login_type'] != 5) {
       mysql_close($link);
         redirectTo(WEB_URL . 'setting/staff_users.php?m=add');
     } else{  
-      $gw_pw_sql = (isset($_POST['s_password']) && trim($_POST['s_password']) !== '') ? "s_password = '" . mysql_real_escape_string($_POST['s_password'], $link) . "'," : '';
-      if($_SESSION['login_type'] != 5) {
+      $gw_pw_sql = (isset($_POST['s_password']) && gw_trim($_POST['s_password']) !== '') ? "s_password = '" . mysql_real_escape_string($_POST['s_password'], $link) . "'," : '';
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Staff Users'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -145,21 +145,21 @@ if($_SESSION['login_type'] != 5) {
   function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -176,11 +176,11 @@ function uploadImage(){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Staff Users'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
-      if($accs_row['delete'] != 1) {
+      if(gw_num($accs_row['delete']) != 1) {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
     } else {
@@ -194,33 +194,33 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
 if(isset($_GET['m']) && $_GET['m'] == 'add'){ $addinfo = 'block'; $msg = "Staff member added successfully."; }
 if(!empty($_SESSION['gw_staff_flash'])){
   $addinfo = 'block';
-  $msg = htmlspecialchars($_SESSION['gw_staff_flash'], ENT_QUOTES, 'UTF-8');
+  $msg = gw_htmlspecialchars($_SESSION['gw_staff_flash'], ENT_QUOTES, 'UTF-8');
   unset($_SESSION['gw_staff_flash']);
 }
 if(isset($_GET['m']) && $_GET['m'] == 'up'){ $addinfo = 'block'; $msg = "Staff member updated successfully."; }
 
 /* ---- staff rows ---- */
 $result = mysql_query("SELECT * from staff a  order by a.staff_id DESC",$link);
-if($role_qu['role_id'] == 15){
+if(gw_num($role_qu['role_id']) == 15){
   $result = mysql_query("SELECT * from staff a where a.user_id='$user_id' order by a.staff_id DESC",$link);
 }
 /* Developer / staff logins see their developer's whole team,
    including staff that were created by another staff member. */
 require_once ROOT_PATH . 'gw_staff_access.php';
 $gw_team_dev = gw_session_developer_id($link);
-if($_SESSION['login_type']==1 || ($role_qu['role_id'] != 15 && gw_is_staff_session() && $gw_team_dev > 0)){
+if(gw_num($_SESSION['login_type'])==1 || (gw_num($role_qu['role_id']) != 15 && gw_is_staff_session() && gw_num($gw_team_dev) > 0)){
   $gw_team_ids = gw_developer_staff_ids($link, $gw_team_dev);
   $gw_team_ids[] = 0;
   $developerProperty_code = mysql_real_escape_string(isset($_SESSION['developerProperty_code']) ? $_SESSION['developerProperty_code'] : '', $link);
-  $gw_code_sql = $_SESSION['login_type']==1 ? " AND a.developer_property_code = '$developerProperty_code'" : "";
-  $result = mysql_query("SELECT * FROM staff a WHERE a.staff_id IN (" . implode(',', array_map('intval', $gw_team_ids)) . ")" . $gw_code_sql . " ORDER BY a.staff_id DESC",$link);
+  $gw_code_sql = gw_num($_SESSION['login_type'])==1 ? " AND a.developer_property_code = '$developerProperty_code'" : "";
+  $result = mysql_query("SELECT * FROM staff a WHERE a.staff_id IN (" . gw_implode(',', gw_array_map('intval', $gw_team_ids)) . ")" . $gw_code_sql . " ORDER BY a.staff_id DESC",$link);
 }
 $gw_mod_counts = array();
 $gw_mc = mysql_query("SELECT user_id, COUNT(*) c FROM staff_assign_modules GROUP BY user_id", $link);
 while($gw_mc && ($gw_mr = mysql_fetch_assoc($gw_mc))) { $gw_mod_counts[(int)$gw_mr['user_id']] = (int)$gw_mr['c']; }
 $gw_roles = array();
 $gw_rr = mysql_query("SELECT role_id, role_name FROM roles", $link);
-while($gw_rr && ($r = mysql_fetch_assoc($gw_rr))) { $gw_roles[(int)$r['role_id']] = trim($r['role_name']); }
+while($gw_rr && ($r = mysql_fetch_assoc($gw_rr))) { $gw_roles[(int)$r['role_id']] = gw_trim($r['role_name']); }
 
 $gw_staff_rows = array();
 $gw_stat_active = 0; $gw_stat_nomod = 0;
@@ -229,8 +229,8 @@ while($result && ($row = mysql_fetch_assoc($result))){
   if((int)$row['s_status'] === 1) $gw_stat_active++;
   if(empty($gw_mod_counts[(int)$row['staff_id']])) $gw_stat_nomod++;
 }
-if(!function_exists('gwsu_h')){ function gwsu_h($v){ return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); } }
-$gw_is_edit = ($hval > 0);
+if(!function_exists('gwsu_h')){ function gwsu_h($v){ return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); } }
+$gw_is_edit = (gw_num($hval) > 0);
 $gw_open_modal = $gw_is_edit || isset($_GET['add']);
 ?>
 <style type="text/css">
@@ -357,7 +357,7 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
   <?php } ?>
 
   <div class="gwsu-stats">
-    <div class="gwsu-stat"><i class="fa fa-users"></i><div><b><?php echo count($gw_staff_rows); ?></b><span>Total staff</span></div></div>
+    <div class="gwsu-stat"><i class="fa fa-users"></i><div><b><?php echo gw_count($gw_staff_rows); ?></b><span>Total staff</span></div></div>
     <div class="gwsu-stat ok"><i class="fa fa-check-circle"></i><div><b><?php echo $gw_stat_active; ?></b><span>Active</span></div></div>
     <div class="gwsu-stat warn"><i class="fa fa-exclamation-triangle"></i><div><b><?php echo $gw_stat_nomod; ?></b><span>No modules assigned</span></div></div>
   </div>
@@ -388,7 +388,7 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
             $role_name = isset($gw_roles[(int)$row['role_id']]) ? $gw_roles[(int)$row['role_id']] : '';
             $mods = isset($gw_mod_counts[$sid]) ? $gw_mod_counts[$sid] : 0;
             $ini = '';
-            foreach (preg_split('/\s+/', trim($row['s_name'])) as $p) { if ($p !== '' && strlen($ini) < 2) $ini .= strtoupper(substr($p, 0, 1)); }
+            foreach (preg_split('/\s+/', gw_trim($row['s_name'])) as $p) { if ($p !== '' && gw_strlen($ini) < 2) $ini .= strtoupper(gw_substr($p, 0, 1)); }
             $img = ($row['s_image'] != '' && file_exists(ROOT_PATH . 'img/upload/' . $row['s_image'])) ? WEB_URL . 'img/upload/' . $row['s_image'] : '';
           ?>
           <tr>
@@ -463,16 +463,16 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
               <select class="form-control" name="role_id" id="role_id">
                 <option value="0">Select role</option>
                 <?php $not_roles = array(1,2,3,4,5);
-                if($role_qu['role_id'] == 15){ $not_roles = array(1,2,3,4,5,15); }
-                $rol_result = mysql_query("SELECT * FROM roles WHERE role_id NOT IN (" . implode(',', $not_roles) . ") AND role_name NOT LIKE 'Staff Permission - %' ORDER BY role_name",$link);
+                if(gw_num($role_qu['role_id']) == 15){ $not_roles = array(1,2,3,4,5,15); }
+                $rol_result = mysql_query("SELECT * FROM roles WHERE role_id NOT IN (" . gw_implode(',', $not_roles) . ") AND role_name NOT LIKE 'Staff Permission - %' ORDER BY role_name",$link);
                 while($rol_row = mysql_fetch_array($rol_result)){ ?>
-                  <option value="<?php echo (int)$rol_row['role_id']; ?>"<?php echo ($rol_row['role_id'] == $role_id) ? ' selected' : ''; ?>><?php echo gwsu_h(trim($rol_row['role_name'])); ?></option>
+                  <option value="<?php echo (int)$rol_row['role_id']; ?>"<?php echo (gw_eq($rol_row['role_id'] , $role_id)) ? ' selected' : ''; ?>><?php echo gwsu_h(gw_trim($rol_row['role_name'])); ?></option>
                 <?php } ?>
               </select></div>
             <div class="gwsu-f"><label for="s_status">Status</label>
               <select class="form-control" name="s_status" id="s_status">
-                <option <?php if($s_status == 1) { echo "selected"; } ?> value="1">Active (can log in)</option>
-                <option <?php if($s_status == 2) { echo "selected"; } ?> value="2">Inactive (login blocked)</option>
+                <option <?php if(gw_num($s_status) == 1) { echo "selected"; } ?> value="1">Active (can log in)</option>
+                <option <?php if(gw_num($s_status) == 2) { echo "selected"; } ?> value="2">Inactive (login blocked)</option>
               </select></div>
             <?php $gw_pcode = isset($_SESSION['developerProperty_code']) ? $_SESSION['developerProperty_code'] : ''; ?>
             <div class="gwsu-f"<?php echo $gw_pcode === '' ? ' style="display:none"' : ''; ?>><label for="developer_property_code">Property code</label>
@@ -481,7 +481,7 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
               <select class="form-control" name="assign_complex[]" id="assign_complex" multiple>
                 <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info order by bldid ASC",$link);
                 while($row_cpomplex = mysql_fetch_array($result_complex)){
-                  $sel = ($assign_complex && in_array($row_cpomplex['bldid'], $assign_complex)) ? ' selected' : '';
+                  $sel = ($assign_complex && gw_in_array($row_cpomplex['bldid'], $assign_complex)) ? ' selected' : '';
                   echo '<option' . $sel . ' value="' . (int)$row_cpomplex['bldid'] . '">' . gwsu_h($row_cpomplex['name']) . '</option>';
                 } ?>
               </select>
@@ -499,7 +499,7 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
             </div>
           </div>
 
-            <?php if($role_qu['role_id'] == 15){ ?>
+            <?php if(gw_num($role_qu['role_id']) == 15){ ?>
          <section class="content contractnewclass gj_sys_set_mnu_sec">
                   <div class="row">
                     <div class="col-md-12 insidecolstyle">
@@ -516,11 +516,11 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
                                 
                                 <div class="anemayanz"> 
                                 <?php  
-                                  if(isset($all_menus) && sizeof($all_menus) != 0) {
+                                  if(isset($all_menus) && gw_count($all_menus) != 0) {
                                     foreach ($all_menus as $key => $value) { 
                                       if ($sys_set_menus) { 
                                         $reps = json_decode($sys_set_menus, true);
-                                        if(in_array($value, $reps)) { ?>
+                                        if(gw_in_array($value, $reps)) { ?>
                                           <span class="gj_sel_reps_span">
                                             <input type="checkbox" checked name="sys_set_menus[]" class="gj_sys_set_menus" value="<?php echo $value; ?>"> <?php echo $value; ?>
                                           </span>
@@ -556,7 +556,7 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
                  <?php
                 $reps = json_decode($sys_set_menus, true);
                 //die(json_encode($reps));
-                if (in_array("Report", $reps)){
+                if (gw_in_array("Report", $reps)){
                 ?>
                 <section class="content contractnewclass gj_sys_set_mnu_sec">
                   <div class="row">
@@ -574,11 +574,11 @@ $gw_open_modal = $gw_is_edit || isset($_GET['add']);
                                 
                                 <div class="anemayanz"> 
                                 <?php  
-                                  if(isset($report_menus) && sizeof($report_menus) != 0) {
+                                  if(isset($report_menus) && gw_count($report_menus) != 0) {
                                     foreach ($report_menus as $key => $value) { 
                                       if ($sys_set_menus) { 
                                         $reps = json_decode($sys_set_menus, true);
-                                        if(in_array($value, $reps)) { ?>
+                                        if(gw_in_array($value, $reps)) { ?>
                                           <span class="gj_sel_reps_span">
                                             <input type="checkbox" checked name="sys_set_menus[]" class="gj_sys_set_menus" value="<?php echo $value; ?>"> <?php echo $value; ?>
                                           </span>

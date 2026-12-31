@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include "status.php";
 include "../config.php";
 include "middleware.php";
@@ -75,11 +75,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 "title" => "Unpaid Invoice Notification",
                 "body" =>
                     "You have unpaid invoices: " .
-                    implode(", ", $unpaidInvoices) .
+                    gw_implode(", ", $unpaidInvoices) .
                     ". Please complete the payment.",
                 "data" => [
                     "route" => "pending_invoice_view",
-                    "invoices" => implode(", ", $unpaidInvoices)
+                    "invoices" => gw_implode(", ", $unpaidInvoices)
                 ],
             ];
 

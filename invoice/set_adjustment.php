@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -23,7 +23,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 $adj_rec_id = '';
 $receipt_detail_id = 0;
 $adj_receipt_no='';
-$adj_date=date('Y-m-d');
+$adj_date=gw_date('Y-m-d');
 $receipt_id='';
 $invoice_id = 0;
 $lead_id = 0;
@@ -31,13 +31,13 @@ $adj_amount = 0;
 $adj_action='';
 $adj_remark='';
 $invoice_no = 0;
-$invoice_date=date('Y-m-d');
+$invoice_date=gw_date('Y-m-d');
 $invoice_net_total=0;
 $receipt_no = 0;
-$receipt_date=date('Y-m-d');
+$receipt_date=gw_date('Y-m-d');
 $receipt_net_amount_paid=0;
 
-if(isset($_GET['rec_det_id']) && $_GET['rec_det_id'] != '' && $_GET['rec_det_id'] > 0){
+if(isset($_GET['rec_det_id']) && $_GET['rec_det_id'] != '' && gw_num($_GET['rec_det_id']) > 0){
     $form_url = WEB_URL . "invoice/set_adjustment.php?rec_det_id=".$_GET['rec_det_id'];
     $receipt_detail_id = $_GET['rec_det_id'];
     
@@ -54,9 +54,9 @@ if(isset($_GET['rec_det_id']) && $_GET['rec_det_id'] != '' && $_GET['rec_det_id'
         $receipt_net_amount_paid = $rowing['receipt_net_amount_paid'];
         $amount_paid = $rowing['amount_paid'];
 
-        $adj_amount = $amount_paid - $invoice_net_total;
+        $adj_amount = gw_num($amount_paid) - gw_num($invoice_net_total);
 
-        if($adj_amount < 0) {
+        if(gw_num($adj_amount) < 0) {
             $adj_action = 1;
         } else {
             $adj_action = 2;
@@ -69,17 +69,17 @@ if(isset($_POST['adj_amount'])){
     // die();
 
     if(isset($_POST['adj_date']) && $_POST['adj_date']) {
-      $_POST['adj_date'] = date('Y-m-d', strtotime($_POST['adj_date']));
+      $_POST['adj_date'] = gw_date('Y-m-d', gw_strtotime($_POST['adj_date']));
     } else {
-      $_POST['adj_date'] = date('Y-m-d');
+      $_POST['adj_date'] = gw_date('Y-m-d');
     }
 
     if($_POST['adj_rec_id']==''){
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Adjustment Receipt'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -97,12 +97,12 @@ if(isset($_POST['adj_amount'])){
                 
             $rd_amount = $amount_paid;
             $r_amount = $receipt_net_amount_paid;
-            if($_POST['adj_amount'] < 0) {
-                $rd_amount = $rd_amount - ($_POST['adj_amount']);
-                $r_amount = $r_amount - ($_POST['adj_amount']);
+            if(gw_num($_POST['adj_amount']) < 0) {
+                $rd_amount = gw_num($rd_amount) - (gw_num($_POST['adj_amount']));
+                $r_amount = gw_num($r_amount) - (gw_num($_POST['adj_amount']));
             } else {
-                $rd_amount = $rd_amount - ($_POST['adj_amount']);
-                $r_amount = $r_amount - ($_POST['adj_amount']);
+                $rd_amount = gw_num($rd_amount) - (gw_num($_POST['adj_amount']));
+                $r_amount = gw_num($r_amount) - (gw_num($_POST['adj_amount']));
             }
 
             $rd_update="UPDATE receipt_details SET amount_paid = '$rd_amount' WHERE receipt_detail_id='$_POST[receipt_detail_id]'";
@@ -185,7 +185,7 @@ if(isset($_POST['adj_amount'])){
 $res_n_code = mysql_query("SELECT * FROM receipt_adjustment ORDER BY adj_rec_id DESC LIMIT 1",$link);
 $n_code = mysql_fetch_array($res_n_code);
 
-$year = date('Y');
+$year = gw_date('Y');
 $max_id = "000001";
 $max_st = "ADJ/";
 $max_st = $max_st.$year.'-';
@@ -193,11 +193,11 @@ if($n_code) {
     $max = $n_code['adj_receipt_no'];
     // echo $max;
     if(($max)) {
-        $max_no = substr($max, 9);
-        $max_y = substr($max, 4);
-        $max_yr = explode('-', $max_y);
+        $max_no = gw_substr($max, 9);
+        $max_y = gw_substr($max, 4);
+        $max_yr = gw_explode('-', $max_y);
 
-        if(isset($max_yr[0]) && $year == $max_yr[0]) {
+        if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
           $increment = (int)$max_no + 1;
           $adj_receipt_no = $max_st.sprintf("%06d", $increment);
         } else {
@@ -336,7 +336,7 @@ if($n_code) {
                         <div class="form-group">
                             <label for="invoice_date">Invoice Date :</label>
 
-                            <input type="text" name="invoice_date" id="invoice_date" value="<?php echo date('d-m-Y',strtotime($invoice_date)); ?>" readonly>
+                            <input type="text" name="invoice_date" id="invoice_date" value="<?php echo gw_date('d-m-Y',gw_strtotime($invoice_date)); ?>" readonly>
                         </div>
                     </div>
 
@@ -362,7 +362,7 @@ if($n_code) {
                         <div class="form-group">
                             <label for="receipt_date">Receipt Date :</label>
 
-                            <input type="text" name="receipt_date" id="receipt_date" value="<?php echo date('d-m-Y',strtotime($receipt_date)); ?>" readonly>
+                            <input type="text" name="receipt_date" id="receipt_date" value="<?php echo gw_date('d-m-Y',gw_strtotime($receipt_date)); ?>" readonly>
                         </div>
                     </div>
 

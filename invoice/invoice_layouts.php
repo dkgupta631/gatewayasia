@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 /* Invoice templates (2026-12-16): Tax Invoice + 5 non-tax Debit Notes. The keys of the three older
  * non-tax layouts are kept so their billers and invoices move to the matching new template without a
@@ -40,7 +40,7 @@ function gateway_biller_invoice_layout($biller) {
 
     // Match the four named Owner profiles from installations where their layout is still Standard.
     if (isset($biller['party_type']) && $biller['party_type'] !== 'Owner') return 'standard';
-    $name = strtolower(trim(preg_replace('/\s+/', ' ', isset($biller['company_name']) ? $biller['company_name'] : '')));
+    $name = strtolower(gw_trim(preg_replace('/\s+/', ' ', isset($biller['company_name']) ? $biller['company_name'] : '')));
     $named_layouts = array(
         'pfm ot tax invoice' => 'pfm_ot_tax',
         'pfm scsf rta' => 'pfm_scsf_rta',
@@ -81,6 +81,6 @@ function gateway_invoice_uses_tax_receipt($layout, $has_invoice_tax) {
  * keep the account from their biller profile (returns ''). */
 function gateway_invoice_layout_account_number($layout) {
     if ($layout === 'pfm_ot_tax') return '00007/02/00068602';
-    if (in_array($layout, gateway_invoice_non_tax_layouts(), true)) return '00007/02/00024502';
+    if (gw_in_array($layout, gateway_invoice_non_tax_layouts(), true)) return '00007/02/00024502';
     return '';
 }

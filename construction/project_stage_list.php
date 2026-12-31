@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,10 +12,10 @@ if(!isset($_SESSION['objLogin'])){
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Project Stage'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -41,7 +41,7 @@ if($_SESSION['login_type'] != 5) {
   $res_n_code = mysql_query("SELECT * FROM project_stage_table ORDER BY pro_stg_id DESC LIMIT 1",$link);
   $n_code = mysql_fetch_array($res_n_code);
   
-  $year = date('Y');
+  $year = gw_date('Y');
   $max_id = "001";
   $max_st = "PRST/";
   $max_st = $max_st.$year.'-';
@@ -49,11 +49,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['pro_stg_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 10);
-          $max_y = substr($max, 5);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 10);
+          $max_y = gw_substr($max, 5);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$max_no + 1;
             $pro_stg_code = $max_st.sprintf("%03d", $increment);
           } else {
@@ -74,11 +74,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['pro_stg_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 10);
-          $max_y = substr($max, 5);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 10);
+          $max_y = gw_substr($max, 5);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$clast_pstg_id + 1;
             $pro_stg_code = $max_st.sprintf("%03d", $increment);
           } else {
@@ -96,12 +96,12 @@ if(isset($_POST['pro_stg_title'])){
     }
 
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Project Stage'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -120,12 +120,12 @@ if(isset($_POST['pro_stg_title'])){
       echo "<script>window.location.href='".$url."';</script>";
       exit;
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Project Stage'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -192,8 +192,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
           <div class="form-group table-form-inp w_100">
             <label for="pro_stg_status">Status :</label>
             <select class="form-control"name="pro_stg_status" id="pro_stg_status">
-              <option <?php if($pro_stg_status == 1) { echo "selected"; } ?> value='1'>Active</option>
-              <option <?php if($pro_stg_status == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
+              <option <?php if(gw_num($pro_stg_status) == 1) { echo "selected"; } ?> value='1'>Active</option>
+              <option <?php if(gw_num($pro_stg_status) == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
             </select>          
           </div>
 
@@ -210,13 +210,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Project Stage'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -268,7 +268,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </thead>
                 <tbody>
                   <?php
-                    if($role_qu['role_id'] == 15){  
+                    if(gw_num($role_qu['role_id']) == 15){  
                     $result = mysql_query("SELECT * FROM project_stage_table where user_id='$user_id' order by pro_stg_id ASC ",$link);
                     }else{
                     $result = mysql_query("SELECT * FROM project_stage_table order by pro_stg_id ASC ",$link);    
@@ -279,7 +279,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <td><?php echo $row['pro_stg_code']; ?></td>
                     <td>
                       <?php  
-                      if($row['pro_stg_status'] == 1) {
+                      if(gw_num($row['pro_stg_status']) == 1) {
                         echo "Active";
                       } else {
                         echo "Deactive";

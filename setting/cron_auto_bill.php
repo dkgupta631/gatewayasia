@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
     include('../config.php');
 
     session_start();
@@ -15,27 +15,27 @@
       $bill_act_st_dt = '';
       $bill_act_ed_dt = '';
       while($row_bill_cycle = mysql_fetch_array($sel_bill_cycle)){
-        if($row_bill_cycle['is_active'] == 1) {
+        if(gw_num($row_bill_cycle['is_active']) == 1) {
           if($row_bill_cycle['billing_from']) {
-            $bill_act_st_dt = date('Y-m-d', strtotime($row_bill_cycle['billing_from']));
+            $bill_act_st_dt = gw_date('Y-m-d', gw_strtotime($row_bill_cycle['billing_from']));
           }
 
           if($row_bill_cycle['billing_to']) {
-            $bill_act_ed_dt = date('Y-m-d', strtotime($row_bill_cycle['billing_to']));
+            $bill_act_ed_dt = gw_date('Y-m-d', gw_strtotime($row_bill_cycle['billing_to']));
           }
         }
 
         $rent_type = '';
-        if($row_bill_cycle['billing_daily_rate'] == 1) {
+        if(gw_num($row_bill_cycle['billing_daily_rate']) == 1) {
           $rent_type = 'Daily Rent';
-        } else if($row_bill_cycle['billing_daily_rate'] == 2) {
+        } else if(gw_num($row_bill_cycle['billing_daily_rate']) == 2) {
           $rent_type = 'Monthly Rent';
         }
 
         $bill_dets.='<tr>
           <td style="border: 1px solid;">'.$row_bill_cycle['billing_unit_no'].'</td>
-          <td style="border: 1px solid;">'.date('Y-m-d', strtotime($row_bill_cycle['billing_from'])).'</td>
-          <td style="border: 1px solid;">'.date('Y-m-d', strtotime($row_bill_cycle['billing_to'])).'</td>
+          <td style="border: 1px solid;">'.gw_date('Y-m-d', gw_strtotime($row_bill_cycle['billing_from'])).'</td>
+          <td style="border: 1px solid;">'.gw_date('Y-m-d', gw_strtotime($row_bill_cycle['billing_to'])).'</td>
           <td style="border: 1px solid;">'.$rent_type.'</td>
           <td style="border: 1px solid;">'.$row_bill_cycle['billing_monthly_contract_rent'].'</td>
           <td style="border: 1px solid;">'.$row_bill_cycle['billing_remark'].'</td>
@@ -71,11 +71,11 @@
       $result_rpn = mysql_query("SELECT * from rate_plan where rate_plan_id = '" . (int) $row['contract_rate_plan_profile']. "' AND status = 1",$link);
       if($rows_rpn = mysql_fetch_array($result_rpn)){
         if($rows_rpn['start_date']) {
-          $rpn_st_dt = date('Y-m-d', strtotime($rows_rpn['start_date']));
+          $rpn_st_dt = gw_date('Y-m-d', gw_strtotime($rows_rpn['start_date']));
         }
 
         if($rows_rpn['end_date']) {
-          $rpn_ed_dt = date('Y-m-d', strtotime($rows_rpn['end_date']));
+          $rpn_ed_dt = gw_date('Y-m-d', gw_strtotime($rows_rpn['end_date']));
         }
 
         $wk_trs = '';
@@ -100,20 +100,20 @@
         }
 
         $rt_period = '';
-        if($rows_rpn['rate_period'] == 1) {
+        if(gw_num($rows_rpn['rate_period']) == 1) {
           $rt_period = "Default";
-        } else if($rows_rpn['rate_period'] == 2) {
+        } else if(gw_num($rows_rpn['rate_period']) == 2) {
           $rt_period = "Daily";
-        } else if($rows_rpn['rate_period'] == 3) {
+        } else if(gw_num($rows_rpn['rate_period']) == 3) {
           $rt_period = "Weekly";
-        } else if($rows_rpn['rate_period'] == 4) {
+        } else if(gw_num($rows_rpn['rate_period']) == 4) {
           $rt_period = "Monthly";
         } else { 
           $rt_period = "-----";
         }
 
         $wk_re_dets = '';
-        if($rows_rpn['rate_period'] == 3) {
+        if(gw_num($rows_rpn['rate_period']) == 3) {
           $wk_re_dets = '<div class="row">
               <div class="col-md-12">
                 <table style="border: 1px solid;" class="table table-bordered table-striped dt-responsive gj_wk_rt_tbl">
@@ -145,31 +145,31 @@
           </div>
 
           <div style="border: 1px solid;padding: 10px;width: 25%;float: left;">
-              <p class="gj_vw_rt_p_para">Start Date :  '.date('d-m-Y', strtotime($rows_rpn['start_date'])).'</p>
+              <p class="gj_vw_rt_p_para">Start Date :  '.gw_date('d-m-Y', gw_strtotime($rows_rpn['start_date'])).'</p>
           </div>
 
           <div style="border: 1px solid;padding: 10px;width: 25%;float: left;">
-              <p class="gj_vw_rt_p_para">End Date :  '.date('d-m-Y', strtotime($rows_rpn['end_date'])).'</p>
+              <p class="gj_vw_rt_p_para">End Date :  '.gw_date('d-m-Y', gw_strtotime($rows_rpn['end_date'])).'</p>
           </div>
 
           <div style="border: 1px solid;padding: 10px;width: 25%;float: left;">
-              <p class="gj_vw_rt_p_para">Base Rate : $ '.number_format((float)$rows_rpn['base_rate'], 2, '.', ',').'</p>
+              <p class="gj_vw_rt_p_para">Base Rate : $ '.gw_number_format((float)$rows_rpn['base_rate'], 2, '.', ',').'</p>
           </div>
 
           <div style="border: 1px solid;padding: 10px;width: 25%;float: left;">
-              <p class="gj_vw_rt_p_para">Adult Rate : $ '.number_format((float)$rows_rpn['add_adult'], 2, '.', ',').'</p>
+              <p class="gj_vw_rt_p_para">Adult Rate : $ '.gw_number_format((float)$rows_rpn['add_adult'], 2, '.', ',').'</p>
           </div>
 
           <div style="border: 1px solid;padding: 10px;width: 25%;float: left;">
-              <p class="gj_vw_rt_p_para">Child Rate : $ '.number_format((float)$rows_rpn['add_child'], 2, '.', ',').'</p>
+              <p class="gj_vw_rt_p_para">Child Rate : $ '.gw_number_format((float)$rows_rpn['add_child'], 2, '.', ',').'</p>
           </div>
 
           <div style="border: 1px solid;padding: 10px;width: 25%;float: left;">
-              <p class="gj_vw_rt_p_para">Pet Rate : $ '.number_format((float)$rows_rpn['add_pets'], 2, '.', ',').'</p>
+              <p class="gj_vw_rt_p_para">Pet Rate : $ '.gw_number_format((float)$rows_rpn['add_pets'], 2, '.', ',').'</p>
           </div>
 
           <div style="border: 1px solid;padding: 10px;width: 25%;float: left;">
-              <p class="gj_vw_rt_p_para">Extra Rate : $ '.number_format((float)$rows_rpn['add_extra'], 2, '.', ',').'</p>
+              <p class="gj_vw_rt_p_para">Extra Rate : $ '.gw_number_format((float)$rows_rpn['add_extra'], 2, '.', ',').'</p>
           </div>
 
           <p style="width: 100%;overflow: hidden;"></p>
@@ -186,31 +186,31 @@
         </div>';
       }
 
-      if($bill_act_st_dt && $rpn_st_dt && $bill_act_ed_dt && $rpn_ed_dt && ($bill_act_st_dt <= $rpn_st_dt) && ($bill_act_ed_dt >= $rpn_ed_dt)) {
+      if($bill_act_st_dt && $rpn_st_dt && $bill_act_ed_dt && $rpn_ed_dt && (gw_rel($bill_act_st_dt , '<=',  $rpn_st_dt)) && (gw_rel($bill_act_ed_dt , '>=',  $rpn_ed_dt))) {
         $ok_cron = 0;
-        if($row['contract_notification'] == 1) {
+        if(gw_num($row['contract_notification']) == 1) {
           $ok_cron = 1;
           $subject = "Daily Invoice Notification";
-        } else if($row['contract_notification'] == 2) {
+        } else if(gw_num($row['contract_notification']) == 2) {
           $subject = "Weekly Invoice Notification";
-          if(isset($week_rates) && sizeof($week_rates) != 0) {
+          if(isset($week_rates) && gw_count($week_rates) != 0) {
             foreach ($week_rates as $key => $value) {
-              if($value['week_day'] == date('D')) {
+              if(gw_eq($value['week_day'] , gw_date('D'))) {
                 $ok_cron = 1;
               }
             }
           }
-        } else if($row['contract_notification'] == 3) {
+        } else if(gw_num($row['contract_notification']) == 3) {
           $subject = "Monthly Invoice Notification";
           if(isset($row['monthly_notif_date']) && $row['monthly_notif_date']) { } else {
-            $row['monthly_notif_date'] = date('Y-m-d');
+            $row['monthly_notif_date'] = gw_date('Y-m-d');
           }
 
-          $last_not_date = date('Y-m-d', strtotime($row['monthly_notif_date']));
-          $last_not_mon = date('m', strtotime($row['monthly_notif_date']));
-          if(date('m') >= $last_not_mon) {
+          $last_not_date = gw_date('Y-m-d', gw_strtotime($row['monthly_notif_date']));
+          $last_not_mon = gw_date('m', gw_strtotime($row['monthly_notif_date']));
+          if(gw_rel(gw_date('m') , '>=',  $last_not_mon)) {
             $ok_cron = 1;
-            $sql = "UPDATE tbl_contract SET monthly_notif_date='".date('Y-m-d')."' WHERE contract_id='".$row['contract_id']."'";
+            $sql = "UPDATE tbl_contract SET monthly_notif_date='".gw_date('Y-m-d')."' WHERE contract_id='".$row['contract_id']."'";
 
             if(mysql_query($sql,$link)){
               $con_up_0k = 1;
@@ -218,7 +218,7 @@
           }
         }
 
-        if($ok_cron == 1) {
+        if(gw_num($ok_cron) == 1) {
           $message.='<p>Contract : '.$row['contreact_ref_no'].'</p>
           <div>'.$bill_all_dets.'</div>
           <p></p>
@@ -238,13 +238,13 @@
           $ind_setting_id=$row_cron['ind_setting_id'];
 
           $role_email='';
-          if($role_id == 1) {
+          if(gw_num($role_id) == 1) {
             $qry = mysql_query("SELECT *,tbl_add_admin.aid as u_id,tbl_add_admin.name as u_name,tbl_add_admin.email as u_email FROM tbl_add_admin WHERE aid=".$role_user,$link);
-          } else if($role_id == 2) {
+          } else if(gw_num($role_id) == 2) {
             $qry = mysql_query("SELECT *,tbl_add_owner.ownid as u_id,tbl_add_owner.o_name as u_name,tbl_add_owner.o_email as u_email FROM tbl_add_owner WHERE ownid=".$role_user,$link);
-          } else if($role_id == 3) {
+          } else if(gw_num($role_id) == 3) {
             $qry = mysql_query("SELECT *,tbl_add_employee.eid as u_id,tbl_add_employee.e_name as u_name,tbl_add_employee.e_email as u_email FROM tbl_add_employee WHERE eid=".$role_user,$link);
-          } else if($role_id == 4) {
+          } else if(gw_num($role_id) == 4) {
             $qry = mysql_query("SELECT *,tbl_add_rent.rid as u_id,tbl_add_rent.r_full_name as u_name,tbl_add_rent.r_email as u_email FROM tbl_add_rent WHERE rid=".$role_user,$link);
           }
 

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Messages'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -64,12 +64,12 @@ if($_SESSION['login_type'] != 5) {
 
 if(isset($_POST['contract_id'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Messages'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
               redirectTo( WEB_URL . "dashboard.php?ad=acd");
           }
@@ -83,7 +83,7 @@ if(isset($_POST['contract_id'])){
       //die();
       mysql_query($sql, $link);
 
-      if($_POST['notification'] == 1) {
+      if(gw_num($_POST['notification']) == 1) {
         $m_contract_ref_no = '';
         $m_result_cons = mysql_query("SELECT * FROM tbl_contract where contract_id= '" . (int)$_POST['contract_id'] . "'",$link);
         if($m_row_cons = mysql_fetch_array($m_result_cons)){
@@ -220,9 +220,9 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
               <option value="">Select Type</option>
 
               <?php 
-                if(isset($msg_types) && sizeof($msg_types) != 0) {
+                if(isset($msg_types) && gw_count($msg_types) != 0) {
                   foreach ($msg_types as $mtkey => $mtvalue) {
-                    if($mtvalue == $message_type) {
+                    if(gw_eq($mtvalue , $message_type)) {
                       echo '<option selected value="'.$mtvalue.'">'.$mtvalue.'</option>';
                     } else {
                       echo '<option value="'.$mtvalue.'">'.$mtvalue.'</option>';
@@ -239,8 +239,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
             <select class="form-control" name="notification" id="notification">
               <option value="0">Select </option>
 
-              <option <?php if($notification == 1) { echo "selected"; } ?> value="1">Yes </option>
-              <option <?php if($notification == 2) { echo "selected"; } ?> value="2">No </option>
+              <option <?php if(gw_num($notification) == 1) { echo "selected"; } ?> value="1">Yes </option>
+              <option <?php if(gw_num($notification) == 2) { echo "selected"; } ?> value="2">No </option>
             </select>
           </div>
 
@@ -249,7 +249,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
             <textarea class="gj_msg_desc" name="msg_description" id="msg_description"><?php echo $msg_description; ?></textarea>
           </div>
           
-          <?php if($hval == 0) {?> 
+          <?php if(gw_num($hval) == 0) {?> 
             <div class="form-group fars pull-right">
               <input type="submit" name="submit" class=" btn-primary ouis ppp" value="<?php echo $button_text; ?>"/> &nbsp;
               <input type="reset" onClick="javascript:window.location.href='<?php echo WEB_URL; ?>setting/manage_message.php?con_id=<?php echo $contract_id; ?>';" name="btnReset" id="btnReset" value="<?php echo $_data['reset'];?>" class=" btn-primary ouis ppp ggis" style="height:38px;"/>
@@ -268,13 +268,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Messages'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -347,19 +347,19 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                       $role_user_name='-----';
                       $role_user_type='-----';
 
-                      if($role_id == 1) {
+                      if(gw_num($role_id) == 1) {
                         $qry = mysql_query("SELECT *,tbl_add_admin.aid as u_id,tbl_add_admin.name as u_name,tbl_add_admin.email as u_email FROM tbl_add_admin WHERE aid=".$role_user,$link);
                         $role_user_type = 'Developer';
-                      } else if($role_id == 2) {
+                      } else if(gw_num($role_id) == 2) {
                         $qry = mysql_query("SELECT *,tbl_add_owner.ownid as u_id,tbl_add_owner.o_name as u_name,tbl_add_owner.o_email as u_email FROM tbl_add_owner WHERE ownid=".$role_user,$link);
                         $role_user_type = 'Owner';
-                      } else if($role_id == 3) {
+                      } else if(gw_num($role_id) == 3) {
                         $qry = mysql_query("SELECT *,tbl_add_employee.eid as u_id,tbl_add_employee.e_name as u_name,tbl_add_employee.e_email as u_email FROM tbl_add_employee WHERE eid=".$role_user,$link);
                         $role_user_type = 'Employee';
-                      } else if($role_id == 4) {
+                      } else if(gw_num($role_id) == 4) {
                         $qry = mysql_query("SELECT *,tbl_add_rent.rid as u_id,tbl_add_rent.r_full_name as u_name,tbl_add_rent.r_email as u_email FROM tbl_add_rent WHERE rid=".$role_user,$link);
                         $role_user_type = 'Renter';
-                      } else if($role_id == 5) {
+                      } else if(gw_num($role_id) == 5) {
                         $qry = mysql_query("SELECT *,tblsuper_admin.user_id as u_id,tblsuper_admin.name as u_name,tblsuper_admin.email as u_email FROM tblsuper_admin WHERE user_id=".$role_user,$link);
                         $role_user_type = 'Super Admin';
                       } else {

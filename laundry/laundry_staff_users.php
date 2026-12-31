@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -26,7 +26,7 @@ die();*/
 
   $role_id =14;
   $s_code ='';
-  $s_doj =date('Y-m-d');
+  $s_doj =gw_date('Y-m-d');
   $s_salary =0.00;
   $s_addr_proof ='';
   $s_name ='';
@@ -50,9 +50,9 @@ die();*/
     }
 
     if(isset($_POST['s_doj']) && $_POST['s_doj']) {
-      $_POST['s_doj'] = date('Y-m-d', strtotime($_POST['s_doj']));
+      $_POST['s_doj'] = gw_date('Y-m-d', gw_strtotime($_POST['s_doj']));
     } else {
-      $_POST['s_doj'] = date('Y-m-d');
+      $_POST['s_doj'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['s_salary']) && $_POST['s_salary']) { } else {
@@ -62,7 +62,7 @@ die();*/
     $res_n_code = mysql_query("SELECT * FROM staff ORDER BY staff_id DESC LIMIT 1",$link);
     $n_code = mysql_fetch_array($res_n_code);
 
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = "000001";
     $m_no = 1;
     $max_st = "LDY/";
@@ -71,7 +71,7 @@ die();*/
         $max = $n_code['s_code'];
         // echo $max;
         // $max_no = substr($max, 9);
-        $max_no = explode('-', $max);
+        $max_no = gw_explode('-', $max);
         if(isset($max_no[1]) && $max_no[1]) {
           $m_no = $max_no[1];
         } else {
@@ -79,9 +79,9 @@ die();*/
         }
 
         if(isset($max_no['0']) && $max_no['0']) {
-          $max_yr = explode('/', $max_no['0']);
+          $max_yr = gw_explode('/', $max_no['0']);
 
-          if(isset($max_yr[1]) && $year == $max_yr[1]) {
+          if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
             $increment = (int)$m_no + 1;
             $s_code = $max_st.sprintf("%06d", $increment);
           } else {
@@ -103,7 +103,7 @@ die();*/
             $max = $n_code['s_code'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = explode('-', $max);
+                $max_no = gw_explode('-', $max);
                 if(isset($max_no[1]) && $max_no[1]) {
                   $m_no = $max_no[1];
                 } else {
@@ -111,9 +111,9 @@ die();*/
                 }
 
                 if(isset($max_no['0']) && $max_no['0']) {
-                  $max_yr = explode('/', $max_no['0']);
+                  $max_yr = gw_explode('/', $max_no['0']);
 
-                  if(isset($max_yr[1]) && $year == $max_yr[1]) {
+                  if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
                     $increment = (int)$max_rid + 1;
                     $s_code = $max_st.sprintf("%06d", $increment);
                   } else {
@@ -129,11 +129,11 @@ die();*/
     }
 
     if($_POST['hdnSpid'] == '0'){   
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Staff Users'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -142,12 +142,12 @@ die();*/
         }
       }
 
-      if((!empty($_FILES["s_addr_proof"])) && ($_FILES['s_addr_proof']['error'] == 0)) {
+      if((!empty($_FILES["s_addr_proof"])) && (gw_num($_FILES['s_addr_proof']['error']) == 0)) {
         $filename = basename($_FILES['s_addr_proof']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if(($ext == "jpg" && $_FILES["s_addr_proof"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["s_addr_proof"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["s_addr_proof"]["type"] == 'image/gif')){   
-          $temp = explode(".",$_FILES["s_addr_proof"]["name"]);
-          $newfilename = NewGuid() . '.' .end($temp);
+          $temp = gw_explode(".",$_FILES["s_addr_proof"]["name"]);
+          $newfilename = NewGuid() . '.' .gw_end($temp);
           move_uploaded_file($_FILES["s_addr_proof"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
           $s_addr_proof = $newfilename;
         }
@@ -162,11 +162,11 @@ die();*/
       mysql_close($link);
         redirectTo(WEB_URL . 'laundry/laundry_staff_users.php?m=add');
     } else{  
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Staff Users'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -176,12 +176,12 @@ die();*/
       } 
       
       $up_s_addr_proof = '';
-      if((!empty($_FILES["s_addr_proof"])) && ($_FILES['s_addr_proof']['error'] == 0)) {
+      if((!empty($_FILES["s_addr_proof"])) && (gw_num($_FILES['s_addr_proof']['error']) == 0)) {
         $filename = basename($_FILES['s_addr_proof']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if(($ext == "jpg" && $_FILES["s_addr_proof"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["s_addr_proof"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["s_addr_proof"]["type"] == 'image/gif')){   
-          $temp = explode(".",$_FILES["s_addr_proof"]["name"]);
-          $newfilename = NewGuid() . '.' .end($temp);
+          $temp = gw_explode(".",$_FILES["s_addr_proof"]["name"]);
+          $newfilename = NewGuid() . '.' .gw_end($temp);
           move_uploaded_file($_FILES["s_addr_proof"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
           $up_s_addr_proof = $newfilename;
         }
@@ -253,21 +253,21 @@ die();*/
   function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -289,10 +289,10 @@ function uploadImage(){
   </ol>
 </section>
 <!-- Main content -->
-<?php if(isset($_SESSION['objLogin']['user_id']) && $_SESSION['objLogin']['user_id'] == $hval) { ?>
+<?php if(isset($_SESSION['objLogin']['user_id']) && gw_eq($_SESSION['objLogin']['user_id'] , $hval)) { ?>
   <section class="content">
 <?php } else { ?>
-  <?php if($_SESSION['login_type'] != 5) { ?>
+  <?php if(gw_num($_SESSION['login_type']) != 5) { ?>
   <section class="content" style="display: none;">
   <?php } else { ?>
   <section class="content">
@@ -339,10 +339,10 @@ function uploadImage(){
               <select class="form-control" name="role_id" id="role_id">
                 <option value="0">Select Roles</option>
                 <?php $only_this_roles = [14];
-                $only_this_roles = implode("','", $only_this_roles);
+                $only_this_roles = gw_implode("','", $only_this_roles);
                 $rol_result = mysql_query("SELECT * FROM roles WHERE role_id IN ('".$only_this_roles."')",$link);
                 while($rol_row = mysql_fetch_array($rol_result)){ 
-                  if($rol_row['role_id'] == $role_id) { ?>
+                  if(gw_eq($rol_row['role_id'] , $role_id)) { ?>
                     <option selected value='<?php echo $rol_row['role_id']; ?>'><?php echo $rol_row['role_name']; ?></option>
                   <?php } else { ?>
                     <option value='<?php echo $rol_row['role_id']; ?>'><?php echo $rol_row['role_name']; ?></option>              
@@ -364,8 +364,8 @@ function uploadImage(){
             <div class="form-group table-form-inp">
               <label for="s_status">Status :</label>
               <select class="form-control"name="s_status" id="s_status">
-                <option <?php if($s_status == 1) { echo "selected"; } ?> value='1'>Active</option>
-                <option <?php if($s_status == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
+                <option <?php if(gw_num($s_status) == 1) { echo "selected"; } ?> value='1'>Active</option>
+                <option <?php if(gw_num($s_status) == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
               </select>          
             </div>
 
@@ -411,12 +411,12 @@ function uploadImage(){
           $delinfo = 'none';
           $addinfo = 'none';
           $msg = "";
-          if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-            if($_SESSION['login_type'] != 5) {
+          if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+            if(gw_num($_SESSION['login_type']) != 5) {
               $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Staff Users'",$link);
               if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['delete'] == 1) {      
+                if(gw_num($accs_row['delete']) == 1) {      
                 } else {
                   header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -471,7 +471,7 @@ function uploadImage(){
                 <tbody>
                   <?php
                   $msf_qry = '';
-                  if($_SESSION['login_type'] == 14) {
+                  if(gw_num($_SESSION['login_type']) == 14) {
                     if(isset($_SESSION['objLogin']['user_id']) && $_SESSION['objLogin']['user_id']) {
                       $msf_qry=" AND a.staff_id=".$_SESSION['objLogin']['user_id'];
                     }
@@ -479,8 +479,8 @@ function uploadImage(){
 
                   $result = mysql_query("SELECT * from staff a Where a.role_id=14".$msf_qry." order by a.staff_id DESC",$link);
                   while($row = mysql_fetch_array($result)){
-                    $phpdate = strtotime( $row['created_at'] );
-                    $date = date( 'd/m/Y H:i:s', $phpdate );
+                    $phpdate = gw_strtotime( $row['created_at'] );
+                    $date = gw_date( 'd/m/Y H:i:s', $phpdate );
 
                     $role_name = '------';
 

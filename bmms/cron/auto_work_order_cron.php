@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 /**
  * Auto Work Order Creation Cron Job
  * 
@@ -19,7 +19,7 @@ $log_file = dirname(__FILE__) . '/auto_work_order_cron.log';
 
 function writeLog($message) {
     global $log_file;
-    $timestamp = date('Y-m-d H:i:s');
+    $timestamp = gw_date('Y-m-d H:i:s');
     file_put_contents($log_file, "[$timestamp] $message\n", FILE_APPEND | LOCK_EX);
 }
 
@@ -50,7 +50,7 @@ writeLog("Auto Work Order Cron Job Started");
 
 try {
     // Calculate the target date (2 days from now)
-    $target_date = date('Y-m-d', strtotime('+2 days'));
+    $target_date = gw_date('Y-m-d', gw_strtotime('+2 days'));
     writeLog("Looking for schedules for date: $target_date");
     
     // Get all active auto work order schedules for the target date
@@ -109,7 +109,7 @@ try {
         // Generate work order number
         $wo_count_query = mysql_query("SELECT COUNT(*) as total FROM bmms_work_orders", $link);
         $wo_count_row = mysql_fetch_array($wo_count_query);
-        $next_number = $wo_count_row['total'] + 1;
+        $next_number = gw_num($wo_count_row['total']) + 1;
         $work_order_no = 'WO_' . str_pad($next_number, 4, '0', STR_PAD_LEFT);
         
         // Ensure unique work order number
@@ -144,7 +144,7 @@ try {
         ) VALUES (
             '" . mysql_real_escape_string($work_order_no) . "',
             'Auto',
-            '" . date('Y-m-d') . "',
+            '" . gw_date('Y-m-d') . "',
             '" . mysql_real_escape_string($target_date) . "',
             '" . mysql_real_escape_string($schedule['priority']) . "',
             '" . mysql_real_escape_string($schedule['status']) . "',
@@ -192,7 +192,7 @@ try {
                 '$schedule_id',
                 '$work_order_id',
                 '$target_date',
-                '" . date('Y-m-d') . "',
+                '" . gw_date('Y-m-d') . "',
                 NOW()
             )";
             

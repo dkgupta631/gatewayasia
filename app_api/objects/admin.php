@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 class Admin {
     // database connection and table name
     private $conn;
@@ -209,7 +209,7 @@ class Admin {
         
         $count=0;
         
-        while ( $count < $digits_needed ) {
+        while ( gw_rel($count , '<',  $digits_needed) ) {
             $random_digit = mt_rand(0, 9);
             
             $random_number .= $random_digit;
@@ -226,13 +226,13 @@ class Admin {
         function apply_funding() {
 
 
-$this->created_at=date("Y-m-d H:i:s");
+$this->created_at=gw_date("Y-m-d H:i:s");
 
        $query = "SELECT finance_id FROM tbl_apply_fund ORDER BY finance_id DESC LIMIT 1";
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
              $count = $stmt->rowCount();
-        if($count==0)
+        if(gw_num($count)==0)
         {
            $this->loan_code='#TKAF001';  
         }
@@ -241,7 +241,7 @@ $this->created_at=date("Y-m-d H:i:s");
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)){
 
          extract($row);
-    $this->lastid=$finance_id+1;
+    $this->lastid=gw_num($finance_id)+1;
      $this->loan_code='#TKAF00'.$this->lastid;
                 }
         }

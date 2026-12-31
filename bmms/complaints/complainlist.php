@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -11,10 +11,10 @@ $role_qu = mysql_fetch_array($role_query);
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complaints'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -29,13 +29,13 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_complain_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complaints'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -99,7 +99,7 @@ $form_url = WEB_URL . "bmms/complaints/complainlist.php";
                     <?php
                     $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){
-                        if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                        if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                             <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                         <?php } else { ?>
                             <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -117,11 +117,11 @@ $form_url = WEB_URL . "bmms/complaints/complainlist.php";
                       $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '".$_GET["srh_complex"]."'",$link);
                       while($row = mysql_fetch_array($floors_all)){
                           $selected = false;
-                          if(!empty($_GET["srh_sub_divis"])&&$_GET["srh_sub_divis"]==$row['building_floor_id']){
+                          if(!empty($_GET["srh_sub_divis"])&&gw_eq($_GET["srh_sub_divis"],$row['building_floor_id'])){
                               $selected=true;
                           }
                           ?>
-                          <option value="<?= $row['building_floor_id'] ?>" <? if($selected==true){echo "selected";}?>><?= $row['floor_no'] ?></option>
+                          <option value="<?= $row['building_floor_id'] ?>" <?php if($selected==true){echo "selected";}?>><?= $row['floor_no'] ?></option>
                           <?php
                       }
                   }
@@ -136,11 +136,11 @@ $form_url = WEB_URL . "bmms/complaints/complainlist.php";
                       $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".$_GET["srh_sub_divis"],$link);;
                       while($row = mysql_fetch_array($units_all)){
                           $selected = false;
-                          if(!empty($_GET["srh_unit"])&&$_GET["srh_unit"]==$row['uid']){
+                          if(!empty($_GET["srh_unit"])&&gw_eq($_GET["srh_unit"],$row['uid'])){
                               $selected=true;
                           }
                           ?>
-                          <option value="<?= $row['uid'] ?>" <? if($selected==true){echo "selected";}?>><?= $row['unit_no'] ?></option>
+                          <option value="<?= $row['uid'] ?>" <?php if($selected==true){echo "selected";}?>><?= $row['unit_no'] ?></option>
                           <?php
                       }
                   }
@@ -180,10 +180,10 @@ $form_url = WEB_URL . "bmms/complaints/complainlist.php";
                       // Developers are assigned one or more properties in building_ids
                       // (set by header.php); building_id is not populated for this login type.
                       $building_ids = !empty($_SESSION['building_ids']) && is_array($_SESSION['building_ids'])
-                          ? array_filter(array_map('intval', $_SESSION['building_ids']))
+                          ? gw_array_filter(gw_array_map('intval', $_SESSION['building_ids']))
                           : array();
                       if(!empty($building_ids)){
-                          $comp_qry = " AND complex_id IN (" . implode(',', array_unique($building_ids)) . ")";
+                          $comp_qry = " AND complex_id IN (" . gw_implode(',', gw_array_unique($building_ids)) . ")";
                       }else{
                           $comp_qry = " AND complex_id=0";
                       }
@@ -204,7 +204,7 @@ $form_url = WEB_URL . "bmms/complaints/complainlist.php";
                 $unit_qry = " AND c_un='".$_GET['srh_unit']."'";
               }
 
-        if($role_qu['role_id'] == 15){   
+        if(gw_num($role_qu['role_id']) == 15){   
          $uquery = " AND user_id='".$user_id."'";    
         $result = mysql_query("SELECT * FROM tbl_add_complain  where complain_id IS NOT NULL".$uquery.$comp_qry.$sd_qry.$unit_qry." order by complain_id",$link);
         }else{
@@ -239,7 +239,7 @@ $form_url = WEB_URL . "bmms/complaints/complainlist.php";
 
 
           </td>
-              <td><?php echo date('d-m-Y', strtotime($row['c_date'])); ?></td>
+              <td><?php echo gw_date('d-m-Y', gw_strtotime($row['c_date'])); ?></td>
               <td><?php echo $row['c_title']; ?></td>
               <td><?php echo $row['c_description']; ?></td>
         <td><?php echo ucwords($row['status']); ?></td>

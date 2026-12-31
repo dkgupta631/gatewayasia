@@ -1,11 +1,11 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('config.php');
 $id=$_POST["val"];
 
 $result = mysql_query("SELECT * FROM tbl_call_checklist WHERE direct_deal=2 AND (checklist_name='$id' OR checklist_contact_no='$id' OR checklist__email='$id') order by call_checklist_id DESC",$link);
 //$result = mysql_query("SELECT * FROM tbl_call_checklist WHERE checklist_email='$id' order by call_checklist_id DESC",$link);
 
-$i==1;
+gw_num($i)==1;
 while($row = mysql_fetch_array($result)){
    
     if($row==null){
@@ -13,7 +13,7 @@ while($row = mysql_fetch_array($result)){
         $html.='<td>No Data Found.</td>';
         $html.='</tr>';
     }else{
-        if($row["direct_deal"]==2){
+        if(gw_num($row["direct_deal"])==2){
             $type= "Lead";
             $style="style=background-color:orange; color:white ";
             $report="----";
@@ -44,7 +44,7 @@ while($row = mysql_fetch_array($result)){
         }
 
         $html.='<tr>';
-        $html.='<td>'.$i=$i+1 .'</td>';
+        $html.='<td>'.$i=gw_num($i)+1 .'</td>';
         if($row['checklist_hot_cold_warm']=='hot')
         {
             $html.='<td><span class="badge badge-pill badge-danger">Hot</span></td>';
@@ -65,7 +65,7 @@ while($row = mysql_fetch_array($result)){
             $html.='<td>Inactive</td>';
         }
         
-        if($row["direct_deal"]==2){
+        if(gw_num($row["direct_deal"])==2){
             $html.='<td><a class="btn btn-warning">Lead</a></td>';
         }else{
             $html.='<td><a class="btn btn-success">Deal</a></td>';

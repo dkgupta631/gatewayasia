@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
 	header("Location: " . WEB_URL . "logout.php");
@@ -19,7 +19,7 @@ if(!isset($_SESSION['objLogin'])){
 		  
 
 		//$branch = implode(',',$_POST['ddlBranch']);'".$image_url."'
-			$sql="INSERT INTO `tbl_other_users`(`other_user_name`,`other_user_email`,`other_user_password`,`other_user_type`,`other_user_added_date`,`other_user_status`) VALUES ('$_POST[txtAdminName]','$_POST[txtAdminEmail]','$_POST[txtAdminPassword]','$_POST[txtusertype]','".date('Y-m-d')."','$_POST[txtuserstatus]')";	
+			$sql="INSERT INTO `tbl_other_users`(`other_user_name`,`other_user_email`,`other_user_password`,`other_user_type`,`other_user_added_date`,`other_user_status`) VALUES ('$_POST[txtAdminName]','$_POST[txtAdminEmail]','$_POST[txtAdminPassword]','$_POST[txtusertype]','".gw_date('Y-m-d')."','$_POST[txtuserstatus]')";	
       
 			mysql_query($sql, $link);
 			mysql_close($link);
@@ -156,7 +156,7 @@ if(!isset($_SESSION['objLogin'])){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
 	//	$sqlx= "DELETE FROM `tbl_add_admin` WHERE aid = ".$_GET['delid'];
 	//	mysql_query($sqlx,$link); 
 	//	$delinfo = 'block';
@@ -218,9 +218,9 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <?php
 				$result = mysql_query("SELECT * from tbl_other_users a  order by a.other_user_id DESC",$link);
 				while($row = mysql_fetch_array($result)){
-					$phpdate = strtotime( $row['other_user_added_date'] );
-                 	$date = date( 'd/m/Y H:i:s', $phpdate ); 
-					$vbranch = explode(',',$row['branch_id']);
+					$phpdate = gw_strtotime( $row['other_user_added_date'] );
+                 	$date = gw_date( 'd/m/Y H:i:s', $phpdate ); 
+					$vbranch = gw_explode(',',$row['branch_id']);
 					// $row['branch_name'];
 					?>
                   <tr>

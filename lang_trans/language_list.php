@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -11,10 +11,10 @@ echo $_SESSION['objLogin']['user_id'];
 die();*/
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Language'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -44,11 +44,11 @@ if($_SESSION['login_type'] != 5) {
     }
 
     if($_POST['lang_set_id'] == '0'){   
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Language'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -63,11 +63,11 @@ if($_SESSION['login_type'] != 5) {
       mysql_close($link);
         redirectTo(WEB_URL . 'lang_trans/language_list.php?m=add');
     } else{  
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Language'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -91,11 +91,11 @@ if($_SESSION['login_type'] != 5) {
     }
 
     if($_POST['hdnSpid'] == '0'){   
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Language'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -112,11 +112,11 @@ if($_SESSION['login_type'] != 5) {
 
       $last_id = mysql_insert_id();
 
-      if(isset($_POST['lang_default']) && $_POST['lang_default'] == 1) {
+      if(isset($_POST['lang_default']) && gw_num($_POST['lang_default']) == 1) {
         $def_result = mysql_query("SELECT * from language_table",$link);
     
         while($def_row = mysql_fetch_array($def_result)){
-          if($last_id == $def_row['lang_id']) { } else {
+          if(gw_eq($last_id , $def_row['lang_id'])) { } else {
             $sql_updatex="UPDATE `language_table` set lang_default = 2 where lang_id= '" . (int)$def_row['lang_id'] . "'"; 
             mysql_query($sql_updatex, $link);
           }
@@ -126,11 +126,11 @@ if($_SESSION['login_type'] != 5) {
       mysql_close($link);
       redirectTo(WEB_URL . 'lang_trans/language_list.php?m=add');
     } else{  
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Language'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -153,11 +153,11 @@ if($_SESSION['login_type'] != 5) {
         mysql_query($sql_update_x, $link);
       }
 
-      if(isset($_POST['lang_default']) && $_POST['lang_default'] == 1) {
+      if(isset($_POST['lang_default']) && gw_num($_POST['lang_default']) == 1) {
         $def_result = mysql_query("SELECT * from language_table",$link);
     
         while($def_row = mysql_fetch_array($def_result)){
-          if($last_id == $def_row['lang_id']) { } else {
+          if(gw_eq($last_id , $def_row['lang_id'])) { } else {
             $sql_updatex="UPDATE `language_table` set lang_default = 2 where lang_id= '" . (int)$def_row['lang_id'] . "'"; 
             mysql_query($sql_updatex, $link);
           }
@@ -197,21 +197,21 @@ if($_SESSION['login_type'] != 5) {
   function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -519,8 +519,8 @@ border: 2px solid #fff;
             <div class="dash-inp-bx">
               <label for="lang_show">Language Management :</label>
               <select class="form-control"name="lang_show" id="lang_show">
-                <option <?php if($lang_show == 1) { echo "selected"; } ?> value='1'>Custom</option>
-                <option <?php if($lang_show == 2) { echo "selected"; } ?> value='2'>Auto</option>              
+                <option <?php if(gw_num($lang_show) == 1) { echo "selected"; } ?> value='1'>Custom</option>
+                <option <?php if(gw_num($lang_show) == 2) { echo "selected"; } ?> value='2'>Auto</option>              
               </select>          
             </div>
 
@@ -567,8 +567,8 @@ border: 2px solid #fff;
             <div class="form-group dash-inp-bx">
               <label for="lang_default">Default :</label>
               <select class="form-control"name="lang_default" id="lang_default" style="box-shadow:none !important; border-radius:2px !important ;">
-                <option <?php if($lang_default == 1) { echo "selected"; } ?> value='1'>Yes</option>
-                <option <?php if($lang_default == 2) { echo "selected"; } ?> value='2'>No</option>              
+                <option <?php if(gw_num($lang_default) == 1) { echo "selected"; } ?> value='1'>Yes</option>
+                <option <?php if(gw_num($lang_default) == 2) { echo "selected"; } ?> value='2'>No</option>              
               </select>          
             </div>
 
@@ -612,12 +612,12 @@ border: 2px solid #fff;
           $delinfo = 'none';
           $addinfo = 'none';
           $msg = "";
-          if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-            if($_SESSION['login_type'] != 5) {
+          if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+            if(gw_num($_SESSION['login_type']) != 5) {
               $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Language'",$link);
               if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['delete'] == 1) {      
+                if(gw_num($accs_row['delete']) == 1) {      
                 } else {
                   header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -674,12 +674,12 @@ border: 2px solid #fff;
 
                   $result = mysql_query("SELECT * from language_table",$link);
                   while($row = mysql_fetch_array($result)){
-                    $phpdate = strtotime( $row['created_at'] );
-                    $date = date( 'd/m/Y H:i:s', $phpdate );
+                    $phpdate = gw_strtotime( $row['created_at'] );
+                    $date = gw_date( 'd/m/Y H:i:s', $phpdate );
 
                     $def_lang = 'No';
 
-                    if($row['lang_default'] == 1){ 
+                    if(gw_num($row['lang_default']) == 1){ 
                       $def_lang = "Yes";
                     }
                   ?>

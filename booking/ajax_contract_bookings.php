@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 // Booking search for the "Create Contract" picker (Biller Profiles page).
 // Returns the user's booked deals (rentals first) with customer and unit details.
 session_start();
@@ -13,10 +13,10 @@ if (!isset($_SESSION['objLogin'])) {
 
 $user_id = (int)$_SESSION['objLogin']['user_id'];
 $scope = (isset($_SESSION['login_type']) && (int)$_SESSION['login_type'] === 5) ? '' : ' AND a.user_id=' . $user_id;
-$q = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
+$q = isset($_GET['q']) && is_string($_GET['q']) ? gw_trim($_GET['q']) : '';
 $search = '';
 if ($q !== '') {
-    $like = mysql_real_escape_string(substr($q, 0, 60), $link);
+    $like = mysql_real_escape_string(gw_substr($q, 0, 60), $link);
     $like = str_replace(array('%', '_'), array('\\%', '\\_'), $like);
     $search = " AND (a.checklist_name LIKE '%$like%' OR a.checklist_contact_no LIKE '%$like%' OR a.checklist__email LIKE '%$like%'
         OR u.unit_no LIKE '%$like%' OR b.name LIKE '%$like%' OR a.call_checklist_id = '" . (int)$q . "')";

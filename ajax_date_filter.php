@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('config.php');
 $date=$_POST["val"];
     $result = mysql_query("SELECT * FROM emails WHERE created_at='$date'",$link);
@@ -9,7 +9,7 @@ $date=$_POST["val"];
            
             $html.='<tr>';
             $html.='<td>'.$i++.'</td>';
-            $html.='<td>'.date("d-m-Y", strtotime($row["created_at"])).'</td>';
+            $html.='<td>'.gw_date("d-m-Y", gw_strtotime($row["created_at"])).'</td>';
             $html.='<td>'.$row["email"].'</td>';
             $html.='<td>'.$row["subject"].'</td>';
              $html.='<td>  <a class="btn btn-danger" data-toggle="tooltip" onclick="deletemail('.$row['id'].')" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>

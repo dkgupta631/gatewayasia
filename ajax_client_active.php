@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('config.php');
 
 $_g_cmplx_qry="1=1";
@@ -12,9 +12,9 @@ if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESS
 
 $result = mysql_query("SELECT DISTINCT a.*,b.floor_no,b.fid FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit as u on u.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.checklist_status='active' AND a.direct_deal=2".$hs_sts_qry.$hs_type_qry.$show_type_qry.$hs_uno_qry.$hs_cno_qry.$hs_del_qry.$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_gun_qry.$con_notification_sts." and $_g_cmplx_qry order by a.call_checklist_id DESC",$link);
 $allfloors=array();
-$i==1;
+gw_num($i)==1;
 while($row = mysql_fetch_array($result)){
-    if($row["direct_deal"]==2){
+    if(gw_num($row["direct_deal"])==2){
         $type= "Lead";
         $style="style=background-color:orange; color:white ";
         $report="----";
@@ -45,7 +45,7 @@ while($row = mysql_fetch_array($result)){
     }
 
     $html.='<tr>';
-    $html.='<td>'.$i=$i+1 .'</td>';
+    $html.='<td>'.$i=gw_num($i)+1 .'</td>';
     if($row['checklist_hot_cold_warm']=='hot'){
         $html.='<td><span class="badge badge-pill badge-danger">Hot</span></td>';
     }elseif($row['checklist_hot_cold_warm']=='warm'){
@@ -65,7 +65,7 @@ while($row = mysql_fetch_array($result)){
         $html.='<td>Inactive</td>';
     }
     
-    if($row["direct_deal"]==2){
+    if(gw_num($row["direct_deal"])==2){
         $html.='<td><a class="btn btn-warning">Lead</a></td>';
     }else{
         $html.='<td><a class="btn btn-success">Deal</a></td>';

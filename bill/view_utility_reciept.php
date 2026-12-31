@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -342,7 +342,7 @@ $sum=0;
           {
             $billtype=$rowut['utility_master_name'];
           }
-           $sum+=$rowut['fare_amount'];
+           $sum= gw_num($sum) + gw_num($rowut['fare_amount']);
         ?>
             <tr class="details">
               <td><?php echo $rowut['bill_due_date']; ?></td>

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*session_start();
 if($_SESSION['login_type']=="2")
 {
@@ -28,10 +28,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Employee Management'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['add'] == 1) {      
+    if(gw_num($accs_row['add']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -103,9 +103,9 @@ while($build=mysql_fetch_object($getallBuilding))
 <ul id="sidebar-left">  
   <li>
     <?php 
-     $checkcomplex=explode(',',$row['complex_details']);
-     $checksubdivision=explode(',',$row['subdivision_details']);
-     $checkunit=explode(',',$row['floor_details']);
+     $checkcomplex=gw_explode(',',$row['complex_details']);
+     $checksubdivision=gw_explode(',',$row['subdivision_details']);
+     $checkunit=gw_explode(',',$row['floor_details']);
     // print_r($checkcomplex);
 
     $i=1; 
@@ -116,7 +116,7 @@ while($build=mysql_fetch_object($getallBuilding))
 
 
     <ul class="submenu">
-      <li class="submenu-ebene1 link inactive"><?php echo $buildinga->name ?><input id="complex_c<?= $i?>" class="entity" name="complex" type="checkbox" value="<?php echo $buildinga->bldid ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 70px;" <?php  if(in_array($buildinga->bldid, $checkcomplex)) { echo "checked='checked'"; } ?> /></li>
+      <li class="submenu-ebene1 link inactive"><?php echo $buildinga->name ?><input id="complex_c<?= $i?>" class="entity" name="complex" type="checkbox" value="<?php echo $buildinga->bldid ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 70px;" <?php  if(gw_in_array($buildinga->bldid, $checkcomplex)) { echo "checked='checked'"; } ?> /></li>
       <li>
         <?php 
 
@@ -125,7 +125,7 @@ $j=1;
 while($build=mysql_fetch_object($result_all_floor_array))
 { ?>
         <ul class="submenu-ebene2">
-          <li class="inactive-ebene2"><?php echo $build->floor_no ?><input id="subdivision_f<?= $j?>" name="subdivision" type="checkbox" class="entity" value="<?php echo $build->building_floor_id ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 80px;" <?php  if(in_array($build->building_floor_id, $checksubdivision)) { echo "checked='checked'"; } ?>/></li>
+          <li class="inactive-ebene2"><?php echo $build->floor_no ?><input id="subdivision_f<?= $j?>" name="subdivision" type="checkbox" class="entity" value="<?php echo $build->building_floor_id ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 80px;" <?php  if(gw_in_array($build->building_floor_id, $checksubdivision)) { echo "checked='checked'"; } ?>/></li>
           <li>
             <?php 
 
@@ -136,7 +136,7 @@ $k=1;
 while($unit=mysql_fetch_object($result_unit))
 { ?>
             <ul class="submenu-ebene3">
-              <li class="link inactive"><?php echo $unit->unit_no ?><input id="unit_u<?= $i?>" name="unit" class="entity" type="checkbox" value="<?php echo $unit->uid ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 70px;" <?php  if(in_array($unit->uid, $checkunit)) { echo "checked='checked'"; } ?>/></li>
+              <li class="link inactive"><?php echo $unit->unit_no ?><input id="unit_u<?= $i?>" name="unit" class="entity" type="checkbox" value="<?php echo $unit->uid ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 70px;" <?php  if(gw_in_array($unit->uid, $checkunit)) { echo "checked='checked'"; } ?>/></li>
              
             </ul>
           <?php } ?>

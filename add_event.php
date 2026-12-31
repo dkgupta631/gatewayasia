@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('config.php');
 include('header.php');
 $code = $_POST["code"];
@@ -6,15 +6,15 @@ $title= $_POST['title'];
 $type= $_POST['type'];
 $desc= $_POST['description'];
 $s_date  =   $_POST["start_date"];
-$s_time  =  date("G:i", strtotime($_POST["start_time"]));
+$s_time  =  gw_date("G:i", gw_strtotime($_POST["start_time"]));
 $e_date  =   $_POST["end_date"];
-$e_time  =   date("G:i", strtotime($_POST["end_time"]));
+$e_time  =   gw_date("G:i", gw_strtotime($_POST["end_time"]));
 $venue   =   $_POST['venue'];
 $user= $_POST['user'];
 $complex_ids = isset($_POST['complex']) ? json_encode($_POST['complex']) : json_encode([]); 
 
 
-if((!empty($_FILES["image"])) && ($_FILES['image']['error'] == 0)) {
+if((!empty($_FILES["image"])) && (gw_num($_FILES['image']['error']) == 0)) {
    
     //print_r($_FILES['uploaded_file']);
     $img_name=$_FILES['image']['name'];

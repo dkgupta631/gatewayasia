@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 require_once __DIR__.'/../contract/grouped_invoice_helpers.php';
@@ -19,7 +19,7 @@ if ($gw_form_preview) {
     require_once __DIR__.'/form_preview_helpers.php';
     $_GET['id'] = isset($_POST['invoice_id']) && is_scalar($_POST['invoice_id']) ? (int)$_POST['invoice_id'] : 0;
 }
-$gw_view_permission = !$gw_form_preview ? 'list' : ($_GET['id'] > 0 ? 'edit' : 'add');
+$gw_view_permission = !$gw_form_preview ? 'list' : (gw_num($_GET['id']) > 0 ? 'edit' : 'add');
 if (!gateway_document_has_permission(gateway_document_module_privileges('Invoice', $link), $gw_view_permission)) {
     http_response_code(403);
     exit('Invoice access denied.');
@@ -40,13 +40,13 @@ $document_active_scope = (int)$_SESSION['login_type'] === 5 ? '1=1' : 'COALESCE(
 $form_url = WEB_URL . "invoice/add_invoice.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $lead_id = 0;
 $invoice_ref_no = 0;
 $deal_id = 0;
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = (int)$_GET['lead_id'];
 }
 
@@ -87,7 +87,7 @@ $history_type = '';
 
 if (isset($_GET['id'])) {
   $requested_invoice_id = is_scalar($_GET['id']) ? (int)$_GET['id'] : 0;
-  $resulting = $requested_invoice_id > 0 ? mysql_query("SELECT i.*, b.ownername AS gateway_document_developer FROM invoice i
+  $resulting = gw_num($requested_invoice_id) > 0 ? mysql_query("SELECT i.*, b.ownername AS gateway_document_developer FROM invoice i
       LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
       LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(i.invoice_complex,0))
       WHERE i.invoice_id=$requested_invoice_id AND ($document_complex_scope)
@@ -100,7 +100,7 @@ if (isset($_GET['id'])) {
               : gateway_invoice_form_new($_POST, $document_complex_scope, $link);
       } catch (Exception $error) {
           http_response_code($error instanceof InvalidArgumentException ? 422 : 500);
-          echo '<section class="content gw-invoice-stage"><p class="alert alert-warning">'.htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')
+          echo '<section class="content gw-invoice-stage"><p class="alert alert-warning">'.gw_htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')
               .' Close this preview and complete the form.</p></section>';
           include('../footer.php');
           return;
@@ -178,26 +178,26 @@ if (isset($_GET['id'])) {
     if($row_deal) {
         $deal_id = $row_deal['checlist_his_id'];
         $invoice_ref_no = $row_deal['checklist_lead_id'];
-        if (trim((string)$invoice_customer_name) === '') {
-            $invoice_customer_name = trim($row_deal['checklist_salutation'].' '.$row_deal['checklist_name']);
+        if (gw_trim((string)$invoice_customer_name) === '') {
+            $invoice_customer_name = gw_trim($row_deal['checklist_salutation'].' '.$row_deal['checklist_name']);
         }
-        $invoice_customer_company_name = trim((string)$row_deal['lead_company_name']);
+        $invoice_customer_company_name = gw_trim((string)$row_deal['lead_company_name']);
         if ($invoice_customer_company_name === '') {
-            $invoice_customer_company_name = trim((string)$row_deal['parent_lead_company_name']);
+            $invoice_customer_company_name = gw_trim((string)$row_deal['parent_lead_company_name']);
         }
 
         $linked_address = invoice_view_customer_address($row_deal);
         if ($linked_address !== '') {
             $invoice_customer_address = $linked_address;
-        } elseif (trim((string)$invoice_customer_address) === '') {
+        } elseif (gw_trim((string)$invoice_customer_address) === '') {
             $invoice_customer_address = invoice_view_customer_address($row_deal, 'parent_');
         }
 
-        $linked_phone = trim((string)$row_deal['checklist_contact_no']);
+        $linked_phone = gw_trim((string)$row_deal['checklist_contact_no']);
         if ($linked_phone !== '') {
             $invoice_customer_contact = $linked_phone;
-        } elseif (trim((string)$invoice_customer_contact) === '') {
-            $invoice_customer_contact = trim((string)$row_deal['parent_checklist_contact_no']);
+        } elseif (gw_trim((string)$invoice_customer_contact) === '') {
+            $invoice_customer_contact = gw_trim((string)$row_deal['parent_checklist_contact_no']);
         }
         $invoice_complex = $row_deal['histor_building'];
         $invoice_sub_division = $row_deal['history_floor'];
@@ -212,7 +212,7 @@ if (isset($_GET['id'])) {
     }
 
     // A unit's current tenant must not replace the customer on a linked invoice.
-    if(!$row_deal && trim((string)$invoice_customer_name)==='' && $invoice_unit) {
+    if(!$row_deal && gw_trim((string)$invoice_customer_name)==='' && $invoice_unit) {
       $tenant_profile_result = @mysql_query("SELECT bp.* FROM tbl_add_unit u INNER JOIN biller_profiles bp ON bp.biller_profile_id=COALESCE(NULLIF(u.tenant_biller_profile_id, 0), u.biller_profile_id) WHERE u.uid='".(int)$invoice_unit."' AND bp.party_type='Tenant' LIMIT 1", $link);
       if($tenant_profile = @mysql_fetch_array($tenant_profile_result)) {
         $invoice_customer_name = !empty($tenant_profile['full_name']) ? $tenant_profile['full_name'] : $tenant_profile['company_name'];
@@ -224,7 +224,7 @@ if (isset($_GET['id'])) {
       }
     }
 
-    if ($saved_invoice_unit > 0) {
+    if (gw_num($saved_invoice_unit) > 0) {
         $invoice_unit = $saved_invoice_unit;
         $unit_name = $sub_division = '';
         $unit_result = mysql_query("SELECT u.unit_no,f.floor_no
@@ -234,8 +234,8 @@ if (isset($_GET['id'])) {
             LEFT JOIN tbl_add_floor f ON f.fid=bf.floor_id
             WHERE u.uid=$saved_invoice_unit AND ($document_complex_scope) LIMIT 1", $link);
         if ($unit_result && ($document_unit = mysql_fetch_assoc($unit_result))) {
-            $unit_name = trim((string)$document_unit['unit_no']);
-            $sub_division = trim((string)$document_unit['floor_no']);
+            $unit_name = gw_trim((string)$document_unit['unit_no']);
+            $sub_division = gw_trim((string)$document_unit['floor_no']);
         }
     }
 
@@ -262,7 +262,7 @@ if (isset($_GET['id'])) {
         $max_id = "00001";
         $max_st = "INV";
         if(($max)) {
-            $max_no = substr($max, 3);
+            $max_no = gw_substr($max, 3);
             $increment = (int)$max_no + 1;
             $invoice_no = $max_st.sprintf("%05d", $increment);
         } else {
@@ -289,9 +289,9 @@ if (isset($_GET['id'])) {
         $deal_id = $row_deal['checlist_his_id'];
         $invoice_ref_no = $row_deal['checklist_lead_id'];
         $invoice_customer_name = $row_deal['checklist_salutation'].' '.$row_deal['checklist_name'];
-        $linked_address = trim(implode(', ', array_filter(array($row_deal['lead_address'], $row_deal['lead_city'], $row_deal['lead_state'], $row_deal['lead_country']))));
+        $linked_address = gw_trim(gw_implode(', ', gw_array_filter(array($row_deal['lead_address'], $row_deal['lead_city'], $row_deal['lead_state'], $row_deal['lead_country']))));
         if ($linked_address !== '') { $invoice_customer_address = $linked_address; }
-        if (trim((string)$row_deal['checklist_contact_no']) !== '') { $invoice_customer_contact = $row_deal['checklist_contact_no']; }
+        if (gw_trim((string)$row_deal['checklist_contact_no']) !== '') { $invoice_customer_contact = $row_deal['checklist_contact_no']; }
         $invoice_complex = $row_deal['histor_building'];
         $invoice_sub_division = $row_deal['history_floor'];
         $invoice_unit = $row_deal['history_unit'];
@@ -321,28 +321,28 @@ if (isset($_GET['id'])) {
     }
 
     $usd_to_khr_rate = isset($invoice_captured_rate) ? (float)$invoice_captured_rate : 0;
-    $rate_result = $usd_to_khr_rate>0 ? false : @mysql_query("SELECT exchange_rate FROM currency_exchange_rates WHERE from_currency='USD' AND to_currency='KHR' LIMIT 1", $link);
+    $rate_result = gw_num($usd_to_khr_rate)>0 ? false : @mysql_query("SELECT exchange_rate FROM currency_exchange_rates WHERE from_currency='USD' AND to_currency='KHR' LIMIT 1", $link);
     if($rate_result && ($rate_row = mysql_fetch_array($rate_result))) $usd_to_khr_rate = (float)$rate_row['exchange_rate'];
 function invoice_view_customer_address($lead, $prefix = '') {
     $parts = array();
     foreach (array('lead_address', 'lead_city', 'lead_state', 'lead_country') as $field) {
-        $part = trim((string)$lead[$prefix.$field]);
+        $part = gw_trim((string)$lead[$prefix.$field]);
         if ($part !== '') $parts[] = $part;
     }
-    return implode(', ', array_unique($parts));
+    return gw_implode(', ', gw_array_unique($parts));
 }
 
 function invoice_view_escape($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return gw_htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 function invoice_view_money($amount) {
-    return number_format((float)$amount, 2);
+    return gw_number_format((float)$amount, 2);
 }
 function invoice_view_khr($usd, $rate, $decimals = 0) {
-    return $rate > 0 ? number_format((float)$usd * $rate, $decimals).' ៛' : '';
+    return gw_num($rate) > 0 ? gw_number_format((float)$usd * gw_num($rate), $decimals).' ៛' : '';
 }
 function invoice_view_vatin($value) {
-    $value = trim((string)$value);
+    $value = gw_trim((string)$value);
     if ($value === '') return '';
 
     // Preserve separators in stored VATINs and keep unfamiliar formats legible.
@@ -362,7 +362,7 @@ function invoice_view_khmer_digits($value) {
         '5' => '៥', '6' => '៦', '7' => '៧', '8' => '៨', '9' => '៩'));
 }
 function invoice_view_item_name($detail, $unit_id, $link) {
-  $name = trim($detail['invoice_item_desc']);
+  $name = gw_trim($detail['invoice_item_desc']);
   if($name !== '') return $name;
   $item_id = (int)$detail['invoice_item'];
   if($detail['invoice_item_type'] === 'Utility' && $unit_id) {
@@ -379,14 +379,14 @@ function invoice_view_item_name($detail, $unit_id, $link) {
   }
   return $detail['invoice_item_type'];
 }
-$invoice_sub_total = is_numeric($invoice_sub_total) ? (float)$invoice_sub_total : 0;
-$invoice_net_total = is_numeric($invoice_net_total) ? (float)$invoice_net_total : 0;
-$invoice_tax_amount = is_numeric($invoice_tax) ? (float)$invoice_tax : max(0, $invoice_net_total - $invoice_sub_total);
-$has_invoice_tax = $invoice_tax_amount != 0;
+$invoice_sub_total = gw_is_numeric($invoice_sub_total) ? (float)$invoice_sub_total : 0;
+$invoice_net_total = gw_is_numeric($invoice_net_total) ? (float)$invoice_net_total : 0;
+$invoice_tax_amount = gw_is_numeric($invoice_tax) ? (float)$invoice_tax : gw_max(0, gw_num($invoice_net_total) - gw_num($invoice_sub_total));
+$has_invoice_tax = gw_num($invoice_tax_amount) != 0;
 $invoice_layout = gateway_biller_invoice_layout($rows_biller);
 require_once __DIR__.'/../templates/template_helpers.php';
 if ($gw_preview_layout = gateway_template_preview_layout()) $invoice_layout = $gw_preview_layout; // template preview (display only)
-$is_compact_layout = in_array($invoice_layout, gateway_invoice_non_tax_layouts(), true); // the five non-tax Debit Notes
+$is_compact_layout = gw_in_array($invoice_layout, gateway_invoice_non_tax_layouts(), true); // the five non-tax Debit Notes
 $is_pfm_tax_layout = $invoice_layout === 'pfm_ot_tax';
 $bank_fields = gateway_biller_document_fields($rows_biller);
 if (($gw_fixed_account = gateway_invoice_layout_account_number($invoice_layout)) !== '') {
@@ -402,25 +402,25 @@ foreach ($gw_note_lines as $gw_note_line) {
     if (preg_match('/^\s*(account\s*holder\s*name|bank\s*account\s*name|account\s*name|bank\s*name|beneficiary\s*bank|account\s*(number|no\.?)|swift(\s*code)?)\s*:/i', $gw_note_line)) continue;
     $gw_note_keep[] = $gw_note_line;
 }
-$invoice_notes = trim(implode("\n", $gw_note_keep));
+$invoice_notes = gw_trim(gw_implode("\n", $gw_note_keep));
 $document_address = gateway_biller_document_address($bank_fields);
 $bank_address = gateway_biller_document_address($bank_fields, 'bank_address_');
-$biller_vatin = trim((string)(isset($rows_biller['vat_tin_no']) ? $rows_biller['vat_tin_no'] : ''));
+$biller_vatin = gw_trim((string)(isset($rows_biller['vat_tin_no']) ? $rows_biller['vat_tin_no'] : ''));
 $biller_phone = !empty($rows_biller['phone_no']) ? $rows_biller['phone_no']
     : (isset($rows_biller['contact_no']) ? $rows_biller['contact_no'] : '');
 $invoice_header = isset($rows_biller['invoice_header']) ? $rows_biller['invoice_header'] : '';
 if ($is_pfm_tax_layout || $is_compact_layout) {
     $header_names = gateway_biller_invoice_header_names($invoice_header);
-    $invoice_company_lines = $is_compact_layout ? $header_names['english'] : array_merge($header_names['khmer'], $header_names['english']);
+    $invoice_company_lines = $is_compact_layout ? $header_names['english'] : gw_array_merge($header_names['khmer'], $header_names['english']);
 } else {
-    $invoice_company_lines = array_merge(
+    $invoice_company_lines = gw_array_merge(
         gateway_biller_company_name_lines($invoice_header),
         gateway_biller_company_name_lines($biller_company_name)
     );
 }
-$invoice_company_lines = array_unique($invoice_company_lines);
-$invoice_template_footer = isset($rows_biller['invoice_footer']) ? trim($rows_biller['invoice_footer']) : '';
-$invoice_template_terms = isset($rows_biller['invoice_terms']) ? trim($rows_biller['invoice_terms']) : '';
+$invoice_company_lines = gw_array_unique($invoice_company_lines);
+$invoice_template_footer = isset($rows_biller['invoice_footer']) ? gw_trim($rows_biller['invoice_footer']) : '';
+$invoice_template_terms = isset($rows_biller['invoice_terms']) ? gw_trim($rows_biller['invoice_terms']) : '';
 $invoice_footer_logo = gateway_biller_document_logo(isset($rows_biller['invoice_footer_logo']) ? $rows_biller['invoice_footer_logo'] : '');
 $invoice_logo = gateway_biller_document_logo(isset($rows_biller['invoice_header_logo']) ? $rows_biller['invoice_header_logo'] : '');
 if ($invoice_logo === '') $invoice_logo = gateway_biller_document_logo(isset($rows_biller['logo']) ? $rows_biller['logo'] : '');
@@ -435,16 +435,16 @@ $biller_details = array(
     array('ទូរស័ព្ទលេខ', 'Tel.', $biller_phone),
 );
 if ($bank_fields['address_country'] !== '') {
-    $biller_details[4][2] = implode(', ', array_filter(array($biller_details[4][2], $bank_fields['address_country'])));
+    $biller_details[4][2] = gw_implode(', ', gw_array_filter(array($biller_details[4][2], $bank_fields['address_country'])));
 }
 $customer_details = array(
-    array('អតិថិជន', 'Customer', trim($invoice_customer_name)),
-    array('ឈ្មោះក្រុមហ៊ុន/អតិថិជន', 'Company Name / Customer', trim($invoice_customer_company_name)),
+    array('អតិថិជន', 'Customer', gw_trim($invoice_customer_name)),
+    array('ឈ្មោះក្រុមហ៊ុន/អតិថិជន', 'Company Name / Customer', gw_trim($invoice_customer_company_name)),
     array('ទូរស័ព្ទលេខ', 'Telephone No.', $invoice_customer_contact),
     array('អាសយដ្ឋានអតិថិជន', 'Customer Address', $invoice_customer_address),
 );
 $invoice_date_en = $invoice_date ? gateway_invoice_format_date($invoice_date, 'j-M-Y') : '';
-$invoice_date_parts = explode('-', $invoice_date_en);
+$invoice_date_parts = gw_explode('-', $invoice_date_en);
 $khmer_months = array('Jan' => 'មករា', 'Feb' => 'កុម្ភៈ', 'Mar' => 'មីនា', 'Apr' => 'មេសា',
     'May' => 'ឧសភា', 'Jun' => 'មិថុនា', 'Jul' => 'កក្កដា', 'Aug' => 'សីហា',
     'Sep' => 'កញ្ញា', 'Oct' => 'តុលា', 'Nov' => 'វិច្ឆិកា', 'Dec' => 'ធ្នូ');
@@ -456,7 +456,7 @@ $tax_percentage = (string)(float)$invoice_tax_percentage;
 $invoice_includes_vat = false;
 if ($has_invoice_tax && $gw_form_preview) {
     $gw_form_sum = 0;
-    foreach ($gw_form_lines as $gw_form_line) $gw_form_sum += $gw_form_line['values']['invoice_item_total'];
+    foreach ($gw_form_lines as $gw_form_line) $gw_form_sum = gw_num($gw_form_sum) + gw_num( $gw_form_line['values']['invoice_item_total']);
     $invoice_includes_vat = gateway_invoice_totals_include_vat($invoice_sub_total, $invoice_tax_amount, $invoice_net_total, $gw_form_sum);
 } elseif ($has_invoice_tax && $invoice_id) {
     $invoice_line_sum = mysql_query("SELECT SUM(invoice_item_total) AS item_sum FROM invoice_details WHERE invoice_id=".(int)$invoice_id, $link);
@@ -476,18 +476,18 @@ $invoice_totals = array(
 $invoice_due_date_en = gateway_invoice_format_date($invoice_due_date, 'j-M-Y');
 if ($invoice_due_date_en === '-----') $invoice_due_date_en = '';
 if ($invoice_date_en === '-----') $invoice_date_en = '';
-$document_unit_label = implode(' / ', array_unique(array_filter(array($sub_division, $unit_name))));
-$invoice_customer_email = isset($row_deal['checklist__email']) ? trim((string)$row_deal['checklist__email']) : '';
+$document_unit_label = gw_implode(' / ', gw_array_unique(gw_array_filter(array($sub_division, $unit_name))));
+$invoice_customer_email = isset($row_deal['checklist__email']) ? gw_trim((string)$row_deal['checklist__email']) : '';
 if (strcasecmp($invoice_customer_email, 'NULL') === 0) $invoice_customer_email = '';
 if ($invoice_customer_email === '' && !empty($row_deal['parent_checklist_email'])) {
-    $invoice_customer_email = trim((string)$row_deal['parent_checklist_email']);
+    $invoice_customer_email = gw_trim((string)$row_deal['parent_checklist_email']);
     if (strcasecmp($invoice_customer_email, 'NULL') === 0) $invoice_customer_email = '';
 }
 $invoice_amount_words = '';
 if (class_exists('NumberFormatter')) {
     $formatter = new NumberFormatter('en_US', NumberFormatter::SPELLOUT);
-    list($dollars, $cents) = explode('.', number_format(abs($invoice_net_total), 2, '.', ''));
-    $invoice_amount_words = ($invoice_net_total < 0 ? 'minus ' : '').$formatter->format((int)$dollars);
+    list($dollars, $cents) = gw_explode('.', gw_number_format(gw_abs($invoice_net_total), 2, '.', ''));
+    $invoice_amount_words = (gw_num($invoice_net_total) < 0 ? 'minus ' : '').$formatter->format((int)$dollars);
     $invoice_amount_words .= (int)$dollars === 1 ? ' dollar' : ' dollars';
     if ((int)$cents > 0) $invoice_amount_words .= ' and '.$formatter->format((int)$cents).((int)$cents === 1 ? ' cent' : ' cents');
     $invoice_amount_words = ucfirst($invoice_amount_words).' only';
@@ -718,7 +718,7 @@ font-weight:500 !important; text-decoration:none !important;}
             <?php } ?>
             <div class="gw-invoice-detail">
                 <div><span class="gw-invoice-kh" lang="km">អត្រាប្តូរប្រាក់</span><span class="gw-invoice-label-en">Exchange Rate</span></div>
-                <div><?php echo $usd_to_khr_rate > 0 ? rtrim(rtrim(number_format($usd_to_khr_rate, 6), '0'), '.') : ''; ?></div>
+                <div><?php echo gw_num($usd_to_khr_rate) > 0 ? rtrim(rtrim(gw_number_format($usd_to_khr_rate, 6), '0'), '.') : ''; ?></div>
             </div>
             <?php if ($is_pfm_tax_layout && $unit_name !== '') { ?>
             <div class="gw-invoice-detail">
@@ -759,7 +759,7 @@ font-weight:500 !important; text-decoration:none !important;}
                         <td class="gw-invoice-money"><?php echo invoice_view_khr($detail['invoice_item_total'], $usd_to_khr_rate, $is_pfm_tax_layout ? 2 : 0); ?></td>
                     </tr>
                 <?php } ?>
-                <?php for ($row = $row_number; $row < 10; $row++) { ?>
+                <?php for ($row = $row_number; gw_num($row) < 10; $row++) { ?>
                     <tr aria-hidden="true"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
                 <?php } ?>
             </tbody>
@@ -771,7 +771,7 @@ font-weight:500 !important; text-decoration:none !important;}
             <h2><?php echo $is_pfm_tax_layout ? 'Term and Condition' : 'Terms and Conditions'; ?></h2>
             <?php if ($invoice_template_terms !== '') { ?>
                 <p><?php echo nl2br(invoice_view_escape($invoice_template_terms)); ?></p>
-                <?php if (stripos($invoice_template_terms, 'please issue the check to') === false) { ?>
+                <?php if (gw_stripos($invoice_template_terms, 'please issue the check to') === false) { ?>
                     <p>Please issue the check to: <?php echo invoice_view_escape($bank_fields['bank_account_name']); ?></p>
                 <?php } ?>
             <?php } else { ?>
@@ -783,9 +783,9 @@ font-weight:500 !important; text-decoration:none !important;}
                     <li>Please issue the check to: <?php echo invoice_view_escape($bank_fields['bank_account_name']); ?></li>
                 </ol>
             <?php } ?>
-            <?php if (!$is_pfm_tax_layout || trim((string)$invoice_notes) !== '') { ?>
+            <?php if (!$is_pfm_tax_layout || gw_trim((string)$invoice_notes) !== '') { ?>
                 <h2>Remarks / Payment Instructions</h2>
-                <?php if (trim((string)$invoice_notes) !== '') { ?>
+                <?php if (gw_trim((string)$invoice_notes) !== '') { ?>
                     <p><?php echo nl2br(invoice_view_escape($invoice_notes)); ?></p>
                 <?php } ?>
             <?php } ?>

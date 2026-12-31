@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){header('Location: '.WEB_URL.'logout.php');exit;}
 if((int)$_SESSION['login_type']!==5){
@@ -6,7 +6,7 @@ if((int)$_SESSION['login_type']!==5){
     $allowed=$permission ? mysql_fetch_assoc($permission) : false;
     if(!$allowed || (int)$allowed['list']!==1){header('Location: '.WEB_URL.'dashboard.php?ad=acd');exit;}
 }
-function auto_log_escape($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+function auto_log_escape($v){return gw_htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 $scope=get_complex_query();
 $query=mysql_query("SELECT l.*,i.invoice_customer_name,a.name AS actor_name FROM auto_invoice_log l JOIN tbl_add_building_info ON tbl_add_building_info.bldid=l.invoice_complex LEFT JOIN invoice i ON i.invoice_id=l.invoice_id LEFT JOIN tbl_add_admin a ON a.aid=l.actor_id AND l.actor_type=1 WHERE (".$scope.") ORDER BY l.log_id DESC",$link);
 ?>

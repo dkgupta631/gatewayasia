@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 
@@ -183,12 +183,12 @@ $result = mysql_query($query, $link);
                                     $from_number = (int)$from_matches[2];
                                     $to_number = (int)$to_matches[2];
 
-                                    if ($slot_number >= $from_number && $slot_number <= $to_number) {
+                                    if (gw_rel($slot_number , '>=',  $from_number) && gw_rel($slot_number , '<=',  $to_number)) {
                                         $status = "Unavailable";
-                                        $contractid = htmlspecialchars($availability_row['contractid']);
-                                        $contract_ref_no = htmlspecialchars($availability_row['contreact_ref_no']);
-                                        $contract_expiry_date = htmlspecialchars($availability_row['contract_check_out']);
-                                        $is_expired = (strtotime($availability_row['contract_check_out']) < time());
+                                        $contractid = gw_htmlspecialchars($availability_row['contractid']);
+                                        $contract_ref_no = gw_htmlspecialchars($availability_row['contreact_ref_no']);
+                                        $contract_expiry_date = gw_htmlspecialchars($availability_row['contract_check_out']);
+                                        $is_expired = (gw_strtotime($availability_row['contract_check_out']) < time());
                                     }
                                 }
 
@@ -214,9 +214,9 @@ $result = mysql_query($query, $link);
                                     ?>
                                     <tr style="<?php echo $bg_color; ?>">
                                         <td><?php echo $sl_no++; ?></td>
-                                        <td><?php echo htmlspecialchars($row['complex_name']); ?></td>
-                                        <td><?php echo htmlspecialchars($slot_code); ?></td>
-                                        <td><?php echo htmlspecialchars($row['type']); ?></td>
+                                        <td><?php echo gw_htmlspecialchars($row['complex_name']); ?></td>
+                                        <td><?php echo gw_htmlspecialchars($slot_code); ?></td>
+                                        <td><?php echo gw_htmlspecialchars($row['type']); ?></td>
                                         <td><?php echo $status; ?></td>
                                         <td><?php echo $contract_ref_no; ?></td>
                                         <td><?php echo $contract_status; ?></td>

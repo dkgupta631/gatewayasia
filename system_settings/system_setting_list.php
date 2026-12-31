@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -6,10 +6,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'System Settings'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -26,13 +26,13 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'System Settings'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -144,7 +144,7 @@ $form_url = WEB_URL . 'system_settings/system_setting_list.php';
                       <?php
                       $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                         while($buildrow = mysql_fetch_array($buildings)){ 
-                          if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                          if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                             <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                           <?php } else { ?>
                             <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -177,10 +177,10 @@ $form_url = WEB_URL . 'system_settings/system_setting_list.php';
                 <label for="srh_sys_set_status">Status :</label>
                 <select id="srh_sys_set_status" name="srh_sys_set_status" class="gj_srh_sys_set_status form-control">
                   <option value="">All</option>
-                  <option <?php if(isset($_GET['srh_sys_set_status']) && $_GET['srh_sys_set_status'] == 1) { echo "selected"; } ?> value="1">Pending</option>
-                  <option <?php if(isset($_GET['srh_sys_set_status']) && $_GET['srh_sys_set_status'] == 2) { echo "selected"; } ?> value="2">In Progress</option>
-                  <option <?php if(isset($_GET['srh_sys_set_status']) && $_GET['srh_sys_set_status'] == 2) { echo "selected"; } ?> value="3">Returned to Customer</option>
-                  <option <?php if(isset($_GET['srh_sys_set_status']) && $_GET['srh_sys_set_status'] == 2) { echo "selected"; } ?> value="4">Complete</option>
+                  <option <?php if(isset($_GET['srh_sys_set_status']) && gw_num($_GET['srh_sys_set_status']) == 1) { echo "selected"; } ?> value="1">Pending</option>
+                  <option <?php if(isset($_GET['srh_sys_set_status']) && gw_num($_GET['srh_sys_set_status']) == 2) { echo "selected"; } ?> value="2">In Progress</option>
+                  <option <?php if(isset($_GET['srh_sys_set_status']) && gw_num($_GET['srh_sys_set_status']) == 2) { echo "selected"; } ?> value="3">Returned to Customer</option>
+                  <option <?php if(isset($_GET['srh_sys_set_status']) && gw_num($_GET['srh_sys_set_status']) == 2) { echo "selected"; } ?> value="4">Complete</option>
                 </select>
               </div>
 
@@ -254,8 +254,8 @@ $form_url = WEB_URL . 'system_settings/system_setting_list.php';
                             
                                 <select  class="form-control"name="s_status" id="s_status" onchange="statusChange(<?php echo $row['staff_id']; ?>)">
                                   
-                                  <option <?php  if($row['s_status'] == 1 ){ echo "selected"; } ?> value='1'>Active</option>
-                                  <option <?php  if($row['s_status'] == 2 ){ echo "selected"; }?> value='2'>Deactive</option>              
+                                  <option <?php  if(gw_num($row['s_status']) == 1 ){ echo "selected"; } ?> value='1'>Active</option>
+                                  <option <?php  if(gw_num($row['s_status']) == 2 ){ echo "selected"; }?> value='2'>Deactive</option>              
                                 </select>                   
                              
                             

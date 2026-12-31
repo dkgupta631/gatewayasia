@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* All Templates (2026-12-15): shared helpers for the sidebar menu, templates/all_templates.php,
  * templates/template_preview.php and the read-only ?preview_biller= option of the invoice/receipt views. */
 
@@ -12,7 +12,7 @@ function gateway_template_biller_visible($biller, $link) {
     if (!$biller) return false;
     if ((int)$_SESSION['login_type'] === 5) return true;
     $developer = (int)$biller['developer_id'];
-    if ($developer <= 0) return true;
+    if (gw_num($developer) <= 0) return true;
     return function_exists('gateway_biller_profile_developer_id') && $developer === (int)gateway_biller_profile_developer_id($link);
 }
 
@@ -21,7 +21,7 @@ function gateway_template_biller_visible($biller, $link) {
 function gateway_template_preview_biller($link) {
     if (!isset($_GET['preview_biller']) || !is_scalar($_GET['preview_biller'])) return false;
     $id = (int)$_GET['preview_biller'];
-    if ($id <= 0) return false;
+    if (gw_num($id) <= 0) return false;
     $result = mysql_query("SELECT * FROM biller_profiles WHERE biller_profile_id=$id LIMIT 1", $link);
     $biller = $result ? mysql_fetch_assoc($result) : false;
     return gateway_template_biller_visible($biller, $link) ? $biller : false;
@@ -67,7 +67,7 @@ function gateway_template_catalog($link) {
 function gateway_template_defaults($invoice_layout) {
     $layout = gateway_invoice_layout_key($invoice_layout);
     return array(
-        'contract' => array_keys(gateway_template_contract_documents()),
+        'contract' => gw_array_keys(gateway_template_contract_documents()),
         'invoice' => array($layout),
         'receipt' => $layout === 'pfm_ot_tax' ? array('tax', 'voucher') : array(gateway_receipt_default_template($layout)),
         'deposit' => array('contract_deposit'),
@@ -80,10 +80,10 @@ function gateway_template_clean_selection($selection, $invoice_layout, $link) {
     $layout = gateway_invoice_layout_key($invoice_layout);
     $clean = array();
     foreach ($catalog as $type => $options) {
-        $picked = isset($selection[$type]) && is_array($selection[$type]) ? array_map('strval', array_filter($selection[$type], 'is_scalar')) : array();
+        $picked = isset($selection[$type]) && is_array($selection[$type]) ? gw_array_map('strval', gw_array_filter($selection[$type], 'is_scalar')) : array();
         if ($type === 'invoice') $picked[] = $layout;
         if ($type === 'receipt') $picked[] = gateway_receipt_default_template($layout);
-        $clean[$type] = array_values(array_intersect(array_keys($options), $picked));
+        $clean[$type] = gw_array_values(gw_array_intersect(gw_array_keys($options), $picked));
     }
     return $clean;
 }
@@ -105,7 +105,7 @@ function gateway_template_store_selection($payment_details, $selection) {
     if (!is_array($json) || !isset($json['fields'])) return $payment_details;
     $json['templates'] = $selection;
     $encoded = json_encode($json, defined('JSON_UNESCAPED_UNICODE') ? JSON_UNESCAPED_UNICODE : 0);
-    return $encoded !== false && strlen($encoded) <= 65535 ? $encoded : $payment_details;
+    return $encoded !== false && gw_strlen($encoded) <= 65535 ? $encoded : $payment_details;
 }
 
 /* ---------- Readable copy of the selection (2026-12-24) ----------
@@ -130,7 +130,7 @@ function gateway_biller_template_names($profile, $link) {
             $names[] = $catalog[$type][$key] . ($type === 'invoice' && $key === $layout ? ' (Default)' : '');
         }
         if ($type === 'invoice' && $layout === 'standard') $names[] = 'Standard (old layout) (Default)';
-        $out[$column] = substr(implode(', ', $names), 0, 1000);
+        $out[$column] = gw_substr(gw_implode(', ', $names), 0, 1000);
     }
     return $out;
 }
@@ -144,14 +144,14 @@ function gateway_biller_sync_template_names($profile, $link) {
         while ($result && ($c = mysql_fetch_assoc($result))) $columns[$c['Field']] = true;
     }
     $id = isset($profile['biller_profile_id']) ? (int)$profile['biller_profile_id'] : 0;
-    if ($id <= 0) return;
+    if (gw_num($id) <= 0) return;
     $set = array();
     foreach (gateway_biller_template_names($profile, $link) as $column => $value) {
         if (!isset($columns[$column])) continue;
         if (isset($profile[$column]) && (string)$profile[$column] === $value) continue;
         $set[] = "`$column`='" . mysql_real_escape_string($value, $link) . "'";
     }
-    if ($set) mysql_query('UPDATE biller_profiles SET ' . implode(',', $set) . " WHERE biller_profile_id=$id LIMIT 1", $link);
+    if ($set) mysql_query('UPDATE biller_profiles SET ' . gw_implode(',', $set) . " WHERE biller_profile_id=$id LIMIT 1", $link);
 }
 
 /* Fill the name columns of every profile not filled yet (NULL right after the columns are added), whoever owns it. */
@@ -193,7 +193,7 @@ function gateway_template_preview_url($type, $key, $biller_id, $samples) {
     $base = WEB_URL;
     $pb = (int)$biller_id > 0 ? '&preview_biller=' . (int)$biller_id : '';
     if ($type === 'contract') {
-        if (strpos($key, 'master_') === 0) return $base . 'templates/template_preview.php?doc=master&id=' . (int)substr($key, 7);
+        if (gw_strpos($key, 'master_') === 0) return $base . 'templates/template_preview.php?doc=master&id=' . (int)gw_substr($key, 7);
         return $base . 'templates/template_preview.php?doc=' . rawurlencode($key);
     }
     if ($type === 'invoice') return $samples['invoice'] ? $base . 'invoice/view_invoice.php?id=' . $samples['invoice'] . $pb . '&preview_layout=' . rawurlencode($key) : '';

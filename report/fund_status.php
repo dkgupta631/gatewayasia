@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 ob_start();
 session_start();
 include("../config.php");
@@ -8,10 +8,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Fund Status Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -100,7 +100,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
       $fund_sub_total = 0;
       $result = mysql_query("Select *,ow.o_name,ow.image,m.month_name,y.xyear as y_xyear from tbl_add_fund fu inner join tbl_add_owner ow on ow.ownid = fu.owner_id inner join tbl_add_month_setup m on m.m_id = fu.month_id inner join tbl_add_year_setup y on y.y_id = fu.xyear where fu.branch_id = '" . (int)$_SESSION['objLogin']['branch_id'] . "' order by fu.fund_id desc",$link);
       while($row = mysql_fetch_array($result)){
-        $fund_sub_total +=(float)$row['total_amount'];
+        $fund_sub_total = gw_num($fund_sub_total) + gw_num((float)$row['total_amount']);
         $image = WEB_URL . 'img/no_image.jpg';  
         if(file_exists(ROOT_PATH . '/img/upload/' . $row['image']) && $row['image'] != ''){
           $image = WEB_URL . 'img/upload/' . $row['image'];
@@ -128,7 +128,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
                   <th>&nbsp;</th>
                   <th>&nbsp;</th>
                   <th>&nbsp;</th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($fund_sub_total, 2, '.', '');}else { echo number_format($fund_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($fund_sub_total, 2, '.', '');}else { echo gw_number_format($fund_sub_total, 2, '.', '').$global_currency;} ?></th>
                   <th>&nbsp;</th>
                 </tr>
               </tfoot>
@@ -162,7 +162,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
         $cost_sub_total = 0;
         $result_cost = mysql_query("Select * from tbl_add_maintenance_cost order by mcid desc",$link);
         while($row_cost = mysql_fetch_array($result_cost)){
-        $cost_sub_total +=(float)$row_cost['m_amount'];
+        $cost_sub_total = gw_num($cost_sub_total) + gw_num((float)$row_cost['m_amount']);
         ?>
               <td><?php echo $row_cost['m_title']; ?></td>
                 <td><?php echo $row_cost['m_date']; ?></td>
@@ -180,7 +180,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
                 <tr>
                   <th>&nbsp;</th>
                   <th>&nbsp;</th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($cost_sub_total, 2, '.', '');}else { echo number_format($cost_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($cost_sub_total, 2, '.', '');}else { echo gw_number_format($cost_sub_total, 2, '.', '').$global_currency;} ?></th>
                   <th>&nbsp;</th>
                 </tr>
               </tfoot>
@@ -208,10 +208,10 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
               </thead>
               <tbody>
                 <?php
-           $remain_balance = $fund_sub_total - $cost_sub_total;?>
+           $remain_balance = gw_num($fund_sub_total) - gw_num($cost_sub_total);?>
                 <tr>
                   <td style="color:red; font-weight:bold; font-size:16px;">
-          <?php if($currency_position == 'left'){echo $global_currency.number_format($remain_balance, 2, '.', '');}else { echo number_format($remain_balance, 2, '.', '').$global_currency;} ?></td>
+          <?php if($currency_position == 'left'){echo $global_currency.gw_number_format($remain_balance, 2, '.', '');}else { echo gw_number_format($remain_balance, 2, '.', '').$global_currency;} ?></td>
                 </tr>
               </tbody>
             </table>

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -95,12 +95,12 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
             <input type="text" name="txtnames" value="<?php echo $names;?>" id="txtnames" class="form-control" />
           </div>
           <div class="flex-end fars buttonrightclass">
-               <?php if($role_qu['role_id'] == 15){
+               <?php if(gw_num($role_qu['role_id']) == 15){
               ?>
             <input disabled type="submit" name="submitmainstage" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
-            <? }else{ ?>
+            <?php }else{ ?>
             <input type="submit" name="submitmainstage" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
-            <? } ?>
+            <?php } ?>
 			&nbsp;
             <input type="reset" onClick="javascript:window.location.href='<?php echo WEB_URL; ?>setting/member_type_setup.php';" name="btnReset" id="btnReset" value="<?php echo $_data['reset'];?>" class="table-form-reset-btn ouis ppp ggis"/>
           </div>
@@ -113,7 +113,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
 		$sqlx= "DELETE FROM `tbl_lowerlevel_lead_category` WHERE l_cat_id = ".$_GET['delid'];
 		mysql_query($sqlx,$link); 
 		$delinfo = 'block';
@@ -161,14 +161,14 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <tr>
 					<td><?php echo $row['l_cat_code']; ?></td>
           <td><?php echo $row['l_cat_name']; ?></td>
-           <?php if($role_qu['role_id'] == 15){
+           <?php if(gw_num($role_qu['role_id']) == 15){
               ?>
                     <td> <a disabled class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>leadhistorysetting/leadhistory_rquirement_types.php?spid=<?php echo $row['l_cat_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> <a disabled class="btn btn-danger" data-toggle="tooltip" onclick="deleteMemberType(<?php echo $row['l_cat_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>
                       </td>
-                      <? }else{ ?>
+                      <?php }else{ ?>
                       <td> <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>leadhistorysetting/leadhistory_rquirement_types.php?spid=<?php echo $row['l_cat_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteMemberType(<?php echo $row['l_cat_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>
                       </td>
-                      <? } ?>
+                      <?php } ?>
                   </tr>
                   <?php } mysql_close($link); ?>
                 </tbody>

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* View Contract with the contract's chosen template (2026-12-24).
  *   contract/contract_template_view.php?contractid=N
  * Opened from contract/view_contract.php?document=1 when the contract has a template saved in
@@ -11,7 +11,7 @@ if (!isset($_SESSION['objLogin'])) { header('Location: ' . WEB_URL . 'logout.php
 
 $contract_id = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
 $default_url = WEB_URL . 'contract/view_contract.php?readonly=1&document=1&default=1&contractid=' . $contract_id;
-if ($contract_id <= 0) { header('Location: ' . WEB_URL . 'contract/contract_list.php?type=deal'); exit; }
+if (gw_num($contract_id) <= 0) { header('Location: ' . WEB_URL . 'contract/contract_list.php?type=deal'); exit; }
 
 // Same permission as view_contract.php: Contract list.
 $login_type = isset($_SESSION['login_type']) ? (int)$_SESSION['login_type'] : 0;
@@ -35,9 +35,9 @@ if ($login_type === 1) {
     while ($r && ($p = mysql_fetch_assoc($r))) {
         if (preg_match_all('/PMS_DEV[0-9]+_([0-9]+)/', (string)$p['property_code'], $m)) foreach ($m[1] as $b) $ids[] = (int)$b;
     }
-    $ids = array_values(array_unique(array_filter($ids)));
-    $scope = $ids ? 'bc.bldid IN (' . implode(',', $ids) . ')' : '1=0';
-} elseif ($login_type > 5) {
+    $ids = gw_array_values(gw_array_unique(gw_array_filter($ids)));
+    $scope = $ids ? 'bc.bldid IN (' . gw_implode(',', $ids) . ')' : '1=0';
+} elseif (gw_num($login_type) > 5) {
     require_once __DIR__ . '/../gw_staff_access.php';
     $scope = gw_staff_building_scope('bc.bldid');
 }
@@ -59,33 +59,33 @@ $docs = gateway_template_contract_documents();
 $doc = array('error' => '');
 require_once __DIR__ . '/../booking/tenancy_form_lib.php';
 require_once __DIR__ . '/../booking/tenancy_form_document.php';
-if ($checklist_id <= 0 || !isset($docs[$key])) {
-    $doc['error'] = $checklist_id <= 0 ? 'This contract has no booking to fill the template from.' : 'The saved template is no longer available.';
+if (gw_num($checklist_id) <= 0 || !isset($docs[$key])) {
+    $doc['error'] = gw_num($checklist_id) <= 0 ? 'This contract has no booking to fill the template from.' : 'The saved template is no longer available.';
 } elseif ($key === 'tenancy_form') {
     $ctx = tf_load_context($checklist_id, $link);
     if ($ctx) {
         $form = tf_form_data($ctx);
-        $doc += array('css' => tf_document_css(), 'html' => tf_render_document($form), 'saved' => (int)$ctx['saved_id'] > 0,
-            'edit' => 'booking/tenancy_form.php?checklist_id=', 'file' => tf_pdf_name('TenancyForm', $form['tenant_name'], $checklist_id));
+        $doc = gw_num($doc) + gw_num( array('css' => tf_document_css(), 'html' => tf_render_document($form), 'saved' => (int)$ctx['saved_id'] > 0,
+            'edit' => 'booking/tenancy_form.php?checklist_id=', 'file' => tf_pdf_name('TenancyForm', $form['tenant_name'], $checklist_id)));
     }
 } elseif ($key === 'tenancy_agreement') {
     require_once __DIR__ . '/../booking/tenancy_agreement_document.php';
     $ctx = cd_load_context($checklist_id, 'tenancy_agreement', $link);
     if ($ctx) {
-        $form = array_merge(ta_defaults($ctx), $ctx['saved']);
-        $doc += array('css' => tf_document_css() . ta_document_css(), 'html' => ta_render_document($form), 'saved' => (int)$ctx['saved_id'] > 0,
-            'edit' => 'booking/tenancy_agreement_form.php?checklist_id=', 'file' => tf_pdf_name('TenancyOffice', $form['tenant_company'], $checklist_id));
+        $form = gw_array_merge(ta_defaults($ctx), $ctx['saved']);
+        $doc = gw_num($doc) + gw_num( array('css' => tf_document_css() . ta_document_css(), 'html' => ta_render_document($form), 'saved' => (int)$ctx['saved_id'] > 0,
+            'edit' => 'booking/tenancy_agreement_form.php?checklist_id=', 'file' => tf_pdf_name('TenancyOffice', $form['tenant_company'], $checklist_id)));
     }
 } else { // house_rental, house_rental_ke
     require_once __DIR__ . '/../booking/house_rental_document.php';
     $ke = $key === 'house_rental_ke';
     $ctx = cd_load_context($checklist_id, $key, $link);
     if ($ctx) {
-        $form = array_merge(hr_defaults($ctx), $ctx['saved']);
-        $doc += array('css' => tf_document_css() . hr_document_css() . ($ke ? hr_ke_document_css() : ''),
+        $form = gw_array_merge(hr_defaults($ctx), $ctx['saved']);
+        $doc = gw_num($doc) + gw_num( array('css' => tf_document_css() . hr_document_css() . ($ke ? hr_ke_document_css() : ''),
             'html' => $ke ? hr_ke_render_document($form) : hr_render_document($form), 'saved' => (int)$ctx['saved_id'] > 0,
             'edit' => 'booking/' . ($ke ? 'house_rental_ke_form.php' : 'house_rental_form.php') . '?checklist_id=',
-            'file' => tf_pdf_name($ke ? 'HouseRental-KhmerEnglish' : 'HouseRentalAgreement', $form['tenant_name'], $checklist_id));
+            'file' => tf_pdf_name($ke ? 'HouseRental-KhmerEnglish' : 'HouseRentalAgreement', $form['tenant_name'], $checklist_id)));
     }
 }
 if ($doc['error'] === '' && !isset($doc['html'])) $doc['error'] = 'The booking this contract was made from could not be found.';
@@ -95,8 +95,8 @@ $r = mysql_query('SELECT company_name FROM biller_profiles WHERE biller_profile_
 if ($r && ($b = mysql_fetch_assoc($r))) $biller_name = (string)$b['company_name'];
 $title = isset($docs[$key]) ? $docs[$key]['name'] : $key;
 $cn = isset($docs[$key]) ? $docs[$key]['cn'] : '';
-$e = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
-$ref = trim((string)$contract['contreact_ref_no']) !== '' ? $contract['contreact_ref_no'] : '#' . $contract_id;
+$e = function ($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+$ref = gw_trim((string)$contract['contreact_ref_no']) !== '' ? $contract['contreact_ref_no'] : '#' . $contract_id;
 require_once __DIR__ . '/generated_contract_helpers.php';
 if ($doc['error'] === '') gateway_generated_contract_handle_post($contract_id, 'template', $title, $doc['file'] . '.pdf', $doc['css'], $doc['html'], $link);
 ?><!DOCTYPE html>
@@ -152,7 +152,7 @@ html,body{margin:0;background:#e9edf3;font-family:"Source Sans Pro","Segoe UI",A
       <div class="cv-meta">
         <span>Contract <b><?php echo $e($ref); ?></b></span>
         <?php if ($biller_name !== '') { ?><span>Biller <b><?php echo $e($biller_name); ?></b></span><?php } ?>
-        <?php if (trim($contract['complex_name'] . $contract['unit_no']) !== '') { ?><span>Unit <b><?php echo $e(trim($contract['complex_name'] . ' / ' . $contract['unit_no'], ' /')); ?></b></span><?php } ?>
+        <?php if (gw_trim($contract['complex_name'] . $contract['unit_no']) !== '') { ?><span>Unit <b><?php echo $e(gw_trim($contract['complex_name'] . ' / ' . $contract['unit_no'], ' /')); ?></b></span><?php } ?>
         <span>Template chosen by <b><?php echo $e($choice['chosen_by_name'] !== '' ? $choice['chosen_by_name'] : 'Unknown user'); ?></b> · <?php echo $e(gateway_ct_choice_date($choice['chosen_at'])); ?></span>
       </div>
     </div>

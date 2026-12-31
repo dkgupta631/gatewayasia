@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -23,10 +23,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -101,9 +101,9 @@ if($_SESSION['login_type'] != 5) {
 
                                     if(isset($row_contract['contract_check_out']) && $row_contract['contract_check_out']) {
                                         $now_time = time(); // or your date as well
-                                        $con_exp = strtotime($row_contract['contract_check_out']);
-                                        $exp_con = $con_exp - $now_time;
-                                        $exp_con = round($exp_con / (60 * 60 * 24));
+                                        $con_exp = gw_strtotime($row_contract['contract_check_out']);
+                                        $exp_con = gw_num($con_exp) - gw_num($now_time);
+                                        $exp_con = gw_round(gw_div($exp_con , (60 * 60 * 24)));
                                         echo '<span class="badge badge-pill badge-warning gj_labl_warning">'.$exp_con.' Days(s)</span>';
                                     }
                                     ?>

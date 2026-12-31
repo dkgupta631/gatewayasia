@@ -1,4 +1,4 @@
-<?php include('header_owner.php'); ?>
+<?php require_once __DIR__ . '/php_compat.php'; include('header_owner.php'); ?>
 <?php
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_left_menu.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
@@ -44,13 +44,13 @@ $maxprice = 0;
 $minprice = 0;
 $i=1;
 foreach($pricenewarray as $au){
-  if($i==1){
+  if(gw_num($i)==1){
     $minprice = $au;
   }
-  if($au<$minprice){
+  if(gw_rel($au, '<', $minprice)){
     $minprice = $au;
   }
-  if($au>$maxprice){
+  if(gw_rel($au, '>', $maxprice)){
     $maxprice = $au;
   }
   $i++;
@@ -123,20 +123,20 @@ foreach($pricenewarray as $au){
               All Price
             </option>
             <?php
-              $calculator = ($maxprice-$minprice)/5;
+              $calculator = (gw_num($maxprice)-gw_num($minprice))/5;
               $initialamnt = $minprice;
-              for($a=1;$a<=5;$a++){ 
-                $finalamount = $initialamnt+$calculator;
+              for($a=1;gw_num($a)<=5;$a++){ 
+                $finalamount = gw_num($initialamnt)+gw_num($calculator);
                 $display = '$'.$initialamnt.' - $'.$finalamount;
                 $valdisp = $initialamnt.','.$finalamount;
                 ?>
-                    <option value="<?php echo  $valdisp; ?>" <?php if($valdisp == $priceval ){ echo 'selected'; } ?>>
+                    <option value="<?php echo  $valdisp; ?>" <?php if(gw_eq($valdisp , $priceval) ){ echo 'selected'; } ?>>
                       <?php 
                         
                       echo  $display?>
                     </option>
             <?php 
-                $initialamnt = $initialamnt+$calculator;
+                $initialamnt = gw_num($initialamnt)+gw_num($calculator);
              }
              ?>
           </select>

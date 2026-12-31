@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 include('access.php');
 
@@ -93,7 +93,7 @@ while ($row = mysql_fetch_assoc($contract_result)) {
 
 // Sorting events by from_date
 usort($events, function($a, $b) {
-    return strtotime($a['from_date']) - strtotime($b['from_date']);
+    return gw_strtotime($a['from_date']) - gw_strtotime($b['from_date']);
 });
 
 // Rendering the events
@@ -114,12 +114,12 @@ foreach ($events as $event) {
     echo '
     <div class="stayview-left-main-middle-dt-container ' . $reference_class . '">
         <div class="dt-left-1">
-            <h6>Unit No : ' . htmlspecialchars($event['unit_number']) . '</h6>
-            <p class="fs-sm_1">' . $reference_label . ': ' . htmlspecialchars($event['reference_no']) . '</p>
-            <p class="fs-sm_1">Period: ' . htmlspecialchars($event['from_date']) . ' - ' . htmlspecialchars($event['to_date']) . '</p>
+            <h6>Unit No : ' . gw_htmlspecialchars($event['unit_number']) . '</h6>
+            <p class="fs-sm_1">' . $reference_label . ': ' . gw_htmlspecialchars($event['reference_no']) . '</p>
+            <p class="fs-sm_1">Period: ' . gw_htmlspecialchars($event['from_date']) . ' - ' . gw_htmlspecialchars($event['to_date']) . '</p>
         </div>
         <div class="dt-left-2">
-            <a href="' . htmlspecialchars($url) . '"><i class="fa-solid fa-up-right-from-square link-cs"></i></a>
+            <a href="' . gw_htmlspecialchars($url) . '"><i class="fa-solid fa-up-right-from-square link-cs"></i></a>
         </div>
     </div>';
 }

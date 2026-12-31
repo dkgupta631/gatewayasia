@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 include("../config.php");
 include(__DIR__ . "/config_secret.php");
@@ -13,7 +13,7 @@ header("Access-Control-Max-Age: 3600");
 header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
 
 function make_safe($variable) {
-    return strip_tags(mysql_real_escape_string(trim($variable)));
+    return strip_tags(mysql_real_escape_string(gw_trim($variable)));
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

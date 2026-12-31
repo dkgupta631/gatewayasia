@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 ob_start();
 session_start();
 include("../config.php");
@@ -101,14 +101,14 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
 				
 				$result = mysql_query("select *,r.r_name,o.o_name,fl.floor_no,u.unit_no,m.month_name from tbl_add_fair f left join tbl_add_rent r on r.rid = f.rid left join tbl_add_owner o on o.ownid = f.rid inner join tbl_add_floor fl on fl.fid = f.floor_no inner join tbl_add_unit u on u.uid = f.unit_no inner join tbl_add_month_setup m on m.m_id = f.month_id where f.floor_no='".$_GET['fid']."' and f.unit_no='".$_GET['uid']."' and f.branch_id = '" . (int)$_SESSION['objLogin']['branch_id'] . "'",$link);
 				while($row = mysql_fetch_array($result)){
-				$rent_per_month_sub_total +=(float)$row['rent'];
-				$gas_per_month_sub_total +=(float)$row['gas_bill'];
-				$electric_per_month_sub_total +=(float)$row['electric_bill'];
-				$water_per_month_sub_total +=(float)$row['water_bill'];
-				$security_per_month_sub_total +=(float)$row['security_bill'];
-				$utility_per_month_sub_total +=(float)$row['utility_bill'];
-				$other_per_month_sub_total +=(float)$row['other_bill'];
-				$total_per_month_sub_total +=(float)$row['total_rent'];
+				$rent_per_month_sub_total = gw_num($rent_per_month_sub_total) + gw_num((float)$row['rent']);
+				$gas_per_month_sub_total = gw_num($gas_per_month_sub_total) + gw_num((float)$row['gas_bill']);
+				$electric_per_month_sub_total = gw_num($electric_per_month_sub_total) + gw_num((float)$row['electric_bill']);
+				$water_per_month_sub_total = gw_num($water_per_month_sub_total) + gw_num((float)$row['water_bill']);
+				$security_per_month_sub_total = gw_num($security_per_month_sub_total) + gw_num((float)$row['security_bill']);
+				$utility_per_month_sub_total = gw_num($utility_per_month_sub_total) + gw_num((float)$row['utility_bill']);
+				$other_per_month_sub_total = gw_num($other_per_month_sub_total) + gw_num((float)$row['other_bill']);
+				$total_per_month_sub_total = gw_num($total_per_month_sub_total) + gw_num((float)$row['total_rent']);
 				?>
                 <tr>
                     <td><?php echo $row['issue_date']; ?></td>
@@ -168,14 +168,14 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
                   <th>&nbsp;</th>
                   <th>&nbsp;</th>
                   <th>&nbsp;</th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($rent_per_month_sub_total, 2, '.', '');}else { echo number_format($rent_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($gas_per_month_sub_total, 2, '.', '');}else { echo number_format($gas_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($electric_per_month_sub_total, 2, '.', '');}else { echo number_format($electric_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($water_per_month_sub_total, 2, '.', '');}else { echo number_format($water_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($security_per_month_sub_total, 2, '.', '');}else { echo number_format($security_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($utility_per_month_sub_total, 2, '.', '');}else { echo number_format($utility_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($other_per_month_sub_total, 2, '.', '');}else { echo number_format($other_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
-                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.number_format($total_per_month_sub_total, 2, '.', '');}else { echo number_format($total_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($rent_per_month_sub_total, 2, '.', '');}else { echo gw_number_format($rent_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($gas_per_month_sub_total, 2, '.', '');}else { echo gw_number_format($gas_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($electric_per_month_sub_total, 2, '.', '');}else { echo gw_number_format($electric_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($water_per_month_sub_total, 2, '.', '');}else { echo gw_number_format($water_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($security_per_month_sub_total, 2, '.', '');}else { echo gw_number_format($security_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($utility_per_month_sub_total, 2, '.', '');}else { echo gw_number_format($utility_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($other_per_month_sub_total, 2, '.', '');}else { echo gw_number_format($other_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
+                  <th style="color:red;"><?php if($currency_position == 'left'){echo $global_currency.gw_number_format($total_per_month_sub_total, 2, '.', '');}else { echo gw_number_format($total_per_month_sub_total, 2, '.', '').$global_currency;} ?></th>
                 </tr>
               </tfoot>
             </table>

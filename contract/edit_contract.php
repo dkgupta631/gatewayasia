@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 ob_start();
 session_start();
 include('../header.php');
@@ -25,7 +25,7 @@ if (isset($_POST['submitcontract']) && !empty($_POST['grouped_invoice_editor']))
     try { $gatewayInvoiceGroups = gateway_prepare_invoice_groups($_POST); }
     catch (InvalidArgumentException $e) {
         http_response_code(422);
-        echo '<div class="alert alert-danger">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</div>';
+        echo '<div class="alert alert-danger">' . gw_htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</div>';
         unset($_POST['submitcontract']);
     }
 }
@@ -38,7 +38,7 @@ if(!isset($_SESSION['objLogin'])){
 
 if(isset($_POST['submitcontract'], $_POST['contract_place'])) {
     $contract_place_length = is_scalar($_POST['contract_place']) ? preg_match_all('/./us', (string)$_POST['contract_place'], $contract_place_characters) : false;
-    if($contract_place_length === false || $contract_place_length > 30) {
+    if($contract_place_length === false || gw_num($contract_place_length) > 30) {
         http_response_code(422);
         echo '<div class="alert alert-danger">Contract place must contain no more than 30 characters. Please shorten it and try again.</div>';
         unset($_POST['submitcontract']);
@@ -60,7 +60,7 @@ if (isset($_POST['submitcontract']) && !empty($_GET['contractid'])) {
             try { gateway_assert_master_can_close((int)$_GET['contractid'], $link, $gwTerminating && !$gwClosing ? 'terminate' : 'close'); }
             catch (InvalidArgumentException $e) {
                 http_response_code(422);
-                echo '<div class="alert alert-danger" role="alert" style="margin:12px 15px">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . ' Nothing was saved.</div>';
+                echo '<div class="alert alert-danger" role="alert" style="margin:12px 15px">' . gw_htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . ' Nothing was saved.</div>';
                 unset($_POST['submitcontract']);
             }
         }
@@ -92,7 +92,7 @@ while($con_pm_row = mysql_fetch_array($con_pm_result)){
 $cnty='<option value="0"> Select </option>';
 $con_cty_result = mysql_query("SELECT * FROM country",$link);
 while($con_cty_row = mysql_fetch_array($con_cty_result)){
-	if($con_cty_row['id'] == 36) {
+	if(gw_num($con_cty_row['id']) == 36) {
 		$cnty.='<option selected value="'.$con_cty_row['id'].'"> '.$con_cty_row['name'].' </option>';
 	} else {
 		$cnty.='<option value="'.$con_cty_row['id'].'"> '.$con_cty_row['name'].' </option>';
@@ -100,10 +100,10 @@ while($con_cty_row = mysql_fetch_array($con_cty_result)){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['edit'] == 1) {      
+    if(gw_num($accs_row['edit']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       exit;
@@ -116,10 +116,10 @@ if($_SESSION['login_type'] != 5) {
 
 $gatewayEditorRole = (int)$_SESSION['login_type'];
 $gatewayUnitScope = ($gatewayEditorRole === 1 && empty($_SESSION['building_ids'])) ? '1=0'
-    : ($gatewayEditorRole > 5 ? gw_staff_building_scope('b.bldid') : get_complex_query('b'));
+    : (gw_num($gatewayEditorRole) > 5 ? gw_staff_building_scope('b.bldid') : get_complex_query('b'));
 
 if (isset($_GET['biller_preview']) && $_GET['biller_preview'] === '1') {
-    while (ob_get_level() > 0) { ob_end_clean(); } // all of header.php's nested buffers, so only JSON is sent
+    while (gw_num(ob_get_level()) > 0) { ob_end_clean(); } // all of header.php's nested buffers, so only JSON is sent
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     $token = isset($_POST['csrf']) ? $_POST['csrf'] : '';
@@ -164,7 +164,7 @@ if (isset($_GET['biller_preview']) && $_GET['biller_preview'] === '1') {
 // Contract template choice (Unit Details): list a biller's contract templates / save one (asks for login).
 if (isset($_GET['ct_choice']) && $_GET['ct_choice'] === '1') {
     // header.php opens nested output buffers (its <style> block is in an outer one): drop them all so only JSON is sent.
-    while (ob_get_level() > 0) { ob_end_clean(); }
+    while (gw_num(ob_get_level()) > 0) { ob_end_clean(); }
     require_once __DIR__ . '/contract_template_choice.php';
     gateway_ct_choice_ajax($link, $gatewayUnitScope, gateway_contract_can_change_biller($link));
     exit;
@@ -234,7 +234,7 @@ if(isset($_POST['submitcontract'])){
 
           $contreact_ref_no = $row['contreact_ref_no'];
           if(!isset($_POST['c_status'])) { $_POST['c_status']=(string)(int)$row['c_status']; }
-          if(!is_scalar($_POST['c_status']) || !in_array((string)$_POST['c_status'],array('0','1','2','3'),true)) {
+          if(!is_scalar($_POST['c_status']) || !gw_in_array((string)$_POST['c_status'],array('0','1','2','3'),true)) {
               gw_form_error('Choose a valid contract status.');
           }
 
@@ -311,11 +311,11 @@ if(isset($_POST['submitcontract'])){
 
 		$contract_extension = 0;
 		$termination_date = '';
-		if(isset($_POST['contract_extension']) && $_POST['contract_extension'] == 3) {
+		if(isset($_POST['contract_extension']) && gw_num($_POST['contract_extension']) == 3) {
 			$contract_extension = 3;
-		} else if(isset($_POST['contract_extension']) && $_POST['contract_extension'] == 2) {
-			if(isset($_POST['con_ext_status']) && $_POST['con_ext_status'] == 1) {
-				if($_POST['deposit_amount'] == 0) {
+		} else if(isset($_POST['contract_extension']) && gw_num($_POST['contract_extension']) == 2) {
+			if(isset($_POST['con_ext_status']) && gw_num($_POST['con_ext_status']) == 1) {
+				if(gw_num($_POST['deposit_amount']) == 0) {
 					$contract_extension = 2;
 					
 					if(isset($_POST['ter_date']) && $_POST['ter_date']) {
@@ -324,8 +324,8 @@ if(isset($_POST['submitcontract'])){
 				}
 				
 			}
-		} else if(isset($_POST['contract_extension']) && $_POST['contract_extension'] == 1) {
-			if(isset($_POST['con_ext_status']) && $_POST['con_ext_status'] == 1) {
+		} else if(isset($_POST['contract_extension']) && gw_num($_POST['contract_extension']) == 1) {
+			if(isset($_POST['con_ext_status']) && gw_num($_POST['con_ext_status']) == 1) {
 				$contract_extension = 1;
 
 				if(isset($_POST['extension_to']) && $_POST['extension_to']) {
@@ -346,8 +346,8 @@ if(isset($_POST['submitcontract'])){
 			$_POST['entity_id'] = $_POST['con_unit'];
 		}
 
-		if(isset($_POST['c_status']) && $_POST['c_status'] == 3) {
-			if($_POST['deposit_amount'] == 0) { } else {
+		if(isset($_POST['c_status']) && gw_num($_POST['c_status']) == 3) {
+			if(gw_num($_POST['deposit_amount']) == 0) { } else {
 				$_POST['c_status'] = 1;
 			}
 		}
@@ -356,11 +356,11 @@ if(isset($_POST['submitcontract'])){
 		 * contract for the destination unit. */
 		$current_contract_id = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
 		$destination_unit_id = isset($_POST['entity_id']) ? (int)$_POST['entity_id'] : 0;
-		if($current_contract_id > 0 && $destination_unit_id > 0) {
+		if(gw_num($current_contract_id) > 0 && gw_num($destination_unit_id) > 0) {
 			$current_contract_result = mysql_query("SELECT contract_type, c_status, contract_checkin, contract_check_out FROM tbl_contract WHERE contract_id='" . $current_contract_id . "' LIMIT 1", $link);
 			$current_contract = $current_contract_result ? mysql_fetch_array($current_contract_result) : false;
 			$requested_contract_status = isset($_POST['c_status']) ? (int)$_POST['c_status'] : ($current_contract ? (int)$current_contract['c_status'] : 0);
-			if($current_contract && $requested_contract_status === 1 && in_array(strtolower((string)$current_contract['contract_type']), array('rental', 'rent'), true)) {
+			if($current_contract && $requested_contract_status === 1 && gw_in_array(strtolower((string)$current_contract['contract_type']), array('rental', 'rent'), true)) {
 				$contract_start = !empty($_POST['checkin']) ? $_POST['checkin'] : $current_contract['contract_checkin'];
 				$contract_end = !empty($_POST['checkout']) ? $_POST['checkout'] : $current_contract['contract_check_out'];
 				$overlap_result = mysql_query(
@@ -425,7 +425,7 @@ if(isset($_POST['submitcontract'])){
 		$_POST['ocrm_code'] = $_POST['no_adult'].'-'.$_POST['no_child'].'-'.$_POST['no_pets'];
 
 		$image_url = '';
-      	if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+      	if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
 	        $image_url = uploadImage();
       	} else {
 	        if(isset($_POST['img_exist']) && $_POST['img_exist']) {
@@ -435,14 +435,14 @@ if(isset($_POST['submitcontract'])){
 		
 
         $gatewayPeriodUpdate='';
-        $periodStart=isset($_POST['checkin']) ? trim((string)$_POST['checkin']) : '';
-        $periodEnd=isset($_POST['checkout']) ? trim((string)$_POST['checkout']) : '';
+        $periodStart=isset($_POST['checkin']) ? gw_trim((string)$_POST['checkin']) : '';
+        $periodEnd=isset($_POST['checkout']) ? gw_trim((string)$_POST['checkout']) : '';
         if($periodStart!=='' || $periodEnd!=='') {
             foreach(array($periodStart,$periodEnd) as $periodDate) {
                 $parsedPeriod=DateTime::createFromFormat('!Y-m-d',$periodDate);
                 if(!$parsedPeriod || $parsedPeriod->format('Y-m-d')!==$periodDate) { gw_form_error('Choose valid contract start and end dates.'); }
             }
-            if($periodStart>$periodEnd) { gw_form_error('Contract end date must not precede the start date.'); }
+            if(gw_rel($periodStart, '>', $periodEnd)) { gw_form_error('Contract end date must not precede the start date.'); }
             $gatewayPeriodUpdate="contract_checkin='".mysql_real_escape_string($periodStart,$link)."',contract_check_out='".mysql_real_escape_string($periodEnd,$link)."',";
         }
         $gatewayRecurringCopies=array();
@@ -467,14 +467,14 @@ $contract_id = mysql_real_escape_string($_GET['contractid']);
    
 if(mysql_query($sql,$link)){
 		$contract_service_days = array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday');
-		$house_keep_days = isset($_POST['house_keep_days']) && is_array($_POST['house_keep_days']) ? implode(',', array_intersect($contract_service_days, $_POST['house_keep_days'])) : '';
-		$laundry_days = isset($_POST['laundry_days']) && is_array($_POST['laundry_days']) ? implode(',', array_intersect($contract_service_days, $_POST['laundry_days'])) : '';
+		$house_keep_days = isset($_POST['house_keep_days']) && is_array($_POST['house_keep_days']) ? gw_implode(',', gw_array_intersect($contract_service_days, $_POST['house_keep_days'])) : '';
+		$laundry_days = isset($_POST['laundry_days']) && is_array($_POST['laundry_days']) ? gw_implode(',', gw_array_intersect($contract_service_days, $_POST['laundry_days'])) : '';
 		mysql_query("UPDATE tbl_contract SET house_keep_days='" . mysql_real_escape_string($house_keep_days, $link) . "', laundry_status='" . (isset($_POST['laundry_status']) ? (int)$_POST['laundry_status'] : 2) . "', laundry_days='" . mysql_real_escape_string($laundry_days, $link) . "' WHERE contract_id='" . (int)$_GET['contractid'] . "'", $link);
         // Master contract label: saved only for master contracts and only when the column exists.
         $gwLabelColSave=mysql_query("SHOW COLUMNS FROM tbl_contract LIKE 'master_label'",$link);
         if(isset($_POST['master_label']) && $gwLabelColSave && mysql_num_rows($gwLabelColSave)){
-            $gwLabelIn=trim(preg_replace('/\s+/u',' ',(string)$_POST['master_label']));
-            if(function_exists('mb_substr'))$gwLabelIn=mb_substr($gwLabelIn,0,100,'UTF-8');else $gwLabelIn=substr($gwLabelIn,0,100);
+            $gwLabelIn=gw_trim(preg_replace('/\s+/u',' ',(string)$_POST['master_label']));
+            if(function_exists('mb_substr'))$gwLabelIn=mb_substr($gwLabelIn,0,100,'UTF-8');else $gwLabelIn=gw_substr($gwLabelIn,0,100);
             mysql_query("UPDATE tbl_contract SET master_label=".($gwLabelIn===''?'NULL':"'".mysql_real_escape_string($gwLabelIn,$link)."'")." WHERE contract_id=".(int)$_GET['contractid']." AND COALESCE(master_contract_id,0)=0",$link);
         }
         if($gatewayLaundrySlots!==null && !mysql_query("UPDATE tbl_contract SET laundry_time_slots='".mysql_real_escape_string(json_encode($gatewayLaundrySlots),$link)."' WHERE contract_id=".(int)$_GET['contractid'],$link))gateway_invoice_db_failure($link);
@@ -518,19 +518,19 @@ if(mysql_query($sql,$link)){
       			$close_ut_ss = 1;
       		}
 
-      		if($close_ut_ss == 1) {
+      		if(gw_num($close_ut_ss) == 1) {
       			if(isset($_POST['entity_id']) && $_POST['entity_id']) {
 			        $sqllead_unt_up="UPDATE `tbl_add_unit` set availability_status = '3' where uid= '".$_POST['entity_id']."'";  
 			        mysql_query($sqllead_unt_up,$link);	        
 		      	}
-      		} else if($close_ut_ss == 2) {
+      		} else if(gw_num($close_ut_ss) == 2) {
       			if(isset($_POST['entity_id']) && $_POST['entity_id']) {
 			        $sqllead_unt_up="UPDATE `tbl_add_unit` set availability_status = '1' where uid= '".$_POST['entity_id']."'";  
 			        mysql_query($sqllead_unt_up,$link);	        
 		      	}
       		}
 
-      		if($_POST['deposit_amount'] == 0) {
+      		if(gw_num($_POST['deposit_amount']) == 0) {
 	      		$sqlcont_cnt_up="UPDATE `tbl_contract` set c_status = '3' where contract_id= '".$_GET['contractid']."'";  
 		        mysql_query($sqlcont_cnt_up,$link);	 
 			}
@@ -616,7 +616,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                             
                             
                             
-                            $year = date('Y');
+                            $year = gw_date('Y');
                             $max_id = "000001";
                             $max_st = "INV/";
                             $max_st = $max_st.$year.'-';
@@ -626,11 +626,11 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 
                             if(($max)) {
                                 
-                                $max_no = substr($max, 9);
-                                $max_y = substr($max, 4);
-                                $max_yr = explode('-', $max_y);
+                                $max_no = gw_substr($max, 9);
+                                $max_y = gw_substr($max, 4);
+                                $max_yr = gw_explode('-', $max_y);
                             
-                                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                   $increment = (int)$max_no + 1;
                                   $invoice_no = $max_st.sprintf("%06d", $increment);
                                 } else {
@@ -653,11 +653,11 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                                 $max = $n_code['invoice_no'];
                             
                                 if(($max_rid) && $max) {
-                                    $max_no = substr($max, 9);
-                                    $max_y = substr($max, 4);
-                                    $max_yr = explode('-', $max_y);
+                                    $max_no = gw_substr($max, 9);
+                                    $max_y = gw_substr($max, 4);
+                                    $max_yr = gw_explode('-', $max_y);
                             
-                                    if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                    if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                       $increment = (int)$max_rid + 1;
                                       $invoice_no = $max_st.sprintf("%06d", $increment);
                                     } else {
@@ -716,7 +716,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                             $data['invoice_billing_period_start'] = $invoice_date;
                             $data['invoice_billing_period_end'] = $invoice_date;
                     
-                            $total = isset($gatewayInvoiceGroups[$index]) ? $_POST['total'][$index] : $_POST['units'][$index] * $_POST['rate'][$index];
+                            $total = isset($gatewayInvoiceGroups[$index]) ? $_POST['total'][$index] : gw_num($_POST['units'][$index]) * gw_num($_POST['rate'][$index]);
                             $data['invoice_sub_total'] = $total;
                             $data['invoice_net_total'] = $total;
                             $data['balance_amount'] =  $total;
@@ -755,7 +755,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                                          $res_n_code = mysql_query("SELECT * FROM  invoice ORDER BY invoice_id DESC LIMIT 1",$link);
                                             $n_code = mysql_fetch_array($res_n_code);
                                             
-                                            $year = date('Y');
+                                            $year = gw_date('Y');
                                             $max_id = "000001";
                                             $max_st = "INV/";
                                             $max_st = $max_st.$year.'-';
@@ -763,11 +763,11 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                                             $max = $n_code['invoice_no'];
 
                                             if(($max)) {
-                                                $max_no = substr($max, 9);
-                                                $max_y = substr($max, 4);
-                                                $max_yr = explode('-', $max_y);
+                                                $max_no = gw_substr($max, 9);
+                                                $max_y = gw_substr($max, 4);
+                                                $max_yr = gw_explode('-', $max_y);
                                             
-                                                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                                   $increment = (int)$max_no + 1;
                                                   $invoice_no = $max_st.sprintf("%06d", $increment);
                                                 } else {
@@ -789,11 +789,11 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                                                 $max = $n_code['invoice_no'];
                                             
                                                 if(($max_rid) && $max) {
-                                                    $max_no = substr($max, 9);
-                                                    $max_y = substr($max, 4);
-                                                    $max_yr = explode('-', $max_y);
+                                                    $max_no = gw_substr($max, 9);
+                                                    $max_y = gw_substr($max, 4);
+                                                    $max_yr = gw_explode('-', $max_y);
                                             
-                                                    if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                                    if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                                       $increment = (int)$max_rid + 1;
                                                       $invoice_no = $max_st.sprintf("%06d", $increment);
                                                     } else {
@@ -849,7 +849,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                                             $data['invoice_billing_period_start'] = $invoice_date;
                                             $data['invoice_billing_period_end'] = $invoice_date;
                                             
-                                            $total = isset($gatewayInvoiceGroups[$index]) ? $_POST['total'][$index] : $_POST['units'][$index] * $_POST['rate'][$index];
+                                            $total = isset($gatewayInvoiceGroups[$index]) ? $_POST['total'][$index] : gw_num($_POST['units'][$index]) * gw_num($_POST['rate'][$index]);
                                             $data['invoice_sub_total'] = $total;
                                             $data['invoice_net_total'] = $total;
                                             $data['balance_amount'] =  $total;
@@ -887,22 +887,22 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                              }
                         }
 		    
-        $total_amount += gateway_invoice_total($_POST,$index);
+        $total_amount = gw_num($total_amount) + gw_num( gateway_invoice_total($_POST,$index));
         if(isset($gatewayRecurringCopies[$index])) continue;
         	$recordExist11 = "SELECT count(auto_invoice_id) as TotalInvoiceCount,invoice_no  FROM contract_invoice where contract_id='".$_GET['contractid']."' and type=1 ";
     $result11 = mysql_query($recordExist11,$link);
     $row11 = mysql_fetch_array($result11);
-    if($row11['TotalInvoiceCount'] >0 ){
-        $zz= ($row11['TotalInvoiceCount'] + 1);
-        $invoice_no_st11 = explode("-",$row11['invoice_no']);
+    if(gw_num($row11['TotalInvoiceCount']) >0 ){
+        $zz= (gw_num($row11['TotalInvoiceCount']) + 1);
+        $invoice_no_st11 = gw_explode("-",$row11['invoice_no']);
         if($invoice_no_st11){
             $rand11 = $invoice_no_st11[1];
-            $rand_invoice_no = "INV/".date("Y")."-".$rand11."-".$zz;
+            $rand_invoice_no = "INV/".gw_date("Y")."-".$rand11."-".$zz;
         }
     } else { 
         $z=1;
         $rand = rand(100000,999999);
-        $rand_invoice_no = "INV/".date("Y")."-".$rand."-".$z;
+        $rand_invoice_no = "INV/".gw_date("Y")."-".$rand."-".$z;
     }
     $us_contract_invoice = "
         INSERT INTO `contract_invoice` (
@@ -948,7 +948,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
             $gaActualTotalResult=mysql_query("SELECT COALESCE(SUM(invoice_net_total),0) AS total FROM invoice WHERE lead_id='".(int)$_GET['id']."' AND invoice_type='auto_invoice' AND is_delete<>1",$link) or gateway_invoice_db_failure($link);
             $gaActualTotal=mysql_fetch_assoc($gaActualTotalResult);
             $gaTotalInvoiced=(float)$gaActualTotal['total'];
-            $gaOutstanding=$total_amount-$gaTotalInvoiced;
+            $gaOutstanding=gw_num($total_amount)-gw_num($gaTotalInvoiced);
             $delete_cinvoice_query = "DELETE FROM contract_invoice_total WHERE contract_id = '$contract_id' AND type=1";
             mysql_query($delete_cinvoice_query, $link) or gateway_invoice_db_failure($link);
         $ins_query = "INSERT INTO `contract_invoice_total`
@@ -975,10 +975,10 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
                 mysql_query('ROLLBACK', $link);
                 mysql_query("SELECT RELEASE_LOCK('gateway-auto-invoice:".mysql_real_escape_string(DB_DATABASE,$link)."')",$link);
                 http_response_code(422);
-                die('<div class="alert alert-danger">Unable to save invoice groups: '.htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8').'</div>');
+                die('<div class="alert alert-danger">Unable to save invoice groups: '.gw_htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8').'</div>');
         }
         $last_id = $contract_data;
-        if (!$gatewayDestination && $gatewaySourceUnit > 0) {
+        if (!$gatewayDestination && gw_num($gatewaySourceUnit) > 0) {
             $history_check = mysql_query("SELECT 1 FROM contract_unit_history WHERE contract_id=$last_id LIMIT 1", $link);
             if ($history_check && !mysql_num_rows($history_check)
                 && ($existing_unit = gateway_contract_billing_unit($gatewaySourceUnit, $link))) {
@@ -991,13 +991,13 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
             }
         }
 
-		$count_billing_cyc = count($_POST['billing_from']);
-		if(sizeof($count_billing_cyc) != 0) {
+		$count_billing_cyc = gw_count($_POST['billing_from']);
+		if(gw_count($count_billing_cyc) != 0) {
 			$sql_bill_d ="DELETE FROM `contract_billing` WHERE contract_id='".$last_id."'";
 			mysql_query($sql_bill_d,$link);
 
 
-			for($i=0;$i<$count_billing_cyc;$i++){			
+			for($i=0;gw_rel($i, '<', $count_billing_cyc);$i++){			
 				$billing_unit_no = $_POST['billing_unit_no'][$i];
 				$billing_daily_rate = $_POST['billing_daily_rate'][$i];
 				$billing_from = $_POST['billing_from'][$i];
@@ -1014,7 +1014,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 			}
 		}
 
-		$count_dep_his = count($_POST['deposit_date']);
+		$count_dep_his = gw_count($_POST['deposit_date']);
 		$con_iid = $_GET['id'];
 		
         $contract_id_qry = mysql_query("SELECT contract_id FROM tbl_contract  where contract_booking_id='".$con_iid."' AND contreact_ref_no IS NOT NULL",$link);
@@ -1030,12 +1030,12 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 					}
 					
 					
-		if(sizeof($count_dep_his) != 0) {
+		if(gw_count($count_dep_his) != 0) {
 			$sql_bill_d ="DELETE FROM `deposit_history` WHERE contract_id='".$contract_id."'";
 			mysql_query($sql_bill_d,$link);
 
 
-			for($i=0;$i<$count_dep_his;$i++){			
+			for($i=0;gw_rel($i, '<', $count_dep_his);$i++){			
 				$deposit_date = $_POST['deposit_date'][$i];
 				$deposit_desc = $_POST['deposit_desc'][$i];
 				$deposit_pay_method = $_POST['deposit_pay_method'][$i];
@@ -1049,9 +1049,9 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 			}
 		}
 
-		$countpayment = count($_POST['installmenttype']);
-		if($countpayment != 0) {
-			for($i=0;$i<$countpayment;$i++){			
+		$countpayment = gw_count($_POST['installmenttype']);
+		if(gw_num($countpayment) != 0) {
+			for($i=0;gw_rel($i, '<', $countpayment);$i++){			
 				// $payment_issue_date = $_POST['payment_issue_date'][$i];
 				// $paymentname = $_POST['payment_name'][$i];
 				$paymenttype = $_POST['installmenttype'][$i];
@@ -1115,13 +1115,13 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 		}
 
 
-		$count_depends = count($_POST['depen_name']);
+		$count_depends = gw_count($_POST['depen_name']);
          function generate_salt($cost = 10) {
-        $salt = sprintf('$2y$%02d$', $cost) . substr(strtr(base64_encode(openssl_random_pseudo_bytes(16)), '+', '.'), 0, 22);
+        $salt = sprintf('$2y$%02d$', $cost) . gw_substr(strtr(base64_encode(openssl_random_pseudo_bytes(16)), '+', '.'), 0, 22);
         return $salt;
     }
-		if($count_depends != 0) {
-	      for($i = 0; $i < $count_depends; $i++) {			
+		if(gw_num($count_depends) != 0) {
+	      for($i = 0; gw_rel($i , '<',  $count_depends); $i++) {			
     $depen_name = $_POST['depen_name'][$i];
     $depen_relation = $_POST['depen_relation'][$i];
     $depen_nationality = $_POST['depen_nationality'][$i];
@@ -1185,7 +1185,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 }
 
 
-		$count_con_itmz = count($_POST['issued_item']);
+		$count_con_itmz = gw_count($_POST['issued_item']);
 		$con_iid = $_GET['id'];
 		
         $contract_id_qry = mysql_query("SELECT contract_id FROM tbl_contract  where contract_booking_id='".$con_iid."' AND contreact_ref_no IS NOT NULL",$link);
@@ -1201,8 +1201,8 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 					}
 					
 					
-		if($count_con_itmz != 0) {
-			for($i=0;$i<$count_con_itmz;$i++){			
+		if(gw_num($count_con_itmz) != 0) {
+			for($i=0;gw_rel($i, '<', $count_con_itmz);$i++){			
 				$issued_item = $_POST['issued_item'][$i];
 				$issued_item_desc = $_POST['issued_item_desc'][$i];
 				$item_issued_date = $_POST['item_issued_date'][$i];
@@ -1225,9 +1225,9 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 			mysql_query($sql_itmz_d,$link);
 		}
         
-		$countutility = count($_POST['utility_contract_master_id']);
-		if($countutility != 0) {
-			for($i=0;$i<$countutility;$i++){
+		$countutility = gw_count($_POST['utility_contract_master_id']);
+		if(gw_num($countutility) != 0) {
+			for($i=0;gw_rel($i, '<', $countutility);$i++){
 				$utilitymasterid = $_POST['utility_contract_master_id'][$i];
 				$indexmeterreading = $_POST['utility_contract_index_meter_reading'][$i];
 				$amountperunit = $_POST['utility_contract_amount_per_unit'][$i];
@@ -1291,7 +1291,7 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 		mysql_close($link);
 		$url = WEB_URL . 'booking/booking_list_final.php?check_his_id='.(int)$fcid;
 		// Stop here: rendering the edit page after the DB link is closed only produced warnings.
-		while (ob_get_level() > 0) { ob_end_clean(); }
+		while (gw_num(ob_get_level()) > 0) { ob_end_clean(); }
 		if (!headers_sent()) { header('Location: ' . $url, true, 303); }
 		echo '<script>window.location.href=' . json_encode($url) . ';</script>';
 		exit;
@@ -1308,11 +1308,11 @@ mysql_query($delete_invoice_query, $link) or gateway_invoice_db_failure($link);
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -1320,12 +1320,12 @@ function uploadDependentDocument($field_name, $index, $existing_file = '') {
     if (!isset($_FILES[$field_name]['error'][$index]) || $_FILES[$field_name]['error'][$index] === UPLOAD_ERR_NO_FILE) {
         return $existing_file;
     }
-    if ($_FILES[$field_name]['error'][$index] !== UPLOAD_ERR_OK || $_FILES[$field_name]['size'][$index] > 5242880) {
+    if ($_FILES[$field_name]['error'][$index] !== UPLOAD_ERR_OK || gw_num($_FILES[$field_name]['size'][$index]) > 5242880) {
         return $existing_file;
     }
 
     $extension = strtolower(pathinfo($_FILES[$field_name]['name'][$index], PATHINFO_EXTENSION));
-    if (!in_array($extension, array('jpg', 'jpeg', 'png', 'pdf'))) {
+    if (!gw_in_array($extension, array('jpg', 'jpeg', 'png', 'pdf'))) {
         return $existing_file;
     }
 
@@ -1338,12 +1338,12 @@ function uploadDependentDocument($field_name, $index, $existing_file = '') {
 
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -1368,7 +1368,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 		$file_tmp 	=	$files['tmp_name'][$key];
 		$file_type	=	$files['type'][$key];
 
-		if($file_size > 2097152){
+		if(gw_num($file_size) > 2097152){
 			$errors[]='File size must be less than 2 MB';
 		}   
 				
@@ -1401,7 +1401,7 @@ function upload_file($files = null, $desired_dir = null) {
 		$file_tmp 	=	$files['tmp_name'];
 		$file_type	=	$files['type'];
 
-		if($file_size > 5097152){
+		if(gw_num($file_size) > 5097152){
 			$errors[]='File size must be less than 5 MB';
 		}
 
@@ -2126,10 +2126,10 @@ $result = mysql_query($sql_query, $link);
 
 if ($row_contract = mysql_fetch_assoc($result)) {
 
-    $contreact_ref_no = trim((string)$row_contract['contreact_ref_no']);
+    $contreact_ref_no = gw_trim((string)$row_contract['contreact_ref_no']);
     $contract_prefix = strtolower((string)$row_contract['contract_type']) === 'deal' ? 'SCON' : 'RCON';
     if ($contreact_ref_no === '') {
-        $contreact_ref_no = $contract_prefix . '/' . date('Y') . '/' . str_pad($current_contract_id, 3, '0', STR_PAD_LEFT);
+        $contreact_ref_no = $contract_prefix . '/' . gw_date('Y') . '/' . str_pad($current_contract_id, 3, '0', STR_PAD_LEFT);
     } else {
         $contreact_ref_no = preg_replace('/^CON\//i', $contract_prefix . '/', $contreact_ref_no);
     }
@@ -2300,7 +2300,7 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 					                                    <?php 
 					                                  $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
 					                                	while($row_cpomplex = mysql_fetch_array($result_complex)){?>
-					                                    <option <?php if($orows['bldid'] == $row_cpomplex['bldid']){echo 'selected';}?> value="<?php echo $row_cpomplex['bldid'];?>"><?php echo $row_cpomplex['name'];?></option>
+					                                    <option <?php if(gw_eq($orows['bldid'] , $row_cpomplex['bldid'])){echo 'selected';}?> value="<?php echo $row_cpomplex['bldid'];?>"><?php echo $row_cpomplex['name'];?></option>
 					                                    <?php } ?>
 					                                  </select>
 					                            	</div>
@@ -2375,17 +2375,17 @@ if ($row_contract = mysql_fetch_assoc($result)) {
                                         <input type="hidden" name="contract_biller_unit" id="contract_biller_unit" value="<?php echo (int)$billerUnitId; ?>">
                                         <select id="contract_unit_biller" name="contract_unit_biller" class="form-control"<?php echo $unitBillerState['assigned'] && !$gatewayCanChangeBiller ? ' disabled' : ''; ?>>
                                             <?php if ($unitBillerState['assigned'] && !$gatewayCanChangeBiller) { ?>
-                                                <option><?php echo htmlspecialchars($unitBiller ? $unitBiller['company_name'] : 'Assigned biller unavailable', ENT_QUOTES, 'UTF-8'); ?></option>
+                                                <option><?php echo gw_htmlspecialchars($unitBiller ? $unitBiller['company_name'] : 'Assigned biller unavailable', ENT_QUOTES, 'UTF-8'); ?></option>
                                             <?php } else {
                                                 $gatewayBillerListed = false;
                                                 if (!$unitBillerState['assigned']) { ?><option value="">Choose a biller profile</option><?php }
                                                 foreach ($unitBillerState['options'] as $billerOption) {
                                                     $gatewayBillerIsAssigned = (int)$billerOption['id'] === (int)$unitBillerState['assigned'];
                                                     if ($gatewayBillerIsAssigned) $gatewayBillerListed = true; ?>
-                                                    <option value="<?php echo $billerOption['id']; ?>"<?php echo $gatewayBillerIsAssigned ? ' selected' : ''; ?> data-profile="<?php echo htmlspecialchars(json_encode($billerOption['profile']), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($billerOption['profile']['billerName'], ENT_QUOTES, 'UTF-8'); ?></option>
+                                                    <option value="<?php echo $billerOption['id']; ?>"<?php echo $gatewayBillerIsAssigned ? ' selected' : ''; ?> data-profile="<?php echo gw_htmlspecialchars(json_encode($billerOption['profile']), ENT_QUOTES, 'UTF-8'); ?>"><?php echo gw_htmlspecialchars($billerOption['profile']['billerName'], ENT_QUOTES, 'UTF-8'); ?></option>
                                                 <?php }
                                                 if ($unitBillerState['assigned'] && !$gatewayBillerListed) { ?>
-                                                    <option value="<?php echo (int)$unitBillerState['assigned']; ?>" selected><?php echo htmlspecialchars($unitBiller ? $unitBiller['company_name'] : 'Assigned biller unavailable', ENT_QUOTES, 'UTF-8'); ?></option>
+                                                    <option value="<?php echo (int)$unitBillerState['assigned']; ?>" selected><?php echo gw_htmlspecialchars($unitBiller ? $unitBiller['company_name'] : 'Assigned biller unavailable', ENT_QUOTES, 'UTF-8'); ?></option>
                                                 <?php }
                                             } ?>
                                         </select>
@@ -2454,10 +2454,10 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 								           				</option>
 											</select>
 										</div>
-										<?php $saved_house_days = array_filter(explode(',', isset($row['house_keep_days']) ? $row['house_keep_days'] : '')); $saved_laundry_days = array_filter(explode(',', isset($row['laundry_days']) ? $row['laundry_days'] : '')); ?>
-										<div class="col-xs-12 form-group contract-service-days " data-service="house_keep_status" <?php echo $row['house_keep_status'] == '1' ? '' : 'style="display:none;"'; ?>><label>House Keeping Days</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="house_keep_days[]" value="<?php echo $service_day; ?>" <?php echo in_array($service_day, $saved_house_days) ? 'checked' : ''; ?>> <?php echo $service_day; ?></label><?php } ?></div>
+										<?php $saved_house_days = gw_array_filter(gw_explode(',', isset($row['house_keep_days']) ? $row['house_keep_days'] : '')); $saved_laundry_days = gw_array_filter(gw_explode(',', isset($row['laundry_days']) ? $row['laundry_days'] : '')); ?>
+										<div class="col-xs-12 form-group contract-service-days " data-service="house_keep_status" <?php echo $row['house_keep_status'] == '1' ? '' : 'style="display:none;"'; ?>><label>House Keeping Days</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="house_keep_days[]" value="<?php echo $service_day; ?>" <?php echo gw_in_array($service_day, $saved_house_days) ? 'checked' : ''; ?>> <?php echo $service_day; ?></label><?php } ?></div>
 										<div class="col-sm-4 form-group"><label>Laundry</label><select name="laundry_status" class="form-control contract-service-status"><option value="1" <?php echo isset($row['laundry_status']) && $row['laundry_status'] == '1' ? 'selected' : ''; ?>>Yes</option><option value="2" <?php echo !isset($row['laundry_status']) || $row['laundry_status'] != '1' ? 'selected' : ''; ?>>No</option></select></div>
-										<div class="col-xs-12 form-group contract-service-days contract-service-days-cs" data-service="laundry_status" <?php echo isset($row['laundry_status']) && $row['laundry_status'] == '1' ? '' : 'style="display:none;"'; ?>><label>Laundry Days</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="laundry_days[]" value="<?php echo $service_day; ?>" <?php echo in_array($service_day, $saved_laundry_days) ? 'checked' : ''; ?>> <?php echo $service_day; ?></label><?php } ?></div>
+										<div class="col-xs-12 form-group contract-service-days contract-service-days-cs" data-service="laundry_status" <?php echo isset($row['laundry_status']) && $row['laundry_status'] == '1' ? '' : 'style="display:none;"'; ?>><label>Laundry Days</label><?php foreach (array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday') as $service_day) { ?><label style="margin-right:12px;"><input type="checkbox" name="laundry_days[]" value="<?php echo $service_day; ?>" <?php echo gw_in_array($service_day, $saved_laundry_days) ? 'checked' : ''; ?>> <?php echo $service_day; ?></label><?php } ?></div>
                                                                                   <div class="lnd-slots">
                                                                                       <?php gateway_laundry_render(isset($row['laundry_time_slots']) ? $row['laundry_time_slots'] : '',$saved_laundry_days,$link); ?>
                                                                                       </div>
@@ -2487,9 +2487,9 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 				    		</h4>
 							<div class="box box-info">
 								<div class="insiderows">
-									<?php /* 2026-12-15: hidden on the edit screen; values are kept and saved unchanged. */ $gwKeep = function ($v, $allowed, $def) { $v = trim((string)$v); return in_array($v, $allowed, true) ? $v : $def; }; ?>
+									<?php /* 2026-12-15: hidden on the edit screen; values are kept and saved unchanged. */ $gwKeep = function ($v, $allowed, $def) { $v = gw_trim((string)$v); return gw_in_array($v, $allowed, true) ? $v : $def; }; ?>
 <input type="hidden" name="deposit_avilable" value="<?php echo $gwKeep($row['deposit_avilable'], array('1','2'), '1'); ?>">
-<input type="hidden" name="deposit_amount" class="gj_contract_deposit" value="<?php echo htmlspecialchars(trim((string)$row['contract_deposit']) === '' ? '0.00' : $row['contract_deposit'], ENT_QUOTES, 'UTF-8'); ?>">
+<input type="hidden" name="deposit_amount" class="gj_contract_deposit" value="<?php echo gw_htmlspecialchars(gw_trim((string)$row['contract_deposit']) === '' ? '0.00' : $row['contract_deposit'], ENT_QUOTES, 'UTF-8'); ?>">
 <div class="col-xs-4 form-group">
 								            		<label>Contract Date :</label>
 								           			<input value="<?php echo $row['contract_date']; ?>" type="date" name="contract_date">
@@ -2509,7 +2509,7 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 					           					<?php $templateids = gateway_contract_templates($row['contract_type'], $row['contract_template_id'], $link);
 						           				 						           				
 					           					while($templateids && ($templates=mysql_fetch_object($templateids))) { ?>
-														<option value="<?php echo $templates->template_id;?>" <?php if($templates->template_id==$row['contract_template_id']){ echo 'selected'; } ?>><?php echo htmlspecialchars($templates->template_name,ENT_QUOTES,'UTF-8');?></option>
+														<option value="<?php echo $templates->template_id;?>" <?php if(gw_eq($templates->template_id,$row['contract_template_id'])){ echo 'selected'; } ?>><?php echo gw_htmlspecialchars($templates->template_name,ENT_QUOTES,'UTF-8');?></option>
 												<?php }  ?>
 						           			</select>
 								        </div>
@@ -2528,8 +2528,8 @@ if ($row_contract = mysql_fetch_assoc($result)) {
 						           			</select>
 								        </div>
 
-								        <div class="col-xs-4 form-group"><label for="contract-period-start">Contract Start Date :</label><input type="date" id="contract-period-start" class="gj_contract_checkin form-control" name="checkin" required value="<?php echo htmlspecialchars($row['contract_checkin'],ENT_QUOTES,'UTF-8'); ?>"></div>
-<div class="col-xs-4 form-group"><label for="contract-period-end">Contract End Date :</label><input type="date" id="contract-period-end" class="gj_contract_check_out form-control" name="checkout" required value="<?php echo htmlspecialchars($row['contract_check_out'],ENT_QUOTES,'UTF-8'); ?>"></div>
+								        <div class="col-xs-4 form-group"><label for="contract-period-start">Contract Start Date :</label><input type="date" id="contract-period-start" class="gj_contract_checkin form-control" name="checkin" required value="<?php echo gw_htmlspecialchars($row['contract_checkin'],ENT_QUOTES,'UTF-8'); ?>"></div>
+<div class="col-xs-4 form-group"><label for="contract-period-end">Contract End Date :</label><input type="date" id="contract-period-end" class="gj_contract_check_out form-control" name="checkout" required value="<?php echo gw_htmlspecialchars($row['contract_check_out'],ENT_QUOTES,'UTF-8'); ?>"></div>
 <div class="col-xs-4 form-group">
 						            		<label>Status :</label>
 						           			<select name="c_status" aria-describedby="contract-status-help">
@@ -2585,14 +2585,14 @@ if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id
     <div class="gw-ml-row">
       <div class="gw-ml-inputwrap">
         <i class="fa fa-tag"></i>
-        <input type="text" id="gwMasterLabel" name="master_label" maxlength="100" list="gwMasterLabelList" placeholder="Office/Rental/Resident" value="<?php echo htmlspecialchars($gwLabelValue, ENT_QUOTES, 'UTF-8'); ?>" autocomplete="off">
+        <input type="text" id="gwMasterLabel" name="master_label" maxlength="100" list="gwMasterLabelList" placeholder="Office/Rental/Resident" value="<?php echo gw_htmlspecialchars($gwLabelValue, ENT_QUOTES, 'UTF-8'); ?>" autocomplete="off">
         <button type="button" class="gw-ml-clear" title="Clear label" aria-label="Clear label">&times;</button>
       </div>
       <div class="gw-ml-preview"><span class="gw-ml-badge" id="gwMasterLabelPreview"></span></div>
     </div>
-    <datalist id="gwMasterLabelList"><?php foreach ($gwLabelUsed as $gwL) echo '<option value="' . htmlspecialchars($gwL, ENT_QUOTES, 'UTF-8') . '">'; ?></datalist>
+    <datalist id="gwMasterLabelList"><?php foreach ($gwLabelUsed as $gwL) echo '<option value="' . gw_htmlspecialchars($gwL, ENT_QUOTES, 'UTF-8') . '">'; ?></datalist>
     <?php if ($gwLabelUsed) { ?>
-    <div class="gw-ml-chips"><span class="gw-ml-chips-t">Recently used:</span><?php foreach ($gwLabelUsed as $gwL) { ?><button type="button" class="gw-ml-chip"><?php echo htmlspecialchars($gwL, ENT_QUOTES, 'UTF-8'); ?></button><?php } ?></div>
+    <div class="gw-ml-chips"><span class="gw-ml-chips-t">Recently used:</span><?php foreach ($gwLabelUsed as $gwL) { ?><button type="button" class="gw-ml-chip"><?php echo gw_htmlspecialchars($gwL, ENT_QUOTES, 'UTF-8'); ?></button><?php } ?></div>
     <?php } ?>
   </div>
 </div>
@@ -2655,15 +2655,15 @@ if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id
 				$gwUhHasActive = false;
 				foreach ($gwUhRows as $gwUh) if ((int)$gwUh['active_unit'] === 1) $gwUhHasActive = true;
 				$gwUhDate = function ($value) {
-					$value = substr((string)$value, 0, 10);
+					$value = gw_substr((string)$value, 0, 10);
 					return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && $value !== '0000-00-00' ? $m[3].'-'.$m[2].'-'.$m[1] : '—';
 				};
-				$gwUhEsc = function ($value) { $value = trim((string)$value); return $value === '' ? '—' : htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); };
+				$gwUhEsc = function ($value) { $value = gw_trim((string)$value); return $value === '' ? '—' : gw_htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); };
 				?>
 				<section class="content contractnewclass gj_unit_history_sec" style="float:none;">
 					<div class="row">
 				  		<div class="col-md-12 insidecolstyle">
-				    		<h4 class="box-title">Contract Unit History <span class="gw-uh-count"><?php echo count($gwUhRows); ?> record<?php echo count($gwUhRows) === 1 ? '' : 's'; ?></span></h4>
+				    		<h4 class="box-title">Contract Unit History <span class="gw-uh-count"><?php echo gw_count($gwUhRows); ?> record<?php echo gw_count($gwUhRows) === 1 ? '' : 's'; ?></span></h4>
 							<div class="box box-info gw-uh-box">
 								<div class="table-responsive">
 									<table class="table gw-uh-table">
@@ -2671,9 +2671,9 @@ if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id
 										<tbody>
 										<?php if (!$gwUhRows) { ?>
 											<tr><td colspan="7" class="gw-uh-empty"><i class="fa fa-history"></i>No unit history has been recorded for this contract.</td></tr>
-										<?php } foreach ($gwUhRows as $gwUhIndex => $gwUh) { $gwUhActive = $gwUhHasActive ? (int)$gwUh['active_unit'] === 1 : $gwUhIndex === count($gwUhRows) - 1; ?>
+										<?php } foreach ($gwUhRows as $gwUhIndex => $gwUh) { $gwUhActive = $gwUhHasActive ? (int)$gwUh['active_unit'] === 1 : $gwUhIndex === gw_count($gwUhRows) - 1; ?>
 											<tr<?php echo $gwUhActive ? ' class="is-active"' : ''; ?>>
-												<td><?php echo $gwUhIndex + 1; ?></td>
+												<td><?php echo gw_num($gwUhIndex) + 1; ?></td>
 												<td><?php echo $gwUhEsc($gwUh['complex_name']); ?></td>
 												<td><?php echo $gwUhEsc($gwUh['sub_division']); ?></td>
 												<td><strong><?php echo $gwUhEsc($gwUh['unit_no']); ?></strong></td>
@@ -2728,7 +2728,7 @@ if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id
 
 					        		$dh_i = 0;
 					        		while($dep_his = mysql_fetch_array($selectdep)){ 
-					        			$dh_i = $dh_i + 1; ?>
+					        			$dh_i = gw_num($dh_i) + 1; ?>
 										<div class="gj_rowsfordep_his">
 											<!---<input type="checkbox" name="record[]">-->
 											<!-- <div class="col-xs-1 form-group">
@@ -2764,7 +2764,7 @@ if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id
 					                                <option value=""> Select Payment Method</option>
 					                                <?php $inv_pm_result = mysql_query("SELECT * FROM payment_modes WHERE is_active=1 order by pay_mode_id ASC ",$link);
 					                                while($inv_pm_row = mysql_fetch_array($inv_pm_result)){ ?>
-					                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if($dep_his['deposit_pay_method']==$inv_pm_row['mode_name']){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
+					                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if(gw_eq($dep_his['deposit_pay_method'],$inv_pm_row['mode_name'])){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
 					                                <?php } ?>
 					                            </select> -->
 							        		</div>
@@ -2777,7 +2777,7 @@ if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id
 							        		<div class="col-xs-2 form-group">
 							        			<label>Action</label>
 
-							        			<input type="text" readonly placeholder="Action" name="hdn_deposit_action[]" class="hdn_deposit_action" value="<?php if($dep_his['deposit_action'] == 1) { echo 'Add'; } else { echo 'Subtract'; } ?>">
+							        			<input type="text" readonly placeholder="Action" name="hdn_deposit_action[]" class="hdn_deposit_action" value="<?php if(gw_num($dep_his['deposit_action']) == 1) { echo 'Add'; } else { echo 'Subtract'; } ?>">
 							        			<input type="hidden" readonly placeholder="Action" name="deposit_action[]" class="deposit_action" value="<?php echo $dep_his['deposit_action']; ?>">
 							            		
 							            		<!-- <select name="deposit_action[]" class="deposit_action">
@@ -2863,7 +2863,7 @@ if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id
 								           				 						           				
 								           				while($utilitycrow=mysql_fetch_object($utility))
 															{ ?>
-		  													<option value="<?php echo $utilitycrow->utility_master_id;?>" <?php if($utilitycrow->utility_master_id==$utillist['utility_contract_master_id']){ echo 'selected'; } ?>><?php echo $utilitycrow->utility_master_name;?></option>
+		  													<option value="<?php echo $utilitycrow->utility_master_id;?>" <?php if(gw_eq($utilitycrow->utility_master_id,$utillist['utility_contract_master_id'])){ echo 'selected'; } ?>><?php echo $utilitycrow->utility_master_name;?></option>
 														<?php }  ?>
 
 
@@ -2890,7 +2890,7 @@ if ($gwLabelCol && mysql_num_rows($gwLabelCol) && empty($row['master_contract_id
 								           				 						           				
 								           				while($billingcrow=mysql_fetch_object($billingcycle))
 															{ ?>
-		  													<option value="<?php echo $billingcrow->tbl_billing_id;?>" <?php if($billingcrow->tbl_billing_id==$utillist['utility_contract_pay_period']){ echo 'selected'; } ?>><?php echo $billingcrow->tbl_billing_name;?></option>
+		  													<option value="<?php echo $billingcrow->tbl_billing_id;?>" <?php if(gw_eq($billingcrow->tbl_billing_id,$utillist['utility_contract_pay_period'])){ echo 'selected'; } ?>><?php echo $billingcrow->tbl_billing_name;?></option>
 														<?php }  ?>
 								           				
 								           	</select>
@@ -3026,7 +3026,7 @@ $contractid = $row['contract_id'];
 
 $existing_allocations = [];
 $booked_slots = [];
-$current_date = date('Y-m-d');
+$current_date = gw_date('Y-m-d');
 
 $query = "
     SELECT from_slot, to_slot 
@@ -3047,7 +3047,7 @@ while ($parkingRow = mysql_fetch_assoc($result)) {
         $from_number = (int)$from_number[0];
         $to_number = (int)$to_number[0];
 
-        for ($i = $from_number; $i <= $to_number; $i++) {
+        for ($i = $from_number; gw_rel($i , '<=',  $to_number); $i++) {
             $slot_prefix = preg_replace('/\d+/', '', $from_slot);
             $booked_slots[] = $slot_prefix . $i;
         }
@@ -3070,7 +3070,7 @@ while ($parkingRow = mysql_fetch_array($parking_types_result)) {
                 if (!isset($slot_series_list[$parking_type_id])) {
                     $slot_series_list[$parking_type_id] = [];
                 }
-                $slot_series_list[$parking_type_id] = array_merge($slot_series_list[$parking_type_id], $decoded_list);
+                $slot_series_list[$parking_type_id] = gw_array_merge($slot_series_list[$parking_type_id], $decoded_list);
             }
         }
     }
@@ -3078,8 +3078,8 @@ while ($parkingRow = mysql_fetch_array($parking_types_result)) {
 
 $filtered_slot_series_list = [];
 foreach ($slot_series_list as $parking_type_id => $series_list) {
-    $filtered_series = array_filter($series_list, function($slot) use ($booked_slots) {
-        return !in_array($slot, $booked_slots);
+    $filtered_series = gw_array_filter($series_list, function($slot) use ($booked_slots) {
+        return !gw_in_array($slot, $booked_slots);
     });
     if (!empty($filtered_series)) {
         $filtered_slot_series_list[$parking_type_id] = $filtered_series;
@@ -3095,9 +3095,9 @@ while ($parkingRow = mysql_fetch_array($result)) {
 
 // Keep saved selections visible even when another contract now occupies a slot.
 $visibleParkingSlots=array();
-foreach($filtered_slot_series_list as $series) $visibleParkingSlots=array_merge($visibleParkingSlots,$series);
+foreach($filtered_slot_series_list as $series) $visibleParkingSlots=gw_array_merge($visibleParkingSlots,$series);
 foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot') as $field) {
-    if(!in_array($allocation[$field],$visibleParkingSlots,true)) { $filtered_slot_series_list['saved'][]=$allocation[$field];$visibleParkingSlots[]=$allocation[$field]; }
+    if(!gw_in_array($allocation[$field],$visibleParkingSlots,true)) { $filtered_slot_series_list['saved'][]=$allocation[$field];$visibleParkingSlots[]=$allocation[$field]; }
 }
 ?>
 
@@ -3110,7 +3110,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
                 <div class="insiderows" style="flex-direction:column; display:flex; justify-content:center; align-items:center;">
                     <div class="col-xs-7 form-group" >
                         <label>Total Reserved Parking :<span style="color:red;">*</span></label>
-                        <input type="number" id="total_reserved_parking" name="total_reserved_parking" value="<?php echo count($existing_allocations) > 0 ? count($existing_allocations) : 1; ?>" min="1">
+                        <input type="number" id="total_reserved_parking" name="total_reserved_parking" value="<?php echo gw_count($existing_allocations) > 0 ? gw_count($existing_allocations) : 1; ?>" min="1">
                     </div>
                     <div class="col-xs-7 form-group">
                          <div id="parking-container" style="display:flex; flex-direction:column;">
@@ -3225,7 +3225,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
                                 <?php 
                                 $con_cty_rest = mysql_query("SELECT * FROM country", $link);
                                 while($con_cty_rows = mysql_fetch_array($con_cty_rest)) {
-                                    if($con_cty_rows['id'] == $depens['depen_nationality']) {
+                                    if(gw_eq($con_cty_rows['id'] , $depens['depen_nationality'])) {
                                         echo '<option selected value="'.$con_cty_rows['id'].'"> '.$con_cty_rows['name'].' </option>';
                                     } else {
                                         echo '<option value="'.$con_cty_rows['id'].'"> '.$con_cty_rows['name'].' </option>';
@@ -3276,33 +3276,33 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 
                         <div class="col-xs-2 form-group depen-foreigner-document" <?php echo $depens['depen_visitor_type'] === 'foreigner' ? '' : 'style="display:none;"'; ?>>
                             <label>Passport Photo</label>
-                            <input type="hidden" name="existing_depen_passport_photo[]" value="<?php echo htmlspecialchars($depens['depen_passport_photo'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="existing_depen_passport_photo[]" value="<?php echo gw_htmlspecialchars($depens['depen_passport_photo'], ENT_QUOTES, 'UTF-8'); ?>">
                             <input type="file" name="depen_passport_photo[]" accept="image/jpeg,image/png,application/pdf">
                             <?php if (!empty($depens['depen_passport_photo'])) { ?><a target="_blank" href="<?php echo WEB_URL . 'img/upload/' . rawurlencode($depens['depen_passport_photo']); ?>">Current file</a><?php } ?>
                         </div>
 
                         <div class="col-xs-2 form-group depen-foreigner-document" <?php echo $depens['depen_visitor_type'] === 'foreigner' ? '' : 'style="display:none;"'; ?>>
                             <label>Passport Expiry Date</label>
-                            <input type="date" name="depen_passport_expiry_date[]" value="<?php echo htmlspecialchars($depens['depen_passport_expiry_date'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="date" name="depen_passport_expiry_date[]" value="<?php echo gw_htmlspecialchars($depens['depen_passport_expiry_date'], ENT_QUOTES, 'UTF-8'); ?>">
                         </div>
 
                         <div class="col-xs-2 form-group depen-foreigner-document" <?php echo $depens['depen_visitor_type'] === 'foreigner' ? '' : 'style="display:none;"'; ?>>
                             <label>Identity Card</label>
-                            <input type="hidden" name="existing_depen_identity_card_photo[]" value="<?php echo htmlspecialchars($depens['depen_identity_card_photo'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="existing_depen_identity_card_photo[]" value="<?php echo gw_htmlspecialchars($depens['depen_identity_card_photo'], ENT_QUOTES, 'UTF-8'); ?>">
                             <input type="file" name="depen_identity_card_photo[]" accept="image/jpeg,image/png,application/pdf">
                             <?php if (!empty($depens['depen_identity_card_photo'])) { ?><a target="_blank" href="<?php echo WEB_URL . 'img/upload/' . rawurlencode($depens['depen_identity_card_photo']); ?>">Current file</a><?php } ?>
                         </div>
 
                         <div class="col-xs-2 form-group depen-foreigner-document" <?php echo $depens['depen_visitor_type'] === 'foreigner' ? '' : 'style="display:none;"'; ?>>
                             <label>Upload Visa</label>
-                            <input type="hidden" name="existing_depen_visa_file[]" value="<?php echo htmlspecialchars($depens['depen_visa_file'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="existing_depen_visa_file[]" value="<?php echo gw_htmlspecialchars($depens['depen_visa_file'], ENT_QUOTES, 'UTF-8'); ?>">
                             <input type="file" name="depen_visa_file[]" accept="image/jpeg,image/png,application/pdf">
                             <?php if (!empty($depens['depen_visa_file'])) { ?><a target="_blank" href="<?php echo WEB_URL . 'img/upload/' . rawurlencode($depens['depen_visa_file']); ?>">Current file</a><?php } ?>
                         </div>
 
                         <div class="col-xs-2 form-group depen-foreigner-document" <?php echo $depens['depen_visitor_type'] === 'foreigner' ? '' : 'style="display:none;"'; ?>>
                             <label>Visa Expiry Date</label>
-                            <input type="date" name="depen_visa_expiry_date[]" value="<?php echo htmlspecialchars($depens['depen_visa_expiry_date'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="date" name="depen_visa_expiry_date[]" value="<?php echo gw_htmlspecialchars($depens['depen_visa_expiry_date'], ENT_QUOTES, 'UTF-8'); ?>">
                         </div>
 
                         <div class="col-xs-2 form-group">
@@ -3321,7 +3321,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
                                 $depen_parking = $depens['depen_parking'];  
                                 foreach ($slot_series_list as $series) {
                                     foreach ($series as $slot) {
-                                        $selected = ($slot == $depen_parking) ? 'selected' : '';
+                                        $selected = (gw_eq($slot , $depen_parking)) ? 'selected' : '';
                                         echo '<option value="'.$slot.'" '.$selected.'>'.$slot.'</option>';
                                     }
                                 }
@@ -3461,8 +3461,8 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 
 						        		<div class="col-xs-2 form-group">
 						            		<select class="close_status" name="close_status[]">
-						            			<option <?php if($itemzs['close_status'] == 2) { echo 'selected'; } ?> value="2"> No</option>
-						            			<option <?php if($itemzs['close_status'] == 1) { echo 'selected'; } ?> value="1"> Yes</option>
+						            			<option <?php if(gw_num($itemzs['close_status']) == 2) { echo 'selected'; } ?> value="2"> No</option>
+						            			<option <?php if(gw_num($itemzs['close_status']) == 1) { echo 'selected'; } ?> value="1"> Yes</option>
 						            		</select>
 						        		</div>
 					        		</div>
@@ -3590,7 +3590,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 								<div class="insiderows" id="gj_insiderows_close_cont_insertdiv">
 			        				<div class="col-xs-12 form-group">
 					            		<div class="gj_cse_cont_div">
-					            			<?php $gwOpenSubs = !empty($_GET['contractid']) ? gateway_open_sub_contracts((int)$_GET['contractid'], $link) : array(); if ($gwOpenSubs) { ?><div class="alert alert-warning" role="note" style="margin-bottom:10px"><i class="fa fa-info-circle"></i> This is a master contract with <?php echo count($gwOpenSubs); ?> open sub contract(s). It can be closed or terminated only after all of them are closed or terminated: <strong><?php echo htmlspecialchars(implode(', ', array_slice($gwOpenSubs, 0, 10)) . (count($gwOpenSubs) > 10 ? ', …' : ''), ENT_QUOTES, 'UTF-8'); ?></strong></div><?php } ?><h5 class="gj_want_close">Do you want to close this Contract : <span class="gj_want_close_radio"><input type="radio" name="close_contract1" class="gj_clse_cont1_radio" value="Yes">Yes</span>/<span class="gj_want_close_radio"><input type="radio" name="close_contract1" class="gj_clse_cont1_radio" checked value="No">No</span></h5>
+					            			<?php $gwOpenSubs = !empty($_GET['contractid']) ? gateway_open_sub_contracts((int)$_GET['contractid'], $link) : array(); if ($gwOpenSubs) { ?><div class="alert alert-warning" role="note" style="margin-bottom:10px"><i class="fa fa-info-circle"></i> This is a master contract with <?php echo gw_count($gwOpenSubs); ?> open sub contract(s). It can be closed or terminated only after all of them are closed or terminated: <strong><?php echo gw_htmlspecialchars(gw_implode(', ', gw_array_slice($gwOpenSubs, 0, 10)) . (gw_count($gwOpenSubs) > 10 ? ', …' : ''), ENT_QUOTES, 'UTF-8'); ?></strong></div><?php } ?><h5 class="gj_want_close">Do you want to close this Contract : <span class="gj_want_close_radio"><input type="radio" name="close_contract1" class="gj_clse_cont1_radio" value="Yes">Yes</span>/<span class="gj_want_close_radio"><input type="radio" name="close_contract1" class="gj_clse_cont1_radio" checked value="No">No</span></h5>
 
 					            			<ul class="gj_conf_close_cont" style="display: none;">
 					            				<li>Checkout from Apartment Completed : <span class="gj_want_close_radio"><input type="radio" name="close_contract2" class="gj_clse_cont2_radio" value="Yes">Yes</span>/<span class="gj_want_close_radio"><input type="radio" name="close_contract2" class="gj_clse_cont2_radio" value="No">No</span></li>
@@ -3622,7 +3622,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 								<div class="insiderows" id="gj_insiderows_exten_cont_insertdiv">
 			        				<div class="col-xs-12 form-group">
 					            		<div class="gj_exten_cont_div">
-					            			<p class="gj_con_ext_isdue">Contract : <?php echo implode('-', array_reverse(explode('-', substr((string)$row['contract_checkin'], 0, 10)))); ?> to <?php echo implode('-', array_reverse(explode('-', substr((string)$row['contract_check_out'], 0, 10)))); ?></p>
+					            			<p class="gj_con_ext_isdue">Contract : <?php echo gw_implode('-', gw_array_reverse(gw_explode('-', gw_substr((string)$row['contract_checkin'], 0, 10)))); ?> to <?php echo gw_implode('-', gw_array_reverse(gw_explode('-', gw_substr((string)$row['contract_check_out'], 0, 10)))); ?></p>
 
 					            			<div class="gj_con_exten_div">
 					            				<span class="gj_con_exten_span">
@@ -3646,7 +3646,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 
 					            				<div class="col-xs-6 gj_ter_div " style="display:none;">
 					            					<label>Termination Date </label>
-							           				<input class="gj_ter_date"   type="date" name="ter_date" value="<?php echo date('Y-m-d'); ?>">
+							           				<input class="gj_ter_date"   type="date" name="ter_date" value="<?php echo gw_date('Y-m-d'); ?>">
 					            				</div>
 
 					            				<div class="col-xs-6 gj_ext_ter_div " style="display:none;">
@@ -3684,19 +3684,19 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 					            		<div class="gj_notf_cont_div gj_exten_cont_div">
 					            			<div class="gj_con_exten_div">
 					            				<span class="gj_con_exten_span">
-					            					<input type="radio" <?php if($row['contract_notification'] == 1) { echo "checked"; } ?> name="contract_notification" value="1" class="gj_contract_notification"> Daily
+					            					<input type="radio" <?php if(gw_num($row['contract_notification']) == 1) { echo "checked"; } ?> name="contract_notification" value="1" class="gj_contract_notification"> Daily
 					            				</span>
 
 					            				<span class="gj_con_exten_span">
-					            					<input type="radio" <?php if($row['contract_notification'] == 2) { echo "checked"; } ?> name="contract_notification" value="2" class="gj_contract_notification"> Weekly
+					            					<input type="radio" <?php if(gw_num($row['contract_notification']) == 2) { echo "checked"; } ?> name="contract_notification" value="2" class="gj_contract_notification"> Weekly
 					            				</span>
 
 					            				<span class="gj_con_exten_span">
-					            					<input type="radio" <?php if($row['contract_notification'] == 3) { echo "checked"; } ?> name="contract_notification" value="3" class="gj_contract_notification"> Monthly
+					            					<input type="radio" <?php if(gw_num($row['contract_notification']) == 3) { echo "checked"; } ?> name="contract_notification" value="3" class="gj_contract_notification"> Monthly
 					            				</span>
 
 					            				<!-- <span class="gj_con_exten_span">
-					            					<input type="radio" <?php if($row['contract_notification'] == 4) { echo "checked"; } ?> name="contract_notification" value="4" class="gj_contract_notification"> Manual
+					            					<input type="radio" <?php if(gw_num($row['contract_notification']) == 4) { echo "checked"; } ?> name="contract_notification" value="4" class="gj_contract_notification"> Manual
 					            				</span> -->
 					            			</div>
 
@@ -3707,8 +3707,8 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 					            					<select class="form-control" name="contract_rate_type" id="contract_rate_type">
 							                          <option value="0">---Select Rate Type---</option>
 
-							                          <option <?php if($row['contract_rate_type'] == 1) { echo "selected"; } ?> value="1">Fixed Rate</option>
-							                          <option <?php if($row['contract_rate_type'] == 2) { echo "selected"; } ?> value="2">Variable Rate</option>
+							                          <option <?php if(gw_num($row['contract_rate_type']) == 1) { echo "selected"; } ?> value="1">Fixed Rate</option>
+							                          <option <?php if(gw_num($row['contract_rate_type']) == 2) { echo "selected"; } ?> value="2">Variable Rate</option>
 							                        </select>
 					            				</div>
 
@@ -3742,8 +3742,8 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 							           					<option value="0">Select Day</option>
 
 							           					<?php  
-							           						for ($m_d=1; $m_d < 29; $m_d++) {
-							           							if($row['contract_notification_month'] == $m_d) {
+							           						for ($m_d=1; gw_num($m_d) < 29; $m_d++) {
+							           							if(gw_eq($row['contract_notification_month'] , $m_d)) {
 							           								echo '<option selected value="'.$m_d.'">'.$m_d.'</option>';
 							           							} else {
 							           								echo '<option value="'.$m_d.'">'.$m_d.'</option>';
@@ -3784,7 +3784,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 							                                }
 
 							                                while($pfs = mysql_fetch_array($res_pfs)) { 
-							                                	if($unit_profile_id == $pfs['unit_profile_id']){ ?> 
+							                                	if(gw_eq($unit_profile_id , $pfs['unit_profile_id'])){ ?> 
 							                                		<option selected value="<?php echo $pfs['unit_profile_id'] ?>" > <?php echo $pfs['profile_name']; ?> </option>
 							                                	<?php } else { ?>
 							                                		<option value="<?php echo $pfs['unit_profile_id'] ?>" > <?php echo $pfs['profile_name']; ?> </option>
@@ -3801,7 +3801,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 							                                <?php if($unit_profile_id) {
 							                                	$result_rpn = mysql_query("SELECT * from rate_plan where unit_profile_id = '" . (int) $unit_profile_id. "' AND status = 1",$link);
 																while($rows_rpn = mysql_fetch_array($result_rpn)){
-																	if(isset($row['contract_rate_plan_profile']) && $row['contract_rate_plan_profile'] == $rows_rpn['rate_plan_id']) {
+																	if(isset($row['contract_rate_plan_profile']) && gw_eq($row['contract_rate_plan_profile'] , $rows_rpn['rate_plan_id'])) {
 																		echo '<option selected data-offer="'.$rows_rpn['offer_code'].'" value="'.$rows_rpn['rate_plan_id'].'"> '.$rows_rpn['rate_plan_name'].'-'.$rows_rpn['offer_code'].'-'.$rows_rpn['rate_plan_type'].'</option>';
 																	} else {
 																		echo '<option data-offer="'.$rows_rpn['offer_code'].'" value="'.$rows_rpn['rate_plan_id'].'"> '.$rows_rpn['rate_plan_name'].'-'.$rows_rpn['offer_code'].'-'.$rows_rpn['rate_plan_type'].'</option>';
@@ -4026,7 +4026,7 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
 						        		</div>
 
 						        		<div class="gj_col_div form-group">
-						            		<input type="date" name="duedate[]" placeholder="" class="duedate" value="<?php  echo date("Y-m-d"); ?>">
+						            		<input type="date" name="duedate[]" placeholder="" class="duedate" value="<?php  echo gw_date("Y-m-d"); ?>">
 						        		</div>
 
 						        		<div class="gj_col_div form-group">
@@ -4067,8 +4067,8 @@ foreach($existing_allocations as $allocation) foreach(array('from_slot','to_slot
                                                 </optgroup>
                                                 
                                                 <optgroup id="month_<?php echo $row['meter_no'] ?>" label="Days">
-                                                <?php for ($x = 1; $x <= 30; $x++) { ?>
-                                                <option value="<?php echo $x;  ?>"  <?php  if($row['billing_option'] == $x) echo 'selected'   ?>><?php echo $x;  ?></option>
+                                                <?php for ($x = 1; gw_num($x) <= 30; $x++) { ?>
+                                                <option value="<?php echo $x;  ?>"  <?php  if(gw_eq($row['billing_option'] , $x)) echo 'selected'   ?>><?php echo $x;  ?></option>
                                                 <?php } ?>
                                                 </optgroup>  
                                              </select>
@@ -4336,7 +4336,7 @@ function billcxy(id,cla){
     	$('.gj_billing_mcr').attr('readonly', true);
 
     	var html  = "";
-       	html+='<div class="gj_mul_bill_cyc_div row"><div class="gj_mul_bill_del_chk col-md-1"><label>#</label><input type="checkbox" name="billcyclecheck[]" class="gj_billcyclecheck"><input type="hidden" name="billing_id[]" value="" ></div><div class="gj_mul_bill_daily_rate_chk col-md-1"><label>Daily Rate</label><input type="checkbox" name="hdn_daily_rate[]" class="gj_hdn_daily_rate"><input type="hidden" name="billing_daily_rate[]" value="2" class="gj_billing_daily_rate"></div><div class="gj_mul_billing_unit_no_div col-md-2"><label>Unit No</label><input class="gj_billing_unit_no"  type="text" name="billing_unit_no[]" readonly value="<?php echo $unit_details; ?>"></div><div class="gj_mul_billing_from_div col-md-2"><label>From</label><input class="gj_billing_from"  type="date" name="billing_from[]" min="<?php echo date('Y-m-d'); ?>" value="<?php echo date('Y-m-d'); ?>"></div><div class="gj_mul_billing_to_div col-md-2"><label>To</label><input class="gj_billing_to"  type="date" name="billing_to[]" value=""></div><div class="gj_mul_billing_mcr_div col-md-2"><label class="gj_rent_dm_label">Rent Per Month</label><input class="gj_billing_mcr"  type="text" name="billing_monthly_contract_rent[]" value=""></div><div class="gj_mul_billing_remark_div col-md-2"><label>Remarks</label><input class="gj_billing_remark"  type="text" name="billing_remark[]" value=""></div><div class="gj_mul_billing_active_div col-md-2"><label>Set as Active</label><input type="checkbox" checked name="billing_active[]" class="gj_billing_active"><input type="hidden" name="is_active[]" class="gj_b_active" value="1"></div><div class="gj_mul_billing_status_div col-md-2"><label>Status</label><input type="text" readonly name="bill_sts[]" class="gj_bill_sts" value="Open"></div></div>';
+       	html+='<div class="gj_mul_bill_cyc_div row"><div class="gj_mul_bill_del_chk col-md-1"><label>#</label><input type="checkbox" name="billcyclecheck[]" class="gj_billcyclecheck"><input type="hidden" name="billing_id[]" value="" ></div><div class="gj_mul_bill_daily_rate_chk col-md-1"><label>Daily Rate</label><input type="checkbox" name="hdn_daily_rate[]" class="gj_hdn_daily_rate"><input type="hidden" name="billing_daily_rate[]" value="2" class="gj_billing_daily_rate"></div><div class="gj_mul_billing_unit_no_div col-md-2"><label>Unit No</label><input class="gj_billing_unit_no"  type="text" name="billing_unit_no[]" readonly value="<?php echo $unit_details; ?>"></div><div class="gj_mul_billing_from_div col-md-2"><label>From</label><input class="gj_billing_from"  type="date" name="billing_from[]" min="<?php echo gw_date('Y-m-d'); ?>" value="<?php echo gw_date('Y-m-d'); ?>"></div><div class="gj_mul_billing_to_div col-md-2"><label>To</label><input class="gj_billing_to"  type="date" name="billing_to[]" value=""></div><div class="gj_mul_billing_mcr_div col-md-2"><label class="gj_rent_dm_label">Rent Per Month</label><input class="gj_billing_mcr"  type="text" name="billing_monthly_contract_rent[]" value=""></div><div class="gj_mul_billing_remark_div col-md-2"><label>Remarks</label><input class="gj_billing_remark"  type="text" name="billing_remark[]" value=""></div><div class="gj_mul_billing_active_div col-md-2"><label>Set as Active</label><input type="checkbox" checked name="billing_active[]" class="gj_billing_active"><input type="hidden" name="is_active[]" class="gj_b_active" value="1"></div><div class="gj_mul_billing_status_div col-md-2"><label>Status</label><input type="text" readonly name="bill_sts[]" class="gj_bill_sts" value="Open"></div></div>';
        
         $(".gj_mul_bill_cyc_sec").prepend(html);
     }
@@ -4750,7 +4750,7 @@ $(document).ready(function()
 	$("#gj_createrow_dep_his").click(function() {  
 		sl_no_dh = parseInt(sl_no_dh) + 1;
     	var html  = "";
-       html+='<div class="gj_rowsfordep_his"><div class="col-xs-2 form-group"><label>Sl.No</label><p class="gj_dh_sl_no">'+sl_no_dh+'</p></div><div class="col-xs-2 form-group"><label>Date</label><input type="date" placeholder="Date" name="deposit_date[]" class="deposit_date" value="<?php echo date('Y-m-d'); ?>"><input type="hidden" name="depeditid[]" value="" ></div><div class="col-xs-2 form-group"><label>Description</label><input type="text" placeholder="Description" name="deposit_desc[]" class="deposit_desc" value=""></div><div class="col-xs-2 form-group"><label>Payment Method</label><select  name="deposit_pay_method[]" class="deposit_pay_method"><?php echo $pay_med; ?></select></div><div class="col-xs-2 form-group"><label>Amount</label><input type="text" name="depodit_amount[]" placeholder="Amount" class="depodit_amount" value=""></div><div class="col-xs-2 form-group"><label>Action</label><select name="deposit_action[]" class="deposit_action"><option value="1"> Add </option><option value="2"> Subtract </option></select></div></div>';
+       html+='<div class="gj_rowsfordep_his"><div class="col-xs-2 form-group"><label>Sl.No</label><p class="gj_dh_sl_no">'+sl_no_dh+'</p></div><div class="col-xs-2 form-group"><label>Date</label><input type="date" placeholder="Date" name="deposit_date[]" class="deposit_date" value="<?php echo gw_date('Y-m-d'); ?>"><input type="hidden" name="depeditid[]" value="" ></div><div class="col-xs-2 form-group"><label>Description</label><input type="text" placeholder="Description" name="deposit_desc[]" class="deposit_desc" value=""></div><div class="col-xs-2 form-group"><label>Payment Method</label><select  name="deposit_pay_method[]" class="deposit_pay_method"><?php echo $pay_med; ?></select></div><div class="col-xs-2 form-group"><label>Amount</label><input type="text" name="depodit_amount[]" placeholder="Amount" class="depodit_amount" value=""></div><div class="col-xs-2 form-group"><label>Action</label><select name="deposit_action[]" class="deposit_action"><option value="1"> Add </option><option value="2"> Subtract </option></select></div></div>';
        
         $("#gj_dep_his_main_div").append(html);
     });
@@ -5065,7 +5065,7 @@ $('body').on('change', '.depen_visitor_type', function() {
 		 
 	
 	
-                                                <?php for ($x = 1; $x <= 30; $x++) { ?>
+                                                <?php for ($x = 1; gw_num($x) <= 30; $x++) { ?>
                                                 html+='<option value="<?php echo $x;  ?>"><?php echo $x;  ?></option>';
                                                 <?php } ?>
                                                 html+='</optgroup></select></div>';

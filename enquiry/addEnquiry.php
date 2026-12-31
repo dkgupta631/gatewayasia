@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_floor.php');
 if(!isset($_SESSION['objLogin'])){
@@ -23,11 +23,11 @@ $id="";
 $hdnid="0";
 
 function generateEnquiryNo($link) {
-  $year = date('Y');
+  $year = gw_date('Y');
   $result = mysql_query("SELECT MAX(eid) as max_id FROM enquiry", $link);
   $next_id = 1;
   if ($row = mysql_fetch_array($result)) {
-    $next_id = $row['max_id'] + 1;
+    $next_id = gw_num($row['max_id']) + 1;
   }
   return "EN_" . $year . str_pad($next_id, 4, '0', STR_PAD_LEFT);
 }
@@ -133,7 +133,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
               <?php 
                 $result_category = mysql_query("SELECT * FROM enquiry_category WHERE status = 1", $link);
                 while($row_category = mysql_fetch_array($result_category)) {
-                  echo '<option value="'.$row_category['ecid'].'" '.($row_category['ecid'] == $category_id ? 'selected' : '').'>'.$row_category['title'].'</option>';
+                  echo '<option value="'.$row_category['ecid'].'" '.(gw_eq($row_category['ecid'] , $category_id) ? 'selected' : '').'>'.$row_category['title'].'</option>';
                 }
               ?>
             </select>

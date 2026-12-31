@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Revenue Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -34,7 +34,7 @@ if(isset($_GET['xyear'])){
   $xyear = $_GET['xyear'];
 }
 
-$rep_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_company_name()); ?>_".date('dmY')."_revenue_report.doc";
+$rep_name="<?php echo preg_replace('/[^A-Za-z0-9_-]+/', '_', gateway_report_company_name()); ?>_".gw_date('dmY')."_revenue_report.doc";
 
 $form_url = WEB_URL . "new_reports/revenue_report.php";
 ?>
@@ -147,28 +147,28 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
 
         <div class="gj_filter_brd_crmb" >
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/revenue_report.php">Revenue Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
 
               if(isset($_GET['srh_inv_issue_date']) && $_GET['srh_inv_issue_date'] && (isset($_GET['srh_inv_due_date']) && $_GET['srh_inv_due_date'])){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['srh_inv_issue_date'])).' - '.date('d-m-Y', strtotime($_GET['srh_inv_due_date'])).'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['srh_inv_issue_date'])).' - '.gw_date('d-m-Y', gw_strtotime($_GET['srh_inv_due_date'])).'</li>';
               } else if(isset($_GET['srh_inv_issue_date']) && $_GET['srh_inv_issue_date']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['srh_inv_issue_date'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['srh_inv_issue_date'])).'</li>';                
               } else if(isset($_GET['srh_inv_due_date']) && $_GET['srh_inv_due_date']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['srh_inv_due_date'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['srh_inv_due_date'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
-                $_GET['srh_inv_issue_date'] = date('Y-m-d');
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
+                $_GET['srh_inv_issue_date'] = gw_date('Y-m-d');
               }
             ?>
           </ol>
@@ -186,7 +186,7 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -240,7 +240,7 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -331,7 +331,7 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
         }*/
 
         if(isset($_GET['srh_inv_issue_date']) && $_GET['srh_inv_issue_date']){
-          $s_date = date("Y-m-d", strtotime($_GET['srh_inv_issue_date']));
+          $s_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_inv_issue_date']));
           $hs_oridate_qry=" AND other_revenues.revenue_date <='".$s_date."' AND other_revenues.revenue_date >='".$s_date."'";
 
           $hs_iss_dte_qry=" AND invoice_details.invoice_item_date <='".$s_date."' AND invoice_details.invoice_item_date >='".$s_date."'";
@@ -379,13 +379,13 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
           $rent_amount = 0;
 
           $leep = 0;
-          $my_year = date('Y');
-          if ($my_year % 400 == 0) {
+          $my_year = gw_date('Y');
+          if (gw_num($my_year) % 400 == 0) {
             $leep = 1;
           } else {
-            if ($my_year % 4 == 0) {
+            if (gw_num($my_year) % 4 == 0) {
               $leep = 1;
-            } else if ($my_year % 100 == 0) {
+            } else if (gw_num($my_year) % 100 == 0) {
               $leep = 0;
             } else {
               $leep = 0;
@@ -396,72 +396,72 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
           $month = 6;
 
           if(isset($_GET['srh_inv_issue_date']) && $_GET['srh_inv_issue_date']) {
-            $month = date('m', strtotime($_GET['srh_inv_issue_date']));
+            $month = gw_date('m', gw_strtotime($_GET['srh_inv_issue_date']));
           } else if(isset($c_row_qry['billing_from']) && $c_row_qry['billing_from']) {
-            $month = date('m', strtotime($c_row_qry['billing_from']));
+            $month = gw_date('m', gw_strtotime($c_row_qry['billing_from']));
           }
 
           if($c_row_qry['complex']) {
-            if($c_row_qry['billing_daily_rate'] == 2) {
-              if($month == 2) {
-                if($leep == 1) {
+            if(gw_num($c_row_qry['billing_daily_rate']) == 2) {
+              if(gw_num($month) == 2) {
+                if(gw_num($leep) == 1) {
                   $month_d = 29;
-                  $tot_rev = $tot_rev + ($c_row_qry['billing_monthly_contract_rent']/29);
+                  $tot_rev = gw_num($tot_rev) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/29);
                 } else {
                   $month_d = 28;
-                  $tot_rev = $tot_rev + ($c_row_qry['billing_monthly_contract_rent']/28);
+                  $tot_rev = gw_num($tot_rev) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/28);
                 }
-              } else if($month == 1 || $month == 3 || $month == 5 || $month == 7 || $month == 8 || $month == 10 || $month == 12) {
+              } else if(gw_num($month) == 1 || gw_num($month) == 3 || gw_num($month) == 5 || gw_num($month) == 7 || gw_num($month) == 8 || gw_num($month) == 10 || gw_num($month) == 12) {
                 $month_d = 31;
-                $tot_rev = $tot_rev + ($c_row_qry['billing_monthly_contract_rent']/31);
-              } else if($month == 4 || $month == 6 || $month == 9 || $month == 11) {
+                $tot_rev = gw_num($tot_rev) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/31);
+              } else if(gw_num($month) == 4 || gw_num($month) == 6 || gw_num($month) == 9 || gw_num($month) == 11) {
                 $month_d = 30;
-                $tot_rev = $tot_rev + ($c_row_qry['billing_monthly_contract_rent']/30);
+                $tot_rev = gw_num($tot_rev) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/30);
               } 
             } else {
-              $tot_rev = $tot_rev + $c_row_qry['billing_monthly_contract_rent'];
+              $tot_rev = gw_num($tot_rev) + gw_num($c_row_qry['billing_monthly_contract_rent']);
             }
             
-            $tot_rev_rec = $tot_rev_rec + 1;
+            $tot_rev_rec = gw_num($tot_rev_rec) + 1;
             
             if(isset($complex_array[$c_row_qry['complex']]) && $complex_array[$c_row_qry['complex']]) {
-              if($c_row_qry['billing_daily_rate'] == 2) {
-                if($month == 2) {
-                  if($leep == 1) {
+              if(gw_num($c_row_qry['billing_daily_rate']) == 2) {
+                if(gw_num($month) == 2) {
+                  if(gw_num($leep) == 1) {
                     $month_d = 29;
-                    $complex_array[$c_row_qry['complex']]['c_amt'] = $complex_array[$c_row_qry['complex']]['c_amt'] + ($c_row_qry['billing_monthly_contract_rent']/29);
+                    $complex_array[$c_row_qry['complex']]['c_amt'] = gw_num($complex_array[$c_row_qry['complex']]['c_amt']) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/29);
                   } else {
                     $month_d = 28;
-                    $complex_array[$c_row_qry['complex']]['c_amt'] = $complex_array[$c_row_qry['complex']]['c_amt'] + ($c_row_qry['billing_monthly_contract_rent']/28);
+                    $complex_array[$c_row_qry['complex']]['c_amt'] = gw_num($complex_array[$c_row_qry['complex']]['c_amt']) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/28);
                   }
-                } else if($month == 1 || $month == 3 || $month == 5 || $month == 7 || $month == 8 || $month == 10 || $month == 12) {
+                } else if(gw_num($month) == 1 || gw_num($month) == 3 || gw_num($month) == 5 || gw_num($month) == 7 || gw_num($month) == 8 || gw_num($month) == 10 || gw_num($month) == 12) {
                   $month_d = 31;
-                  $complex_array[$c_row_qry['complex']]['c_amt'] = $complex_array[$c_row_qry['complex']]['c_amt'] + ($c_row_qry['billing_monthly_contract_rent']/31);
-                } else if($month == 4 || $month == 6 || $month == 9 || $month == 11) {
+                  $complex_array[$c_row_qry['complex']]['c_amt'] = gw_num($complex_array[$c_row_qry['complex']]['c_amt']) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/31);
+                } else if(gw_num($month) == 4 || gw_num($month) == 6 || gw_num($month) == 9 || gw_num($month) == 11) {
                   $month_d = 30;
-                  $complex_array[$c_row_qry['complex']]['c_amt'] = $complex_array[$c_row_qry['complex']]['c_amt'] + ($c_row_qry['billing_monthly_contract_rent']/30);
+                  $complex_array[$c_row_qry['complex']]['c_amt'] = gw_num($complex_array[$c_row_qry['complex']]['c_amt']) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/30);
                 }
               } else {
-                  $complex_array[$c_row_qry['complex']]['c_amt'] = $complex_array[$c_row_qry['complex']]['c_amt'] + $c_row_qry['billing_monthly_contract_rent'];
+                  $complex_array[$c_row_qry['complex']]['c_amt'] = gw_num($complex_array[$c_row_qry['complex']]['c_amt']) + gw_num($c_row_qry['billing_monthly_contract_rent']);
               }
 
-              $complex_array[$c_row_qry['complex']]['c_rec'] = $complex_array[$c_row_qry['complex']]['c_rec'] + 1;
+              $complex_array[$c_row_qry['complex']]['c_rec'] = gw_num($complex_array[$c_row_qry['complex']]['c_rec']) + 1;
             } else {
-              if($c_row_qry['billing_daily_rate'] == 2) {
-                if($month == 2) {
-                  if($leep == 1) {
+              if(gw_num($c_row_qry['billing_daily_rate']) == 2) {
+                if(gw_num($month) == 2) {
+                  if(gw_num($leep) == 1) {
                     $month_d = 29;
-                    $complex_array[$c_row_qry['complex']]['c_amt'] = ($c_row_qry['billing_monthly_contract_rent']/29);
+                    $complex_array[$c_row_qry['complex']]['c_amt'] = (gw_num($c_row_qry['billing_monthly_contract_rent'])/29);
                   } else {
                     $month_d = 28;
-                    $complex_array[$c_row_qry['complex']]['c_amt'] = ($c_row_qry['billing_monthly_contract_rent']/28);
+                    $complex_array[$c_row_qry['complex']]['c_amt'] = (gw_num($c_row_qry['billing_monthly_contract_rent'])/28);
                   }
-                } else if($month == 1 || $month == 3 || $month == 5 || $month == 7 || $month == 8 || $month == 10 || $month == 12) {
+                } else if(gw_num($month) == 1 || gw_num($month) == 3 || gw_num($month) == 5 || gw_num($month) == 7 || gw_num($month) == 8 || gw_num($month) == 10 || gw_num($month) == 12) {
                   $month_d = 31;
-                  $complex_array[$c_row_qry['complex']]['c_amt'] = ($c_row_qry['billing_monthly_contract_rent']/31);
-                } else if($month == 4 || $month == 6 || $month == 9 || $month == 11) {
+                  $complex_array[$c_row_qry['complex']]['c_amt'] = (gw_num($c_row_qry['billing_monthly_contract_rent'])/31);
+                } else if(gw_num($month) == 4 || gw_num($month) == 6 || gw_num($month) == 9 || gw_num($month) == 11) {
                   $month_d = 30;
-                  $complex_array[$c_row_qry['complex']]['c_amt'] = ($c_row_qry['billing_monthly_contract_rent']/30);
+                  $complex_array[$c_row_qry['complex']]['c_amt'] = (gw_num($c_row_qry['billing_monthly_contract_rent'])/30);
                 }
               } else {
                 $complex_array[$c_row_qry['complex']]['c_amt'] = $c_row_qry['billing_monthly_contract_rent'];
@@ -473,43 +473,43 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
 
           if($c_row_qry['unit_no']) {
             if(isset($unit_array[$c_row_qry['unit_no']]) && $unit_array[$c_row_qry['unit_no']]) {
-              if($c_row_qry['billing_daily_rate'] == 2) {
-                if($month == 2) {
-                  if($leep == 1) {
+              if(gw_num($c_row_qry['billing_daily_rate']) == 2) {
+                if(gw_num($month) == 2) {
+                  if(gw_num($leep) == 1) {
                     $month_d = 29;
-                    $unit_array[$c_row_qry['unit_no']]['c_amt'] = $unit_array[$c_row_qry['unit_no']]['c_amt'] + ($c_row_qry['billing_monthly_contract_rent']/29);
+                    $unit_array[$c_row_qry['unit_no']]['c_amt'] = gw_num($unit_array[$c_row_qry['unit_no']]['c_amt']) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/29);
                   } else {
                     $month_d = 28;
-                    $unit_array[$c_row_qry['unit_no']]['c_amt'] = $unit_array[$c_row_qry['unit_no']]['c_amt'] + ($c_row_qry['billing_monthly_contract_rent']/28);
+                    $unit_array[$c_row_qry['unit_no']]['c_amt'] = gw_num($unit_array[$c_row_qry['unit_no']]['c_amt']) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/28);
                   }
-                } else if($month == 1 || $month == 3 || $month == 5 || $month == 7 || $month == 8 || $month == 10 || $month == 12) {
+                } else if(gw_num($month) == 1 || gw_num($month) == 3 || gw_num($month) == 5 || gw_num($month) == 7 || gw_num($month) == 8 || gw_num($month) == 10 || gw_num($month) == 12) {
                   $month_d = 31;
-                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = $unit_array[$c_row_qry['unit_no']]['c_amt'] + ($c_row_qry['billing_monthly_contract_rent']/31);
-                } else if($month == 4 || $month == 6 || $month == 9 || $month == 11) {
+                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = gw_num($unit_array[$c_row_qry['unit_no']]['c_amt']) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/31);
+                } else if(gw_num($month) == 4 || gw_num($month) == 6 || gw_num($month) == 9 || gw_num($month) == 11) {
                   $month_d = 30;
-                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = $unit_array[$c_row_qry['unit_no']]['c_amt'] + ($c_row_qry['billing_monthly_contract_rent']/30);
+                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = gw_num($unit_array[$c_row_qry['unit_no']]['c_amt']) + (gw_num($c_row_qry['billing_monthly_contract_rent'])/30);
                 }
               } else {
-                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = $unit_array[$c_row_qry['unit_no']]['c_amt'] + $c_row_qry['billing_monthly_contract_rent'];
+                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = gw_num($unit_array[$c_row_qry['unit_no']]['c_amt']) + gw_num($c_row_qry['billing_monthly_contract_rent']);
               }
 
-              $unit_array[$c_row_qry['unit_no']]['c_rec'] = $unit_array[$c_row_qry['unit_no']]['c_rec'] + 1;
+              $unit_array[$c_row_qry['unit_no']]['c_rec'] = gw_num($unit_array[$c_row_qry['unit_no']]['c_rec']) + 1;
             } else {
-              if($c_row_qry['billing_daily_rate'] == 2) {
-                if($month == 2) {
-                  if($leep == 1) {
+              if(gw_num($c_row_qry['billing_daily_rate']) == 2) {
+                if(gw_num($month) == 2) {
+                  if(gw_num($leep) == 1) {
                     $month_d = 29;
-                    $unit_array[$c_row_qry['unit_no']]['c_amt'] = ($c_row_qry['billing_monthly_contract_rent']/29);
+                    $unit_array[$c_row_qry['unit_no']]['c_amt'] = (gw_num($c_row_qry['billing_monthly_contract_rent'])/29);
                   } else {
                     $month_d = 28;
-                    $unit_array[$c_row_qry['unit_no']]['c_amt'] = ($c_row_qry['billing_monthly_contract_rent']/28);
+                    $unit_array[$c_row_qry['unit_no']]['c_amt'] = (gw_num($c_row_qry['billing_monthly_contract_rent'])/28);
                   }
-                } else if($month == 1 || $month == 3 || $month == 5 || $month == 7 || $month == 8 || $month == 10 || $month == 12) {
+                } else if(gw_num($month) == 1 || gw_num($month) == 3 || gw_num($month) == 5 || gw_num($month) == 7 || gw_num($month) == 8 || gw_num($month) == 10 || gw_num($month) == 12) {
                   $month_d = 31;
-                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = ($c_row_qry['billing_monthly_contract_rent']/31);
-                } else if($month == 4 || $month == 6 || $month == 9 || $month == 11) {
+                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = (gw_num($c_row_qry['billing_monthly_contract_rent'])/31);
+                } else if(gw_num($month) == 4 || gw_num($month) == 6 || gw_num($month) == 9 || gw_num($month) == 11) {
                   $month_d = 30;
-                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = ($c_row_qry['billing_monthly_contract_rent']/30);
+                  $unit_array[$c_row_qry['unit_no']]['c_amt'] = (gw_num($c_row_qry['billing_monthly_contract_rent'])/30);
                 }
               } else {
                   $unit_array[$c_row_qry['unit_no']]['c_amt'] = $c_row_qry['billing_monthly_contract_rent'];
@@ -520,7 +520,7 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
           }
         }
 
-        $result_qry = mysql_query("SELECT invoice.*, invoice_details.*, tbl_contract.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM invoice_details LEFT JOIN invoice ON invoice.invoice_id = invoice_details.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = invoice.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_checklist_history ON tbl_checklist_history.checlist_his_id = invoice.deal_id LEFT JOIN tbl_contract ON tbl_checklist_history.checlist_his_id = tbl_contract.contract_booking_id WHERE invoice.invoice_id IS NOT NULL AND invoice.status IN (" . implode(',', $inv_stas) . ")".$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_date_qry.$hs_iss_dte_qry.$hs_unt_pfl_qry);
+        $result_qry = mysql_query("SELECT invoice.*, invoice_details.*, tbl_contract.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM invoice_details LEFT JOIN invoice ON invoice.invoice_id = invoice_details.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = invoice.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_checklist_history ON tbl_checklist_history.checlist_his_id = invoice.deal_id LEFT JOIN tbl_contract ON tbl_checklist_history.checlist_his_id = tbl_contract.contract_booking_id WHERE invoice.invoice_id IS NOT NULL AND invoice.status IN (" . gw_implode(',', $inv_stas) . ")".$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_date_qry.$hs_iss_dte_qry.$hs_unt_pfl_qry);
         while($row_res = mysql_fetch_array($result_qry)) { 
           /*$leep = 0;
           $my_year = date('Y');
@@ -565,7 +565,7 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
             }
           }*/
 
-          $tot_irev = $tot_irev + $row_res['invoice_item_total'];
+          $tot_irev = gw_num($tot_irev) + gw_num($row_res['invoice_item_total']);
 
           $Item_get = 1;
           $Item_name='';
@@ -596,8 +596,8 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
           }*/
 
           if(isset($complex_array[$row_res['complex']]) && $complex_array[$row_res['complex']]) {
-            $complex_array[$row_res['complex']]['amt'] = $complex_array[$row_res['complex']]['amt'] + $row_res['invoice_item_total'];
-            $complex_array[$row_res['complex']]['no_inv'] = $complex_array[$row_res['complex']]['no_inv'] + 1;
+            $complex_array[$row_res['complex']]['amt'] = gw_num($complex_array[$row_res['complex']]['amt']) + gw_num($row_res['invoice_item_total']);
+            $complex_array[$row_res['complex']]['no_inv'] = gw_num($complex_array[$row_res['complex']]['no_inv']) + 1;
             /*if($row_res['contract_billing_cycle']==3) {
               $complex_array[$row_res['complex']]['c_amt'] = $complex_array[$row_res['complex']]['c_amt'] + $row_res['monthly_contract_rent'];
             } else {
@@ -643,8 +643,8 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
           }
 
           if(isset($unit_array[$row_res['unit_no']]) && $unit_array[$row_res['unit_no']]) {
-            $unit_array[$row_res['unit_no']]['amt'] = $unit_array[$row_res['unit_no']]['amt'] + $row_res['invoice_item_total'];
-            $unit_array[$row_res['unit_no']]['no_inv'] = $unit_array[$row_res['unit_no']]['no_inv'] + 1;
+            $unit_array[$row_res['unit_no']]['amt'] = gw_num($unit_array[$row_res['unit_no']]['amt']) + gw_num($row_res['invoice_item_total']);
+            $unit_array[$row_res['unit_no']]['no_inv'] = gw_num($unit_array[$row_res['unit_no']]['no_inv']) + 1;
 
             /*if($row_res['contract_billing_cycle']==3) {
               $unit_array[$row_res['unit_no']]['c_amt'] = $unit_array[$row_res['unit_no']]['c_amt'] + $row_res['monthly_contract_rent'];
@@ -723,48 +723,48 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
             $tot_inv_no = $tot_inv_no + 1;
           }*/
 
-          if($Item_get == 1) {
+          if(gw_num($Item_get) == 1) {
             if(isset($res_arr[$Item_name]) && $res_arr[$Item_name]) {
               $res_arr[$Item_name]['i_type'] = $row_res['invoice_item_type'];
-              $res_arr[$Item_name]['amt'] = $res_arr[$Item_name]['amt'] + $row_res['invoice_item_total'];
-              $res_arr[$Item_name]['no_inv'] = $res_arr[$Item_name]['no_inv'] + 1;
+              $res_arr[$Item_name]['amt'] = gw_num($res_arr[$Item_name]['amt']) + gw_num($row_res['invoice_item_total']);
+              $res_arr[$Item_name]['no_inv'] = gw_num($res_arr[$Item_name]['no_inv']) + 1;
             } else {
               $res_arr[$Item_name]['i_type'] = $row_res['invoice_item_type'];
               $res_arr[$Item_name]['amt'] = $row_res['invoice_item_total'];
               $res_arr[$Item_name]['no_inv'] = 1;
             }
             
-            $tot = $tot + $row_res['invoice_item_total'];
-            $tot_inv_rev = $tot_inv_rev + $row_res['invoice_item_total'];
-            $tot_inv_no = $tot_inv_no + 1;
+            $tot = gw_num($tot) + gw_num($row_res['invoice_item_total']);
+            $tot_inv_rev = gw_num($tot_inv_rev) + gw_num($row_res['invoice_item_total']);
+            $tot_inv_no = gw_num($tot_inv_no) + 1;
           }
 
-          $net_tot = $net_tot + $row_res['invoice_item_total'];
-          $net_tot_inv_no = $net_tot_inv_no + 1;
+          $net_tot = gw_num($net_tot) + gw_num($row_res['invoice_item_total']);
+          $net_tot_inv_no = gw_num($net_tot_inv_no) + 1;
         }
 
         $tot_orevi = 0;
         $tot_orevi_no = 0;
         $ori_arr = [];
-        $ori_result_qry = mysql_query("SELECT other_revenues.*, other_revenues_details.* FROM other_revenues_details LEFT JOIN other_revenues ON other_revenues.revenue_id = other_revenues_details.revenue_id WHERE other_revenues.revenue_id IS NOT NULL AND other_revenues.status IN (" . implode(',', $inv_stas) . ")".$hs_oridate_qry);
+        $ori_result_qry = mysql_query("SELECT other_revenues.*, other_revenues_details.* FROM other_revenues_details LEFT JOIN other_revenues ON other_revenues.revenue_id = other_revenues_details.revenue_id WHERE other_revenues.revenue_id IS NOT NULL AND other_revenues.status IN (" . gw_implode(',', $inv_stas) . ")".$hs_oridate_qry);
         while($ori_row = mysql_fetch_array($ori_result_qry)) { 
-          $tot_orevi = $tot_orevi + $ori_row['revenue_item_total'];
-          $tot_orevi_no = $tot_orevi_no + 1;
+          $tot_orevi = gw_num($tot_orevi) + gw_num($ori_row['revenue_item_total']);
+          $tot_orevi_no = gw_num($tot_orevi_no) + 1;
 
           $or_Item_name=$ori_row['revenue_item'];          
 
           if(isset($ori_arr[$or_Item_name]) && $ori_arr[$or_Item_name]) {
-            $ori_arr[$or_Item_name]['amt'] = $ori_arr[$or_Item_name]['amt'] + $ori_row['revenue_item_total'];
-            $ori_arr[$or_Item_name]['no_inv'] = $ori_arr[$or_Item_name]['no_inv'] + 1;
+            $ori_arr[$or_Item_name]['amt'] = gw_num($ori_arr[$or_Item_name]['amt']) + gw_num($ori_row['revenue_item_total']);
+            $ori_arr[$or_Item_name]['no_inv'] = gw_num($ori_arr[$or_Item_name]['no_inv']) + 1;
           } else {
             $ori_arr[$or_Item_name]['amt'] = $ori_row['revenue_item_total'];
             $ori_arr[$or_Item_name]['no_inv'] = 1;
           }
         }
 
-        $net_tot_rev = $tot_inv_rev + $tot_rev + $tot_orevi;
+        $net_tot_rev = gw_num($tot_inv_rev) + gw_num($tot_rev) + gw_num($tot_orevi);
         // $net_tot_rev = $tot_irev + $tot_rev;
-        $tot_con_rev = ($net_tot + $net_tot_inv_no) - $tot_dep - $sec_dep - $rental;
+        $tot_con_rev = (gw_num($net_tot) + gw_num($net_tot_inv_no)) - gw_num($tot_dep) - gw_num($sec_dep) - gw_num($rental);
 
         // print_r($res_arr);die();
         
@@ -793,12 +793,12 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
               <h4 class="gj_recrep_title" style="color:#fff !important; ">Contract Revenue</h4>
               <div class="gj_rep_inv_data_div">
                 <ul class="gj_rev_repc_ul">
-                <?php if(isset($complex_array) && sizeof($complex_array) != 0) {
+                <?php if(isset($complex_array) && gw_count($complex_array) != 0) {
                   foreach ($complex_array as $ckey => $cvalue) { ?>
-                    <li><?php echo $ckey; ?> - <?php echo $cvalue['c_rec']; ?> Contract : <b>$ <?php echo number_format((float)$cvalue['c_amt'], 2, '.', ','); ?></b></li>
+                    <li><?php echo $ckey; ?> - <?php echo $cvalue['c_rec']; ?> Contract : <b>$ <?php echo gw_number_format((float)$cvalue['c_amt'], 2, '.', ','); ?></b></li>
                   <?php } ?>
 
-                    <li>Total - <?php echo $tot_rev_rec; ?> Contract : <b>$ <?php echo number_format((float)$tot_rev, 2, '.', ','); ?></b></li>
+                    <li>Total - <?php echo $tot_rev_rec; ?> Contract : <b>$ <?php echo gw_number_format((float)$tot_rev, 2, '.', ','); ?></b></li>
                 <?php } ?>
                 </ul>
               </div>
@@ -807,12 +807,12 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
                 <h4 class="gj_recrep_title" style="color:#fff !important; ">Other Revenue</h4>
                 <div class="gj_rep_inv_data_div">
                   <ul class="gj_rev_repc_ul">
-                  <?php if(isset($res_arr) && sizeof($res_arr) != 0) {
+                  <?php if(isset($res_arr) && gw_count($res_arr) != 0) {
                     foreach ($res_arr as $tdkey => $tdvalue) { ?>
-                      <li><?php echo $tdkey; ?> - <b>$ <?php echo number_format((float)$tdvalue['amt'], 2, '.', ','); ?></b></li>
+                      <li><?php echo $tdkey; ?> - <b>$ <?php echo gw_number_format((float)$tdvalue['amt'], 2, '.', ','); ?></b></li>
                     <?php } ?>
 
-                    <li>Total - <?php echo $tot_inv_no; ?> Records : <b>$ <?php echo number_format((float)$tot_inv_rev, 2, '.', ','); ?></b></li>
+                    <li>Total - <?php echo $tot_inv_no; ?> Records : <b>$ <?php echo gw_number_format((float)$tot_inv_rev, 2, '.', ','); ?></b></li>
                   <?php } ?>
                   </ul>
                 </div>
@@ -822,12 +822,12 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
                 <h4 class="gj_recrep_title" style="color:#fff !important; ">Other Bills Revenue</h4>
                 <div class="gj_rep_inv_data_div">
                   <ul class="gj_rev_repc_ul">
-                  <?php if(isset($ori_arr) && sizeof($ori_arr) != 0) {
+                  <?php if(isset($ori_arr) && gw_count($ori_arr) != 0) {
                     foreach ($ori_arr as $orkey => $orvalue) { ?>
-                      <li><?php echo $orkey; ?> - <b>$ <?php echo number_format((float)$orvalue['amt'], 2, '.', ','); ?></b></li>
+                      <li><?php echo $orkey; ?> - <b>$ <?php echo gw_number_format((float)$orvalue['amt'], 2, '.', ','); ?></b></li>
                     <?php } ?>
 
-                    <li>Total - <?php echo $tot_orevi_no; ?> Records : <b>$ <?php echo number_format((float)$tot_orevi, 2, '.', ','); ?></b></li>
+                    <li>Total - <?php echo $tot_orevi_no; ?> Records : <b>$ <?php echo gw_number_format((float)$tot_orevi, 2, '.', ','); ?></b></li>
                   <?php } ?>
                   </ul>
                 </div>
@@ -839,12 +839,12 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
                 <div class="gj_rep_inv_data_div">
                   <h4 class="gj_recrep_title">Contract Revenue</h4>
                   <ul class="gj_rev_repc_ul">
-                    <?php if(isset($unit_array) && sizeof($unit_array) != 0) {
+                    <?php if(isset($unit_array) && gw_count($unit_array) != 0) {
                       foreach ($unit_array as $ukey => $uvalue) { ?>
-                      <li><?php echo $ukey; ?> - <?php echo $cvalue['c_rec']; ?> Contract : <b>$ <?php echo number_format((float)$cvalue['c_amt'], 2, '.', ','); ?></b></li>
+                      <li><?php echo $ukey; ?> - <?php echo $cvalue['c_rec']; ?> Contract : <b>$ <?php echo gw_number_format((float)$cvalue['c_amt'], 2, '.', ','); ?></b></li>
                       <?php } ?>
 
-                      <li>Total - <?php echo $tot_rev_rec; ?> Contract : <b>$ <?php echo number_format((float)$tot_rev, 2, '.', ','); ?></b></li>
+                      <li>Total - <?php echo $tot_rev_rec; ?> Contract : <b>$ <?php echo gw_number_format((float)$tot_rev, 2, '.', ','); ?></b></li>
                     <?php } ?>
                   </ul>
                 </div>
@@ -853,11 +853,11 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
 
             <!-- <p class="gj_rep_rev_ctot">Total Invoice Records : <b><?php echo $net_tot_inv_no; ?></b></p> -->
 
-            <!-- <p class="gj_rep_rev_ctot">Total Contract Revenue : <b>$ <?php echo number_format((float)$tot_crev, 2, '.', ''); ?></b></p> -->
+            <!-- <p class="gj_rep_rev_ctot">Total Contract Revenue : <b>$ <?php echo gw_number_format((float)$tot_crev, 2, '.', ''); ?></b></p> -->
 
-            <p class="gj_rep_rev_ctot input-main" style="box-shadow:none !important; color:#fff !important;">Total Revenue : <b>$ <?php echo number_format((float)$net_tot_rev, 2, '.', ','); ?></b></p>
+            <p class="gj_rep_rev_ctot input-main" style="box-shadow:none !important; color:#fff !important;">Total Revenue : <b>$ <?php echo gw_number_format((float)$net_tot_rev, 2, '.', ','); ?></b></p>
 
-            <!-- <p class="gj_rep_rev_ctot">Net Total of Contract Revenue : <b>$ <?php echo number_format((float)$tot_con_rev, 2, '.', ''); ?></b></p> -->
+            <!-- <p class="gj_rep_rev_ctot">Net Total of Contract Revenue : <b>$ <?php echo gw_number_format((float)$tot_con_rev, 2, '.', ''); ?></b></p> -->
           </div>
         </div>
 
@@ -876,7 +876,7 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
               <?php $i = 1; 
               // $result = mysql_query("SELECT invoice_details.*, invoice.invoice_date, invoice.invoice_unit, invoice.invoice_no, invoice.status as inv_sts, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM invoice_details LEFT JOIN invoice ON invoice_details.invoice_id = invoice.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = invoice.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON invoice.lead_id=tbl_call_checklist.call_checklist_id WHERE invoice.invoice_id IS NOT NULL".$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_edate_qry.$hs_sdate_qry);
               ?>
-              <?php if(isset($res_arr) && sizeof($res_arr) != 0) {
+              <?php if(isset($res_arr) && gw_count($res_arr) != 0) {
                 foreach ($res_arr as $tdkey => $tdvalue) { ?>
                   <tr>
                       <td><?php echo $i; ?></td>
@@ -884,10 +884,10 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
                       <td><?php echo $tdkey; ?></td>
                       <td><?php echo $tdvalue['no_inv']; ?></td>
 
-                      <td align="right"><?php echo number_format((float)$tdvalue['amt'], 2, '.', ''); ?></td>
+                      <td align="right"><?php echo gw_number_format((float)$tdvalue['amt'], 2, '.', ''); ?></td>
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
                 <?php } 
               } ?>
           </tbody>
@@ -966,7 +966,7 @@ $form_url = WEB_URL . "new_reports/revenue_report.php";
 
 <script>
   var ttttt = "";
-  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
 
   $(".gj_filter_brd_crmb li").each(function(){
     ttttt+=$(this).text()+' / ';

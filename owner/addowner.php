@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_owner.php');
@@ -36,10 +36,10 @@ $rowx_unit = array();
 if(isset($_POST['txtOwnerName'])){
 	if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Owner Management'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['add'] == 1) {      
+		    if(gw_num($accs_row['add']) == 1) {      
 		    } else {
 		      redirectTo(WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -52,13 +52,13 @@ if(isset($_POST['txtOwnerName'])){
 	$image_url = uploadImage();
 	
 	$nid_date = str_replace('/', '-', $_POST['txtOwnerNIDExpireDate']);
-	$txtOwnerNIDExpireDate = date('Y-m-d', strtotime($nid_date));
+	$txtOwnerNIDExpireDate = gw_date('Y-m-d', gw_strtotime($nid_date));
 	
 	$pass_date = str_replace('/', '-', $_POST['txtOwnerPassportExpire']);
-	$txtOwnerPassportExpire = date('Y-m-d', strtotime($pass_date));
+	$txtOwnerPassportExpire = gw_date('Y-m-d', gw_strtotime($pass_date));
 	
 	$visa_date = str_replace('/', '-', $_POST['txtOwnerVisaExpire']);
-	$txtOwnerVisaExpire = date('Y-m-d', strtotime($visa_date));
+	$txtOwnerVisaExpire = gw_date('Y-m-d', gw_strtotime($visa_date));
 //  
 	
 	 
@@ -91,10 +91,10 @@ if(isset($_POST['txtOwnerName'])){
 	
 } else{
 	$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Owner Management'",$link);
-	if($_SESSION['login_type'] != 5) {
+	if(gw_num($_SESSION['login_type']) != 5) {
 	  if($accs_row = mysql_fetch_array($accs_qry)){
 	    // print_r($accs_row);die();
-	    if($accs_row['edit'] == 1) {      
+	    if(gw_num($accs_row['edit']) == 1) {      
 	    } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
 	    }
@@ -115,13 +115,13 @@ if(isset($_POST['txtOwnerName'])){
 	}
 	
 	$nid_date = str_replace('/', '-', $_POST['txtOwnerNIDExpireDate']);
-	$txtOwnerNIDExpireDate = date('Y-m-d', strtotime($nid_date));
+	$txtOwnerNIDExpireDate = gw_date('Y-m-d', gw_strtotime($nid_date));
 	
 	$pass_date = str_replace('/', '-', $_POST['txtOwnerPassportExpire']);
-	$txtOwnerPassportExpire = date('Y-m-d', strtotime($pass_date));
+	$txtOwnerPassportExpire = gw_date('Y-m-d', gw_strtotime($pass_date));
 	
 	$visa_date = str_replace('/', '-', $_POST['txtOwnerVisaExpire']);
-	$txtOwnerVisaExpire = date('Y-m-d', strtotime($visa_date));
+	$txtOwnerVisaExpire = gw_date('Y-m-d', gw_strtotime($visa_date));
 
 	$sql = "UPDATE `tbl_add_owner` SET `o_name`='".$_POST['txtOwnerName']."',`o_email`='".$_POST['txtOwnerEmail']."',`o_password`='".$_POST['txtPassword']."',`o_contact`='".$_POST['txtOwnerContact']."',`o_unit`='".$_POST['o_unit']."',`o_pre_address`='".$_POST['txtOwnerPreAddress']."',`o_per_address`='".$_POST['txtOwnerPerAddress']."',`o_nid`='".$_POST['txtOwnerNID']."',`image`='".$image_url."',`o_nid_expire_date`='".$txtOwnerNIDExpireDate."',`o_passport`='".$_POST['txtOwnerPassport']."',`o_passport_expire`='".$txtOwnerPassportExpire."',`o_visa`='".$_POST['txtOwnerVisa']."',`o_visa_expire`='".$txtOwnerVisaExpire."',`o_note`='".$_POST['txtOwnerNote']."',`o_remark`='".$_POST['txtOwnerRemark']."',`seccontact`='".$_POST['txtsecondaryContact']."',`occupation`='".$_POST['txtoccupation']."',`annualsalary`='".$_POST['txtannualsalary']."' WHERE ownid='".$_GET['id']."'";
 	mysql_query($sql,$link);
@@ -156,11 +156,11 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 		$o_per_address = $row['o_per_address'];
 		$o_password = $row['o_password'];
 		$o_nid = $row['o_nid'];
-		$o_nid_expire_date = date('d/m/Y',strtotime($row['o_nid_expire_date']));
+		$o_nid_expire_date = gw_date('d/m/Y',gw_strtotime($row['o_nid_expire_date']));
 		$o_passport = $row['o_passport'];
-		$o_passport_expire = date('d/m/Y',strtotime($row['o_passport_expire']));
+		$o_passport_expire = gw_date('d/m/Y',gw_strtotime($row['o_passport_expire']));
 		$o_visa = $row['o_visa'];
-		$o_visa_expire = date('d/m/Y',strtotime($row['o_visa_expire']));
+		$o_visa_expire = gw_date('d/m/Y',gw_strtotime($row['o_visa_expire']));
 		$o_note = $row['o_note'];
 		$o_remark = $row['o_remark'];
 		
@@ -179,19 +179,19 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 	}
 	$result_unit = mysql_query("SELECT unit_id FROM tbl_add_owner_unit_relation where owner_id = '" . $_GET['id'] . "'",$link);
 	while($row_unit = mysql_fetch_array($result_unit)){
-		array_push($rowx_unit,$row_unit['unit_id']);
+		gw_array_push($rowx_unit,$row_unit['unit_id']);
 	}
 	//mysql_close($link);
 
 }
 //for image upload
 function uploadImage(){
-	if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+	if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
 	  $filename = basename($_FILES['uploaded_file']['name']);
-	  $ext = substr($filename, strrpos($filename, '.') + 1);
+	  $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
 	  if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-	  	$temp = explode(".",$_FILES["uploaded_file"]["name"]);
-	  	$newfilename = NewGuid() . '.' .end($temp);
+	  	$temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+	  	$newfilename = NewGuid() . '.' .gw_end($temp);
 		move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
 		return $newfilename;
 	  }
@@ -204,11 +204,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -226,7 +226,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 		$file_tmp 	=	$files['tmp_name'][$key];
 		$file_type	=	$files['type'][$key];
 
-		if($file_size > 2097152){
+		if(gw_num($file_size) > 2097152){
 			$errors[]='File size must be less than 2 MB';
 		}   
 				
@@ -368,7 +368,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 					while($row_unit = mysql_fetch_array($result_unit)){?>
               <div class="ops" style="margin-left:.7%;">
                 <label>
-                <input class="" type="checkbox" <?php if(!empty($rowx_unit)){if(in_array($row_unit['uid'],$rowx_unit)){echo 'checked';} }?> value="<?php echo $row_unit['uid'];?>" name="ChkOwnerUnit[]" id="ChkOwnerUnit[]" />
+                <input class="" type="checkbox" <?php if(!empty($rowx_unit)){if(gw_in_array($row_unit['uid'],$rowx_unit)){echo 'checked';} }?> value="<?php echo $row_unit['uid'];?>" name="ChkOwnerUnit[]" id="ChkOwnerUnit[]" />
                 <?php echo $row_unit['unit_no']; ?>&nbsp;<?php echo '('.$row_unit['fl_floor'].')'; ?> </label>
               </div>
               <?php } ?>

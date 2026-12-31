@@ -1,8 +1,8 @@
-<?php 
+<?php require_once __DIR__ . '/../../php_compat.php'; 
 include('../header.php');
-include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_unit.php');
+include(gw_const('ROOT_PATH').'language/'.$lang_code_global.'/lang_add_unit.php');
 if(!isset($_SESSION['objLogin'])){
-	header("Location: " . WEB_URL . "logout.php");
+	header("Location: " . gw_const('WEB_URL') . "logout.php");
 	die();
 }
 $success = "none";
@@ -45,7 +45,7 @@ $car_parking_no = $car_parking_desc = '';
 
 $button_text = $_data['save_button_text'];
 $successful_msg = $_data['add_unit_successfully'];
-$form_url = WEB_URL . "unit/addunit.php";
+$form_url = gw_const('WEB_URL') . "unit/addunit.php";
 $id="";
 $hdnid="0";
 
@@ -58,7 +58,7 @@ if(mysql_query($sql,$link)){
 		//update unit status
 		////////////////////////
 		mysql_close($link);
-		$url = WEB_URL . 'unit/unitlist.php?m=add';
+		$url = gw_const('WEB_URL') . 'unit/unitlist.php?m=add';
 		header("Location: $url");;
 
 }
@@ -77,7 +77,7 @@ if(mysql_query($sql,$link)){
 		//update unit status
 		////////////////////////
 		mysql_close($link);
-		$url = WEB_URL . 'unit/unitlist.php?m=up';
+		$url = gw_const('WEB_URL') . 'unit/unitlist.php?m=up';
 		header("Location: $url");
 
 }
@@ -132,7 +132,7 @@ $car_parking_desc = $row['car_parking_desc'];
 
 		$button_text = $_data['update_button_text'];
 		$successful_msg = $_data['update_unit_successfully'];
-		$form_url = WEB_URL . "unit/addunit.php?id=".$_GET['id'];
+		$form_url = gw_const('WEB_URL') . "unit/addunit.php?id=".$_GET['id'];
 	}
 }
 if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
@@ -144,7 +144,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
 <section class="content-header">
   <h1><?php echo $_data['add_new_unit'];?></h1>
   <ol class="breadcrumb">
-    <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i><?php echo $_data['home_breadcam'];?></a></li>
+    <li><a href="<?php echo gw_const('WEB_URL')?>dashboard.php"><i class="fa fa-dashboard"></i><?php echo $_data['home_breadcam'];?></a></li>
     <li class="active"><?php echo $_data['add_new_unit_information_breadcam'];?></li>
     <li class="active"><?php echo $_data['add_new_unit_breadcam'];?></li>
   </ol>
@@ -154,7 +154,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
 <!-- Full Width boxes (Stat box) -->
 <div class="row">
   <div class="col-md-12">
-    <div align="right" style="margin-bottom:1%;"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="<?php echo WEB_URL; ?>unit/unitlist.php" data-original-title="<?php echo $_data['back_text'];?>"><i class="fa fa-reply"></i></a> </div>
+    <div align="right" style="margin-bottom:1%;"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="<?php echo gw_const('WEB_URL'); ?>unit/unitlist.php" data-original-title="<?php echo $_data['back_text'];?>"><i class="fa fa-reply"></i></a> </div>
     <div class="box box-info">
       <div class="box-header">
         <h3 class="box-title"><?php echo $_data['add_new_unit_entry_form'];?></h3>
@@ -168,7 +168,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
               <?php 
 				  	$result_floor = mysql_query("SELECT * FROM tbl_add_floor order by fid ASC",$link);
 					while($row_floor = mysql_fetch_array($result_floor)){?>
-              <option <?php if($floor_no == $row_floor['fid']){echo 'selected';}?> value="<?php echo $row_floor['fid'];?>"><?php echo $row_floor['floor_no'];?></option>
+              <option <?php if(gw_eq($floor_no , $row_floor['fid'])){echo 'selected';}?> value="<?php echo $row_floor['fid'];?>"><?php echo $row_floor['floor_no'];?></option>
               <?php } mysql_close($link); ?>
             </select>
           </div>

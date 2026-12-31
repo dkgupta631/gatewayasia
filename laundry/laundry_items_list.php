@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -40,7 +40,7 @@ if(isset($_POST['ldy_itm_name'])){
       $res_n_code = mysql_query("SELECT * FROM ldy_items_table ORDER BY ldy_itm_id DESC LIMIT 1",$link);
       $n_code = mysql_fetch_array($res_n_code);
 
-      $year = date('Y');
+      $year = gw_date('Y');
       $max_id = "000001";
       $m_no = 1;
       $max_st = "LDITM/";
@@ -49,7 +49,7 @@ if(isset($_POST['ldy_itm_name'])){
           $max = $n_code['ldy_itm_code'];
           // echo $max;
           // $max_no = substr($max, 9);
-          $max_no = explode('-', $max);
+          $max_no = gw_explode('-', $max);
           if(isset($max_no[1]) && $max_no[1]) {
             $m_no = $max_no[1];
           } else {
@@ -57,9 +57,9 @@ if(isset($_POST['ldy_itm_name'])){
           }
 
           if(isset($max_no['0']) && $max_no['0']) {
-            $max_yr = explode('/', $max_no['0']);
+            $max_yr = gw_explode('/', $max_no['0']);
 
-            if(isset($max_yr[1]) && $year == $max_yr[1]) {
+            if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
               $increment = (int)$m_no + 1;
               $ldy_itm_code = $max_st.sprintf("%06d", $increment);
             } else {
@@ -81,7 +81,7 @@ if(isset($_POST['ldy_itm_name'])){
               $max = $n_code['ldy_itm_code'];
               // echo $max;
               if(($max_rid) && $max) {
-                  $max_no = explode('-', $max);
+                  $max_no = gw_explode('-', $max);
                   if(isset($max_no[1]) && $max_no[1]) {
                     $m_no = $max_no[1];
                   } else {
@@ -89,9 +89,9 @@ if(isset($_POST['ldy_itm_name'])){
                   }
 
                   if(isset($max_no['0']) && $max_no['0']) {
-                    $max_yr = explode('/', $max_no['0']);
+                    $max_yr = gw_explode('/', $max_no['0']);
 
-                    if(isset($max_yr[1]) && $year == $max_yr[1]) {
+                    if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
                       $increment = (int)$max_rid + 1;
                       $ldy_itm_code = $max_st.sprintf("%06d", $increment);
                     } else {
@@ -106,12 +106,12 @@ if(isset($_POST['ldy_itm_name'])){
           }
       }
 
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Items'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -127,12 +127,12 @@ if(isset($_POST['ldy_itm_name'])){
       mysql_close($link);
         redirectTo(WEB_URL . 'laundry/laundry_items_list.php?m=add');
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Items'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -205,13 +205,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Items'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -262,7 +262,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </thead>
                 <tbody>
                   <?php
-        if($role_qu['role_id'] == 15){  
+        if(gw_num($role_qu['role_id']) == 15){  
         $result = mysql_query("SELECT * FROM ldy_items_table where user_id='$user_id' order by ldy_itm_id ASC ",$link);
         }else{
         $result = mysql_query("SELECT * FROM ldy_items_table order by ldy_itm_id ASC ",$link);    

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include "status.php";
 include "../config.php";
 include "middleware.php";
@@ -16,7 +16,7 @@ header(
 
 function makeSafe($variable)
 {
-    return strip_tags(mysql_real_escape_string(trim($variable)));
+    return strip_tags(mysql_real_escape_string(gw_trim($variable)));
 }
 
 function uploadFile($inputName, $directory, $validExtensions)
@@ -26,11 +26,11 @@ function uploadFile($inputName, $directory, $validExtensions)
         mkdir($uploadDir, 0755, true);
     }
 
-    if (!empty($_FILES[$inputName]) && $_FILES[$inputName]["error"] == 0) {
+    if (!empty($_FILES[$inputName]) && gw_num($_FILES[$inputName]["error"]) == 0) {
         $filename = basename($_FILES[$inputName]["name"]);
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
-        if (in_array($ext, $validExtensions)) {
+        if (gw_in_array($ext, $validExtensions)) {
             $newFilename = uniqid() . "." . $ext;
             $filePath = $uploadDir . $newFilename;
             if (

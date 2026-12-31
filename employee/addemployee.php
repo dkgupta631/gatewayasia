@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_employee.php');
@@ -31,10 +31,10 @@ $img_track = '';
 if(isset($_POST['txtEmpName'])){
 	if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Employee Management'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['add'] == 1) {      
+		    if(gw_num($accs_row['add']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -63,10 +63,10 @@ if(isset($_POST['txtEmpName'])){
 	
 } else{
 	$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Employee Management'",$link);
-	if($_SESSION['login_type'] != 5) {
+	if(gw_num($_SESSION['login_type']) != 5) {
 	  if($accs_row = mysql_fetch_array($accs_qry)){
 	    // print_r($accs_row);die();
-	    if($accs_row['edit'] == 1) {      
+	    if(gw_num($accs_row['edit']) == 1) {      
 	    } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
 	    }
@@ -127,12 +127,12 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 
 //for image upload
 function uploadImage(){
-	if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+	if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
 	  $filename = basename($_FILES['uploaded_file']['name']);
-	  $ext = substr($filename, strrpos($filename, '.') + 1);
+	  $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
 	  if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-	  	$temp = explode(".",$_FILES["uploaded_file"]["name"]);
-	  	$newfilename = NewGuid() . '.' .end($temp);
+	  	$temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+	  	$newfilename = NewGuid() . '.' .gw_end($temp);
 		move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
 		return $newfilename;
 	  }
@@ -145,11 +145,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 	
@@ -168,7 +168,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 		$file_tmp 	=	$files['tmp_name'][$key];
 		$file_type	=	$files['type'][$key];
 
-		if($file_size > 2097152){
+		if(gw_num($file_size) > 2097152){
 			$errors[]='File size must be less than 2 MB';
 		}   
 				
@@ -260,7 +260,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 				  	$result_type = mysql_query("SELECT * FROM tbl_add_member_type order by member_id ASC",$link);
 					while($row_type = mysql_fetch_array($result_type)){
 				  ?>
-              <option <?php if($e_designation == $row_type['member_id']){echo 'selected';}?> value="<?php echo $row_type['member_id'];?>"><?php echo $row_type['member_type'];?></option>
+              <option <?php if(gw_eq($e_designation , $row_type['member_id'])){echo 'selected';}?> value="<?php echo $row_type['member_id'];?>"><?php echo $row_type['member_type'];?></option>
               <?php }?>
             </select>
           </div> -->

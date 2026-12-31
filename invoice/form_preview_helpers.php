@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Preview of the manual invoice forms (add_invoice.php, generate_invoice.php), 2026-12-28.
  * The form is posted to view_invoice.php?form_preview=1, which shows the invoice as it would be issued with
  * the values now on the form. Same rules as saving (biller, template, VAT, due date), but nothing is written. */
@@ -21,8 +21,8 @@ function gateway_invoice_form_new($post, $scope, $link) {
     $place = $result ? mysql_fetch_assoc($result) : false;
     if (!$place) throw new InvalidArgumentException('Choose a unit you have access to.');
 
-    $time = strtotime(gateway_invoice_form_text($post, 'invoice_date'));
-    $date = $time ? date('Y-m-d', $time) : gateway_invoice_business_date($link);
+    $time = gw_strtotime(gateway_invoice_form_text($post, 'invoice_date'));
+    $date = $time ? gw_date('Y-m-d', $time) : gateway_invoice_business_date($link);
     list($lines) = gateway_invoice_submitted_lines($post, array(), $date);
     if (!$lines) throw new InvalidArgumentException('Add at least one item to the invoice.');
 
@@ -35,7 +35,7 @@ function gateway_invoice_form_new($post, $scope, $link) {
     gateway_invoice_apply_pfm_vat($post, $chosen, $link); // only the Tax Invoice template
     if (gateway_invoice_layout_is_non_tax($chosen)) gateway_invoice_remove_vat($post);
 
-    $row = array('invoice_id' => 0, 'invoice_date' => $date, 'invoice_due_date' => date('Y-m-d', strtotime($date.' +7 days')),
+    $row = array('invoice_id' => 0, 'invoice_date' => $date, 'invoice_due_date' => gw_date('Y-m-d', gw_strtotime($date.' +7 days')),
         'invoice_developer' => (int)$biller['biller_profile_id'], 'invoice_template' => $template, 'status' => 1,
         'invoice_exchange_rate' => null, 'gateway_document_developer' => (int)$place['ownername']);
     foreach (array('invoice_no','lead_id','deal_id','invoice_ref_no','invoice_contact_no','invoice_vat','invoice_customer_name',
@@ -45,8 +45,8 @@ function gateway_invoice_form_new($post, $scope, $link) {
         $row[$field] = gateway_invoice_form_text($post, $field);
     }
     foreach (array('invoice_billing_period_start','invoice_billing_period_end') as $field) {
-        $time = strtotime(gateway_invoice_form_text($post, $field));
-        $row[$field] = $time ? date('Y-m-d', $time) : gateway_invoice_business_date($link);
+        $time = gw_strtotime(gateway_invoice_form_text($post, $field));
+        $row[$field] = $time ? gw_date('Y-m-d', $time) : gateway_invoice_business_date($link);
     }
     try {
         $rate = gateway_exchange_rate_for_date($date, $link);
@@ -60,19 +60,19 @@ function gateway_invoice_form_new($post, $scope, $link) {
 /* A stored invoice ($row, already access-checked) with the form's changes, as gateway_invoice_edit_existing() saves them. */
 function gateway_invoice_form_edit($row, $post, $link) {
     $stored = gateway_invoice_editor_details((int)$row['invoice_id'], $link);
-    $time = strtotime(gateway_invoice_form_text($post, 'invoice_date'));
-    if ($time) $row['invoice_date'] = date('Y-m-d', $time);
+    $time = gw_strtotime(gateway_invoice_form_text($post, 'invoice_date'));
+    if ($time) $row['invoice_date'] = gw_date('Y-m-d', $time);
     if ($time || !empty($row['invoice_schedule_uid'])) {
         // Due days come from the issued dates when the plan is gone, so read them before they change.
-        $days = gateway_invoice_due_days(array('invoice_date' => $row['gw_issued_date']) + $row, $link);
-        $row['invoice_due_date'] = date('Y-m-d', strtotime($row['invoice_date'].' +'.$days.' days'));
+        $days = gateway_invoice_due_days(array('invoice_date' => $row['gw_issued_date']) + gw_num($row), $link);
+        $row['invoice_due_date'] = gw_date('Y-m-d', gw_strtotime($row['invoice_date'].' +'.$days.' days'));
     }
     foreach (array('invoice_contact_no','invoice_payment_method','invoice_notes') as $field) {
         if (isset($post[$field])) $row[$field] = gateway_invoice_form_text($post, $field);
     }
     foreach (array('invoice_billing_period_start','invoice_billing_period_end') as $field) {
-        $time = strtotime(gateway_invoice_form_text($post, $field));
-        if ($time) $row[$field] = date('Y-m-d', $time);
+        $time = gw_strtotime(gateway_invoice_form_text($post, $field));
+        if ($time) $row[$field] = gw_date('Y-m-d', $time);
     }
     $biller = gateway_saved_invoice_biller((int)$row['invoice_developer'], 0, '', $link);
     if (isset($post['invoice_template']) && $biller && gateway_invoice_template_supported($link)) {
@@ -86,10 +86,10 @@ function gateway_invoice_form_edit($row, $post, $link) {
     }
     list($lines) = gateway_invoice_submitted_lines($post, $stored, $row['gw_issued_date']);
     $total = 0;
-    foreach ($lines as $line) $total += $line['values']['invoice_item_total'];
+    foreach ($lines as $line) $total = gw_num($total) + gw_num( $line['values']['invoice_item_total']);
     $basis = gateway_invoice_editor_basis($row, $stored);
-    if (round($total, 2) !== $basis['itemsTotal']) {
-        $row = gateway_invoice_tax_totals($total, $basis['rate'], $basis['includesVat']) + $row;
+    if (gw_round($total, 2) !== $basis['itemsTotal']) {
+        $row = gw_num(gateway_invoice_tax_totals($total, $basis['rate'], $basis['includesVat'])) + gw_num($row);
     }
     return array($row, $lines);
 }
@@ -102,7 +102,7 @@ function gateway_invoice_form_lines_result($lines, $link) {
         foreach ($line['values'] as $field => $value) {
             $columns[] = "'".mysql_real_escape_string((string)$value, $link)."' AS $field";
         }
-        $selects[] = 'SELECT '.implode(',', $columns);
+        $selects[] = 'SELECT '.gw_implode(',', $columns);
     }
-    return $selects ? mysql_query(implode(' UNION ALL ', $selects), $link) : false;
+    return $selects ? mysql_query(gw_implode(' UNION ALL ', $selects), $link) : false;
 }

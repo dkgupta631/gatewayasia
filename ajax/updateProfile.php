@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 	include("../config.php");
 	session_start();
 	if(isset($_SESSION['objLogin'])){

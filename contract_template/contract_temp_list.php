@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -11,10 +11,10 @@ if(!isset($_SESSION['objLogin'])){
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract Templates'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -29,12 +29,12 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_rented_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract Templates'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -101,7 +101,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
             <?php
             
         
-        if($role_qu['role_id'] == 15 OR $role_qu['asigned_role_id'] == 15){    
+        if(gw_num($role_qu['role_id']) == 15 OR gw_num($role_qu['asigned_role_id']) == 15){    
         $result = mysql_query("SELECT * FROM tbl_contract_template where template_status='1' AND user_id='$user_id' ");
         }else{
         $result = mysql_query("SELECT * FROM tbl_contract_template where template_status='1' ");    

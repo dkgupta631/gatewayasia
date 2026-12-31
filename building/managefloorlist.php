@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -9,10 +9,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -27,13 +27,13 @@ include(ROOT_PATH.'/language/'.$lang_code_global.'/lang_add_buildingfloor_list.p
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['did']) && $_GET['did'] != '' && $_GET['did'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['did']) && $_GET['did'] != '' && gw_num($_GET['did']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -412,7 +412,7 @@ background: transparent !important;
 $branchids = $_SESSION['objLogin']['branch_id'];
 
 $usercondition = '';
-if ($branchids == 0) {
+if (gw_num($branchids) == 0) {
     $usercondition = '';
 }
 
@@ -422,15 +422,15 @@ if (isset($_GET['id'])) {
 }
 
 if (isset($_SESSION['developerProperty_code']) && $_SESSION['login_type'] != '5') {
-    $parts = explode("_", $_SESSION['developerProperty_code']);
-    if (count($parts) >= 3) {
+    $parts = gw_explode("_", $_SESSION['developerProperty_code']);
+    if (gw_count($parts) >= 3) {
         $idgetcondition = " AND a.building_id='" . (int)$parts[2] . "'";
     }
 }
 
 if (isset($_SESSION['building_ids']) && !empty($_SESSION['building_ids']) && $_SESSION['login_type'] != '5') {
-    $gw_fl_ids = array_filter(array_map('intval', (array)$_SESSION['building_ids']));
-    $idgetcondition = $gw_fl_ids ? " AND a.building_id IN (" . implode(',', array_unique($gw_fl_ids)) . ")" : " AND 1=0";
+    $gw_fl_ids = gw_array_filter(gw_array_map('intval', (array)$_SESSION['building_ids']));
+    $idgetcondition = $gw_fl_ids ? " AND a.building_id IN (" . gw_implode(',', gw_array_unique($gw_fl_ids)) . ")" : " AND 1=0";
 }
 
 // "View Floor" from the Complex list passes ?id=<complex>: show only that
@@ -439,7 +439,7 @@ if (isset($_GET['id']) && (int)$_GET['id'] > 0) {
     $idgetcondition .= " AND a.building_id='" . (int)$_GET['id'] . "'";
 }
 
-$userc = ($role_qu['role_id'] == 15) ? " AND a.user_id='" . (int)$user_id . "'" : '';
+$userc = (gw_num($role_qu['role_id']) == 15) ? " AND a.user_id='" . (int)$user_id . "'" : '';
 $result = mysql_query("SELECT a.*, b.name, c.floor_no
           FROM tbl_building_floor AS a
           INNER JOIN tbl_add_building_info AS b ON a.building_id = b.bldid
@@ -447,10 +447,10 @@ $result = mysql_query("SELECT a.*, b.name, c.floor_no
           WHERE a.building_floor_id IS NOT NULL" . $userc . $usercondition . $idgetcondition, $link);
 
 if (!function_exists('gw_fl_e')) {
-    function gw_fl_e($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+    function gw_fl_e($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
     // "01" => "First Floor", "10M" => "10th Floor (Mezzanine)", "G" => "Ground Floor"
     function gw_fl_label($token) {
-        $token = strtoupper(trim($token));
+        $token = strtoupper(gw_trim($token));
         if ($token === 'G' || $token === 'GF' || $token === '00' || $token === '0') return 'Ground Floor';
         if (!preg_match('/^(\d+)([A-Z]*)$/', $token, $m)) return 'Floor ' . $token;
         $n = (int)$m[1];
@@ -458,7 +458,7 @@ if (!function_exists('gw_fl_e')) {
         if (isset($words[$n])) $name = $words[$n];
         else {
             $suffix = 'th';
-            if ($n % 100 < 11 || $n % 100 > 13) { $r = $n % 10; $suffix = $r == 1 ? 'st' : ($r == 2 ? 'nd' : ($r == 3 ? 'rd' : 'th')); }
+            if (gw_num($n) % 100 < 11 || gw_num($n) % 100 > 13) { $r = gw_num($n) % 10; $suffix = gw_num($r) == 1 ? 'st' : (gw_num($r) == 2 ? 'nd' : (gw_num($r) == 3 ? 'rd' : 'th')); }
             $name = $n . $suffix;
         }
         $label = $name . ' Floor';
@@ -480,15 +480,15 @@ if ($gw_fl_unit_q) {
 // Group sub divisions by floor: RETAIL-01-05 => floor "RETAIL-01".
 $gw_fl_groups = array();
 while ($row = mysql_fetch_assoc($result)) {
-    $sub = trim($row['floor_no']);
+    $sub = gw_trim($row['floor_no']);
     if (preg_match('/^(.+-([^-]+))-[^-]+$/', $sub, $m)) { $code = $m[1]; $label = gw_fl_label($m[2]); }
     else { $code = 'Other'; $label = 'Other Sub Divisions'; }
     $key = $row['building_id'] . '|' . $code;
     if (!isset($gw_fl_groups[$key])) $gw_fl_groups[$key] = array('building' => $row['name'], 'code' => $code, 'label' => $label, 'subs' => array(), 'units' => 0, 'sqm' => 0, 'has_sqm' => false);
     $row['_units'] = isset($gw_fl_units[(int)$row['building_floor_id']]) ? $gw_fl_units[(int)$row['building_floor_id']] : array();
     $gw_fl_groups[$key]['subs'][] = $row;
-    $gw_fl_groups[$key]['units'] += count($row['_units']);
-    if (is_numeric($row['sqft'])) { $gw_fl_groups[$key]['sqm'] += (float)$row['sqft']; $gw_fl_groups[$key]['has_sqm'] = true; }
+    $gw_fl_groups[$key]['units'] = gw_num($gw_fl_groups[$key]['units']) + gw_num( gw_count($row['_units']));
+    if (gw_is_numeric($row['sqft'])) { $gw_fl_groups[$key]['sqm'] = gw_num($gw_fl_groups[$key]['sqm']) + gw_num( (float)$row['sqft']); $gw_fl_groups[$key]['has_sqm'] = true; }
 }
 uasort($gw_fl_groups, function ($a, $b) {
     $c = strnatcasecmp($a['building'], $b['building']);
@@ -505,7 +505,7 @@ foreach ($gw_fl_groups as $g) {
     usort($g['subs'], function ($a, $b) { return strnatcasecmp($a['floor_no'], $b['floor_no']); });
     ob_start();
 ?>
-<div class="gw-fl-detail" id="gwFl<?php echo $gw_fl_seq; ?>" data-title="<?php echo gw_fl_e($g['code'] . ' · ' . $g['label']); ?>" data-sub="<?php echo gw_fl_e($g['building'] . ' — ' . count($g['subs']) . ' sub divisions, ' . $g['units'] . ' units'); ?>">
+<div class="gw-fl-detail" id="gwFl<?php echo $gw_fl_seq; ?>" data-title="<?php echo gw_fl_e($g['code'] . ' · ' . $g['label']); ?>" data-sub="<?php echo gw_fl_e($g['building'] . ' — ' . gw_count($g['subs']) . ' sub divisions, ' . $g['units'] . ' units'); ?>">
   <div class="gw-fl-scroll">
   <table class="gw-fl-subtable">
     <thead><tr><th>Image</th><th>Sub Division</th><th>Price</th><th>Square Meter</th><th>Units</th><th>Action</th></tr></thead>
@@ -521,7 +521,7 @@ foreach ($gw_fl_groups as $g) {
         <td><?php echo $row['sqft'] !== null && $row['sqft'] !== '' ? gw_fl_e($row['sqft']) : '-'; ?></td>
         <td>
           <?php if ($row['_units']) { foreach ($row['_units'] as $u) {
-              $st = in_array((int)$u['rent_status'], array(1, 2, 3), true) ? (int)$u['rent_status'] : (int)$u['availability_status']; ?>
+              $st = gw_in_array((int)$u['rent_status'], array(1, 2, 3), true) ? (int)$u['rent_status'] : (int)$u['availability_status']; ?>
             <a class="gw-fl-unit <?php echo $st === 1 ? 'is-avail' : 'is-busy'; ?>" href="<?php echo WEB_URL; ?>unit/viewunit.php?id=<?php echo (int)$u['uid']; ?>" title="<?php echo $st === 1 ? 'Available' : 'Not available'; ?>"><?php echo gw_fl_e($u['unit_no']); ?></a>
           <?php } } else { ?><span class="gw-fl-muted">No units</span><?php } ?>
           <a class="gw-fl-all" href="<?php echo WEB_URL; ?>unit/unitlist.php?id=<?php echo $fid; ?>">View Units &rsaquo;</a>
@@ -541,12 +541,12 @@ foreach ($gw_fl_groups as $g) {
     $gw_fl_details .= ob_get_clean();
 ?>
             <tr>
-              <td data-order="<?php echo 100000 - $gw_fl_seq; ?>"><?php echo $gw_fl_seq; ?></td>
+              <td data-order="<?php echo 100000 - gw_num($gw_fl_seq); ?>"><?php echo $gw_fl_seq; ?></td>
               <td><?php echo gw_fl_e($g['building']); ?></td>
               <td><span class="gw-fl-code"><?php echo gw_fl_e($g['code']); ?></span><br><small class="gw-fl-muted"><?php echo gw_fl_e($g['label']); ?></small></td>
-              <td><?php echo count($g['subs']); ?></td>
+              <td><?php echo gw_count($g['subs']); ?></td>
               <td><?php echo (int)$g['units']; ?></td>
-              <td><?php echo $g['has_sqm'] ? gw_fl_e(rtrim(rtrim(number_format($g['sqm'], 2, '.', ''), '0'), '.')) : '-'; ?></td>
+              <td><?php echo $g['has_sqm'] ? gw_fl_e(rtrim(rtrim(gw_number_format($g['sqm'], 2, '.', ''), '0'), '.')) : '-'; ?></td>
               <td><a href="javascript:;" class="gw-fl-open" data-target="gwFl<?php echo $gw_fl_seq; ?>"><i class="fa fa-eye"></i> View</a></td>
             </tr>
 <?php } mysql_close($link); ?>

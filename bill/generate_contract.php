@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_rented.php');

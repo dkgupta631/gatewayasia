@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -11,10 +11,10 @@ $role_qu = mysql_fetch_array($role_query);
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complaints'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -29,13 +29,13 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_complain_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complaints'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -99,7 +99,7 @@ $form_url = WEB_URL . "complain/complainlist.php";
                     <?php
                     $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){
-                        if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                        if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                             <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                         <?php } else { ?>
                             <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -117,11 +117,11 @@ $form_url = WEB_URL . "complain/complainlist.php";
                       $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '".$_GET["srh_complex"]."'",$link);
                       while($row = mysql_fetch_array($floors_all)){
                           $selected = false;
-                          if(!empty($_GET["srh_sub_divis"])&&$_GET["srh_sub_divis"]==$row['building_floor_id']){
+                          if(!empty($_GET["srh_sub_divis"])&&gw_eq($_GET["srh_sub_divis"],$row['building_floor_id'])){
                               $selected=true;
                           }
                           ?>
-                          <option value="<?= $row['building_floor_id'] ?>" <? if($selected==true){echo "selected";}?>><?= $row['floor_no'] ?></option>
+                          <option value="<?= $row['building_floor_id'] ?>" <?php if($selected==true){echo "selected";}?>><?= $row['floor_no'] ?></option>
                           <?php
                       }
                   }
@@ -136,11 +136,11 @@ $form_url = WEB_URL . "complain/complainlist.php";
                       $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".$_GET["srh_sub_divis"],$link);;
                       while($row = mysql_fetch_array($units_all)){
                           $selected = false;
-                          if(!empty($_GET["srh_unit"])&&$_GET["srh_unit"]==$row['uid']){
+                          if(!empty($_GET["srh_unit"])&&gw_eq($_GET["srh_unit"],$row['uid'])){
                               $selected=true;
                           }
                           ?>
-                          <option value="<?= $row['uid'] ?>" <? if($selected==true){echo "selected";}?>><?= $row['unit_no'] ?></option>
+                          <option value="<?= $row['uid'] ?>" <?php if($selected==true){echo "selected";}?>><?= $row['unit_no'] ?></option>
                           <?php
                       }
                   }
@@ -191,9 +191,9 @@ $form_url = WEB_URL . "complain/complainlist.php";
                       if(!empty($_SESSION['building_id']) && (int)$_SESSION['building_id'] > 0){
                           $assigned_building_ids[] = (int)$_SESSION['building_id'];
                       }
-                      $assigned_building_ids = array_values(array_unique($assigned_building_ids));
+                      $assigned_building_ids = gw_array_values(gw_array_unique($assigned_building_ids));
                       if(!empty($assigned_building_ids)){
-                          $comp_qry = " AND complex_id IN (".implode(',', $assigned_building_ids).")";
+                          $comp_qry = " AND complex_id IN (".gw_implode(',', $assigned_building_ids).")";
                       }else{
                           $comp_qry = " AND complex_id=0";
                       }
@@ -208,7 +208,7 @@ $form_url = WEB_URL . "complain/complainlist.php";
                 $unit_qry = " AND c_un='".$_GET['srh_unit']."'";
               }
 
-        if($role_qu['role_id'] == 15){   
+        if(gw_num($role_qu['role_id']) == 15){   
          $uquery = " AND user_id='".$user_id."'";    
         $result = mysql_query("SELECT c.*, ct.contreact_ref_no, ct.contract_id AS linked_contract_id FROM tbl_add_complain c LEFT JOIN tbl_contract ct ON ct.contract_id=c.contract_id where c.complain_id IS NOT NULL".$uquery.$comp_qry.$sd_qry.$unit_qry.$contract_qry." order by c.complain_id",$link);
         }else{
@@ -221,24 +221,24 @@ $form_url = WEB_URL . "complain/complainlist.php";
               <td><?php
                 $result_complex = mysql_query("SELECT name FROM tbl_add_building_info WHERE bldid='".(int)$row['complex_id']."'", $link);
                 $row_complex = $result_complex ? mysql_fetch_array($result_complex) : false;
-                echo $row_complex ? htmlspecialchars($row_complex['name'], ENT_QUOTES, 'UTF-8') : '';
+                echo $row_complex ? gw_htmlspecialchars($row_complex['name'], ENT_QUOTES, 'UTF-8') : '';
               ?></td>
               <td><?php
                 $result_sub = mysql_query("SELECT af.floor_no FROM tbl_building_floor bf LEFT JOIN tbl_add_floor af ON af.fid=bf.floor_id WHERE bf.building_floor_id='".(int)$row['c_floor_id']."'", $link);
                 $row_sub = $result_sub ? mysql_fetch_array($result_sub) : false;
-                echo $row_sub ? htmlspecialchars($row_sub['floor_no'], ENT_QUOTES, 'UTF-8') : '';
+                echo $row_sub ? gw_htmlspecialchars($row_sub['floor_no'], ENT_QUOTES, 'UTF-8') : '';
               ?></td>
               <td><?php
                 $result_unit = mysql_query("SELECT unit_no FROM tbl_add_unit WHERE uid='".(int)$row['c_un']."'", $link);
                 $row_unit = $result_unit ? mysql_fetch_array($result_unit) : false;
-                echo $row_unit ? htmlspecialchars($row_unit['unit_no'], ENT_QUOTES, 'UTF-8') : '';
+                echo $row_unit ? gw_htmlspecialchars($row_unit['unit_no'], ENT_QUOTES, 'UTF-8') : '';
               ?></td>
               <td><?php
-                $complaint_contract_ref = trim((string)$row['contreact_ref_no']);
-                if($complaint_contract_ref === '' && !empty($row['linked_contract_id'])) $complaint_contract_ref = 'CON/' . date('Y') . '/' . str_pad((int)$row['linked_contract_id'], 3, '0', STR_PAD_LEFT);
-                echo htmlspecialchars($complaint_contract_ref, ENT_QUOTES, 'UTF-8');
+                $complaint_contract_ref = gw_trim((string)$row['contreact_ref_no']);
+                if($complaint_contract_ref === '' && !empty($row['linked_contract_id'])) $complaint_contract_ref = 'CON/' . gw_date('Y') . '/' . str_pad((int)$row['linked_contract_id'], 3, '0', STR_PAD_LEFT);
+                echo gw_htmlspecialchars($complaint_contract_ref, ENT_QUOTES, 'UTF-8');
               ?></td>
-              <td><?php echo htmlspecialchars($row['complaint_code'], ENT_QUOTES, 'UTF-8'); ?></td>
+              <td><?php echo gw_htmlspecialchars($row['complaint_code'], ENT_QUOTES, 'UTF-8'); ?></td>
               <td><?php echo ucwords($row['status']); ?></td>
               <td><a class="btn btn-success" data-toggle="tooltip" href="javascript:;" onClick="$('#nurse_view_<?php echo $row['complain_id']; ?>').modal('show');" data-original-title="<?php echo $_data['view_text'];?>"><i class="fa fa-eye"></i></a> 
 
@@ -281,17 +281,17 @@ $form_url = WEB_URL . "complain/complainlist.php";
                          <td> <?php echo $row['c_re']; ?> </td></tr>
                           <tr><td>  <b><?php echo 'Department';?> :</b> </td>
                          <td> <?php echo $row['c_dp']; ?> </td></tr>
-                          <tr><td><b>Complaint Code :</b></td><td><?php echo htmlspecialchars($row['complaint_code']); ?></td></tr>
-                          <tr><td><b>Owner / Tenant ID :</b></td><td><?php echo htmlspecialchars($row['owner_id']); ?></td></tr>
-                          <tr><td><b>Complex / Subdivision / Unit :</b></td><td><?php echo htmlspecialchars($row['complex_id'].' / '.$row['c_floor_id'].' / '.$row['c_un']); ?></td></tr>
-                          <tr><td><b>Lead / Deal :</b></td><td><?php echo htmlspecialchars($row['lead_id'].' / '.$row['deal_id']); ?></td></tr>
-                          <tr><td><b>Action Taken :</b></td><td><?php echo htmlspecialchars($row['c_at']); ?></td></tr>
-                          <tr><td><b>Complaint Details :</b></td><td><?php echo nl2br(htmlspecialchars($row['complain_details'])); ?></td></tr>
-                          <tr><td><b>Assigned To :</b></td><td><?php echo htmlspecialchars($row['assigned_to']); ?></td></tr>
-                          <tr><td><b>Solution Remark :</b></td><td><?php echo nl2br(htmlspecialchars($row['solution_remark'])); ?></td></tr>
-                          <tr><td><b>Billing Remark :</b></td><td><?php echo nl2br(htmlspecialchars($row['billing_remark'])); ?></td></tr>
-                          <tr><td><b>Status / Date Closed :</b></td><td><?php echo htmlspecialchars($row['status'].' / '.$row['date_closed']); ?></td></tr>
-                          <tr><td><b>Asset Type / Asset :</b></td><td><?php echo htmlspecialchars($row['asset_type_id'].' / '.$row['asset_id']); ?></td></tr>
+                          <tr><td><b>Complaint Code :</b></td><td><?php echo gw_htmlspecialchars($row['complaint_code']); ?></td></tr>
+                          <tr><td><b>Owner / Tenant ID :</b></td><td><?php echo gw_htmlspecialchars($row['owner_id']); ?></td></tr>
+                          <tr><td><b>Complex / Subdivision / Unit :</b></td><td><?php echo gw_htmlspecialchars($row['complex_id'].' / '.$row['c_floor_id'].' / '.$row['c_un']); ?></td></tr>
+                          <tr><td><b>Lead / Deal :</b></td><td><?php echo gw_htmlspecialchars($row['lead_id'].' / '.$row['deal_id']); ?></td></tr>
+                          <tr><td><b>Action Taken :</b></td><td><?php echo gw_htmlspecialchars($row['c_at']); ?></td></tr>
+                          <tr><td><b>Complaint Details :</b></td><td><?php echo nl2br(gw_htmlspecialchars($row['complain_details'])); ?></td></tr>
+                          <tr><td><b>Assigned To :</b></td><td><?php echo gw_htmlspecialchars($row['assigned_to']); ?></td></tr>
+                          <tr><td><b>Solution Remark :</b></td><td><?php echo nl2br(gw_htmlspecialchars($row['solution_remark'])); ?></td></tr>
+                          <tr><td><b>Billing Remark :</b></td><td><?php echo nl2br(gw_htmlspecialchars($row['billing_remark'])); ?></td></tr>
+                          <tr><td><b>Status / Date Closed :</b></td><td><?php echo gw_htmlspecialchars($row['status'].' / '.$row['date_closed']); ?></td></tr>
+                          <tr><td><b>Asset Type / Asset :</b></td><td><?php echo gw_htmlspecialchars($row['asset_type_id'].' / '.$row['asset_id']); ?></td></tr>
                             
                              </tbody>
   </table> 

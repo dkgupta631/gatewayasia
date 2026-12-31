@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('config.php');
 $code = $_POST["group_code"];
 $title  =   $_POST["group_title"];

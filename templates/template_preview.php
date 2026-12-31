@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* All Templates: blank preview of a contract template (XXXX = value filled in on the booking).
  *   ?doc=tenancy_form | tenancy_agreement | house_rental | house_rental_ke   fixed Create Contract documents
  *   ?doc=master&id=N                                       template from Masters -> Contract Templates */
@@ -38,10 +38,10 @@ if (isset($docs[$doc])) {
     $row = $result ? mysql_fetch_assoc($result) : false;
     if ($row) {
         $title = $row['template_name'];
-        $logo = trim((string)$row['template_logo']) !== '' ? '<img class="gwt-logo" src="' . tf_e(WEB_URL . 'img/upload/' . $row['template_logo']) . '" alt="">' : '';
+        $logo = gw_trim((string)$row['template_logo']) !== '' ? '<img class="gwt-logo" src="' . tf_e(WEB_URL . 'img/upload/' . $row['template_logo']) . '" alt="">' : '';
         $html = gateway_contract_document_html($row['template_header'] . $row['template_body'] . $row['template_footer']);
         $body = '<div class="gwt-master">' . $logo . '<h2>' . tf_e($row['template_name']) . '</h2>'
-            . (trim(strip_tags($html)) !== '' ? $html : '<p class="gwt-empty">This template has no text yet. When a contract uses it, the standard contract particulars are printed.</p>')
+            . (gw_trim(strip_tags($html)) !== '' ? $html : '<p class="gwt-empty">This template has no text yet. When a contract uses it, the standard contract particulars are printed.</p>')
             . '</div>';
     }
 }

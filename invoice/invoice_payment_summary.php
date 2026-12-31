@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* What a customer has paid on an invoice and what is still due (2026-12-30).
  * Used by the invoice lists, View Receipt and View Receipts. */
 
@@ -9,27 +9,27 @@ function gateway_invoice_payments($invoice_id, $link) {
         WHERE d.invoice_id=".(int)$invoice_id." AND COALESCE(d.is_delete,0)<>1 AND COALESCE(r.is_delete,0)<>1
         GROUP BY r.receipt_id, r.receipt_date ORDER BY r.receipt_date, r.receipt_id", $link);
     $payments = array();
-    while ($result && ($row = mysql_fetch_assoc($result))) $payments[(int)$row['receipt_id']] = round((float)$row['amount'], 2);
+    while ($result && ($row = mysql_fetch_assoc($result))) $payments[(int)$row['receipt_id']] = gw_round((float)$row['amount'], 2);
     return $payments;
 }
 
 /* $invoice: invoice_id, invoice_net_total, status, is_delete. can_receive: another receipt can be generated. */
 function gateway_invoice_payment_summary($invoice, $link) {
     $payments = gateway_invoice_payments($invoice['invoice_id'], $link);
-    $total = round((float)$invoice['invoice_net_total'], 2);
-    $paid = round(array_sum($payments), 2);
-    $balance = round($total - $paid, 2);
+    $total = gw_round((float)$invoice['invoice_net_total'], 2);
+    $paid = gw_round(gw_array_sum($payments), 2);
+    $balance = gw_round(gw_num($total) - gw_num($paid), 2);
     if ((int)$invoice['is_delete'] === 1 || (int)$invoice['status'] === 5) $state = array('Void', 'grey');
     elseif ((int)$invoice['status'] === 4) $state = array('Bad Debt', 'red');
-    elseif ($balance <= 0) $state = array('Paid', 'green');
-    elseif ($paid > 0) $state = array('Partial', 'amber');
+    elseif (gw_num($balance) <= 0) $state = array('Paid', 'green');
+    elseif (gw_num($paid) > 0) $state = array('Partial', 'amber');
     else $state = array('Unpaid', 'red');
     return array(
-        'payments' => $payments, 'count' => count($payments), 'total' => $total, 'paid' => $paid, 'balance' => $balance,
-        'percent' => $total > 0 ? max(0, min($balance > 0 ? 99 : 100, (int)round($paid / $total * 100))) : ($balance <= 0 ? 100 : 0),
+        'payments' => $payments, 'count' => gw_count($payments), 'total' => $total, 'paid' => $paid, 'balance' => $balance,
+        'percent' => gw_num($total) > 0 ? gw_max(0, gw_min(gw_num($balance) > 0 ? 99 : 100, (int)gw_round(gw_div($paid , $total) * 100))) : (gw_num($balance) <= 0 ? 100 : 0),
         'state' => $state[0], 'tone' => $state[1],
         // Generate Receipt accepts Unpaid and Partial invoices only.
-        'can_receive' => $balance > 0 && in_array((int)$invoice['status'], array(1, 3), true) && (int)$invoice['is_delete'] !== 1
+        'can_receive' => gw_num($balance) > 0 && gw_in_array((int)$invoice['status'], array(1, 3), true) && (int)$invoice['is_delete'] !== 1
     );
 }
 
@@ -44,8 +44,8 @@ function gateway_invoice_new_receipt_url($invoice_id, $lead_id) {
 
 /* Card with the invoice amount, paid, balance and progress. $actions: ready HTML (buttons) for its header. */
 function gateway_invoice_payment_card($invoice, $summary, $actions = '') {
-    $h = function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
-    $money = function ($value) { return '$ '.number_format((float)$value, 2); }; ?>
+    $h = function ($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
+    $money = function ($value) { return '$ '.gw_number_format((float)$value, 2); }; ?>
 <style>
 .gw-pay{max-width:1100px;margin:0 auto 18px;border:1px solid #e3e8f0;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(30,41,59,.06);color:#1e293b;overflow:hidden}
 .gw-pay *{box-sizing:border-box}
@@ -89,7 +89,7 @@ function gateway_invoice_payment_card($invoice, $summary, $actions = '') {
     <div class="gw-pay-tiles">
         <div class="gw-pay-tile"><span>Invoice Amount</span><b><?php echo $money($summary['total']); ?></b></div>
         <div class="gw-pay-tile"><span>Already Paid</span><b class="is-paid"><?php echo $money($summary['paid']); ?></b></div>
-        <div class="gw-pay-tile"><span>Balance to Pay</span><b class="<?php echo $summary['balance'] > 0 ? 'is-due' : 'is-paid'; ?>"><?php echo $money($summary['balance']); ?></b></div>
+        <div class="gw-pay-tile"><span>Balance to Pay</span><b class="<?php echo gw_num($summary['balance']) > 0 ? 'is-due' : 'is-paid'; ?>"><?php echo $money($summary['balance']); ?></b></div>
         <div class="gw-pay-tile"><span>Receipts</span><b><?php echo $summary['count']; ?></b></div>
     </div>
     <div class="gw-pay-progress">

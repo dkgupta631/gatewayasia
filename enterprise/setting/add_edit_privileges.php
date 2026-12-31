@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../header.php');
 include_once get_lang_path('lang_member_type_setup.php');
 
@@ -14,7 +14,7 @@ include_once get_lang_path('lang_member_type_setup.php');
   if(isset($_POST['txtuser_type'])){
     // print_r($_POST);die();
 
-    if(sizeof($_POST['mid']) != 0) {
+    if(gw_count($_POST['mid']) != 0) {
       // $sqlx= "DELETE FROM `privileges`";
       $sqlx= "DELETE FROM `privileges` WHERE user_type = ".$_POST['txtuser_type'];
       mysql_query($sqlx,$link); 
@@ -173,7 +173,7 @@ include_once get_lang_path('lang_member_type_setup.php');
                                     <input type="hidden" name="h_statuscheck[]" class="h_statuscheck" id="h_statuscheck_<?php echo $modules['module_id'] ?>" value="2" autocomplete="off"/>
                                 </td>
                             </tr>
-                            <?php $i = $i+1;
+                            <?php $i = gw_num($i)+1;
                           }
                         } ?>
                       </tbody>

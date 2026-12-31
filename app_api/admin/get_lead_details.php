@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 // required headers
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
@@ -54,7 +54,7 @@ if(($userid == "") && ($authenticationcode == "") && ($leadid=="")) {
     $stmt = $admin->getleaddetails($data->leadid);
     $num = $stmt->rowCount();
     
-    if($num>0) {
+    if(gw_num($num)>0) {
 
          //$lead_arr=array();
 
@@ -77,7 +77,7 @@ if(($userid == "") && ($authenticationcode == "") && ($leadid=="")) {
                     
             $stmt1 = $admin->get_all_leadhistory($data->leadid);
             $num1 = $stmt1->rowCount();
-            if($num1>0) {
+            if(gw_num($num1)>0) {
         
                  $leadhis_arr=array();
                  
@@ -96,7 +96,7 @@ if(($userid == "") && ($authenticationcode == "") && ($leadid=="")) {
             
                     );
              
-                    array_push($leadhis_arr, $lead_his_item);
+                    gw_array_push($leadhis_arr, $lead_his_item);
             
                  }
                  

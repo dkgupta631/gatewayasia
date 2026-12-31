@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Tenancy Office (formerly Tenancy Agreement, renamed 2026-12-22; key stays tenancy_agreement) (កិច្ចព្រមព្រៀងជួល) – template text with the biller's values. Fixed at 3 A4 pages.
  * Shares styles, value spans and the PDF/fit tools with the Tenancy Form and House Rental Agreement.
  * Khmer lines come from ta_khmer(): a line is printed only when its text is filled in. */
@@ -18,9 +18,9 @@ function ta_required_fields() {
 
 function ta_defaults($ctx) {
     $lead = $ctx['lead']; $unit = $ctx['unit'];
-    $g = function ($a, $k) { return isset($a[$k]) ? trim($a[$k]) : ''; };
+    $g = function ($a, $k) { return isset($a[$k]) ? gw_trim($a[$k]) : ''; };
     return array(
-        'agreement_date' => date('Y-m-d'),
+        'agreement_date' => gw_date('Y-m-d'),
         'tenant_company' => $g($lead, 'checklist_name'), 'tenant_reg_no' => '', 'tenant_address' => $g($lead, 'lead_address'),
         'unit_no' => $g($unit, 'unit_no'), 'area_sqm' => $g($unit, 'ssq'),
         'start_date' => '', 'end_date' => '', 'term_months' => '', 'term_words' => '', 'free_months' => '1',

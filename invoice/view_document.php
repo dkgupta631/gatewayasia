@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -11,7 +11,7 @@ $form_url = WEB_URL . "invoice/add_document.php";
 
 $lead_id = 0;
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = $_GET['lead_id'];
 }
 
@@ -19,7 +19,7 @@ $doc_id='';
 $doc_type='';
 $doc_no='';
 $country='';
-$issue_date=date("Y-m-d");
+$issue_date=gw_date("Y-m-d");
 $expiry_date='';
 $description='';
 $att_doc='';
@@ -81,11 +81,11 @@ if(isset($_GET['id']) && $_GET['id']){
                 </div>
 
                 <div class="col-md-4">
-                    <p class="gj_vwdoc_issue">Date of Issue : <span><?php echo date('d-m-Y', strtotime($issue_date)); ?></span></p>   
+                    <p class="gj_vwdoc_issue">Date of Issue : <span><?php echo gw_date('d-m-Y', gw_strtotime($issue_date)); ?></span></p>   
                 </div>
 
                 <div class="col-md-4">
-                    <p class="gj_vwdoc_exp">Date of Expiry : <span><?php echo date('d-m-Y', strtotime($expiry_date)); ?></span></p>   
+                    <p class="gj_vwdoc_exp">Date of Expiry : <span><?php echo gw_date('d-m-Y', gw_strtotime($expiry_date)); ?></span></p>   
                 </div>
 
                 <div class="col-md-4">

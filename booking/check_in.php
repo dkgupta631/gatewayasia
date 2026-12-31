@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 ob_start();
 include('../header.php');
 while (ob_get_level()) { ob_end_clean(); }

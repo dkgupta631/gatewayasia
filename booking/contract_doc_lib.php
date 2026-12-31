@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Saved contract documents other than the Tenancy Form (House Rental Agreement, Tenancy Agreement).
  * One row per booking and document type in tbl_contract_document (form values as JSON).
  * The table is created by C:\wamp\gatewayasia-backups\contract-document-table-*.sql; until it
@@ -19,7 +19,7 @@ function cd_table_ready($link) {
 // Booking (deal), lead, unit and the saved document of this type.
 function cd_load_context($checklist_id, $doc_type, $link) {
     $checklist_id = (int)$checklist_id;
-    if ($checklist_id <= 0) return false;
+    if (gw_num($checklist_id) <= 0) return false;
     $deal = tf_row("SELECT * FROM tbl_call_checklist WHERE call_checklist_id='$checklist_id' AND direct_lead=1", $link);
     if (!$deal) return false;
     $lead = $deal;
@@ -52,10 +52,10 @@ function cd_upload_url($file) {
 
 function cd_upload($key, $existing, $images_only) {
     if (!isset($_FILES[$key]) || $_FILES[$key]['error'] == UPLOAD_ERR_NO_FILE) return $existing;
-    if ($_FILES[$key]['error'] != UPLOAD_ERR_OK || $_FILES[$key]['size'] > 5242880) return false;
+    if ($_FILES[$key]['error'] != UPLOAD_ERR_OK || gw_num($_FILES[$key]['size']) > 5242880) return false;
     $ext = strtolower(pathinfo($_FILES[$key]['name'], PATHINFO_EXTENSION));
     $allowed = $images_only ? array('jpg', 'jpeg', 'png', 'gif') : array('jpg', 'jpeg', 'png', 'gif', 'pdf');
-    if (!in_array($ext, $allowed)) return false;
+    if (!gw_in_array($ext, $allowed)) return false;
     if ($ext !== 'pdf' && !@getimagesize($_FILES[$key]['tmp_name'])) return false;
     $dir = ROOT_PATH . CD_UPLOAD_DIR;
     if (!is_dir($dir)) mkdir($dir, 0755, true);
@@ -71,7 +71,7 @@ function cd_save($ctx, $data, $text_fields, $upload_fields, $number_key, $link) 
         return array('ok' => false, 'error' => 'Saving is not set up yet (table tbl_contract_document is missing). Preview and PDF still work.', 'no_table' => true);
     }
     foreach ($text_fields as $k) {
-        if (isset($_POST[$k]) && is_string($_POST[$k])) $data[$k] = trim($_POST[$k]);
+        if (isset($_POST[$k]) && is_string($_POST[$k])) $data[$k] = gw_trim($_POST[$k]);
     }
     foreach ($upload_fields as $k => $images_only) {
         if (!empty($_POST['remove_' . $k])) $data[$k] = '';

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../config.php');
 
 // include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_visitor.php');

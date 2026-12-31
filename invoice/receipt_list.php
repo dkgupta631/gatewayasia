@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -27,21 +27,21 @@ if(!isset($_SESSION['objLogin'])){
 $inv_stas = [1,2,3];
 
 function gateway_receipt_list_filter($params) {
-  $booking=isset($params['deal_id']) ? max(0,(int)$params['deal_id']) : 0;
-  $lead=isset($params['lead_id']) ? max(0,(int)$params['lead_id']) : 0;
+  $booking=isset($params['deal_id']) ? gw_max(0,(int)$params['deal_id']) : 0;
+  $lead=isset($params['lead_id']) ? gw_max(0,(int)$params['lead_id']) : 0;
   $where=array();
   if($booking)$where[]='a.deal_id='.$booking;
   if($lead)$where[]='a.lead_id='.$lead;
-  return $where ? implode(' AND ',$where) : '1=0';
+  return $where ? gw_implode(' AND ',$where) : '1=0';
 }
 $gatewayReceiptListWhere=gateway_receipt_list_filter($_GET);
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Receipt'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -58,12 +58,12 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Receipt'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -81,12 +81,12 @@ if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
   $delinfo = 'block';
 }
 
-if(isset($_GET['v_id']) && $_GET['v_id'] != '' && $_GET['v_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['v_id']) && $_GET['v_id'] != '' && gw_num($_GET['v_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Receipt'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -124,7 +124,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
   <li class="active">Receipt List</li>
   </ol>
   <div class="topbackplusadd">
-    <?php if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){ ?>
+    <?php if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){ ?>
         <!-- <a class="btn btn-primary gj_add_deal_but" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$_GET['lead_id']; ?>" data-original-title="Generate Receipt">Generate Receipt</a> -->
     <?php } ?>
 
@@ -162,7 +162,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
             <?php 
               $lead_id = 0;
-              if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+              if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
                 $lead_id = $_GET['lead_id'];
               }
 
@@ -222,7 +222,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           <tbody id="searchchecklist">
             <?php
               $hs_del_qry = '';
-              if($_SESSION['login_type'] != 5) {
+              if(gw_num($_SESSION['login_type']) != 5) {
                 $hs_del_qry=" AND a.is_delete<>1";
               }
 
@@ -232,12 +232,12 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               if(isset($_GET['inv_id']) && $_GET['inv_id']) {
                 $rec_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$_GET[inv_id]'");
                 while ($rec_all_row = mysql_fetch_array($rec_all_qry)) {
-                  array_push($recs, $rec_all_row['receipt_id']);
+                  gw_array_push($recs, $rec_all_row['receipt_id']);
                 }
               }
 
-              if(sizeof($recs) != 0) {
-                $rec_id_qry = " AND a.receipt_id IN (" . implode(',', $recs) . ")";
+              if(gw_count($recs) != 0) {
+                $rec_id_qry = " AND a.receipt_id IN (" . gw_implode(',', $recs) . ")";
               }
               $rqry = "SELECT a.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no 
 FROM receipt as a 
@@ -264,26 +264,26 @@ WHERE ($_g_cmplx_qry) AND " . $gatewayReceiptListWhere . $hs_del_qry . $rec_id_q
                 $inv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.receipt_id='$row[receipt_id]'");
                 while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
                     $rec_avl = 1;
-                    array_push($inv_r_ids, $inv_all_row['invoice_id']);
+                    gw_array_push($inv_r_ids, $inv_all_row['invoice_id']);
                 }
 
-                if(sizeof($inv_r_ids) != 0) {
-                  $inv_id_qry = " AND a.invoice_id IN (" . implode(',', $inv_r_ids) . ")";
-                  $result_iv = mysql_query("SELECT a.* FROM invoice as a WHERE a.status IN (" . implode(',', $inv_stas) . ")".$inv_id_qry);
+                if(gw_count($inv_r_ids) != 0) {
+                  $inv_id_qry = " AND a.invoice_id IN (" . gw_implode(',', $inv_r_ids) . ")";
+                  $result_iv = mysql_query("SELECT a.* FROM invoice as a WHERE a.status IN (" . gw_implode(',', $inv_stas) . ")".$inv_id_qry);
                   while($row_iv = mysql_fetch_array($result_iv)){
-                    $inv_amont = $inv_amont + $row_iv['invoice_net_total'];
+                    $inv_amont = gw_num($inv_amont) + gw_num($row_iv['invoice_net_total']);
 
                     $inv_r_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$row_iv[invoice_id]'");
                     while ($inv_r_all_row = mysql_fetch_array($inv_r_all_qry)) {
-                        array_push($rec_r_ids, $inv_r_all_row['receipt_id']);
+                        gw_array_push($rec_r_ids, $inv_r_all_row['receipt_id']);
                     }
                   }
                 }
 
-                if(sizeof($rec_r_ids) != 0) {
-                  $result_rc = mysql_query("SELECT a.* FROM receipt as a WHERE a.receipt_id IN (" . implode(',', $rec_r_ids) . ")");
+                if(gw_count($rec_r_ids) != 0) {
+                  $result_rc = mysql_query("SELECT a.* FROM receipt as a WHERE a.receipt_id IN (" . gw_implode(',', $rec_r_ids) . ")");
                   while($row_rc = mysql_fetch_array($result_rc)){
-                    $rec_amont = $rec_amont + $row_rc['receipt_net_amount_paid'];
+                    $rec_amont = gw_num($rec_amont) + gw_num($row_rc['receipt_net_amount_paid']);
                   }
                 }
 
@@ -297,9 +297,9 @@ WHERE ($_g_cmplx_qry) AND " . $gatewayReceiptListWhere . $hs_del_qry . $rec_id_q
               <td>
                 <?php echo $row['receipt_no']; ?>
 
-                <?php if($res_row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
+                <?php if(gw_num($res_row['contract_extension']) == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
 
-                <?php if($agj_recp == 1){echo '<span class="badge badge-pill badge-warning label-success gj_adjrecp_badge">Adjustment Receipt</span>';} ?>
+                <?php if(gw_num($agj_recp) == 1){echo '<span class="badge badge-pill badge-warning label-success gj_adjrecp_badge">Adjustment Receipt</span>';} ?>
               </td>
                 
               <td>
@@ -331,9 +331,9 @@ WHERE ($_g_cmplx_qry) AND " . $gatewayReceiptListWhere . $hs_del_qry . $rec_id_q
 
                <td>
                   <?php 
-                  if($row['status'] == 1) {
+                  if(gw_num($row['status']) == 1) {
                     echo "Open";
-                  } else if($row['status'] == 2) {
+                  } else if(gw_num($row['status']) == 2) {
                     echo "Close";
                   } else {
                     echo "-----";
@@ -342,15 +342,15 @@ WHERE ($_g_cmplx_qry) AND " . $gatewayReceiptListWhere . $hs_del_qry . $rec_id_q
                 </td>   
 
                 <!-- <td>
-                  $ <?php echo round($inv_amont - $rec_amont, 2); ?>
+                  $ <?php echo gw_round(gw_num($inv_amont) - gw_num($rec_amont), 2); ?>
                 </td>  -->             
 
              
                 <td>
-                  <?php if($row['status'] == 2) { ?>
+                  <?php if(gw_num($row['status']) == 2) { ?>
                     <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                   <?php } else { ?>
-                    <?php if(($res_row['contract_extension'] == 2) || ($res_row['c_status'] == 3)){ ?>
+                    <?php if((gw_num($res_row['contract_extension']) == 2) || (gw_num($res_row['c_status']) == 3)){ ?>
                       <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                     <?php } else { ?>
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?id='.$row['receipt_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
@@ -361,21 +361,21 @@ WHERE ($_g_cmplx_qry) AND " . $gatewayReceiptListWhere . $hs_del_qry . $rec_id_q
 
                     <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/view_receipt.php?pdf=1&id='.$row['receipt_id']; ?>" data-original-title="Generate PDF" target="_blank">Generate PDF</a>
 
-                    <?php if(($res_row['contract_extension'] == 2) || ($res_row['c_status'] == 3)){ ?>
-                      <?php if($_SESSION['login_type'] == 5) { ?>
+                    <?php if((gw_num($res_row['contract_extension']) == 2) || (gw_num($res_row['c_status']) == 3)){ ?>
+                      <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                         <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                       <?php } else { ?>
                         <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
                       <?php } ?>
                     <?php } else { ?>
-                      <?php if($_SESSION['login_type'] == 5) { ?>
+                      <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                         <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteRecept(<?php echo $row['receipt_id']; ?>, <?php echo $_GET['lead_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                       <?php } else { ?>
                         <a class="btn btn-danger" data-toggle="tooltip" onclick="VoidRecept(<?php echo $row['receipt_id']; ?>, <?php echo $_GET['lead_id']; ?>);" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
                       <?php } ?>
                     <?php } ?>
 
-                    <?php if($rec_avl == 1) { ?>
+                    <?php if(gw_num($rec_avl) == 1) { ?>
                     
                        <?php
                        $receipt_id = $row['receipt_id'];

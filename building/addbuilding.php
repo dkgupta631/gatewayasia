@@ -1,4 +1,4 @@
-<?php require_once __DIR__ . '/../utility/gateway_site_keys.php'; ?><?php 
+<?php require_once __DIR__ . '/../php_compat.php'; require_once __DIR__ . '/../utility/gateway_site_keys.php'; ?><?php 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'/language/'.$lang_code_global.'/lang_add_building_info.php');
@@ -11,10 +11,10 @@ error_reporting(0);
  $user_id = $session['user_id'];
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complex'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['add'] == 1) {      
+    if(gw_num($accs_row['add']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -60,18 +60,18 @@ $url = WEB_URL . 'building/addbuildinglist.php?m=add';
 $msg = "";
 $building_validation_errors = array();
 if(isset($_POST['txtBName'])) {
-  if(trim((string)$_POST['txtBName']) === '') $building_validation_errors[] = 'Complex name is required.';
-  $pincode_value = trim((string)$_POST['txtBPincode']);
+  if(gw_trim((string)$_POST['txtBName']) === '') $building_validation_errors[] = 'Complex name is required.';
+  $pincode_value = gw_trim((string)$_POST['txtBPincode']);
   if($pincode_value !== '' && !preg_match('/^[0-9]{4,10}$/', $pincode_value)) $building_validation_errors[] = 'Pincode must contain 4 to 10 digits only.';
   foreach(array('txtBSecurityGuardMobile' => 'Security contact', 'txtBSecrataryMobile' => 'Secretary contact', 'txtBModeratorMobile' => 'Moderator contact') as $mobile_field => $mobile_label) {
     $mobile_value = preg_replace('/[\s+()\-]/', '', isset($_POST[$mobile_field]) ? $_POST[$mobile_field] : '');
-    if($mobile_value !== '' && (!ctype_digit($mobile_value) || strlen($mobile_value) < 8 || strlen($mobile_value) > 15)) $building_validation_errors[] = $mobile_label . ' must contain 8 to 15 digits.';
+    if($mobile_value !== '' && (!ctype_digit($mobile_value) || gw_strlen($mobile_value) < 8 || gw_strlen($mobile_value) > 15)) $building_validation_errors[] = $mobile_label . ' must contain 8 to 15 digits.';
   }
   foreach(array('txtBTotalfloor' => 'Total floors', 'txtBTotalunits' => 'Total units') as $number_field => $number_label) {
-    if(!isset($_POST[$number_field]) || !preg_match('/^[1-9][0-9]*$/', trim((string)$_POST[$number_field]))) $building_validation_errors[] = $number_label . ' must be a positive whole number.';
+    if(!isset($_POST[$number_field]) || !preg_match('/^[1-9][0-9]*$/', gw_trim((string)$_POST[$number_field]))) $building_validation_errors[] = $number_label . ' must be a positive whole number.';
   }
   foreach(array('txtBTotalsqft' => 'Total square meter', 'txtBprice' => 'Rent price range', 'txtsellprice' => 'Sale price range', 'txtusaleprice' => 'Unit minimum sale price', 'txtmaxsaleprice' => 'Unit maximum sale price', 'txturentprice' => 'Unit minimum rent price', 'txtmaxrentprice' => 'Unit maximum rent price') as $number_field => $number_label) {
-    $number_value = trim((string)$_POST[$number_field]);
+    $number_value = gw_trim((string)$_POST[$number_field]);
     if($number_value !== '' && !preg_match('/^[0-9]+(?:\.[0-9]{1,2})?$/', $number_value)) $building_validation_errors[] = $number_label . ' must be a non-negative number.';
   }
 }
@@ -84,12 +84,12 @@ if(isset($_POST['txtBName']) && empty($building_validation_errors)){
   $t_comp = $row_tot_clx['total'];
 
 
-  if($_SESSION['login_type'] == 15) { 
+  if(gw_num($_SESSION['login_type']) == 15) { 
     $resulting_ssca = mysql_query("SELECT * FROM system_setting_table WHERE sys_set_user_id='$created_user'",$link);
     if($rowcheck_ssca = mysql_fetch_array($resulting_ssca)) {
       $ssca = $rowcheck_ssca['sys_set_tot_no_complex'];
 
-      if($t_comp == $ssca) {
+      if(gw_eq($t_comp , $ssca)) {
         $url = WEB_URL . 'building/addbuildinglist.php?m=na';
         header("Location: $url");
         die();
@@ -141,7 +141,7 @@ if(isset($_POST['txtBName']) && empty($building_validation_errors)){
     $_POST['txtmaxrentprice'] = 0;
   }
  
-  $sql = "INSERT INTO tbl_add_building_info(user_id,name,address,landmark, security_guard_mobile, secrataty_mobile,moderator_mobile,building_make_year,building_image,branch_id,added_date,city,state,country,pincode,secretaryname,moderatorname,specification,totalsqft,totalfloor,totalunits,building_price,building_sale_price,building_availability,buildin_subcat_id,plot_land_type_id,plot_direction,building_booking_type,youtubelink,unitsaleprice,unitrentprice,unitsale_max,unitrent_max,location_latitude,location_longitude,created_user_type,created_user) values('$user_id','$_POST[txtBName]','$_POST[txtBAddress]','$_POST[txtBlandmark]','$_POST[txtBSecurityGuardMobile]','$_POST[txtBSecrataryMobile]','$_POST[txtBModeratorMobile]','$_POST[txtBMakeYear]','$image_url','0','" .date("Y-m-d"). "','$_POST[txtBCity]','$_POST[txtBState]','$_POST[txtBCountry]','$_POST[txtBPincode]','$_POST[txtBSecretaryName]','$_POST[txtBModeratorName]','$_POST[txtBSpecification]','$_POST[txtBTotalsqft]','$_POST[txtBTotalfloor]','$_POST[txtBTotalunits]','$_POST[txtBprice]','$_POST[txtsellprice]','$bookstatus','$_POST[txtSubcategory]','$_POST[txtlandtype]','$_POST[txtplotdir]','$_POST[txtbookingtype]','$_POST[txtyoutube]','$_POST[txtusaleprice]','$_POST[txturentprice]','$_POST[txtmaxsaleprice]','$_POST[txtmaxrentprice]','$_POST[latitude]','$_POST[longitude]','$created_user_type','$created_user')";
+  $sql = "INSERT INTO tbl_add_building_info(user_id,name,address,landmark, security_guard_mobile, secrataty_mobile,moderator_mobile,building_make_year,building_image,branch_id,added_date,city,state,country,pincode,secretaryname,moderatorname,specification,totalsqft,totalfloor,totalunits,building_price,building_sale_price,building_availability,buildin_subcat_id,plot_land_type_id,plot_direction,building_booking_type,youtubelink,unitsaleprice,unitrentprice,unitsale_max,unitrent_max,location_latitude,location_longitude,created_user_type,created_user) values('$user_id','$_POST[txtBName]','$_POST[txtBAddress]','$_POST[txtBlandmark]','$_POST[txtBSecurityGuardMobile]','$_POST[txtBSecrataryMobile]','$_POST[txtBModeratorMobile]','$_POST[txtBMakeYear]','$image_url','0','" .gw_date("Y-m-d"). "','$_POST[txtBCity]','$_POST[txtBState]','$_POST[txtBCountry]','$_POST[txtBPincode]','$_POST[txtBSecretaryName]','$_POST[txtBModeratorName]','$_POST[txtBSpecification]','$_POST[txtBTotalsqft]','$_POST[txtBTotalfloor]','$_POST[txtBTotalunits]','$_POST[txtBprice]','$_POST[txtsellprice]','$bookstatus','$_POST[txtSubcategory]','$_POST[txtlandtype]','$_POST[txtplotdir]','$_POST[txtbookingtype]','$_POST[txtyoutube]','$_POST[txtusaleprice]','$_POST[txturentprice]','$_POST[txtmaxsaleprice]','$_POST[txtmaxrentprice]','$_POST[latitude]','$_POST[longitude]','$created_user_type','$created_user')";
   mysql_query($sql,$link);
   // echo $sql;die();
    $last_id = mysql_insert_id();
@@ -183,12 +183,12 @@ if(isset($_POST['txtBName']) && empty($building_validation_errors)){
 
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -201,11 +201,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 } 
 
@@ -225,7 +225,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
     $file_tmp   = $files['tmp_name'][$key];
     $file_type  = $files['type'][$key];
 
-    if($file_size > 2097152){
+    if(gw_num($file_size) > 2097152){
       $errors[]='File size must be less than 2 MB';
     }   
         
@@ -278,7 +278,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
         <h3 style="color:red;font-weight:bold;" class="box-title"><?php echo $_data['text_4'];?></h3>
       </div>
       <?php if(!empty($building_validation_errors)) { ?>
-        <div class="alert alert-danger"><strong>Please correct the following:</strong><ul><?php foreach($building_validation_errors as $building_validation_error) { ?><li><?php echo htmlspecialchars($building_validation_error, ENT_QUOTES, 'UTF-8'); ?></li><?php } ?></ul></div>
+        <div class="alert alert-danger"><strong>Please correct the following:</strong><ul><?php foreach($building_validation_errors as $building_validation_error) { ?><li><?php echo gw_htmlspecialchars($building_validation_error, ENT_QUOTES, 'UTF-8'); ?></li><?php } ?></ul></div>
       <?php } ?>
       <form onSubmit="return validateMe();" action="<?php echo $form_url; ?>" method="post" enctype="multipart/form-data">
         <div class="box-body">
@@ -406,7 +406,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             <?php 
             $rs = mysql_query("SELECT * FROM tbl_add_year_setup order by y_id ASC",$link);
           while($rows = mysql_fetch_array($rs)){?>
-            <option <?php if($building_make_year == $rows['y_id']){echo 'selected';}?> value="<?php echo $rows['y_id'];?>"><?php echo $rows['xyear'];?></option>
+            <option <?php if(gw_eq($building_make_year , $rows['y_id'])){echo 'selected';}?> value="<?php echo $rows['y_id'];?>"><?php echo $rows['xyear'];?></option>
             <?php }//mysql_close($link); ?>
           </select>
         </div>
@@ -477,7 +477,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             <?php
             $subadmin_result = mysql_query("SELECT said, name FROM tbl_sub_admin where status=1");
             while ($srow = mysql_fetch_array($subadmin_result)) {
-                echo '<option value="' . htmlspecialchars($srow['said']) . '">' . htmlspecialchars($srow['name']) . '</option>';
+                echo '<option value="' . gw_htmlspecialchars($srow['said']) . '">' . gw_htmlspecialchars($srow['name']) . '</option>';
             }
             ?>
         </select>

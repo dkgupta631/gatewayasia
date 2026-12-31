@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -37,12 +37,12 @@ if(!isset($_SESSION['objLogin'])){
 
 if(isset($_POST['ldy_itm_unit_price'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Item Pricing'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -58,12 +58,12 @@ if(isset($_POST['ldy_itm_unit_price'])){
       mysql_close($link);
         redirectTo(WEB_URL . 'laundry/laundry_item_pricing_list.php?m=add');
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Item Pricing'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -126,7 +126,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
               <?php 
               $itm_result = mysql_query("SELECT * FROM ldy_items_table",$link);
               while($itm_row = mysql_fetch_array($itm_result)){ 
-                if($itm_row['ldy_itm_id'] == $ldy_itm_id) { ?>
+                if(gw_eq($itm_row['ldy_itm_id'] , $ldy_itm_id)) { ?>
                   <option selected value='<?php echo $itm_row['ldy_itm_id']; ?>'><?php echo $itm_row['ldy_itm_name']; ?></option>
                 <?php } else { ?>
                   <option value='<?php echo $itm_row['ldy_itm_id']; ?>'><?php echo $itm_row['ldy_itm_name']; ?></option>              
@@ -153,13 +153,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Item Pricing'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -210,7 +210,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </thead>
                 <tbody>
                   <?php
-                  if($role_qu['role_id'] == 15){  
+                  if(gw_num($role_qu['role_id']) == 15){  
                   $result = mysql_query("SELECT * FROM ldy_item_price_table LEFT JOIN ldy_items_table ON ldy_items_table.ldy_itm_id = ldy_item_price_table.ldy_itm_id where ldy_item_price_table.user_id='$user_id' order by ldy_itm_price_id ASC ",$link);
                   }else{
                    $result = mysql_query("SELECT * FROM ldy_item_price_table LEFT JOIN ldy_items_table ON ldy_items_table.ldy_itm_id = ldy_item_price_table.ldy_itm_id order by ldy_itm_price_id ASC ",$link);   
@@ -218,7 +218,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   while($row = mysql_fetch_array($result)){ ?>
                   <tr>
                     <td><?php echo $row['ldy_itm_name']; ?></td>
-                    <td>$ <?php echo number_format($row['ldy_itm_unit_price'], 2, '.', ','); ?></td>
+                    <td>$ <?php echo gw_number_format($row['ldy_itm_unit_price'], 2, '.', ','); ?></td>
                     <td> 
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>laundry/laundry_item_pricing_list.php?spid=<?php echo $row['ldy_itm_price_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> 
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteType(<?php echo $row['ldy_itm_price_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>

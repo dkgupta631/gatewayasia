@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 require_once __DIR__.'/../invoice/document_access.php';
 
@@ -9,7 +9,7 @@ if (!isset($_SESSION['objLogin'])) {
 $is_super_admin = (int)$_SESSION['login_type'] === 5;
 $developer_id = $is_super_admin ? 0 : gateway_biller_profile_developer_id($link);
 if (!gateway_document_has_permission(gateway_document_module_privileges('Biller Profiles', $link), 'list')
-    || (!$is_super_admin && $developer_id <= 0)) {
+    || (!$is_super_admin && gw_num($developer_id) <= 0)) {
     http_response_code(403);
     exit('Biller profile access denied.');
 }
@@ -17,7 +17,7 @@ $profile_scope = $is_super_admin ? '1=1' : 'developer_id=' . $developer_id;
 $complex_scope = gateway_document_complex_scope('b.bldid');
 
 $profile_type_options = array('owner' => 'Owner', 'tenant' => 'Tenant');
-$profile_type_key = isset($_GET['profile_type']) && is_string($_GET['profile_type']) ? strtolower(trim($_GET['profile_type'])) : 'owner';
+$profile_type_key = isset($_GET['profile_type']) && is_string($_GET['profile_type']) ? strtolower(gw_trim($_GET['profile_type'])) : 'owner';
 if (!isset($profile_type_options[$profile_type_key])) {
 	$profile_type_key = 'owner';
 }
@@ -89,7 +89,7 @@ $units = mysql_query($units_query, $link);
 <section class="content">
 	<div class="box box-primary">
 		<div class="box-header">
-			<h3 class="box-title"><?php echo htmlspecialchars($profile['company_name'], ENT_QUOTES, 'UTF-8'); ?> &mdash; Associated Units</h3>
+			<h3 class="box-title"><?php echo gw_htmlspecialchars($profile['company_name'], ENT_QUOTES, 'UTF-8'); ?> &mdash; Associated Units</h3>
 		</div>
 		<div class="box-body table-responsive">
 			<table class="table sakotable table-bordered table-striped">
@@ -116,17 +116,17 @@ $units = mysql_query($units_query, $link);
 					?>
 					<tr>
 						<td><?php echo $sl_no++; ?></td>
-						<td><?php echo htmlspecialchars($unit['complex_name'], ENT_QUOTES, 'UTF-8'); ?></td>
-						<td><?php echo htmlspecialchars($unit['subdivision_no'], ENT_QUOTES, 'UTF-8'); ?></td>
+						<td><?php echo gw_htmlspecialchars($unit['complex_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+						<td><?php echo gw_htmlspecialchars($unit['subdivision_no'], ENT_QUOTES, 'UTF-8'); ?></td>
 						<td>
 							<a href="<?php echo WEB_URL; ?>unit/viewunit.php?id=<?php echo (int) $unit['uid']; ?>" target="_blank" rel="noopener">
-								<?php echo htmlspecialchars($unit['unit_no'], ENT_QUOTES, 'UTF-8'); ?>
+								<?php echo gw_htmlspecialchars($unit['unit_no'], ENT_QUOTES, 'UTF-8'); ?>
 							</a>
 						</td>
 						<td>
 							<?php if (!empty($unit['contract_id'])) { ?>
 								<a href="<?php echo WEB_URL; ?>contract/edit_contract.php?id=<?php echo (int) $unit['contract_booking_id']; ?>&amp;contractid=<?php echo (int) $unit['contract_id']; ?>" target="_blank" rel="noopener">
-									<?php echo htmlspecialchars($unit['contreact_ref_no'], ENT_QUOTES, 'UTF-8'); ?>
+									<?php echo gw_htmlspecialchars($unit['contreact_ref_no'], ENT_QUOTES, 'UTF-8'); ?>
 								</a>
 							<?php } else { echo '-'; } ?>
 						</td>

@@ -1,10 +1,10 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('config.php');
 $id=$_POST["val"];
 if($id=='all'){
     $result = mysql_query("SELECT * FROM tbl_call_checklist WHERE group_name IS NOT NULL",$link);
 $allfloors=array();
-$i==1;
+gw_num($i)==1;
 while($row = mysql_fetch_array($result)){
    
     $html.='<tr>';
@@ -18,7 +18,7 @@ echo $html;
 }else{
 $result = mysql_query("SELECT * FROM tbl_call_checklist WHERE group_name='$id'",$link);
 $allfloors=array();
-$i==1;
+gw_num($i)==1;
 while($row = mysql_fetch_array($result)){
    
     $html.='<tr>';

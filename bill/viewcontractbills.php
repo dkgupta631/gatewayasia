@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -28,7 +28,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_booking_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
 	$sqlx= "DELETE FROM `tbl_add_building_info` WHERE bldid = ".$_GET['id'];
 	mysql_query($sqlx,$link); 
 		$sqly= "DELETE FROM `tbl_building_floor` WHERE building_id  = ".$_GET['id'];

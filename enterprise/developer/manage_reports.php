@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 require('../header.php');
 
 $common = Common::getInstance();
@@ -15,14 +15,14 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     if (empty($id)) {
         $id = (int)$_POST['dev_id'];
     }
-    $assign_modules = implode(',', $_POST['module_id']);
+    $assign_modules = gw_implode(',', $_POST['module_id']);
     $common->update('tbl_add_admin', ['assign_modules' => $assign_modules], "where aid='$id'");
     setFlashMessage("add");
     header("Location: " . EPMS_URL . 'developer/manage_reports.php');
 } else {
     if (!empty($id)) {
         $record = $common->getSingeRow("SELECT * from tbl_add_admin  where aid= '" . $id . "'");
-        $assign_modules = explode(',', $record['assign_modules']);
+        $assign_modules = gw_explode(',', $record['assign_modules']);
         $assign_complex = $record['assign_complex'];
         if(!empty($assign_complex)){
             $buildings = $common->getQuery("select * from tbl_add_building_info where bldid in ($assign_complex)");
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                     <?php
                     foreach ($developers as $dev) {
                         ?>
-                        <option value="<?php echo($dev['aid']); ?>" <?php if ($dev['aid'] == $id) {
+                        <option value="<?php echo($dev['aid']); ?>" <?php if (gw_eq($dev['aid'] , $id)) {
                             echo "selected";
                         } ?>><?php echo($dev['name']); ?></option>
                         <?php
@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                         <div class="form-group" style="text-align: -webkit-center;margin-left: 10px">
                             <label style="display: flex;align-items: center;text-align: center"> <input type="checkbox" name="module_id[]"
                                     <?php
-                                    if (in_array($prop['module_id'], $assign_modules)) {
+                                    if (gw_in_array($prop['module_id'], $assign_modules)) {
                                         echo "checked";
                                     } ?>  value="<?php echo $prop['module_id']; ?>"> <?php echo $prop['module_name']; ?>
                             </label>

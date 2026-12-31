@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -24,10 +24,10 @@ if (!isset($_SESSION['objLogin'])) {
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'", $link);
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
         }
@@ -409,7 +409,7 @@ border: 2px solid #fff;
         <div class="col-lg-12 col-md-10" style="margin-top:10px;">
             <div class="sr_cl_tab table-responsive" style="padding:5px 25px;">
                 <table class="table table-bordered table-striped sr_grp_table">
-                    <label>Search By Date : </label> <input type="date" value="<?php echo date('Y-m-d') ?>"
+                    <label>Search By Date : </label> <input type="date" value="<?php echo gw_date('Y-m-d') ?>"
                                                             id="date_picker">
                     <thead>
                     <tr>
@@ -428,7 +428,7 @@ border: 2px solid #fff;
                         ?>
                         <tr>
                             <td><?php echo $i++; ?></td>
-                            <td><?php echo date('d-m-Y', strtotime($result['created_at'])); ?></td>
+                            <td><?php echo gw_date('d-m-Y', gw_strtotime($result['created_at'])); ?></td>
                             <td><?php echo $result['email']; ?></td>
                             <td><?php echo $result['subject']; ?></td>
                             <td><a class="btn btn-danger" data-toggle="tooltip"

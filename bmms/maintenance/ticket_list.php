@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -26,13 +26,13 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Tickets'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -145,7 +145,7 @@ if(isset($_GET['srh_tck_date']) && $_GET['srh_tck_date']){ } else {
                       <?php
                       $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                         while($buildrow = mysql_fetch_array($buildings)){ 
-                          if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                          if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                             <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                           <?php } else { ?>
                             <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -178,8 +178,8 @@ if(isset($_GET['srh_tck_date']) && $_GET['srh_tck_date']){ } else {
                 <label for="srh_tck_status">Status :</label>
                 <select id="srh_tck_status" name="srh_tck_status" class="gj_srh_tck_status form-control">
                   <option value="">All</option>
-                  <option <?php if(isset($_GET['srh_tck_status']) && $_GET['srh_tck_status'] == 1) { echo "selected"; } ?> value="1">Open</option>
-                  <option <?php if(isset($_GET['srh_tck_status']) && $_GET['srh_tck_status'] == 2) { echo "selected"; } ?> value="2">Closed</option>
+                  <option <?php if(isset($_GET['srh_tck_status']) && gw_num($_GET['srh_tck_status']) == 1) { echo "selected"; } ?> value="1">Open</option>
+                  <option <?php if(isset($_GET['srh_tck_status']) && gw_num($_GET['srh_tck_status']) == 2) { echo "selected"; } ?> value="2">Closed</option>
                 </select>
               </div>
 
@@ -236,7 +236,7 @@ if(isset($_GET['srh_tck_date']) && $_GET['srh_tck_date']){ } else {
               }
 
               if(isset($_GET['srh_tck_date']) && $_GET['srh_tck_date']){
-                $s_date = date('Y-m-d', strtotime($_GET['srh_tck_date']));
+                $s_date = gw_date('Y-m-d', gw_strtotime($_GET['srh_tck_date']));
                 $hs_date_qry=" AND a.ticket_date <='".$s_date."' AND a.ticket_date >='".$s_date."'";
               }
 
@@ -252,7 +252,7 @@ if(isset($_GET['srh_tck_date']) && $_GET['srh_tck_date']){ } else {
                     
                   <td>
                     <?php if($row['ticket_date']) {
-                      echo date('d-m-Y', strtotime($row['ticket_date']));
+                      echo gw_date('d-m-Y', gw_strtotime($row['ticket_date']));
                     } else {
                       echo "-----";
                     } ?>
@@ -272,9 +272,9 @@ if(isset($_GET['srh_tck_date']) && $_GET['srh_tck_date']){ } else {
 
                    <td>
                     <?php 
-                    if($row['ticket_status'] == 1) {
+                    if(gw_num($row['ticket_status']) == 1) {
                       echo "Open";
-                    } else if($row['ticket_status'] == 2) {
+                    } else if(gw_num($row['ticket_status']) == 2) {
                       echo "Closed";
                     } else {
                       echo "-----";
@@ -284,7 +284,7 @@ if(isset($_GET['srh_tck_date']) && $_GET['srh_tck_date']){ } else {
                  
                     <td>
                       <div style="display:flex;">
-                            <?php if($row['ticket_status'] == 1) { ?>
+                            <?php if(gw_num($row['ticket_status']) == 1) { ?>
                             <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'bmms/maintenance/add_ticket.php?id='.$row['ticket_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                         <?php } else { ?>
                             <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
@@ -292,13 +292,13 @@ if(isset($_GET['srh_tck_date']) && $_GET['srh_tck_date']){ } else {
 
                         <a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL.'bmms/maintenance/ticket_histories.php?tck_id='.$row['ticket_id']; ?>" data-original-title="History">History</a>
 
-                        <?php if($row['ticket_status'] == 1) { ?>
+                        <?php if(gw_num($row['ticket_status']) == 1) { ?>
                             <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteTicket(<?php echo $row['ticket_id']; ?>);" href="javascript:void(0);" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                         <?php } else { ?>
                           <a class="btn btn-danger" data-toggle="tooltip" disabled href="javascript:void(0);" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                         <?php } ?>
 
-                        <?php if($row['ticket_bill'] == 1 && $row['ticket_charge'] > 0) { 
+                        <?php if(gw_num($row['ticket_bill']) == 1 && gw_num($row['ticket_charge']) > 0) { 
                           $result_chk_invs = mysql_query("SELECT a.* FROM invoice as a where a.invoice_id IS NOT NULL AND a.ticket_id=".$row['ticket_id']);
             
                           if($row_chk_invs = mysql_fetch_array($result_chk_invs)){ ?>

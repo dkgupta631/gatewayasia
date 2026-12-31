@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../header.php');
 include_once get_lang_path('lang_add_unit.php');
 
@@ -143,8 +143,8 @@ if (isset($_POST['ddlFloor'])) {
 
         $image_url = uploadImage();
 
-        $slotno = implode(',', $_POST['txtslotno']);
-        $slottype = implode(',', $_POST['slottype']);
+        $slotno = gw_implode(',', $_POST['txtslotno']);
+        $slottype = gw_implode(',', $_POST['slottype']);
 
         if ($_POST['unitowner'] == '0') {
             $ownertype = '0';
@@ -162,9 +162,9 @@ if (isset($_POST['ddlFloor'])) {
             $last_id = mysql_insert_id();
             //mysql_close($link);
 
-            $count_sts = count($_POST['unit_status']);
+            $count_sts = gw_count($_POST['unit_status']);
 
-            for ($si = 0; $si < $count_sts; $si++) {
+            for ($si = 0; gw_rel($si , '<',  $count_sts); $si++) {
                 $from_date = $_POST['from_date'][$si];
                 $to_date = $_POST['to_date'][$si];
                 $unit_status = $_POST['unit_status'][$si];
@@ -174,7 +174,7 @@ if (isset($_POST['ddlFloor'])) {
             }
 
 
-            $assetcount = count($_POST['assettype']);
+            $assetcount = gw_count($_POST['assettype']);
             $assettype = $_POST['assettype'];
             $assetname = $_POST['txtassetname'];
             $purdate = $_POST['txtpurdate'];
@@ -183,8 +183,8 @@ if (isset($_POST['ddlFloor'])) {
             $billno = $_POST['txtbillno'];
             $amount = $_POST['txtamount'];
             $remarks = $_POST['remarks'];
-            for ($i = 0; $i < $assetcount; $i++) {
-                if ($assettype[$i] != 0) {
+            for ($i = 0; gw_rel($i , '<',  $assetcount); $i++) {
+                if (gw_num($assettype[$i]) != 0) {
 
                     $assetsql = "INSERT INTO `tbl_unit_asset`(unit_id,entity_type,asset_type,asset_name,pur_date,pur_place,contact_no,bill_no,amount,remarks) VALUES ('" . $last_id . "','unit','$assettype[$i]','$assetname[$i]','$purdate[$i]','$purplace[$i]','$assetcontact[$i]','$billno[$i]','$amount[$i]','$remarks[$i]')";
                     // print_r($assetsql);die();
@@ -195,10 +195,10 @@ if (isset($_POST['ddlFloor'])) {
             }
 
 
-            $countutility = count($_POST['utility_contract_master_id']);
+            $countutility = gw_count($_POST['utility_contract_master_id']);
 
 
-            for ($i = 0; $i < $countutility; $i++) {
+            for ($i = 0; gw_rel($i , '<',  $countutility); $i++) {
                 $utilitymasterid = $_POST['utility_contract_master_id'][$i];
                 $indexmeterreading = $_POST['utility_contract_index_meter_reading'][$i];
                 $amountperunit = $_POST['utility_contract_amount_per_unit'][$i];
@@ -225,8 +225,8 @@ if (isset($_POST['ddlFloor'])) {
 
 
         $image_url = uploadImage();
-        $slotno = implode(',', $_POST[txtslotno]);
-        $slottype = implode(',', $_POST[slottype]);
+        $slotno = gw_implode(',', $_POST['txtslotno']);
+        $slottype = gw_implode(',', $_POST['slottype']);
 
         if ($_POST['unitowner'] == '0') {
             $ownertype = '0';
@@ -243,15 +243,15 @@ if (isset($_POST['ddlFloor'])) {
             ////////////////////////
             // mysql_close($link);
 
-            $count_sts = count($_POST['unit_status']);
+            $count_sts = gw_count($_POST['unit_status']);
 
-            if ($count_sts != 0) {
+            if (gw_num($count_sts) != 0) {
                 $sql_sts_d = "DELETE FROM `unit_status_history` WHERE unit_id='" . $_GET['id'] . "'";
                 mysql_query($sql_sts_d, $link);
 
                 // print_r($_POST);
 
-                for ($si = 0; $si < $count_sts; $si++) {
+                for ($si = 0; gw_rel($si , '<',  $count_sts); $si++) {
                     $from_date = $_POST['from_date'][$si];
                     $to_date = $_POST['to_date'][$si];
                     $unit_status = $_POST['unit_status'][$si];
@@ -263,7 +263,7 @@ if (isset($_POST['ddlFloor'])) {
 
             // die;
 
-            $assetcount = count($_POST['assettype']);
+            $assetcount = gw_count($_POST['assettype']);
             $assethiddenid = $_POST['assethidden'];
             $assettype = $_POST['assettype'];
             $assetname = $_POST['txtassetname'];
@@ -273,7 +273,7 @@ if (isset($_POST['ddlFloor'])) {
             $billno = $_POST['txtbillno'];
             $amount = $_POST['txtamount'];
             $remarks = $_POST['remarks'];
-            $delitems = implode(",", $assethiddenid);
+            $delitems = gw_implode(",", $assethiddenid);
             $last_id = $_GET['id'];
             $str = "";
             foreach ($assethiddenid as $item) {
@@ -286,8 +286,8 @@ if (isset($_POST['ddlFloor'])) {
              AND unit_id = '" . $_GET['id'] . "'";
 
             mysql_query($sqlx, $link);
-            for ($i = 0; $i < $assetcount; $i++) {
-                if ($assettype[$i] != 0) {
+            for ($i = 0; gw_rel($i , '<',  $assetcount); $i++) {
+                if (gw_num($assettype[$i]) != 0) {
                     if ($assethiddenid[$i] == "") {
                         $assetsql = "INSERT INTO `tbl_unit_asset`(unit_id,entity_type,asset_type,asset_name,pur_date,pur_place,contact_no,bill_no,amount,remarks) VALUES ('" . $last_id . "','unit','$assettype[$i]','$assetname[$i]','$purdate[$i]','$purplace[$i]','$assetcontact[$i]','$billno[$i]','$amount[$i]','$remarks[$i]')";
 //print_r($assetsql);
@@ -306,10 +306,10 @@ if (isset($_POST['ddlFloor'])) {
             }
 
 
-            $countutility = count($_POST['utility_contract_master_id']);
+            $countutility = gw_count($_POST['utility_contract_master_id']);
 
 
-            for ($i = 0; $i < $countutility; $i++) {
+            for ($i = 0; gw_rel($i , '<',  $countutility); $i++) {
                 $utilitymasterid = $_POST['utility_contract_master_id'][$i];
                 $indexmeterreading = $_POST['utility_contract_index_meter_reading'][$i];
                 $amountperunit = $_POST['utility_contract_amount_per_unit'][$i];
@@ -347,12 +347,12 @@ if (isset($_POST['ddlFloor'])) {
 }
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -366,11 +366,11 @@ function NewGuid()
 {
     $s = strtoupper(md5(uniqid(rand(), true)));
     $guidText =
-        substr($s, 0, 8) . '-' .
-        substr($s, 8, 4) . '-' .
-        substr($s, 12, 4) . '-' .
-        substr($s, 16, 4) . '-' .
-        substr($s, 20);
+        gw_substr($s, 0, 8) . '-' .
+        gw_substr($s, 8, 4) . '-' .
+        gw_substr($s, 12, 4) . '-' .
+        gw_substr($s, 16, 4) . '-' .
+        gw_substr($s, 20);
     return $guidText;
 }
 
@@ -390,7 +390,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             $file_tmp = $files['tmp_name'][$key];
             $file_type = $files['type'][$key];
 
-            if ($file_size > 2097152) {
+            if (gw_num($file_size) > 2097152) {
                 $errors[] = 'File size must be less than 2 MB';
             }
 
@@ -476,8 +476,8 @@ if (isset($_GET['id']) && $_GET['id'] != '') {
         $unitavailability = $row['unit_availability'];
         $unitbooktype = $row['unit_booking_type'];
         $youtube = $row['youtubelink'];
-        $pslotno = explode(',', $row['parking_slotno']);
-        $pslottype = explode(',', $row['parking_type']);
+        $pslotno = gw_explode(',', $row['parking_slotno']);
+        $pslottype = gw_explode(',', $row['parking_type']);
 
         $ownerunit = $row['unit_owner_id'];
 
@@ -522,7 +522,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <?php
                                 $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                                 while ($u_p_row = mysql_fetch_array($un_pf)) { ?>
-                                    <option <?= ($unit_profile_id == $u_p_row['unit_profile_id']) ? 'selected' : '' ?>
+                                    <option <?= (gw_eq($unit_profile_id , $u_p_row['unit_profile_id'])) ? 'selected' : '' ?>
                                             value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                                     <?php
                                 }
@@ -538,7 +538,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <?php
                                 $bill_pf = mysql_query("SELECT * FROM biller_profiles order by biller_profile_id asc");
                                 while ($b_p_row = mysql_fetch_array($bill_pf)) { ?>
-                                    <option <?= ($biller_profile_id == $b_p_row['biller_profile_id']) ? 'selected' : '' ?>
+                                    <option <?= (gw_eq($biller_profile_id , $b_p_row['biller_profile_id'])) ? 'selected' : '' ?>
                                             value="<?= $b_p_row['biller_profile_id'] ?>"><?= $b_p_row['company_name'] ?></option>
                                     <?php
                                 }
@@ -554,7 +554,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <?php
                                 $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info order by name asc");
                                 while ($buildrow = mysql_fetch_array($buildings)) { ?>
-                                    <option value="<?= $buildrow['bldid'] ?>" <?= ($building_id == $buildrow['bldid']) ? 'selected' : '' ?>><?= $buildrow['name'] ?></option>
+                                    <option value="<?= $buildrow['bldid'] ?>" <?= (gw_eq($building_id , $buildrow['bldid'])) ? 'selected' : '' ?>><?= $buildrow['name'] ?></option>
                                     <?php
                                 }
                                 ?>
@@ -575,7 +575,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 $result_all_floor_array = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '" . $building_id . "'", $link);
                                 while ($row = mysql_fetch_object($result_all_floor_array)) {
                                     ?>
-                                    <option value=" <?= $row->building_floor_id ?>" <?= ($building_floor_id == $row->building_floor_id) ? 'selected' : '' ?>> <?= $row->floor_no ?>
+                                    <option value=" <?= $row->building_floor_id ?>" <?= (gw_eq($building_floor_id , $row->building_floor_id)) ? 'selected' : '' ?>> <?= $row->floor_no ?>
 
                                     </option>
                                 <?php } ?>
@@ -626,7 +626,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <?php
                                 $dir_ut = mysql_query("SELECT * FROM unit_directions order by direction asc");
                                 while ($u_dir_row = mysql_fetch_array($dir_ut)) { ?>
-                                    <option <?= ($direction_id == $u_dir_row['direction_id']) ? 'selected' : '' ?>
+                                    <option <?= (gw_eq($direction_id , $u_dir_row['direction_id'])) ? 'selected' : '' ?>
                                             value="<?= $u_dir_row['direction_id'] ?>"><?= $u_dir_row['direction'] ?></option>
                                     <?php
                                 }
@@ -642,7 +642,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <?php
                                 $tpe_ut = mysql_query("SELECT * FROM unit_types order by unit_type asc");
                                 while ($u_typ_row = mysql_fetch_array($tpe_ut)) { ?>
-                                    <option <?= ($unit_type_id == $u_typ_row['unit_type_id']) ? 'selected' : '' ?>
+                                    <option <?= (gw_eq($unit_type_id , $u_typ_row['unit_type_id'])) ? 'selected' : '' ?>
                                             value="<?= $u_typ_row['unit_type_id'] ?>"><?= $u_typ_row['unit_type'] ?></option>
                                     <?php
                                 }
@@ -709,7 +709,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtbgyn"><?php echo 'Garden (Yes/No)'; ?> :</label>
                                 <select name="txtbgyn" id="txtbgyn" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_gyn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_gyn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -718,7 +718,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtbtyn"><?php echo 'Terrace (Yes/No)'; ?> :</label>
                                 <select name="txtbtyn" id="txtbtyn" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_tyn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_tyn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -727,7 +727,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtcpn"><?php echo 'Car Park (Yes/No)'; ?> :</label>
                                 <select name="txtcpn" id="txtcpn" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_cpn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_cpn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -738,7 +738,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtwmc"><?php echo 'Washing Machine (Yes/No)'; ?> :</label>
                                 <select name="txtwmc" id="txtwmc" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_wmc == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_wmc , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -763,7 +763,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtovn"><?php echo 'Oven (Yes/No)'; ?> :</label>
                                 <select name="txtovn" id="txtovn" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_ovn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_ovn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -772,7 +772,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtac"><?php echo 'Air Conditioning (Yes/No)'; ?> :</label>
                                 <select name="txtac" id="txtac" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_ac == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_ac , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -785,7 +785,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txthp"><?php echo 'Have Pets (Yes/No)'; ?> :</label>
                                 <select name="txthp" id="txthp" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_hp == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_hp , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -794,7 +794,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtcp"><?php echo 'Cleaning Provided (Yes/No)'; ?> :</label>
                                 <select name="txtcp" id="txtcp" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_cp == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_cp , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -803,7 +803,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtin"><?php echo 'Wifi/Intenet (Yes/No)'; ?> :</label>
                                 <select name="txtin" id="txtin" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_in == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_in , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -812,7 +812,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtsec"><?php echo 'Security (Yes/No)'; ?> :</label>
                                 <select name="txtsec" id="txtsec" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_sec == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_sec , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -824,7 +824,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtct"><?php echo 'Cable (Yes/No)'; ?> :</label>
                                 <select name="txtct" id="txtct" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_ct == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_ct , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -833,7 +833,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtwyn"><?php echo 'Washing Service (Yes/No)'; ?> :</label>
                                 <select name="txtwyn" id="txtwyn" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_wyn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_wyn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -842,7 +842,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="txtmyn"><?php echo 'Maintenance (Yes/No)'; ?> :</label>
                                 <select name="txtmyn" id="txtmyn" class="form-control">
                                     <?php foreach ($yesno_options as $opt): ?>
-                                        <option value="<?= $opt ?>" <?= ($unit_myn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                        <option value="<?= $opt ?>" <?= (gw_eq($unit_myn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -906,7 +906,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                     <?php
                                     $ownerlist = mysql_query("SELECT * FROM tbl_add_owner");
                                     while ($ownerlists = mysql_fetch_array($ownerlist)) { ?>
-                                        <option value="<?= $ownerlists['ownid'] ?>" <?= ($ownerunit == $ownerlists['ownid']) ? 'selected' : '' ?>><?= $ownerlists['o_name'] ?></option>
+                                        <option value="<?= $ownerlists['ownid'] ?>" <?= (gw_eq($ownerunit , $ownerlists['ownid'])) ? 'selected' : '' ?>><?= $ownerlists['o_name'] ?></option>
                                         <?php
                                     }
                                     ?>
@@ -917,23 +917,23 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                 <label for="availability_status">Select Availability Status :</label>
                                 <select name="availability_status" id="availability_status" class="form-control">
 
-                                    <option value="1" <?= ($availability_status == 1) ? 'selected' : '' ?>>Available
+                                    <option value="1" <?= (gw_num($availability_status) == 1) ? 'selected' : '' ?>>Available
                                     </option>
-                                    <option value="2" <?= ($availability_status == 2) ? 'selected' : '' ?>>Tenanted
+                                    <option value="2" <?= (gw_num($availability_status) == 2) ? 'selected' : '' ?>>Tenanted
                                     </option>
-                                    <option value="3" <?= ($availability_status == 3) ? 'selected' : '' ?>>Under
+                                    <option value="3" <?= (gw_num($availability_status) == 3) ? 'selected' : '' ?>>Under
                                         Maintenance - OOO
                                     </option>
-                                    <option value="4" <?= ($availability_status == 4) ? 'selected' : '' ?>>Reserved
+                                    <option value="4" <?= (gw_num($availability_status) == 4) ? 'selected' : '' ?>>Reserved
                                     </option>
-                                    <option value="5" <?= ($availability_status == 5) ? 'selected' : '' ?>>In House
+                                    <option value="5" <?= (gw_num($availability_status) == 5) ? 'selected' : '' ?>>In House
                                     </option>
 
                                 </select>
 
                                 <!-- <select name="" id="" class="form-control" >
-                  <option value="1" <?= ($unit_status == $opt) ? 'selected' : '' ?>>Active</option>
-                  <option value="0" <?= ($unit_status == $opt) ? 'selected' : '' ?>>DeActive</option>             
+                  <option value="1" <?= (gw_eq($unit_status , $opt)) ? 'selected' : '' ?>>Active</option>
+                  <option value="0" <?= (gw_eq($unit_status , $opt)) ? 'selected' : '' ?>>DeActive</option>             
             </select> -->
 
                                 <input type="hidden" value="<?php echo $unit_status; ?>" class="gj_txtstatus"
@@ -999,9 +999,9 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                             <label for="hk_avilable">House Keeping Available :</label>
                                             <select name="hk_avilable" id="hk_avilable" class="form-control">
                                                 <option value="0">Select</option>
-                                                <option value="1" <?= ($hk_avilable == 1) ? 'selected' : '' ?>>Yes
+                                                <option value="1" <?= (gw_num($hk_avilable) == 1) ? 'selected' : '' ?>>Yes
                                                 </option>
-                                                <option value="2" <?= ($hk_avilable == 2) ? 'selected' : '' ?>>No
+                                                <option value="2" <?= (gw_num($hk_avilable) == 2) ? 'selected' : '' ?>>No
                                                 </option>
                                             </select>
                                         </div>
@@ -1014,7 +1014,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                                 <?php if (isset($_GET['id']) && $_GET['id'] != '') {
                                                     $hk_mge = mysql_query("SELECT * FROM house_keeping WHERE hk_unit=" . $_GET['id']);
                                                     while ($hk_mge_row = mysql_fetch_array($hk_mge)) { ?>
-                                                        <option <?= ($hk_id == $hk_mge_row['hk_id']) ? 'selected' : '' ?>
+                                                        <option <?= (gw_eq($hk_id , $hk_mge_row['hk_id'])) ? 'selected' : '' ?>
                                                                 value="<?= $hk_mge_row['hk_id'] ?>"><?= $hk_mge_row['hk_code'] ?></option>
                                                     <?php }
                                                 } ?>
@@ -1028,7 +1028,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
 
                                                 <?php $hk_stz = mysql_query("SELECT * FROM house_keeping_status");
                                                 while ($hk_stz_row = mysql_fetch_array($hk_stz)) { ?>
-                                                    <option <?= ($hk_sts_id == $hk_stz_row['hk_sts_id']) ? 'selected' : '' ?>
+                                                    <option <?= (gw_eq($hk_sts_id , $hk_stz_row['hk_sts_id'])) ? 'selected' : '' ?>
                                                             value="<?= $hk_stz_row['hk_sts_id'] ?>"><?= $hk_stz_row['status_name'] ?></option>
                                                     <?php
                                                 }
@@ -1054,9 +1054,9 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                             <label for="fo_avilable">Front Office Available :</label>
                                             <select name="fo_avilable" id="fo_avilable" class="form-control">
                                                 <option value="0">Select</option>
-                                                <option value="1" <?= ($fo_avilable == 1) ? 'selected' : '' ?>>Yes
+                                                <option value="1" <?= (gw_num($fo_avilable) == 1) ? 'selected' : '' ?>>Yes
                                                 </option>
-                                                <option value="2" <?= ($fo_avilable == 2) ? 'selected' : '' ?>>No
+                                                <option value="2" <?= (gw_num($fo_avilable) == 2) ? 'selected' : '' ?>>No
                                                 </option>
                                             </select>
                                         </div>
@@ -1069,7 +1069,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                                 <?php if (isset($_GET['id']) && $_GET['id'] != '') {
                                                     $fo_mge = mysql_query("SELECT * FROM front_office WHERE fo_unit=" . $_GET['id']);
                                                     while ($fo_mge_row = mysql_fetch_array($fo_mge)) { ?>
-                                                        <option <?= ($fo_id == $fo_mge_row['fo_id']) ? 'selected' : '' ?>
+                                                        <option <?= (gw_eq($fo_id , $fo_mge_row['fo_id'])) ? 'selected' : '' ?>
                                                                 value="<?= $fo_mge_row['fo_id'] ?>"><?= $fo_mge_row['fo_code'] ?></option>
                                                     <?php }
                                                 } ?>
@@ -1083,7 +1083,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
 
                                                 <?php $fo_stz = mysql_query("SELECT * FROM front_office_status");
                                                 while ($fo_stz_row = mysql_fetch_array($fo_stz)) { ?>
-                                                    <option <?= ($fo_sts_id == $fo_stz_row['fo_sts_id']) ? 'selected' : '' ?>
+                                                    <option <?= (gw_eq($fo_sts_id , $fo_stz_row['fo_sts_id'])) ? 'selected' : '' ?>
                                                             value="<?= $fo_stz_row['fo_sts_id'] ?>"><?= $fo_stz_row['fo_status_name'] ?></option>
                                                     <?php
                                                 }
@@ -1174,22 +1174,22 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                                     <div class="col-xs-3 form-group">
                                                         <select class="gj_sel_unit_status" name="unit_status[]">
                                                             <option value="0"> Select Status</option>
-                                                            <option value="1" <?= ($row_uti_sts->unit_status == 1) ? 'selected' : '' ?>>
+                                                            <option value="1" <?= (gw_num($row_uti_sts->unit_status) == 1) ? 'selected' : '' ?>>
                                                                 Active
                                                             </option>
-                                                            <option value="0" <?= ($row_uti_sts->unit_status == 0) ? 'selected' : '' ?>>
+                                                            <option value="0" <?= (gw_num($row_uti_sts->unit_status) == 0) ? 'selected' : '' ?>>
                                                                 Inactive
                                                             </option>
-                                                            <option value="2" <?= ($row_uti_sts->unit_status == 2) ? 'selected' : '' ?>>
+                                                            <option value="2" <?= (gw_num($row_uti_sts->unit_status) == 2) ? 'selected' : '' ?>>
                                                                 OOO
                                                             </option>
                                                         </select>
 
                                                         <!-- <select class="gj_hdn_unit_status" name="hdn_unit_status[]" disabled>
                           <option value="0"> Select Status </option>
-                          <option value="1" <?= ($row_uti_sts->unit_status == 1) ? 'selected' : '' ?>>Active</option>
-                          <option value="0" <?= ($row_uti_sts->unit_status == 0) ? 'selected' : '' ?>>Deactive</option>
-                          <option value="2" <?= ($row_uti_sts->unit_status == 2) ? 'selected' : '' ?>>OOO</option>
+                          <option value="1" <?= (gw_num($row_uti_sts->unit_status) == 1) ? 'selected' : '' ?>>Active</option>
+                          <option value="0" <?= (gw_num($row_uti_sts->unit_status) == 0) ? 'selected' : '' ?>>Deactive</option>
+                          <option value="2" <?= (gw_num($row_uti_sts->unit_status) == 2) ? 'selected' : '' ?>>OOO</option>
                         </select> -->
 
                                                         <!-- <input type="hidden" name="unit_status[]" value="<?php echo $row_uti_sts->unit_status; ?>" class="gj_unit_status"> -->
@@ -1266,7 +1266,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
 
                                                             while ($utilitycrow = mysql_fetch_object($utility)) { ?>
                                                                 <option value="<?php echo $utilitycrow->utility_master_id; ?>" <?php if
-                                                                ($utilexs->utility_mastr_id == $utilitycrow->utility_master_id) {
+                                                                (gw_eq($utilexs->utility_mastr_id , $utilitycrow->utility_master_id)) {
                                                                     echo 'selected';
                                                                 } ?>><?php echo $utilitycrow->utility_master_name; ?></option>
                                                             <?php } ?>
@@ -1321,7 +1321,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
 
                                                             while ($billingcrow = mysql_fetch_object($billingcycle)) { ?>
                                                                 <option value="<?php echo $billingcrow->tbl_billing_id; ?>" <?php if
-                                                                ($utilexs->unit_u_cycle == $billingcrow->tbl_billing_id) {
+                                                                (gw_eq($utilexs->unit_u_cycle , $billingcrow->tbl_billing_id)) {
                                                                     echo 'selected';
                                                                 } ?> ><?php echo $billingcrow->tbl_billing_name; ?></option>
                                                             <?php } ?>
@@ -1408,7 +1408,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
 
                                                             while ($utilitycrow = mysql_fetch_object($utility)) { ?>
                                                                 <option value="<?php echo $utilitycrow->utility_master_id; ?>" <?php if
-                                                                ($utilexs->utility_mastr_id == $utilitycrow->utility_master_id) {
+                                                                (gw_eq($utilexs->utility_mastr_id , $utilitycrow->utility_master_id)) {
                                                                     echo 'selected';
                                                                 } ?>><?php echo $utilitycrow->utility_master_name; ?></option>
                                                             <?php } ?>
@@ -1447,7 +1447,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
 
                                                             while ($billingcrow = mysql_fetch_object($billingcycle)) { ?>
                                                                 <option value="<?php echo $billingcrow->tbl_billing_id; ?>" <?php if
-                                                                ($utilexs->unit_u_cycle == $billingcrow->tbl_billing_id) {
+                                                                (gw_eq($utilexs->unit_u_cycle , $billingcrow->tbl_billing_id)) {
                                                                     echo 'selected';
                                                                 } ?> ><?php echo $billingcrow->tbl_billing_name; ?></option>
                                                             <?php } ?>
@@ -1498,10 +1498,10 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                             //$pslotno=explode(',',$row['parking_slotno']);
                                             // $pslottype=explode(',',$row['parking_type']);
 
-                                            $count = count($pslotno);
+                                            $count = gw_count($pslotno);
 
-                                            if ($count >= 1) {
-                                                for ($i = 0; $i < $count; $i++) {
+                                            if (gw_num($count) >= 1) {
+                                                for ($i = 0; gw_rel($i , '<',  $count); $i++) {
 
 
                                                     ?>
@@ -1516,7 +1516,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                                                 while ($slottype = mysql_fetch_array($slot)) { ?>
 
 
-                                                                    <option value='<?php echo $slottype["parking_slot_type_id"]; ?>'<?php if ($pslottype[$i] == $slottype['parking_slot_type_id']) {
+                                                                    <option value='<?php echo $slottype["parking_slot_type_id"]; ?>'<?php if (gw_eq($pslottype[$i] , $slottype['parking_slot_type_id'])) {
                                                                         echo "selected=selected";
                                                                     } ?>><?php echo $slottype["parking_slot_type"]; ?></option>
 
@@ -1594,7 +1594,7 @@ if (isset($_GET['mode']) && $_GET['mode'] == 'view') {
                                                                 while ($assettype = mysql_fetch_array($asset)) { ?>
 
 
-                                                                    <option value='<?php echo $assettype["asset_type_id"]; ?>'<?php if ($row["unitassettype"] == $assettype['asset_type_id']) {
+                                                                    <option value='<?php echo $assettype["asset_type_id"]; ?>'<?php if (gw_eq($row["unitassettype"] , $assettype['asset_type_id'])) {
                                                                         echo "selected=selected";
                                                                     } ?>><?php echo $assettype["asset_type"]; ?></option>
 

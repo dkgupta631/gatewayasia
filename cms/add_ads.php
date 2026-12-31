@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -25,10 +25,10 @@ if (!isset($_SESSION['objLogin'])) {
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'", $link);
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -46,7 +46,7 @@ if (isset($_POST['add_ads'])) {
     $expire = $_POST['expire'];
     $groups = $_POST['groups'];
     //for image upload
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
 
         //print_r($_FILES['uploaded_file']);
         $img_name = $_FILES['uploaded_file']['name'];
@@ -168,7 +168,7 @@ if (isset($_GET["img_id"])) {
                             <div class="form-group">
                                 <label for="group_title"><span style="color:red;">*</span>Expire date :</label>
                                 <input type="date" class="form-control" name="expire" required
-                                       min="<?php echo date("Y-m-d") ?>" value=""/>
+                                       min="<?php echo gw_date("Y-m-d") ?>" value=""/>
                             </div>
 
                             <div class="form-group">

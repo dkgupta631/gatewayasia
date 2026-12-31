@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
 	header("Location: " . WEB_URL . "logout.php");
@@ -10,7 +10,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_fund_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
 	$sqlx= "DELETE FROM `tbl_add_fund` WHERE fund_id = ".$_GET['id'];
 	mysql_query($sqlx,$link); 
 	$delinfo = 'block';
@@ -98,11 +98,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 			$payment_date 	= $row['payment_date'];
 			if($payment_status == 'paid'){
 				$status_label = 'Completed';
-			} else if($payment_status == 'unpaid' && $payment_date >= date('Y-m-d')){
-				$status_label = 'DUE and Due Date : '.date('d/m/Y',strtotime($payment_date));
-			} else if($payment_status == 'unpaid' && $payment_date < date('Y-m-d')){
+			} else if($payment_status == 'unpaid' && gw_rel($payment_date , '>=',  gw_date('Y-m-d'))){
+				$status_label = 'DUE and Due Date : '.gw_date('d/m/Y',gw_strtotime($payment_date));
+			} else if($payment_status == 'unpaid' && gw_rel($payment_date , '<',  gw_date('Y-m-d'))){
 				$date1 = date_create($payment_date);
-				$date2 = date_create(date('Y-m-d'));
+				$date2 = date_create(gw_date('Y-m-d'));
 				$diff  = date_diff($date1,$date2);
 				$status_label = 'Over Due and Over Due Days : '.$diff->format("%a");
 			}

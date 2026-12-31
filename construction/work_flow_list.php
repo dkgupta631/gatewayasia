@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -9,10 +9,10 @@ if(!isset($_SESSION['objLogin'])){
 $p_com_per = array('1' => 'To Start', '2' => 'On Hold', '3' => 'Ongoing', '4' => 'Finished');
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Flow'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -34,7 +34,7 @@ if($_SESSION['login_type'] != 5) {
   $wrk_fw_managed_staff ='';
   $wrk_fw_complete_percentage =1;
   $wrk_fw_checked =2;
-  $wrk_fw_start_date =date('Y-m-d');
+  $wrk_fw_start_date =gw_date('Y-m-d');
   $wrk_fw_end_date ='';
   $wrk_fw_date_complete ='';
   $wrk_fw_remarks ='';
@@ -61,7 +61,7 @@ if($_SESSION['login_type'] != 5) {
   $res_n_code = mysql_query("SELECT * FROM work_flow_table ORDER BY wrk_fw_id DESC LIMIT 1",$link);
   $n_code = mysql_fetch_array($res_n_code);
   
-  $year = date('Y');
+  $year = gw_date('Y');
   $max_id = "001";
   $max_st = "WKFW/";
   $max_st = $max_st.$year.'-';
@@ -69,11 +69,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['wrk_fw_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 10);
-          $max_y = substr($max, 5);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 10);
+          $max_y = gw_substr($max, 5);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$max_no + 1;
             $wrk_fw_code = $max_st.sprintf("%03d", $increment);
           } else {
@@ -94,11 +94,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['wrk_fw_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 10);
-          $max_y = substr($max, 5);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 10);
+          $max_y = gw_substr($max, 5);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$clast_pstg_id + 1;
             $wrk_fw_code = $max_st.sprintf("%03d", $increment);
           } else {
@@ -132,19 +132,19 @@ if(isset($_POST['project_id'])){
     }
 
     if(isset($_POST['wrk_fw_start_date']) && $_POST['wrk_fw_start_date']) {
-      $_POST['wrk_fw_start_date'] = date('Y-m-d', strtotime($_POST['wrk_fw_start_date']));
+      $_POST['wrk_fw_start_date'] = gw_date('Y-m-d', gw_strtotime($_POST['wrk_fw_start_date']));
     } else {
-      $_POST['wrk_fw_start_date'] = date('Y-m-d');
+      $_POST['wrk_fw_start_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['wrk_fw_end_date']) && $_POST['wrk_fw_end_date']) {
-      $_POST['wrk_fw_end_date'] = date('Y-m-d', strtotime($_POST['wrk_fw_end_date']));
+      $_POST['wrk_fw_end_date'] = gw_date('Y-m-d', gw_strtotime($_POST['wrk_fw_end_date']));
     } else {
       $_POST['wrk_fw_end_date'] = NULL;
     }
 
     if(isset($_POST['wrk_fw_date_complete']) && $_POST['wrk_fw_date_complete']) {
-      $_POST['wrk_fw_date_complete'] = date('Y-m-d', strtotime($_POST['wrk_fw_date_complete']));
+      $_POST['wrk_fw_date_complete'] = gw_date('Y-m-d', gw_strtotime($_POST['wrk_fw_date_complete']));
     } else {
       $_POST['wrk_fw_date_complete'] = NULL;
     }
@@ -153,45 +153,45 @@ if(isset($_POST['project_id'])){
       $_POST['wrk_fw_status'] = 1;
     }
 
-    if((!empty($_FILES["wrk_fw_doc_1"])) && ($_FILES['wrk_fw_doc_1']['error'] == 0)) {
+    if((!empty($_FILES["wrk_fw_doc_1"])) && (gw_num($_FILES['wrk_fw_doc_1']['error']) == 0)) {
       $filename = basename($_FILES['wrk_fw_doc_1']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["wrk_fw_doc_1"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["wrk_fw_doc_1"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["wrk_fw_doc_1"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $wrk_fw_doc_1 = $newfilename;
       /*if(($ext == "jpg" && $_FILES["wrk_fw_doc_1"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["wrk_fw_doc_1"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["wrk_fw_doc_1"]["type"] == 'image/gif')){   
       }*/
     }
 
-    if((!empty($_FILES["wrk_fw_doc_2"])) && ($_FILES['wrk_fw_doc_2']['error'] == 0)) {
+    if((!empty($_FILES["wrk_fw_doc_2"])) && (gw_num($_FILES['wrk_fw_doc_2']['error']) == 0)) {
       $filename = basename($_FILES['wrk_fw_doc_2']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["wrk_fw_doc_2"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["wrk_fw_doc_2"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["wrk_fw_doc_2"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $wrk_fw_doc_2 = $newfilename;
     }
 
-    if((!empty($_FILES["wrk_fw_doc_3"])) && ($_FILES['wrk_fw_doc_3']['error'] == 0)) {
+    if((!empty($_FILES["wrk_fw_doc_3"])) && (gw_num($_FILES['wrk_fw_doc_3']['error']) == 0)) {
       $filename = basename($_FILES['wrk_fw_doc_3']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["wrk_fw_doc_3"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["wrk_fw_doc_3"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["wrk_fw_doc_3"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $wrk_fw_doc_3 = $newfilename;
     }
 
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Flow'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -210,15 +210,15 @@ if(isset($_POST['project_id'])){
         $cwd_nok = 0;
         $chk_wk_done = mysql_query("SELECT * FROM work_flow_table WHERE project_id=".$_POST['project_id']);
         while($chked_wk_done = mysql_fetch_array($chk_wk_done)){
-          if($chked_wk_done['wrk_fw_complete_percentage'] == 4) {
+          if(gw_num($chked_wk_done['wrk_fw_complete_percentage']) == 4) {
             $cwd_ok = 1;
           } else {
             $cwd_nok = 1;
           }
         }
 
-        if($cwd_ok == 1 && $cwd_nok == 0) {
-          $sql_update_p1="UPDATE `projects_table` set project_complete_percentage = 4, project_date_complete = '".date('Y-m-d')."' where project_id= '" . (int)$_POST['project_id'] . "'";  
+        if(gw_num($cwd_ok) == 1 && gw_num($cwd_nok) == 0) {
+          $sql_update_p1="UPDATE `projects_table` set project_complete_percentage = 4, project_date_complete = '".gw_date('Y-m-d')."' where project_id= '" . (int)$_POST['project_id'] . "'";  
           mysql_query($sql_update_p1, $link);
         }
 
@@ -232,12 +232,12 @@ if(isset($_POST['project_id'])){
 
       mysql_close($link);
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Flow'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -267,15 +267,15 @@ if(isset($_POST['project_id'])){
         $cwd_nok = 0;
         $chk_wk_done = mysql_query("SELECT * FROM work_flow_table WHERE project_id=".$_POST['project_id']);
         while($chked_wk_done = mysql_fetch_array($chk_wk_done)){
-          if($chked_wk_done['wrk_fw_complete_percentage'] == 4) {
+          if(gw_num($chked_wk_done['wrk_fw_complete_percentage']) == 4) {
             $cwd_ok = 1;
           } else {
             $cwd_nok = 1;
           }
         }
 
-        if($cwd_ok == 1 && $cwd_nok == 0) {
-          $sql_update_p1="UPDATE `projects_table` set project_complete_percentage = 4, project_date_complete = '".date('Y-m-d')."' where project_id= '" . (int)$_POST['project_id'] . "'";  
+        if(gw_num($cwd_ok) == 1 && gw_num($cwd_nok) == 0) {
+          $sql_update_p1="UPDATE `projects_table` set project_complete_percentage = 4, project_date_complete = '".gw_date('Y-m-d')."' where project_id= '" . (int)$_POST['project_id'] . "'";  
           mysql_query($sql_update_p1, $link);
         }
 
@@ -296,11 +296,11 @@ $success = "block";
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -376,7 +376,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 <option value="0"> Select Task</option>
                 <?php $res_stype = mysql_query("SELECT * FROM project_task_table Where pro_task_status=1 ORDER BY pro_task_id DESC",$link);
                 while($stype = mysql_fetch_array($res_stype)) { ?>
-                    <option value="<?php echo $stype['pro_task_id'] ?>" <?php if($pro_task_id == $stype['pro_task_id']){echo 'selected';}?> > <?php echo $stype['pro_task_code']; ?> </option>
+                    <option value="<?php echo $stype['pro_task_id'] ?>" <?php if(gw_eq($pro_task_id , $stype['pro_task_id'])){echo 'selected';}?> > <?php echo $stype['pro_task_code']; ?> </option>
                 <?php } ?>
             </select>
           </div>
@@ -388,7 +388,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 <option value="0"> Select Staff</option>
                 <?php $res_stype_sf = mysql_query("SELECT * FROM project_staff_table ORDER BY pro_stf_id DESC",$link);
                 while($stype_stf = mysql_fetch_array($res_stype_sf)) { ?>
-                    <option value="<?php echo $stype_stf['pro_stf_id'] ?>" <?php if($wrk_fw_assign_staff == $stype_stf['pro_stf_id']){echo 'selected';}?> > <?php echo $stype_stf['pro_stf_name']; ?> </option>
+                    <option value="<?php echo $stype_stf['pro_stf_id'] ?>" <?php if(gw_eq($wrk_fw_assign_staff , $stype_stf['pro_stf_id'])){echo 'selected';}?> > <?php echo $stype_stf['pro_stf_name']; ?> </option>
                 <?php } ?>
             </select>                  
           </div>
@@ -400,7 +400,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 <option value="0"> Select Staff</option>
                 <?php $res_stype = mysql_query("SELECT * FROM project_staff_table ORDER BY pro_stf_id DESC",$link);
                 while($stype = mysql_fetch_array($res_stype)) { ?>
-                    <option value="<?php echo $stype['pro_stf_id'] ?>" <?php if($wrk_fw_managed_staff == $stype['pro_stf_id']){echo 'selected';}?> > <?php echo $stype['pro_stf_name']; ?> </option>
+                    <option value="<?php echo $stype['pro_stf_id'] ?>" <?php if(gw_eq($wrk_fw_managed_staff , $stype['pro_stf_id'])){echo 'selected';}?> > <?php echo $stype['pro_stf_name']; ?> </option>
                 <?php } ?>
             </select>                  
           </div>
@@ -410,9 +410,9 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
             <select class="form-control" name="wrk_fw_complete_percentage" id="wrk_fw_complete_percentage" required="">
               <option value="0">Select Complete %</option>
 
-              <?php if(isset($p_com_per) && sizeof($p_com_per) != 0) {
+              <?php if(isset($p_com_per) && gw_count($p_com_per) != 0) {
                 foreach ($p_com_per as $cpkey => $cpvalue) {
-                  if($cpkey == $wrk_fw_complete_percentage) {
+                  if(gw_eq($cpkey , $wrk_fw_complete_percentage)) {
                     echo '<option selected value="'.$cpkey.'">'.$cpvalue.'</option>';
                   } else {
                     echo '<option value="'.$cpkey.'">'.$cpvalue.'</option>';
@@ -425,8 +425,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
           <div class="form-group">
             <label for="wrk_fw_checked">Checked :</label>
             <select class="form-control"name="wrk_fw_checked" id="wrk_fw_checked">
-              <option <?php if($wrk_fw_checked == 1) { echo "selected"; } ?> value='1'>Yes</option>
-              <option <?php if($wrk_fw_checked == 2) { echo "selected"; } ?> value='2'>No</option>              
+              <option <?php if(gw_num($wrk_fw_checked) == 1) { echo "selected"; } ?> value='1'>Yes</option>
+              <option <?php if(gw_num($wrk_fw_checked) == 2) { echo "selected"; } ?> value='2'>No</option>              
             </select>          
           </div>
 
@@ -448,8 +448,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
           <!-- <div class="form-group">
             <label for="wrk_fw_status">Status :</label>
             <select class="form-control"name="wrk_fw_status" id="wrk_fw_status">
-              <option <?php if($wrk_fw_status == 1) { echo "selected"; } ?> value='1'>Active</option>
-              <option <?php if($wrk_fw_status == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
+              <option <?php if(gw_num($wrk_fw_status) == 1) { echo "selected"; } ?> value='1'>Active</option>
+              <option <?php if(gw_num($wrk_fw_status) == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
             </select>          
           </div> -->
 
@@ -506,13 +506,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Flow'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -579,29 +579,29 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <td><?php echo $row['pro_task_code']; ?></td>
 
                     <td>
-                      <?php echo date('d-m-Y', strtotime($row['wrk_fw_start_date'])); ?>
+                      <?php echo gw_date('d-m-Y', gw_strtotime($row['wrk_fw_start_date'])); ?>
                     </td>
 
                     <td>
-                      <?php echo $row['wrk_fw_end_date'] ? date('d-m-Y', strtotime($row['wrk_fw_end_date'])) : '-----'; ?>
+                      <?php echo $row['wrk_fw_end_date'] ? gw_date('d-m-Y', gw_strtotime($row['wrk_fw_end_date'])) : '-----'; ?>
                     </td>
 
                     <td>
                       <?php 
-                      if($row['wrk_fw_complete_percentage'] == 1) {
+                      if(gw_num($row['wrk_fw_complete_percentage']) == 1) {
                         echo "To Start";
-                      } else if($row['wrk_fw_complete_percentage'] == 2) {
+                      } else if(gw_num($row['wrk_fw_complete_percentage']) == 2) {
                         echo "On Hold";
-                      } else if($row['wrk_fw_complete_percentage'] == 3) {
+                      } else if(gw_num($row['wrk_fw_complete_percentage']) == 3) {
                         echo "Ongoing";
-                      } else if($row['wrk_fw_complete_percentage'] == 4) {
+                      } else if(gw_num($row['wrk_fw_complete_percentage']) == 4) {
                         echo "Finished";
                       }
                       ?>
                     </td>
 
                     <td>
-                      <?php echo $row['wrk_fw_date_complete'] ? date('d-m-Y', strtotime($row['wrk_fw_date_complete'])) : '-----'; ?>
+                      <?php echo $row['wrk_fw_date_complete'] ? gw_date('d-m-Y', gw_strtotime($row['wrk_fw_date_complete'])) : '-----'; ?>
                     </td>
 
                     <td> 

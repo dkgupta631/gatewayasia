@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 
 
 include('config.php');
@@ -112,7 +112,7 @@ else
       mysql_query($sqlstage,$link);
 
       $idforup =mysql_insert_id();
-       $sqlupdatedateandstatus = "UPDATE `checklist_history_stage_details` set status = '$_POST[statusforstages]',time = '".date('H:i:s')."',date = '".date('Y-m-d')."', stage_remark ='".$_POST['stage_remark']."' where stage_detail_id= '".$idforup."'";
+       $sqlupdatedateandstatus = "UPDATE `checklist_history_stage_details` set status = '$_POST[statusforstages]',time = '".gw_date('H:i:s')."',date = '".gw_date('Y-m-d')."', stage_remark ='".$_POST['stage_remark']."' where stage_detail_id= '".$idforup."'";
 
        mysql_query($sqlupdatedateandstatus,$link);
 

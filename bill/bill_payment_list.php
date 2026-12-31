@@ -1,4 +1,4 @@
-<?php include('../header.php')?>
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php')?>
 <?php
 if(!isset($_SESSION['objLogin'])){
 	header("Location: " . WEB_URL . "logout.php");
@@ -8,7 +8,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_bill_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
 	$sqlx= "UPDATE `tbl_bills` SET `bill_status`='0' WHERE bill_id = ".$_GET['id'];
 	mysql_query($sqlx,$link); 
 	$delinfo = 'block';
@@ -112,10 +112,10 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               <td><?php 
 
               $date = $row['payment_date'];
-              $sec = strtotime($date); 
+              $sec = gw_strtotime($date); 
   
         // convert seconds into a specific format 
-                $date = date("d/m/Y", $sec); 
+                $date = gw_date("d/m/Y", $sec); 
            echo $date; ?></td>
              <td>
               <a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL;?>bill/view_utility_reciept.php?id=<?php echo $row['bill_id']; ?>" data-original-title="<?php echo 'View reciept'; ?>"><i class="fa fa-eye"></i>View Reciept</a> 

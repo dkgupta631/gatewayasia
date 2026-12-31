@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -11,10 +11,10 @@ $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id 
 $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Location Types'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -35,11 +35,11 @@ if($_SESSION['login_type'] != 5) {
 
 if(isset($_POST['submitmainstage'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Location Types'",$link);
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['add'] == 1) {      
+    if(gw_num($accs_row['add']) == 1) {      
     } else {
       redirectTo(WEB_URL . "dashboard.php?ad=acd");
     }
@@ -55,11 +55,11 @@ if(isset($_POST['submitmainstage'])){
         redirectTo(WEB_URL . 'leadhistorysetting/leadhistory_location_types.php?m=add');
     }
 else{
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Location Types'",$link);
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['edit'] == 1) {      
+    if(gw_num($accs_row['edit']) == 1) {      
     } else {
         redirectTo(WEB_URL . "dashboard.php?ad=acd");
     }
@@ -127,12 +127,12 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
             <input type="text" name="txtnames" value="<?php echo $names;?>" id="txtnames" class="form-control" />
           </div>
           <div class="flex-end fars buttonrightclass">
-              <?php if($role_qu['role_id'] == 15){
+              <?php if(gw_num($role_qu['role_id']) == 15){
               ?>
             <input disabled type="submit" name="submitmainstage" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
-            <? }else{ ?>
+            <?php }else{ ?>
              <input type="submit" name="submitmainstage" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
-             <? } ?>
+             <?php } ?>
       &nbsp;
             <input type="reset" onClick="javascript:window.location.href='<?php echo WEB_URL; ?>setting/member_type_setup.php';" name="btnReset" id="btnReset" value="<?php echo $_data['reset'];?>" class="table-form-reset-btn ouis ppp ggis"/>
           </div>
@@ -145,12 +145,12 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Location Types'",$link);
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['delete'] == 1) {      
+    if(gw_num($accs_row['delete']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -205,16 +205,16 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <tr>
           <td><?php echo $row['l_cat_code']; ?></td>
           <td><?php echo $row['l_cat_name']; ?></td>
-           <?php if($role_qu['role_id'] == 15){
+           <?php if(gw_num($role_qu['role_id']) == 15){
               ?>
                     <td> <a disabled class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>leadhistorysetting/leadhistory_location_types.php?spid=<?php echo $row['l_cat_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a>
                     <!--<a disabled class="btn btn-danger" data-toggle="tooltip" onclick="deleteMemberType(<?php echo $row['l_cat_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>-->
                       </td>
-                      <? }else{ ?>
+                      <?php }else{ ?>
                       <td> <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>leadhistorysetting/leadhistory_location_types.php?spid=<?php echo $row['l_cat_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> 
                       <!--<a class="btn btn-danger" data-toggle="tooltip" onclick="deleteMemberType(<?php echo $row['l_cat_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>-->
                       </td>
-                      <? } ?>
+                      <?php } ?>
                   </tr>
                   <?php } mysql_close($link); ?>
                 </tbody>

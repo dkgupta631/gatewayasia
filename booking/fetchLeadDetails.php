@@ -1,9 +1,9 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include '../config.php';  
 
 $lead_id = isset($_POST['lead_id']) ? intval($_POST['lead_id']) : 0;
 
-if($lead_id > 0) {
+if(gw_num($lead_id) > 0) {
     $query = "SELECT * FROM tbl_call_checklist WHERE call_checklist_id = '$lead_id'";
     $result = mysql_query($query);
     

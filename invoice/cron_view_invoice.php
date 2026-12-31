@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 session_start();
 include("../config.php");
 
@@ -6,7 +6,7 @@ $lead_id = 0;
 $invoice_ref_no = 0;
 $deal_id = 0;
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = $_GET['lead_id'];
 }
 
@@ -182,7 +182,7 @@ while ($rowcheck = mysql_fetch_array($resulting)) {
                 <td style="border: 1px solid;">$ '.$value['invoice_item_total'].'</td>
             </tr>';
 
-            $i = $i + 1;
+            $i = gw_num($i) + 1;
         }
 
         echo $mail_invoice='<table style="width: 500px;border: 1px solid;margin: 0px auto 30px;">
@@ -190,9 +190,9 @@ while ($rowcheck = mysql_fetch_array($resulting)) {
                 <td style="border: 1px solid;"><img src="'.$logo.'" style="width: 100%;"></td>
                 <td style="border: 1px solid;">
                     '.$vat_infs.'
-                    <p class="gj_vwinv_vat_isdate">Issue Date : '.date('d F Y', strtotime($invoice_date)).'</p>
+                    <p class="gj_vwinv_vat_isdate">Issue Date : '.gw_date('d F Y', gw_strtotime($invoice_date)).'</p>
 
-                    <p class="gj_vwinv_vat_duedate">Due Date : '.date('d F Y', strtotime($invoice_due_date)).'</p>
+                    <p class="gj_vwinv_vat_duedate">Due Date : '.gw_date('d F Y', gw_strtotime($invoice_due_date)).'</p>
                 </td>
                 <td style="border: 1px solid;">
                     <p class="gj_vwinv_no">No : '.$invoice_no.'</p>
@@ -206,7 +206,7 @@ while ($rowcheck = mysql_fetch_array($resulting)) {
                     <p class="gj_vwinv_cus_names">Company Name/Customer Name : '.$invoice_customer_name.'</p>
                     <p class="gj_vwinv_cus_names">Address : '.$invoice_customer_address.'</p>
                     <p class="gj_vwinv_ref_no">Contract No : '.$invoice_ref_no.'</p>
-                    <p class="gj_vwinv_prd">Period : '.date('d F Y', strtotime($invoice_billing_period_start)).' - '.date('d F Y', strtotime($invoice_billing_period_end)).'</p>
+                    <p class="gj_vwinv_prd">Period : '.gw_date('d F Y', gw_strtotime($invoice_billing_period_start)).' - '.gw_date('d F Y', gw_strtotime($invoice_billing_period_end)).'</p>
                 </td>
             </tr>
         </table>

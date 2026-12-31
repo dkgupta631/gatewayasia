@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -37,9 +37,9 @@ $checkcomplex='0';
         $result = mysql_query("SELECT * FROM tbl_lead_history where history_id=$leadhisid",$link);
         $row = mysql_fetch_array($result);
 
-          $checkcomplex=explode(',',$row['complex_details']);
-     $checksubdivision=explode(',',$row['subdivision_details']);
-     $checkunit=explode(',',$row['floor_details']);
+          $checkcomplex=gw_explode(',',$row['complex_details']);
+     $checksubdivision=gw_explode(',',$row['subdivision_details']);
+     $checkunit=gw_explode(',',$row['floor_details']);
      // $exemployee=explode(',',$row['employee_id']);
      // $exemployee=$row['employee_id'];
 
@@ -48,7 +48,7 @@ $checkcomplex='0';
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
     $sqlx= "DELETE FROM `tbl_lead_history` WHERE history_id = ".$_GET['delid'];
     mysql_query($sqlx,$link); 
     $delinfo = 'block';
@@ -232,7 +232,7 @@ $msg = "";
  $leadtype = mysql_query("SELECT tbl_lead_type.* FROM tbl_lead_type ORDER BY tbl_lead_type.lead_type_id DESC"); 
 
                         while($lead = mysql_fetch_array($leadtype)){ ?>
-    <option value="<?php echo $lead['lead_type_id']; ?>"<?php if($lead['lead_type_id']==$row['history_type']){echo "selected=selected";} ?>>
+    <option value="<?php echo $lead['lead_type_id']; ?>"<?php if(gw_eq($lead['lead_type_id'],$row['history_type'])){echo "selected=selected";} ?>>
                             <?php echo $lead['lead_name']; ?>
                           </option>
                         <?php } ?>
@@ -291,7 +291,7 @@ $msg = "";
                           </option>
                        <?php while($emp = mysql_fetch_array($employees)){ 
 ?>
-<option <?php if($exemployee == $emp['eid']){echo 'selected';}?>  value='<?php echo $emp['eid']; ?>'><?php echo $emp['e_name']; ?></option>
+<option <?php if(gw_eq($exemployee , $emp['eid'])){echo 'selected';}?>  value='<?php echo $emp['eid']; ?>'><?php echo $emp['e_name']; ?></option>
                       
   
     <?php 
@@ -336,7 +336,7 @@ if(isset($_GET['leadid'])){
                        $Stagetype = mysql_query("SELECT tbl_main_category_lead_history.* FROM tbl_main_category_lead_history ORDER BY tbl_main_category_lead_history.his_cat_id ASC"); 
 
                        while($staget = mysql_fetch_array($Stagetype)){ ?>
-    <option value="<?php echo $staget['his_cat_id']; ?>"<?php if($staget['his_cat_id']==$stageid){echo "selected";} ?>>
+    <option value="<?php echo $staget['his_cat_id']; ?>"<?php if(gw_eq($staget['his_cat_id'],$stageid)){echo "selected";} ?>>
                             <?php echo $staget['his_cat_code'].'-'.$staget['his_cat_name']; ?>
                           </option>
                         <?php }  ?>
@@ -372,7 +372,7 @@ if(isset($_GET['leadid'])){
 
 
     <ul class="submenu">
-      <li class="submenu-ebene1 link inactive"><?php echo $buildinga->name ?><!--<input id="complex_c<?= $i?>" class="entity" name="complex" type="checkbox" value="<?php echo $buildinga->bldid ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 70px;" <?php  if(in_array($buildinga->bldid, $checkcomplex)) { echo "checked='checked'"; } ?> />--></li>
+      <li class="submenu-ebene1 link inactive"><?php echo $buildinga->name ?><!--<input id="complex_c<?= $i?>" class="entity" name="complex" type="checkbox" value="<?php echo $buildinga->bldid ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 70px;" <?php  if(gw_in_array($buildinga->bldid, $checkcomplex)) { echo "checked='checked'"; } ?> />--></li>
       <li>
         <?php 
 
@@ -381,7 +381,7 @@ $j=1;
 while($build=mysql_fetch_object($result_all_floor_array))
 { ?>
         <ul class="submenu-ebene2">
-          <li class="inactive-ebene2"><?php echo $build->floor_no ?><!--<input id="subdivision_f<?= $j?>" name="subdivision" type="checkbox" class="entity" value="<?php echo $build->building_floor_id ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 80px;" <?php  if(in_array($build->building_floor_id, $checksubdivision)) { echo "checked='checked'"; } ?>/>--></li>
+          <li class="inactive-ebene2"><?php echo $build->floor_no ?><!--<input id="subdivision_f<?= $j?>" name="subdivision" type="checkbox" class="entity" value="<?php echo $build->building_floor_id ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 80px;" <?php  if(gw_in_array($build->building_floor_id, $checksubdivision)) { echo "checked='checked'"; } ?>/>--></li>
           <li>
             <?php 
 
@@ -392,7 +392,7 @@ $k=1;
 while($unit=mysql_fetch_object($result_unit))
 { ?>
             <ul class="submenu-ebene3">
-              <li class="link inactive"><?php echo $unit->unit_no ?><input id="unit_u<?= $i?>" name="unit" class="entity" type="checkbox" value="<?php echo $unit->uid ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 70px;" <?php  if(in_array($unit->uid, $checkunit)) { echo "checked='checked'"; } ?>/></li>
+              <li class="link inactive"><?php echo $unit->unit_no ?><input id="unit_u<?= $i?>" name="unit" class="entity" type="checkbox" value="<?php echo $unit->uid ?>" onchange="CopyAdd();" style="margin-top: -25px;margin-left: 70px;" <?php  if(gw_in_array($unit->uid, $checkunit)) { echo "checked='checked'"; } ?>/></li>
              
             </ul>
           <?php } ?>
@@ -429,7 +429,7 @@ while($unit=mysql_fetch_object($result_unit))
                        $Stagelevel1 = mysql_query("SELECT tbl_sub_category_lead_history.* FROM tbl_sub_category_lead_history WHERE tbl_sub_category_lead_history.his_main_cat_id='2'"); 
 
                        while($stagetl1 = mysql_fetch_array($Stagelevel1)){ ?>
-    <option value="<?php echo $stagetl1['his_sub_id']; ?>" <?php if($stagetl1['his_sub_id']==$stagerow->s1_txtstagelevel1){echo "selected";} ?> >
+    <option value="<?php echo $stagetl1['his_sub_id']; ?>" <?php if(gw_eq($stagetl1['his_sub_id'],$stagerow->s1_txtstagelevel1)){echo "selected";} ?> >
                             <?php echo $stagetl1['his_sub_code'].'-'.$stagetl1['his_sub_name']; ?>
                           </option>
                         <?php } ?>
@@ -465,7 +465,7 @@ while($unit=mysql_fetch_object($result_unit))
                        $objection = mysql_query("SELECT tbl_lowerlevel_lead_category.* FROM tbl_lowerlevel_lead_category WHERE tbl_lowerlevel_lead_category.l_cat_type='objection'"); 
 
                        while($obj11 = mysql_fetch_array($objection)){ ?>
-    <option value="<?php echo $obj11['l_cat_id']; ?>" <?php if($obj11['l_cat_id']==$stagerow->s2_txtobjection){echo "selected";} ?>>
+    <option value="<?php echo $obj11['l_cat_id']; ?>" <?php if(gw_eq($obj11['l_cat_id'],$stagerow->s2_txtobjection)){echo "selected";} ?>>
                             <?php echo $obj11['l_cat_code'].'-'.$obj11['l_cat_name']; ?>
                           </option>
                         <?php } ?>
@@ -513,7 +513,7 @@ while($unit=mysql_fetch_object($result_unit))
                        $requirement = mysql_query("SELECT tbl_lowerlevel_lead_category.* FROM tbl_lowerlevel_lead_category WHERE tbl_lowerlevel_lead_category.l_cat_type='requirement'"); 
 
                        while($rqnt11 = mysql_fetch_array($requirement)){ ?>
-    <option value="<?php echo $rqnt11['l_cat_id']; ?>" <?php if($rqnt11['l_cat_id']==$stagerow->s3_txtrequiremnt){echo "selected";} ?> >
+    <option value="<?php echo $rqnt11['l_cat_id']; ?>" <?php if(gw_eq($rqnt11['l_cat_id'],$stagerow->s3_txtrequiremnt)){echo "selected";} ?> >
                             <?php echo $rqnt11['l_cat_code'].'-'.$rqnt11['l_cat_name']; ?>
                           </option>
                         <?php } ?>
@@ -771,7 +771,7 @@ while($unit=mysql_fetch_object($result_unit))
 
        while($rowhis = mysql_fetch_array($resulthis)){
           
-          $empl=explode("','",$rowhis['employee_id']);
+          $empl=gw_explode("','",$rowhis['employee_id']);
 
 
 $empnme="";

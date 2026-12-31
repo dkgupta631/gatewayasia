@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -25,10 +25,10 @@ if (!isset($_SESSION['objLogin'])) {
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'", $link);
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -44,7 +44,7 @@ if (isset($_POST['add_ads'])) {
     $title = $_POST['ad_title'];
 
     //for image upload
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
 
         //print_r($_FILES['uploaded_file']);
         $img_name = $_FILES['uploaded_file']['name'];
@@ -172,7 +172,7 @@ input[type=submit]{
                             while ($result = mysql_fetch_array($row)) {
                                 $code = $result['maxid'];
                             }
-                            echo sprintf('%04d', ($code + 1));
+                            echo sprintf('%04d', (gw_num($code) + 1));
                             ?>" required readonly/>
                         </div>
 
@@ -229,11 +229,11 @@ input[type=submit]{
                             $building_ids = $_SESSION['building_ids'];
 
                             $result_complex = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
-                                                           WHERE b.bldid IN (" . implode(',', array_unique($building_ids)) . ") 
+                                                           WHERE b.bldid IN (" . gw_implode(',', gw_array_unique($building_ids)) . ") 
                                                            ORDER BY b.bldid ASC", $link);
 
                             while ($row_complex = mysql_fetch_array($result_complex)) { ?>
-                                <option value="<?php echo $row_complex['bldid']; ?>" <?php if (in_array($row_complex['bldid'], $selected_buildings)) { echo 'selected'; } ?>>
+                                <option value="<?php echo $row_complex['bldid']; ?>" <?php if (gw_in_array($row_complex['bldid'], $selected_buildings)) { echo 'selected'; } ?>>
                                     <?php echo $row_complex['name']; ?>
                                 </option>
                             <?php } 

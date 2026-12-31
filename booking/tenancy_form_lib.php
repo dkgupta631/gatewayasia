@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Tenancy Form (租赁意向书): booking data, defaults, save and upload.
  * Used by booking/tenancy_form.php (fill-in page) and booking/tenancy_form_preview.php.
  * Data is stored as JSON in tbl_tenancy_form.form_data (one row per booking). */
@@ -33,7 +33,7 @@ function tf_row($sql, $link) {
 // Booking (deal) + lead + unit details, scoped to the logged-in user unless super admin.
 function tf_load_context($checklist_id, $link) {
     $checklist_id = (int)$checklist_id;
-    if ($checklist_id <= 0) return false;
+    if (gw_num($checklist_id) <= 0) return false;
     $deal = tf_row("SELECT * FROM tbl_call_checklist WHERE call_checklist_id='$checklist_id' AND direct_lead=1", $link);
     if (!$deal) return false;
 
@@ -67,15 +67,15 @@ function tf_load_context($checklist_id, $link) {
 
 function tf_defaults($ctx) {
     $lead = $ctx['lead']; $unit = $ctx['unit']; $floor = $ctx['floor'];
-    $g = function ($a, $k) { return isset($a[$k]) ? trim($a[$k]) : ''; };
+    $g = function ($a, $k) { return isset($a[$k]) ? gw_trim($a[$k]) : ''; };
     // Floor records hold the unit code (e.g. OFF-17-13); the template wants just the floor (17F).
     $floor_no = $g($floor, 'floor_no');
     $code = $g($unit, 'unit_no') !== '' ? $g($unit, 'unit_no') : $floor_no;
     if (preg_match('/^[A-Za-z]+-(\d+)-/', $code, $fm)) $floor_no = (string)(int)$fm[1];
     elseif (!preg_match('/^\d+\s*F?$/i', $floor_no)) $floor_no = '';
     return array(
-        'form_date' => date('Y-m-d'),
-        'form_number' => 'TF-' . date('Y') . '-' . str_pad($ctx['checklist_id'], 5, '0', STR_PAD_LEFT),
+        'form_date' => gw_date('Y-m-d'),
+        'form_number' => 'TF-' . gw_date('Y') . '-' . str_pad($ctx['checklist_id'], 5, '0', STR_PAD_LEFT),
         'tenant_name' => $g($lead, 'checklist_name'),
         'tenant_representative' => $g($lead, 'guest_name'),
         'tenant_nationality' => $g($lead, 'lead_nationality'),
@@ -97,16 +97,16 @@ function tf_defaults($ctx) {
 }
 
 function tf_form_data($ctx) {
-    return array_merge(tf_defaults($ctx), $ctx['saved']);
+    return gw_array_merge(tf_defaults($ctx), $ctx['saved']);
 }
 
 function tf_upload($key, $existing, $images_only) {
     if (!isset($_FILES[$key]) || $_FILES[$key]['error'] == UPLOAD_ERR_NO_FILE) return $existing;
-    if ($_FILES[$key]['error'] != UPLOAD_ERR_OK || $_FILES[$key]['size'] > 5242880) return false;
+    if ($_FILES[$key]['error'] != UPLOAD_ERR_OK || gw_num($_FILES[$key]['size']) > 5242880) return false;
     $ext = strtolower(pathinfo($_FILES[$key]['name'], PATHINFO_EXTENSION));
     $allowed = $images_only ? array('jpg', 'jpeg', 'png', 'gif') : array('jpg', 'jpeg', 'png', 'gif', 'pdf');
-    if (!in_array($ext, $allowed)) return false;
-    if (in_array($ext, array('jpg', 'jpeg', 'png', 'gif')) && !@getimagesize($_FILES[$key]['tmp_name'])) return false;
+    if (!gw_in_array($ext, $allowed)) return false;
+    if (gw_in_array($ext, array('jpg', 'jpeg', 'png', 'gif')) && !@getimagesize($_FILES[$key]['tmp_name'])) return false;
     $dir = ROOT_PATH . TF_UPLOAD_DIR;
     if (!is_dir($dir)) mkdir($dir, 0755, true);
     $name = 'tenancy_' . str_replace('.', '', uniqid('', true)) . '.' . $ext;
@@ -119,7 +119,7 @@ function tf_save($ctx, $link) {
     if ($ctx['closed']) return array('ok' => false, 'error' => 'This tenancy form is closed and can no longer be edited.');
     $data = tf_form_data($ctx);
     foreach (tf_text_fields() as $k) {
-        if (isset($_POST[$k]) && is_string($_POST[$k])) $data[$k] = trim($_POST[$k]);
+        if (isset($_POST[$k]) && is_string($_POST[$k])) $data[$k] = gw_trim($_POST[$k]);
     }
     foreach (tf_upload_fields() as $k => $images_only) {
         if (!empty($_POST['remove_' . $k])) $data[$k] = '';

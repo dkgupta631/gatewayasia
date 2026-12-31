@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 include("../config.php");
 include("middleware.php");
@@ -90,12 +90,12 @@ function uploadImage($input_name) {
         mkdir($uploadDir, 0755, true);
     }
 
-    if ((!empty($_FILES[$input_name])) && ($_FILES[$input_name]['error'] == 0)) {
+    if ((!empty($_FILES[$input_name])) && (gw_num($_FILES[$input_name]['error']) == 0)) {
         $filename = basename($_FILES[$input_name]['name']);
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));  
         
         $valid_extensions = ['jpg', 'jpeg', 'png', 'gif'];
-        if (in_array($ext, $valid_extensions)) {
+        if (gw_in_array($ext, $valid_extensions)) {
             $newfilename = NewGuid() . '.' . $ext;
             $filepath = $uploadDir . $newfilename;
             if (move_uploaded_file($_FILES[$input_name]["tmp_name"], $filepath)) {
@@ -112,12 +112,12 @@ function uploadVoiceClip($input_name) {
         mkdir($uploadDir, 0755, true);
     }
 
-    if ((!empty($_FILES[$input_name])) && ($_FILES[$input_name]['error'] == 0)) {
+    if ((!empty($_FILES[$input_name])) && (gw_num($_FILES[$input_name]['error']) == 0)) {
         $filename = basename($_FILES[$input_name]['name']);
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));  
         
         $valid_extensions = ['mp3', 'wav', 'ogg', 'm4a'];
-        if (in_array($ext, $valid_extensions)) {
+        if (gw_in_array($ext, $valid_extensions)) {
             $newfilename = NewGuid() . '.' . $ext;
             $filepath = $uploadDir . $newfilename;
             if (move_uploaded_file($_FILES[$input_name]["tmp_name"], $filepath)) {
@@ -130,6 +130,6 @@ function uploadVoiceClip($input_name) {
 
 function NewGuid() {
     $s = strtoupper(md5(uniqid(rand(), true)));
-    return substr($s, 0, 8) . '-' . substr($s, 8, 4) . '-' . substr($s, 12, 4) . '-' . substr($s, 16, 4) . '-' . substr($s, 20);
+    return gw_substr($s, 0, 8) . '-' . gw_substr($s, 8, 4) . '-' . gw_substr($s, 12, 4) . '-' . gw_substr($s, 16, 4) . '-' . gw_substr($s, 20);
 }
 ?>

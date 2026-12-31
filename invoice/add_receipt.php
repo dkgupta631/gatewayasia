@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 require_once __DIR__.'/../contract/grouped_invoice_helpers.php';
@@ -23,7 +23,7 @@ function gateway_receipt_booking_context($booking,$party,$invoice,$link) {
         $a=(int)$inv['lead_id'];$b=(int)$inv['deal_id'];
         $res=mysql_query("SELECT h.checlist_his_id,h.checklist_forin_id FROM tbl_checklist_history h WHERE (h.checlist_his_id=$a AND (h.checklist_forin_id=$b OR h.checlist_his_id=$b OR $b=0)) OR (h.checlist_his_id=$b AND (h.checklist_forin_id=$a OR $a=0)) ORDER BY CASE WHEN h.checlist_his_id=$a THEN 0 ELSE 1 END LIMIT 1",$link);
         $keys=$res ? mysql_fetch_assoc($res) : false;if(!$keys)return false;
-        if(($booking && $booking!=(int)$keys['checlist_his_id']) || ($party && $party!=(int)$keys['checklist_forin_id'] && $party!=(int)$keys['checlist_his_id']))return false;
+        if(($booking && gw_num($booking)!=(int)$keys['checlist_his_id']) || ($party && gw_num($party)!=(int)$keys['checklist_forin_id'] && gw_num($party)!=(int)$keys['checlist_his_id']))return false;
         $booking=(int)$keys['checlist_his_id'];$party=(int)$keys['checklist_forin_id'];
     }
     if(!$booking || !$party)return false;
@@ -36,7 +36,7 @@ function gateway_receipt_booking_context($booking,$party,$invoice,$link) {
 function gateway_receipt_building_scope($alias) {
     $role = (int)$_SESSION['login_type'];
     if ($role === 1 && empty($_SESSION['building_ids'])) return '1=0';
-    if ($role > 5) { require_once __DIR__.'/../gw_staff_access.php'; return gw_staff_building_scope($alias.'.bldid'); }
+    if (gw_num($role) > 5) { require_once __DIR__.'/../gw_staff_access.php'; return gw_staff_building_scope($alias.'.bldid'); }
     return get_complex_query($alias);
 }
 
@@ -103,15 +103,15 @@ function gateway_receipt_lock_invoice($id, $fallback_building, $link) {
 }
 
 function gateway_receipt_amount($value) {
-    if (!is_numeric($value) || !is_finite((float)$value) || round((float)$value, 2) <= 0) {
+    if (!gw_is_numeric($value) || !is_finite((float)$value) || gw_round((float)$value, 2) <= 0) {
         throw new DomainException('Enter the amount paid for the selected invoice.');
     }
-    return round((float)$value, 2);
+    return gw_round((float)$value, 2);
 }
 
 function gateway_receipt_posted_invoice($selected) {
-    $id = is_array($selected) && count($selected) === 1
-        ? filter_var(reset($selected), FILTER_VALIDATE_INT, array('options'=>array('min_range'=>1))) : false;
+    $id = is_array($selected) && gw_count($selected) === 1
+        ? filter_var(gw_reset($selected), FILTER_VALIDATE_INT, array('options'=>array('min_range'=>1))) : false;
     if ($id === false) throw new DomainException('Select one invoice for this receipt.');
     return $id;
 }
@@ -120,36 +120,36 @@ function gateway_receipt_next_number($user_id, $link) {
     $user_id = (int)$user_id;
     $settings = mysql_fetch_assoc(gateway_receipt_query("SELECT prefix,scode FROM prefix_settings
         WHERE menu_name='invoice' AND uid=$user_id LIMIT 1", $link));
-    $base = ($settings && $settings['prefix'] !== '' ? $settings['prefix'] : 'PAY').'/'.date('Y').'-';
+    $base = ($settings && $settings['prefix'] !== '' ? $settings['prefix'] : 'PAY').'/'.gw_date('Y').'-';
     $prefix = mysql_real_escape_string($base, $link);
     $suffix = "SUBSTRING(receipt_no, CHAR_LENGTH('$prefix')+1)";
     $sequence = mysql_fetch_assoc(gateway_receipt_query("SELECT MAX(CAST($suffix AS UNSIGNED)) AS last_number FROM receipt
         WHERE LEFT(receipt_no, CHAR_LENGTH('$prefix'))='$prefix' AND $suffix REGEXP '^[0-9]+$'", $link));
-    $start = $settings ? max(1, (int)$settings['scode']) : 1;
-    return $base.sprintf('%06d', max($start, (int)$sequence['last_number'] + 1));
+    $start = $settings ? gw_max(1, (int)$settings['scode']) : 1;
+    return $base.sprintf('%06d', gw_max($start, (int)$sequence['last_number'] + 1));
 }
 
 function gateway_receipt_fields($fields, $link) {
     $assignments = array();
     foreach ($fields as $field => $value) $assignments[] = $field."='".mysql_real_escape_string((string)$value, $link)."'";
-    return implode(',', $assignments);
+    return gw_implode(',', $assignments);
 }
 
 function gateway_receipt_check_payment($invoice, $payment, $previous_receipt_id, $link) {
     if ((int)$invoice['is_delete'] === 1) throw new DomainException('Payments cannot be changed on a void invoice.');
     $other_payments = gateway_invoice_payment_total((int)$invoice['invoice_id'], $link, $previous_receipt_id);
-    $available = round(max(0, (float)$invoice['invoice_net_total'] - $other_payments), 2);
-    if ($payment > $available) throw new DomainException('The payment exceeds the outstanding invoice balance.');
+    $available = gw_round(gw_max(0, (float)$invoice['invoice_net_total'] - gw_num($other_payments)), 2);
+    if (gw_rel($payment , '>',  $available)) throw new DomainException('The payment exceeds the outstanding invoice balance.');
 }
 
 function gateway_receipt_refresh_balances($invoice, $link) {
     $invoice_id = (int)$invoice['invoice_id'];
     $paid = gateway_invoice_payment_total($invoice_id, $link);
-    $balance = round(max(0, (float)$invoice['invoice_net_total'] - $paid), 2);
-    $status = $balance <= 0 ? 2 : ($paid > 0 ? 3 : 1);
+    $balance = gw_round(gw_max(0, (float)$invoice['invoice_net_total'] - gw_num($paid)), 2);
+    $status = gw_num($balance) <= 0 ? 2 : (gw_num($paid) > 0 ? 3 : 1);
     $complete = $status === 2 ? 1 : 2;
-    $paid_sql = number_format($paid, 2, '.', '');
-    $balance_sql = number_format($balance, 2, '.', '');
+    $paid_sql = gw_number_format($paid, 2, '.', '');
+    $balance_sql = gw_number_format($balance, 2, '.', '');
     gateway_receipt_query("UPDATE invoice SET receipt_amount=$paid_sql, balance_amount=$balance_sql, status=$status,
         invoice_complete=$complete WHERE invoice_id=$invoice_id", $link);
 
@@ -157,7 +157,7 @@ function gateway_receipt_refresh_balances($invoice, $link) {
 }
 
 function gateway_receipt_save($posted, $receipt_id, $user_type, $user_id, $link) {
-    $existing = $receipt_id > 0;
+    $existing = gw_num($receipt_id) > 0;
     $lock = '';
     $lock_held = false;
     $transaction = false;
@@ -176,15 +176,15 @@ function gateway_receipt_save($posted, $receipt_id, $user_type, $user_id, $link)
         $amounts = isset($posted['amount_paid']) && is_array($posted['amount_paid']) ? $posted['amount_paid'] : array();
         $fields = array_intersect_key($posted, array('receipt_payment_method'=>true, 'receipt_remarks'=>true));
         if (!$existing || !empty($posted['receipt_date'])) {
-            $timestamp = empty($posted['receipt_date']) ? time() : strtotime($posted['receipt_date']);
+            $timestamp = empty($posted['receipt_date']) ? time() : gw_strtotime($posted['receipt_date']);
             if ($timestamp === false) throw new DomainException('Enter a valid receipt date.');
-            $fields['receipt_date'] = $fields['receipt_due_date'] = date('Y-m-d', $timestamp);
+            $fields['receipt_date'] = $fields['receipt_due_date'] = gw_date('Y-m-d', $timestamp);
         }
 
         if ($existing) {
             $receipt = gateway_receipt_find_for_edit($receipt_id, $link);
             $initial = gateway_receipt_allocations($receipt_id, $link);
-            $has_single = count($initial) === 1 && (int)$initial[0]['invoice_id'] > 0;
+            $has_single = gw_count($initial) === 1 && (int)$initial[0]['invoice_id'] > 0;
             if ($has_single) {
                 $invoice_id = (int)$initial[0]['invoice_id'];
                 if (!empty($selected) && gateway_receipt_posted_invoice($selected) !== $invoice_id) {
@@ -195,25 +195,25 @@ function gateway_receipt_save($posted, $receipt_id, $user_type, $user_id, $link)
             gateway_receipt_query("SELECT receipt_id FROM receipt WHERE receipt_id=$receipt_id FOR UPDATE", $link);
             $receipt = gateway_receipt_find_for_edit($receipt_id, $link);
             $allocations = gateway_receipt_allocations($receipt_id, $link);
-            if ($has_single && (count($allocations) !== 1 || $allocations[0]['receipt_detail_id'] !== $initial[0]['receipt_detail_id']
+            if ($has_single && (gw_count($allocations) !== 1 || $allocations[0]['receipt_detail_id'] !== $initial[0]['receipt_detail_id']
                 || (int)$allocations[0]['invoice_id'] !== $invoice_id)) {
                 throw new DomainException('The receipt allocations changed. Reload the receipt and try again.');
             }
 
             $payment_changed = false;
-            if ($has_single && !empty($selected) && isset($amounts[key($selected)])) {
-                $submitted = $amounts[key($selected)];
-                $old_amount = round((float)$allocations[0]['amount_paid'], 2);
-                $original = isset($posted['original_amount_paid']) && is_numeric($posted['original_amount_paid'])
-                    ? round((float)$posted['original_amount_paid'], 2) : round((float)$initial[0]['amount_paid'], 2);
+            if ($has_single && !empty($selected) && isset($amounts[gw_key($selected)])) {
+                $submitted = $amounts[gw_key($selected)];
+                $old_amount = gw_round((float)$allocations[0]['amount_paid'], 2);
+                $original = isset($posted['original_amount_paid']) && gw_is_numeric($posted['original_amount_paid'])
+                    ? gw_round((float)$posted['original_amount_paid'], 2) : gw_round((float)$initial[0]['amount_paid'], 2);
                 // Keep the original allocation row so adjustment references remain valid.
-                if (!is_numeric($submitted) || round((float)$submitted, 2) !== $original) {
+                if (!gw_is_numeric($submitted) || gw_round((float)$submitted, 2) !== $original) {
                     if ($old_amount !== $original) {
                         throw new DomainException('The payment changed. Reload the receipt and try again.');
                     }
                     $payment = gateway_receipt_amount($submitted);
                     gateway_receipt_check_payment($invoice, $payment, $receipt_id, $link);
-                    $payment_value = number_format($payment, 2, '.', '');
+                    $payment_value = gw_number_format($payment, 2, '.', '');
                     $detail_id = (int)$allocations[0]['receipt_detail_id'];
                     gateway_receipt_query("UPDATE receipt_details SET amount_paid=$payment_value WHERE receipt_detail_id=$detail_id", $link);
                     $fields['receipt_net_amount_paid'] = $payment_value;
@@ -226,7 +226,7 @@ function gateway_receipt_save($posted, $receipt_id, $user_type, $user_id, $link)
             if ($payment_changed) gateway_receipt_refresh_balances($invoice, $link);
         } else {
             $invoice_id = gateway_receipt_posted_invoice($selected);
-            $key = key($selected);
+            $key = gw_key($selected);
             $payment = gateway_receipt_amount(isset($amounts[$key]) ? $amounts[$key] : '');
             $booking = gateway_receipt_booking_context(isset($posted['deal_id']) ? $posted['deal_id'] : 0,
                 $posted['lead_id'], $invoice_id, $link);
@@ -236,22 +236,22 @@ function gateway_receipt_save($posted, $receipt_id, $user_type, $user_id, $link)
             $assigned = gateway_receipt_query("SELECT a.invoice_id FROM invoice a WHERE a.invoice_id=$invoice_id AND $scope", $link);
             if (!mysql_num_rows($assigned)) throw new DomainException('The selected invoice does not belong to this contract.');
             gateway_receipt_check_payment($invoice, $payment, 0, $link);
-            $payment_value = number_format($payment, 2, '.', '');
-            $fields += array(
+            $payment_value = gw_number_format($payment, 2, '.', '');
+            $fields = gw_num($fields) + gw_num( array(
                 'receipt_no'=>gateway_receipt_next_number($user_id, $link), 'invoice_no'=>$invoice_id,
                 'lead_id'=>(int)$booking['checklist_forin_id'], 'deal_id'=>(int)$booking['checlist_his_id'],
-                'receipt_ref_no'=>$posted['receipt_ref_no'], 'receipt_customer_name'=>trim($booking['checklist_salutation'].' '.$booking['checklist_name']),
+                'receipt_ref_no'=>$posted['receipt_ref_no'], 'receipt_customer_name'=>gw_trim($booking['checklist_salutation'].' '.$booking['checklist_name']),
                 'receipt_customer_address'=>$booking['lead_address'], 'receipt_customer_contact'=>$booking['checklist_contact_no'],
                 'receipt_complex'=>(int)$booking['histor_building'], 'receipt_sub_division'=>(int)$booking['history_floor'],
                 'receipt_unit'=>(int)$booking['history_unit'], 'receipt_net_amount_paid'=>$payment_value,
                 'created_user_type'=>$user_type, 'created_user'=>$user_id
-            );
+            ));
             gateway_receipt_query('INSERT INTO receipt SET '.gateway_receipt_fields($fields, $link), $link);
             $receipt_id = mysql_insert_id($link);
             gateway_receipt_query("INSERT INTO receipt_details (receipt_id,invoice_id,amount_paid)
                 VALUES ($receipt_id,$invoice_id,$payment_value)", $link);
             gateway_receipt_refresh_balances($invoice, $link);
-            $receipt = $fields + array('receipt_id'=>$receipt_id, 'invoice_code'=>$invoice['invoice_no']);
+            $receipt = gw_num($fields) + array('receipt_id'=>$receipt_id, 'invoice_code'=>$invoice['invoice_no']);
         }
         // Receipt template: one of those offered for this invoice (biller profile); a multi-invoice receipt keeps its own.
         if (isset($posted['receipt_template']) && gateway_receipt_template_supported($link)
@@ -274,7 +274,7 @@ function gateway_receipt_save($posted, $receipt_id, $user_type, $user_id, $link)
 $form_url = WEB_URL . "invoice/add_receipt.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $created_user_type = 0;
 $created_user = 0;
@@ -292,16 +292,16 @@ $invoice_id = 0;
 $receipt_ref_no = 0;
 $deal_id = 0;
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = $_GET['lead_id'];
 }
 
-if(isset($_GET['inv_id']) && $_GET['inv_id'] != '' && $_GET['inv_id'] > 0){
+if(isset($_GET['inv_id']) && $_GET['inv_id'] != '' && gw_num($_GET['inv_id']) > 0){
     $invoice_id = $_GET['inv_id'];
 }
 
 $receipt_id='';
-$receipt_date=date('Y-m-d');
+$receipt_date=gw_date('Y-m-d');
 $receipt_due_date='';
 $receipt_customer_name='';
 $receipt_customer_address='';
@@ -356,14 +356,14 @@ if (isset($_POST['lead_id'])) {
                   <h4 style="color: white;margin-top: 0px;">'.$hd_ln.'</h4>
 
                   <p>Payment Receipt #  : '.$saved['receipt_no'].'</p>
-                  <p>Payment Date  : '.date('d-m-Y', strtotime($saved['receipt_date'])).'</p>
+                  <p>Payment Date  : '.gw_date('d-m-Y', gw_strtotime($saved['receipt_date'])).'</p>
                   <p>Tenant Name : '.$saved['receipt_customer_name'].'</p>
                   <p>Premises  : '.$_POST['complex'].'</p>
                   <p>Unit number  : '.$_POST['unit_name'].'</p>
                   <p>Payment Mode  : '.$_POST['receipt_payment_method'].'</p>
                   <p>Description  : '.$_POST['receipt_remarks'].'</p>
                   <p>Being Payment for: Invoice No.  : '.$saved['invoice_code'].'</p>
-                  <p>Total Amount Received  : $ '.round($saved['receipt_net_amount_paid'], 2).'</p>
+                  <p>Total Amount Received  : $ '.gw_round($saved['receipt_net_amount_paid'], 2).'</p>
 
                   <p></p>
 
@@ -412,11 +412,11 @@ if ($requested_receipt_id) {
         $allocations = gateway_receipt_allocations($requested_receipt_id, $link);
     } catch (Exception $exception) {
         http_response_code(404);
-        echo '<p class="alert alert-warning">'.htmlspecialchars($exception->getMessage(), ENT_QUOTES, 'UTF-8').'</p>';
+        echo '<p class="alert alert-warning">'.gw_htmlspecialchars($exception->getMessage(), ENT_QUOTES, 'UTF-8').'</p>';
         include '../footer.php';
         exit;
     }
-    $legacy_receipt_allocations = count($allocations) !== 1 || (int)$allocations[0]['invoice_id'] <= 0;
+    $legacy_receipt_allocations = gw_count($allocations) !== 1 || (int)$allocations[0]['invoice_id'] <= 0;
   $receipt_id=$rowcheck['receipt_id'];
   $receipt_no=$rowcheck['receipt_no'];
   $lead_id=$rowcheck['lead_id'];
@@ -449,10 +449,10 @@ if ($requested_receipt_id) {
         $form_booking = isset($_POST['deal_id']) ? (int)$_POST['deal_id'] : 0;
         $lead_id = (int)$_POST['lead_id'];
         $invoice_id = isset($_POST['invoice_id']) ? (int)$_POST['invoice_id'] : 0;
-        $posted_date = isset($_POST['receipt_date']) ? strtotime($_POST['receipt_date']) : false;
-        if ($posted_date !== false) $receipt_date = date('Y-m-d', $posted_date);
+        $posted_date = isset($_POST['receipt_date']) ? gw_strtotime($_POST['receipt_date']) : false;
+        if ($posted_date !== false) $receipt_date = gw_date('Y-m-d', $posted_date);
         if (isset($_POST['receipt_payment_method'])) $receipt_payment_method = $_POST['receipt_payment_method'];
-        if (isset($_POST['receipt_remarks'])) $receipt_remarks = htmlspecialchars($_POST['receipt_remarks'], ENT_QUOTES, 'UTF-8');
+        if (isset($_POST['receipt_remarks'])) $receipt_remarks = gw_htmlspecialchars($_POST['receipt_remarks'], ENT_QUOTES, 'UTF-8');
     }
     $row_deal=gateway_receipt_booking_context($form_booking,$lead_id,$invoice_id,$link);
 
@@ -565,7 +565,7 @@ if ($requested_receipt_id) {
 @media(max-width:991px){.gw-rc-top{grid-template-columns:minmax(0,1fr);gap:0}}
 @media(max-width:600px){.gw-rc-grid{grid-template-columns:minmax(0,1fr)}.gw-rc-head{flex-wrap:wrap}.gw-rc-no{margin-left:0}.gw-rc-actions .gw-rc-btn{flex:1 1 auto}}
 </style>
-<?php $gw_h = function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8', false); }; ?>
+<?php $gw_h = function ($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8', false); }; ?>
 <section class="content-header">
   <h1>Receipt</h1>
   <ol class="breadcrumb">
@@ -629,8 +629,8 @@ if ($requested_receipt_id) {
                     <label for="status">Status</label>
                     <select name="status" id="status">
                         <option value="">Select Status</option>
-                        <option <?php if($status==1){echo 'selected';}?> value="1">Open</option>
-                        <option <?php if($status==2){echo 'selected';}?> value="2">Close</option>
+                        <option <?php if(gw_num($status)==1){echo 'selected';}?> value="1">Open</option>
+                        <option <?php if(gw_num($status)==2){echo 'selected';}?> value="2">Close</option>
                     </select>
                 </div>
                 <div class="gw-rc-wide">
@@ -645,7 +645,7 @@ if ($requested_receipt_id) {
             <dl class="gw-rc-customer">
                 <?php foreach (array('Name'=>$receipt_customer_name, 'Address'=>$receipt_customer_address, 'Contact No'=>$receipt_customer_contact,
                     'Complex'=>$complex, 'Sub Division'=>$sub_division, 'Unit'=>$unit_name) as $gw_label => $gw_value) { ?>
-                    <div><dt><?php echo $gw_label; ?></dt><dd><?php echo trim((string)$gw_value) !== '' ? $gw_h($gw_value) : '-'; ?></dd></div>
+                    <div><dt><?php echo $gw_label; ?></dt><dd><?php echo gw_trim((string)$gw_value) !== '' ? $gw_h($gw_value) : '-'; ?></dd></div>
                 <?php } ?>
             </dl>
         </div>
@@ -683,8 +683,8 @@ if ($requested_receipt_id) {
                                     while ($result_ids && ($value = mysql_fetch_assoc($result_ids))) {
                                         $invoice_key = (int)$value['invoice_id'];
                                         $recorded_paid = $requested_receipt_id ? (float)$value['amount_paid'] : 0;
-                                        $available = round(max(0, (float)$value['invoice_net_total'] - (float)$value['allocated'] + $recorded_paid), 2); ?>
-                                        <tr data-invoice="<?php echo $invoice_key; ?>" data-templates="<?php echo htmlspecialchars(json_encode(gateway_receipt_invoice_templates($invoice_key, $gw_receipt_template_stored, $link)), ENT_QUOTES, 'UTF-8'); ?>">
+                                        $available = gw_round(gw_max(0, (float)$value['invoice_net_total'] - (float)$value['allocated'] + gw_num($recorded_paid)), 2); ?>
+                                        <tr data-invoice="<?php echo $invoice_key; ?>" data-templates="<?php echo gw_htmlspecialchars(json_encode(gateway_receipt_invoice_templates($invoice_key, $gw_receipt_template_stored, $link)), ENT_QUOTES, 'UTF-8'); ?>">
                                             <td>
                                                 <?php if (!$legacy_receipt_allocations) { ?>
                                                     <input type="checkbox" <?php if ($requested_receipt_id || mysql_num_rows($result_ids) === 1) echo 'checked'; ?>
@@ -693,22 +693,22 @@ if ($requested_receipt_id) {
                                                         <?php if ($requested_receipt_id) echo 'disabled'; ?>>
                                                     <?php if ($requested_receipt_id) { ?>
                                                         <input type="hidden" name="invoice_dets_id[<?php echo $invoice_key; ?>]" value="<?php echo $invoice_key; ?>">
-                                                        <input type="hidden" name="original_amount_paid" value="<?php echo number_format($recorded_paid, 2, '.', ''); ?>">
+                                                        <input type="hidden" name="original_amount_paid" value="<?php echo gw_number_format($recorded_paid, 2, '.', ''); ?>">
                                                     <?php } ?>
                                                 <?php } ?>
                                             </td>
-                                            <td><?php echo htmlspecialchars($value['invoice_no'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                            <td><?php echo gw_htmlspecialchars($value['invoice_no'], ENT_QUOTES, 'UTF-8'); ?></td>
                                             <td><?php echo gateway_invoice_format_date($value['invoice_due_date'], 'd F Y'); ?></td>
                                             <td><?php $statuses = array(1=>'Unpaid',2=>'Paid',3=>'Partial'); echo isset($statuses[$value['status']]) ? $statuses[$value['status']] : ''; ?></td>
-                                            <td>$ <?php echo number_format((float)$value['invoice_net_total'], 2); ?></td>
-                                            <td class="gw-rc-paid">$ <?php echo number_format(max(0, (float)$value['allocated'] - $recorded_paid), 2); ?></td>
-                                            <td class="gw-rc-due">$ <span class="gj_recp_amt"><?php echo number_format($available, 2, '.', ''); ?></span></td>
+                                            <td>$ <?php echo gw_number_format((float)$value['invoice_net_total'], 2); ?></td>
+                                            <td class="gw-rc-paid">$ <?php echo gw_number_format(gw_max(0, (float)$value['allocated'] - gw_num($recorded_paid)), 2); ?></td>
+                                            <td class="gw-rc-due">$ <span class="gj_recp_amt"><?php echo gw_number_format($available, 2, '.', ''); ?></span></td>
                                             <td>
                                                 <?php if ($legacy_receipt_allocations) { ?>
-                                                    $ <?php echo number_format($recorded_paid, 2); ?>
+                                                    $ <?php echo gw_number_format($recorded_paid, 2); ?>
                                                 <?php } else { ?>
                                                     <input type="text" name="amount_paid[<?php echo $invoice_key; ?>]" class="gj_recp_itm_rate"
-                                                        value="<?php echo number_format($requested_receipt_id ? $recorded_paid : $available, 2, '.', ''); ?>">
+                                                        value="<?php echo gw_number_format($requested_receipt_id ? $recorded_paid : $available, 2, '.', ''); ?>">
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -734,7 +734,7 @@ if ($requested_receipt_id) {
                                 <option value="">Select Payment Mode</option>
                                 <?php $inv_pm_result = mysql_query("SELECT * FROM payment_modes WHERE is_active=1 order by pay_mode_id ASC ",$link);
                                 while($inv_pm_row = mysql_fetch_array($inv_pm_result)){ ?>
-                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if($receipt_payment_method==$inv_pm_row['mode_name']){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
+                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if(gw_eq($receipt_payment_method,$inv_pm_row['mode_name'])){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
                                 <?php } ?>
                             </select>
             </div>
@@ -742,27 +742,27 @@ if ($requested_receipt_id) {
                 <label>User Stamp</label>
 <?php  
                               if($created_user && $created_user_type) {
-                                if($created_user_type == 1) {
+                                if(gw_num($created_user_type) == 1) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_admin WHERE aid =".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['name'].' (Developer)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 2) {
+                                } else if(gw_num($created_user_type) == 2) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_owner WHERE ownid =".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['o_name'].' (Owner)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 3) {
+                                } else if(gw_num($created_user_type) == 3) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_employee WHERE eid = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['e_name'].' (Employee)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 4) {
+                                } else if(gw_num($created_user_type) == 4) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_rent WHERE rid = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['r_full_name'].' (Renter)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 5) {
+                                } else if(gw_num($created_user_type) == 5) {
                                   $sql_usr=mysql_query("SELECT * FROM tblsuper_admin WHERE user_id = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['name'].' (Super Admin)" name="crte_user">';

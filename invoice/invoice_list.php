@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -29,7 +29,7 @@ if(!isset($_SESSION['objLogin'])){
 $inv_stas = [1,2,3];
 
 $hs_del_qry = '';
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   $hs_del_qry=" AND a.is_delete<>1";
 }
 
@@ -39,12 +39,12 @@ $invs = [];
 if(isset($_GET['rec_id']) && $_GET['rec_id']) {
   $rec_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.receipt_id='$_GET[rec_id]'");
   while ($rec_all_row = mysql_fetch_array($rec_all_qry)) {
-    array_push($invs, $rec_all_row['invoice_id']);
+    gw_array_push($invs, $rec_all_row['invoice_id']);
   }
 }
 
-if(sizeof($invs) != 0) {
-  $inv_id_qry = " AND a.invoice_id IN (" . implode(',', $invs) . ")";
+if(gw_count($invs) != 0) {
+  $inv_id_qry = " AND a.invoice_id IN (" . gw_implode(',', $invs) . ")";
 }
 
 $available_credit_limit = 0;
@@ -52,7 +52,7 @@ $inv_net_total = 0;
 $rec_total = 0;
 $out_stand_bal = 0;
   
-$gateway_invoice_booking_id = isset($_GET['deal_id']) ? max(0, (int)$_GET['deal_id']) : 0;
+$gateway_invoice_booking_id = isset($_GET['deal_id']) ? gw_max(0, (int)$_GET['deal_id']) : 0;
 // Invoice keys differ between current automatic invoices and legacy manual invoices.
 $gateway_invoice_booking_join = " LEFT JOIN tbl_checklist_history gateway_current_booking ON gateway_current_booking.checlist_his_id=a.lead_id
   AND (a.deal_id=gateway_current_booking.checklist_forin_id OR a.deal_id=gateway_current_booking.checlist_his_id OR COALESCE(a.deal_id,0)=0)
@@ -69,11 +69,11 @@ if(isset($_GET['auto_invoice_uid'])){
     $gateway_invoice_booking_where.=$gateway_schedule_filter;
 }
 $deal_id = $gateway_invoice_booking_id;
-$result_iv = mysql_query("SELECT a.* FROM invoice as a ".$gateway_invoice_booking_join." WHERE ".$gateway_invoice_booking_where." AND a.status IN (" . implode(',', $inv_stas) . ")".$hs_del_qry.$inv_id_qry);
+$result_iv = mysql_query("SELECT a.* FROM invoice as a ".$gateway_invoice_booking_join." WHERE ".$gateway_invoice_booking_where." AND a.status IN (" . gw_implode(',', $inv_stas) . ")".$hs_del_qry.$inv_id_qry);
 while($row_iv = mysql_fetch_array($result_iv)){
-  $inv_net_total = $inv_net_total + $row_iv['invoice_net_total'];
+  $inv_net_total = gw_num($inv_net_total) + gw_num($row_iv['invoice_net_total']);
 
-  $rec_total = $rec_total + array_sum(gateway_invoice_payments($row_iv['invoice_id'], $link));
+  $rec_total = gw_num($rec_total) + gw_num(gw_array_sum(gateway_invoice_payments($row_iv['invoice_id'], $link)));
 
 
 }
@@ -81,18 +81,18 @@ while($row_iv = mysql_fetch_array($result_iv)){
 if($deal_id) {
   $inv_acl_qry = mysql_query("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id='$deal_id'");
   if ($inv_acl_row = mysql_fetch_array($inv_acl_qry)) {
-    $available_credit_limit = $available_credit_limit + $inv_acl_row['available_credit_limit'];
+    $available_credit_limit = gw_num($available_credit_limit) + gw_num($inv_acl_row['available_credit_limit']);
   }
 }
 
 
-$out_stand_bal = $inv_net_total - $rec_total;
+$out_stand_bal = gw_num($inv_net_total) - gw_num($rec_total);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Invoice'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -109,13 +109,13 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Invoice'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -133,13 +133,13 @@ if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
   $delinfo = 'block';
 }
 
-if(isset($_GET['v_id']) && $_GET['v_id'] != '' && $_GET['v_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['v_id']) && $_GET['v_id'] != '' && gw_num($_GET['v_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Invoice'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -172,15 +172,15 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
   <h1>Invoice</h1>
 
   <div class="gj_inv_amt_dets fs_">
-    <span class="gj_inv_bal label label-success">Total Invoice Amount : $ <?php echo number_format((float)$inv_net_total, 2, '.', ','); ?></span>
+    <span class="gj_inv_bal label label-success">Total Invoice Amount : $ <?php echo gw_number_format((float)$inv_net_total, 2, '.', ','); ?></span>
 
-    <span class="gj_rec_bal label label-warning">Total Receipt Amount Paid : $ <?php echo number_format((float)$rec_total, 2, '.', ','); ?></span>
+    <span class="gj_rec_bal label label-warning">Total Receipt Amount Paid : $ <?php echo gw_number_format((float)$rec_total, 2, '.', ','); ?></span>
 
-    <span class="gj_out_bal label label-danger">Total Over Due Amount : $ <?php echo number_format((float)$out_stand_bal, 2, '.', ','); ?></span>
+    <span class="gj_out_bal label label-danger">Total Over Due Amount : $ <?php echo gw_number_format((float)$out_stand_bal, 2, '.', ','); ?></span>
 
-    <span class="gj_cct_bal label label-default">Credits in Contract : $ <?php echo number_format((float)$available_credit_limit, 2, '.', ','); ?></span>
+    <span class="gj_cct_bal label label-default">Credits in Contract : $ <?php echo gw_number_format((float)$available_credit_limit, 2, '.', ','); ?></span>
 
-    <span class="gj_acl_bal label label-primary">Available Credits : $ <?php echo number_format((float)($available_credit_limit - $out_stand_bal), 2, '.', ','); ?></span>
+    <span class="gj_acl_bal label label-primary">Available Credits : $ <?php echo gw_number_format((float)(gw_num($available_credit_limit) - gw_num($out_stand_bal)), 2, '.', ','); ?></span>
   </div>
 
   <ol class="breadcrumb">
@@ -189,11 +189,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
   <li class="active">Invoice List</li>
   </ol>
   <div class="topbackplusaddzzq gj_gen_invs">
-    <?php if(isset($_GET['deal_id']) && $_GET['deal_id'] != '' && $_GET['deal_id'] > 0){ 
+    <?php if(isset($_GET['deal_id']) && $_GET['deal_id'] != '' && gw_num($_GET['deal_id']) > 0){ 
       $res_qry_ck = mysql_query("SELECT a.*, b.* FROM tbl_checklist_history as a LEFT JOIN tbl_contract as b ON a.checlist_his_id = b.contract_booking_id where a.checklist_forin_id=".$_GET['deal_id']);
       $res_row_ck = mysql_fetch_array($res_qry_ck);
       ?>
-        <?php if(($res_row_ck['contract_extension'] == 2) || ($res_row_ck['c_status'] == 3)){ ?>
+        <?php if((gw_num($res_row_ck['contract_extension']) == 2) || (gw_num($res_row_ck['c_status']) == 3)){ ?>
           <a class="btn btn-primary gj_add_invs_but" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Generate Invoice">Generate Invoice</a>
         <?php } else { ?>
           <a class="btn btn-primary gj_add_invs_but" data-toggle="tooltip" href="<?php echo WEB_URL . 'invoice/add_invoice.php?deal_id=' . $_GET['deal_id'] . '&lead_id=' . $_GET['lead_id']; ?>" data-original-title="Generate Invoice">Generate Invoice</a>
@@ -302,12 +302,12 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
             <?php 
               $lead_id = 0;
-              if(isset($_GET['deal_id']) && $_GET['deal_id'] != '' && $_GET['deal_id'] > 0){
+              if(isset($_GET['deal_id']) && $_GET['deal_id'] != '' && gw_num($_GET['deal_id']) > 0){
                 $lead_id = $_GET['deal_id'];
               }
 
               $his_ststs = ['confirmed', 'reserved'];
-              $his_ststs = implode("','", $his_ststs);
+              $his_ststs = gw_implode("','", $his_ststs);
 
               $result_deal = mysql_query("SELECT tbl_checklist_history.*,tbl_call_checklist.*,tbl_add_unit.unit_no,tbl_add_admin.name as dev_name,tbl_add_building_info.name as complex,tbl_add_floor.floor_no as sub_division FROM tbl_checklist_history LEFT JOIN tbl_add_unit ON tbl_checklist_history.history_unit=tbl_add_unit.uid LEFT JOIN tbl_call_checklist ON tbl_checklist_history.checklist_forin_id=tbl_call_checklist.call_checklist_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid=tbl_checklist_history.histor_building LEFT JOIN tbl_add_admin ON tbl_add_admin.aid=tbl_add_building_info.ownername LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id=tbl_checklist_history.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id WHERE tbl_checklist_history.checlist_his_id='$lead_id' AND tbl_checklist_history.history_status IN ('".$his_ststs."') and $_g_cmplx_qry ORDER BY tbl_checklist_history.checlist_his_id DESC LIMIT 1",$link);
               $row_deal = mysql_fetch_array($result_deal);
@@ -364,14 +364,14 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           <tbody id="searchchecklist">
             <?php
             
-        $result = mysql_query("SELECT a.*, ".$gateway_invoice_booking_expression." AS invoice_booking_id, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no,tbl_contract.available_credit_limit FROM invoice as a ".$gateway_invoice_booking_join." LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = ".$gateway_invoice_booking_expression." WHERE ".$gateway_invoice_booking_where." AND a.status IN (" . implode(',', $inv_stas) . ")".$hs_del_qry.$inv_id_qry);
+        $result = mysql_query("SELECT a.*, ".$gateway_invoice_booking_expression." AS invoice_booking_id, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no,tbl_contract.available_credit_limit FROM invoice as a ".$gateway_invoice_booking_join." LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = ".$gateway_invoice_booking_expression." WHERE ".$gateway_invoice_booking_where." AND a.status IN (" . gw_implode(',', $inv_stas) . ")".$hs_del_qry.$inv_id_qry);
         
         while($row = mysql_fetch_array($result)){
           $res_qry = mysql_query("SELECT a.*, b.* FROM tbl_checklist_history as a LEFT JOIN tbl_contract as b ON a.checlist_his_id = b.contract_booking_id where a.checlist_his_id=".(int)$row['invoice_booking_id']);
           $res_row = mysql_fetch_array($res_qry);
           // print_r($res_row);die();
           $payment = gateway_invoice_payment_summary($row, $link);
-          $rec_avl = $payment['count'] > 0 ? 1 : 0;
+          $rec_avl = gw_num($payment['count']) > 0 ? 1 : 0;
         ?>
             <tr>
               <td>
@@ -388,10 +388,10 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                      echo ' <span class="gw-pill gw-pill-blue">Manual</span>'; 
                  }
                 
-                 if($row['cron_invoice'] == 1){echo '<span class="badge badge-pill badge-success gj_inv_badge">Auto Invoice</span>';} 
+                 if(gw_num($row['cron_invoice']) == 1){echo '<span class="badge badge-pill badge-success gj_inv_badge">Auto Invoice</span>';} 
                  ?>
 
-                <?php if($res_row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
+                <?php if(gw_num($res_row['contract_extension']) == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
               </td>
                 
               <td class="gw-nowrap">
@@ -415,28 +415,28 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               </td>
 
               <td class="gw-nowrap">
-                $ <?php echo number_format((float)$row['invoice_net_total'], 2, '.', ','); ?>
+                $ <?php echo gw_number_format((float)$row['invoice_net_total'], 2, '.', ','); ?>
               </td>
 
               <td class="gw-nowrap gw-paid">
-                $ <?php echo number_format($payment['paid'], 2, '.', ','); ?>
+                $ <?php echo gw_number_format($payment['paid'], 2, '.', ','); ?>
               </td>
 
-              <td class="gw-nowrap<?php echo $payment['balance'] > 0 ? ' gw-due' : ''; ?>">
-                $ <?php echo number_format($payment['balance'], 2, '.', ','); ?>
+              <td class="gw-nowrap<?php echo gw_num($payment['balance']) > 0 ? ' gw-due' : ''; ?>">
+                $ <?php echo gw_number_format($payment['balance'], 2, '.', ','); ?>
               </td>
 
                <td>
                 <?php 
-                if($row['status'] == 1) {
+                if(gw_num($row['status']) == 1) {
                   echo '<span class="gw-pill gw-pill-red">Unpaid</span>';
-                } else if($row['status'] == 2) {
+                } else if(gw_num($row['status']) == 2) {
                   echo '<span class="gw-pill gw-pill-green">Paid</span>';
-                } else if($row['status'] == 3) {
+                } else if(gw_num($row['status']) == 3) {
                   echo '<span class="gw-pill gw-pill-amber">Partial</span><span class="gw-paid-bar"><i style="width:'.$payment['percent'].'%"></i></span><small class="gw-paid-text">'.$payment['percent'].'% paid</small>';
-                } else if($row['status'] == 4) {
+                } else if(gw_num($row['status']) == 4) {
                   echo '<span class="gw-pill gw-pill-red">Bad Dept</span>';
-                } else if($row['status'] == 5) {
+                } else if(gw_num($row['status']) == 5) {
                   echo '<span class="gw-pill">Void</span>';
                 } else {
                   echo "-----";
@@ -445,10 +445,10 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </td>                
 
                 <td>
-                    <?php if($row['invoice_complete'] == 1) { ?>
+                    <?php if(gw_num($row['invoice_complete']) == 1) { ?>
                         <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                     <?php } else { ?>
-                        <?php if(($res_row['contract_extension'] == 2) || ($res_row['c_status'] == 3)){ ?>
+                        <?php if((gw_num($res_row['contract_extension']) == 2) || (gw_num($res_row['c_status']) == 3)){ ?>
                           <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                         <?php } else { ?>
                           <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL . 'invoice/add_invoice.php?id=' . $row['invoice_id'] . '&deal_id=' . $_GET['deal_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
@@ -462,8 +462,8 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/view_invoice.php?pdf=1&id='.$row['invoice_id']; ?>" data-original-title="Generate PDF" target="_blank">Generate PDF</a>
 
 
-                    <?php if($row['invoice_complete'] == 1) { ?>
-                        <?php if($_SESSION['login_type'] == 5) { ?>
+                    <?php if(gw_num($row['invoice_complete']) == 1) { ?>
+                        <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                           <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                         <?php } else { ?>
                           <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-trash-o"></i></a>
@@ -471,21 +471,21 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                         <a class="btn btn-warning gj_inv_sndml" data-id="<?php echo $row['invoice_id']; ?>" data-toggle="tooltip" href="javascript:void(0);" data-original-title="Send Mail">Send Mail</a>
                     <?php } else { ?>
-                        <?php if($rec_avl == 1) {
-                          if($_SESSION['login_type'] == 5) { ?>
+                        <?php if(gw_num($rec_avl) == 1) {
+                          if(gw_num($_SESSION['login_type']) == 5) { ?>
                             <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                           <?php } else { ?>
                             <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-trash-o"></i></a>
                           <?php }
                         } else { ?>
-                          <?php if(($res_row['contract_extension'] == 2) || ($res_row['c_status'] == 3)){ ?>
-                            <?php if($_SESSION['login_type'] == 5) { ?>
+                          <?php if((gw_num($res_row['contract_extension']) == 2) || (gw_num($res_row['c_status']) == 3)){ ?>
+                            <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                               <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                             <?php } else { ?>
                               <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-trash-o"></i></a>
                             <?php } ?>
                           <?php } else { ?>
-                            <?php if($_SESSION['login_type'] == 5) { ?>
+                            <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                               <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteInvoice(<?php echo $row['invoice_id']; ?>, <?php echo $_GET['deal_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                             <?php } else { ?>
                               <a class="btn btn-danger" data-toggle="tooltip" onclick="VoidInvoice(<?php echo $row['invoice_id']; ?>, <?php echo $_GET['deal_id']; ?>);" href="javascript:;" data-original-title="Void"><i class="fa fa-trash-o"></i></a>
@@ -497,11 +497,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <?php } ?>
 
                     <?php // Partly paid: the receipts so far, and G-Receipt again for the rest.
-                    if($payment['count'] > 0) { ?>
+                    if(gw_num($payment['count']) > 0) { ?>
                         <a class="btn btn-primary min-width gw-receipts-btn" target="_blank" data-toggle="tooltip" href="<?php echo gateway_invoice_receipts_url($row['invoice_id']); ?>" data-original-title="All receipts of this invoice">View Receipts (<?php echo $payment['count']; ?>)</a>
                     <?php }
                     if($payment['can_receive']) { ?>
-                        <a class="btn btn-success min-width" target="_blank" data-toggle="tooltip" href="<?php echo gateway_invoice_new_receipt_url($row['invoice_id'], $row['lead_id']); ?>" data-original-title="<?php echo $payment['count'] > 0 ? 'Receipt for the remaining $ '.number_format($payment['balance'], 2) : 'Generate Receipt'; ?>">G-Receipt</a>
+                        <a class="btn btn-success min-width" target="_blank" data-toggle="tooltip" href="<?php echo gateway_invoice_new_receipt_url($row['invoice_id'], $row['lead_id']); ?>" data-original-title="<?php echo gw_num($payment['count']) > 0 ? 'Receipt for the remaining $ '.gw_number_format($payment['balance'], 2) : 'Generate Receipt'; ?>">G-Receipt</a>
                     <?php } ?>
                 </td>  
              

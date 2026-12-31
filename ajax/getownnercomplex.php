@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
   include('../config.php');
   
         $id = $_POST['ownerId'];
@@ -24,7 +24,7 @@
                 {
                 
                   	
-                                    if (isset($row['history_floor']) && $row['history_floor'] == $allfloor->building_floor_id) {
+                                    if (isset($row['history_floor']) && gw_eq($row['history_floor'] , $allfloor->building_floor_id)) {
                                         	$htmlSub .= '<option value="' . $allfloor->building_floor_id . '"';
                                         $htmlSub .= ' selected';
                                            $htmlSub .= '>' . $allfloor->floor_no . '</option>';
@@ -41,7 +41,7 @@
                         foreach($allunit as $rowunit){
                         
                                                 if (isset($row['history_unit'])) {
-                                                    if($row['history_unit']==$rowunit->uid)
+                                                    if(gw_eq($row['history_unit'],$rowunit->uid))
                                                     {
                                                        $htmlunit .= '<option value="' . $rowunit->uid . '"';
                                                          $htmlunit .= ' selected';

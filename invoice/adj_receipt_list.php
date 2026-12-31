@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -23,10 +23,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Adjustment Receipt'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -36,7 +36,7 @@ if($_SESSION['login_type'] != 5) {
 }
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 ?>
 <?php
@@ -67,7 +67,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
   <li class="active">Adjustment Receipt List</li>
   </ol>
   <div class="topbackplusadd">
-    <?php if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){ ?>
+    <?php if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){ ?>
         <!-- <a class="btn btn-primary gj_add_deal_but" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$_GET['lead_id']; ?>" data-original-title="Generate Receipt">Generate Receipt</a> -->
     <?php } ?>
 
@@ -104,7 +104,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
             <?php 
               $lead_id = 0;
-              if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+              if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
                 $lead_id = $_GET['lead_id'];
               }
 
@@ -146,7 +146,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           <tbody id="searchchecklist">
             <?php
               $hs_del_qry = '';
-              if($_SESSION['login_type'] != 5) {
+              if(gw_num($_SESSION['login_type']) != 5) {
                 // $hs_del_qry=" AND a.is_delete<>1";
               }
 
@@ -179,7 +179,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
               <td>
                 <?php if($row['receipt_date']) {
-                  echo date('d-m-Y', strtotime($row['receipt_date']));
+                  echo gw_date('d-m-Y', gw_strtotime($row['receipt_date']));
                 } else {
                   echo "-----";
                 } ?>
@@ -202,7 +202,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               </td>
 
               <td>
-                <?php if($row['adj_action'] == 1) {
+                <?php if(gw_num($row['adj_action']) == 1) {
                   echo "Add : ";
                 } else {
                   echo "Deducted : ";

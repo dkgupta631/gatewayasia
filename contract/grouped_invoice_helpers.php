@@ -1,10 +1,10 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 require_once __DIR__.'/../invoice/exchange_rate_helpers.php';
 require_once __DIR__.'/../invoice/invoice_vat_helpers.php';
 require_once __DIR__.'/../invoice/biller_template_resolver.php';
 // Keep legacy schedule headers readable; each header can now own several items.
 function gateway_invoice_date($value, $label) {
-    $value = trim((string)$value);
+    $value = gw_trim((string)$value);
     $date = DateTime::createFromFormat('!Y-m-d', $value);
     if (!$date || $date->format('Y-m-d') !== $value) {
         throw new InvalidArgumentException($label . ' must be a valid date.');
@@ -14,19 +14,19 @@ function gateway_invoice_date($value, $label) {
 
 // Calendar operations must not depend on the platform's Unix timestamp range.
 function gateway_invoice_format_date($value,$format='d-m-Y') {
-    $value=trim((string)$value);
+    $value=gw_trim((string)$value);
     $date=DateTime::createFromFormat('!Y-m-d',$value);
     return $date && $date->format('Y-m-d')===$value ? $date->format($format) : '-----';
 }
 function gateway_invoice_is_future($value,$today=null) {
     $value=gateway_invoice_date($value,'Invoice date');
     $today=$today===null ? gateway_invoice_business_date() : gateway_invoice_date($today,'Today');
-    return strcmp($value,$today)>0;
+    return gw_num(strcmp($value,$today))>0;
 }
 
 function gateway_sinking_fund_line($item,$date,$period) {
     if((int)$item['item']!==34 || $item['type']!=='Payment')return $item;
-    if($period==='quarterly' && (float)$item['units']!==3.0){$total=round((float)$item['units']*(float)$item['rate'],2);$item['units']=3;$item['rate']=round($total/3,6);}
+    if($period==='quarterly' && (float)$item['units']!==3.0){$total=gw_round((float)$item['units']*(float)$item['rate'],2);$item['units']=3;$item['rate']=gw_round(gw_num($total)/3,6);}
     return $item;
 }
 
@@ -57,41 +57,41 @@ function gateway_prepare_invoice_groups(&$post) {
         $period=isset($post['invoice_period'][$index]) ? (string)$post['invoice_period'][$index] : 'legacy';
         if($period!=='legacy' || isset($post['due_days'][$index])) {
             // Auto invoice Due Days: 7 to 15 days after the invoice date (2026-12-23).
-            $dueDays=isset($post['due_days'][$index]) ? trim((string)$post['due_days'][$index]) : '7';
-            if(!ctype_digit($dueDays) || $dueDays<7 || $dueDays>15)throw new InvalidArgumentException('Due Days must be between 7 and 15.');
+            $dueDays=isset($post['due_days'][$index]) ? gw_trim((string)$post['due_days'][$index]) : '7';
+            if(!ctype_digit($dueDays) || gw_num($dueDays)<7 || gw_num($dueDays)>15)throw new InvalidArgumentException('Due Days must be between 7 and 15.');
             $post['invoice_due_date'][$index]=DateTime::createFromFormat('!Y-m-d',gateway_invoice_date($date,'Invoice date'))->modify('+'.(int)$dueDays.' days')->format('Y-m-d');
             if($period!=='legacy')foreach($candidateItems as $key=>$candidate) {$post['invoice_items'][$index][$key]['date']=$date;$post['invoice_items'][$index][$key]['due_date']=$post['invoice_due_date'][$index];}
         }
         $date = gateway_invoice_date($date, 'Invoice date');
         $due = gateway_invoice_date($post['invoice_due_date'][$index], 'Invoice due date');
-        if ($due < $date) { throw new InvalidArgumentException('Invoice due date cannot precede invoice date.'); }
+        if (gw_rel($due , '<',  $date)) { throw new InvalidArgumentException('Invoice due date cannot precede invoice date.'); }
         $items = isset($post['invoice_items'][$index]) && is_array($post['invoice_items'][$index]) ? $post['invoice_items'][$index] : array();
         if (!$items) { throw new InvalidArgumentException('Each invoice must contain at least one item.'); }
         $total = 0; $firstActive = null;
         foreach ($items as $key => &$item) {
             $item['unit_id'] = isset($item['unit_id']) && ctype_digit((string)$item['unit_id']) ? (int)$item['unit_id'] : 0;
-            $item['status'] = isset($item['status']) ? trim((string)$item['status']) : 'Active';
+            $item['status'] = isset($item['status']) ? gw_trim((string)$item['status']) : 'Active';
             if ($item['status'] === '') $item['status'] = 'Active';
-            if (!in_array($item['status'], gateway_invoice_item_statuses(), true)) { throw new InvalidArgumentException('Choose a valid status for every line item.'); }
-            if (!isset($item['type']) || !in_array($item['type'], array('Utility', 'Payment')) || empty($item['item']) || !ctype_digit((string)$item['item'])) {
+            if (!gw_in_array($item['status'], gateway_invoice_item_statuses(), true)) { throw new InvalidArgumentException('Choose a valid status for every line item.'); }
+            if (!isset($item['type']) || !gw_in_array($item['type'], array('Utility', 'Payment')) || empty($item['item']) || !ctype_digit((string)$item['item'])) {
                 throw new InvalidArgumentException('Select a type and invoice item for every line.');
             }
             $item['date'] = gateway_invoice_date($item['date'], 'Item date');
             $item['due_date'] = gateway_invoice_date($item['due_date'], 'Item due date');
-            if ($item['due_date'] < $item['date']) { throw new InvalidArgumentException('Item due date cannot precede item date.'); }
-            if (!is_numeric($item['units']) || !is_numeric($item['rate']) || $item['units'] <= 0 || $item['rate'] < 0) {
+            if (gw_rel($item['due_date'] , '<',  $item['date'])) { throw new InvalidArgumentException('Item due date cannot precede item date.'); }
+            if (!gw_is_numeric($item['units']) || !gw_is_numeric($item['rate']) || gw_num($item['units']) <= 0 || gw_num($item['rate']) < 0) {
                 throw new InvalidArgumentException('Item units must be positive and rates cannot be negative.');
             }
-            $item['units'] = round((float)$item['units'], 2);
-            $item['rate'] = round((float)$item['rate'], 6);
+            $item['units'] = gw_round((float)$item['units'], 2);
+            $item['rate'] = gw_round((float)$item['rate'], 6);
             $item=gateway_sinking_fund_line($item,$date,$period);
-            if($item['units']<=0){throw new InvalidArgumentException('Item units must be at least 0.01.');}
-            $item['total'] = round($item['units'] * $item['rate'], 2);
+            if(gw_num($item['units'])<=0){throw new InvalidArgumentException('Item units must be at least 0.01.');}
+            $item['total'] = gw_round(gw_num($item['units']) * gw_num($item['rate']), 2);
             $item['description'] = isset($item['description']) ? (string)$item['description'] : '';
-            if (gateway_invoice_item_is_active($item)) { $total += $item['total']; if ($firstActive === null) $firstActive = $item; }
+            if (gateway_invoice_item_is_active($item)) { $total = gw_num($total) + gw_num( $item['total']); if ($firstActive === null) $firstActive = $item; }
         }
         unset($item);
-        $items = array_values($items);
+        $items = gw_array_values($items);
         if ($firstActive === null && !empty($post['enable_auto_invoice'])) { throw new InvalidArgumentException('Each invoice needs at least one Active line item.'); }
         $groups[$index] = $items;
         $first = $firstActive !== null ? $firstActive : $items[0];
@@ -101,10 +101,10 @@ function gateway_prepare_invoice_groups(&$post) {
         $post['notesforpayment'][$index] = $first['description'];
         $post['units'][$index] = $first['units'];
         $post['rate'][$index] = $first['rate'];
-        $post['total'][$index] = round($total, 2);
+        $post['total'][$index] = gw_round($total, 2);
         $post['yes_no'][$index] = !empty($post['enable_auto_invoice']) && isset($post['yes_no'][$index]) && $post['yes_no'][$index] === 'Yes' ? 'Yes' : 'No';
         $day = isset($post['invoice_day'][$index]) ? $post['invoice_day'][$index] : 30;
-        if (!ctype_digit((string)$day) || $day < 1 || $day > (empty($post['recurring_frequency'][$index]) ? 365 : 31)) { throw new InvalidArgumentException('Invoice day must be between 1 and 31 for a recurring frequency.'); }
+        if (!ctype_digit((string)$day) || gw_num($day) < 1 || gw_rel($day , '>',  (empty($post['recurring_frequency'][$index]) ? 365 : 31))) { throw new InvalidArgumentException('Invoice day must be between 1 and 31 for a recurring frequency.'); }
         $post['invoice_day'][$index] = (int)$day;
     }
     return $groups;
@@ -135,20 +135,20 @@ function gateway_store_schedule_items($scheduleId, $items, $link) {
         $names = 'auto_invoice_id,item_date,item_due_date,item_type,item,description,units,rate,total';
         if (isset($cols['unit_id'])) { $names .= ',unit_id'; $values[] = !empty($item['unit_id']) ? (int)$item['unit_id'] : 0; }
         if (isset($cols['item_status'])) { $names .= ',item_status'; $values[] = isset($item['status']) && $item['status'] !== '' ? $item['status'] : 'Active'; }
-        $values = array_map(function ($value) use ($link) { return "'" . mysql_real_escape_string((string)$value, $link) . "'"; }, $values);
-        if (!mysql_query('INSERT INTO contract_invoice_items (' . $names . ') VALUES (' . implode(',', $values) . ')', $link)) {
+        $values = gw_array_map(function ($value) use ($link) { return "'" . mysql_real_escape_string((string)$value, $link) . "'"; }, $values);
+        if (!mysql_query('INSERT INTO contract_invoice_items (' . $names . ') VALUES (' . gw_implode(',', $values) . ')', $link)) {
             throw new RuntimeException(mysql_error($link));
         }
     }
 }
 
 function gateway_store_generated_items($table, $invoiceId, $items, $link) {
-    if (!in_array($table, array('invoice_details', 'cron_invoice_details'))) { throw new InvalidArgumentException('Invalid invoice table.'); }
+    if (!gw_in_array($table, array('invoice_details', 'cron_invoice_details'))) { throw new InvalidArgumentException('Invalid invoice table.'); }
     foreach ($items as $item) {
         if (!gateway_invoice_item_is_active($item)) continue; // Inactive line items stay on the schedule but are not billed
         $values = array((int)$invoiceId, $item['date'], $item['due_date'], $item['type'], $item['item'], $item['description'], $item['units'], $item['rate'], $item['total']);
-        $values = array_map(function ($value) use ($link) { return "'" . mysql_real_escape_string((string)$value, $link) . "'"; }, $values);
-        if (!mysql_query('INSERT INTO ' . $table . ' (invoice_id,invoice_item_date,invoice_item_due_date,invoice_item_type,invoice_item,invoice_item_desc,invoice_item_unit,invoice_item_rate,invoice_item_total) VALUES (' . implode(',', $values) . ')', $link)) {
+        $values = gw_array_map(function ($value) use ($link) { return "'" . mysql_real_escape_string((string)$value, $link) . "'"; }, $values);
+        if (!mysql_query('INSERT INTO ' . $table . ' (invoice_id,invoice_item_date,invoice_item_due_date,invoice_item_type,invoice_item,invoice_item_desc,invoice_item_unit,invoice_item_rate,invoice_item_total) VALUES (' . gw_implode(',', $values) . ')', $link)) {
             throw new RuntimeException(mysql_error($link));
         }
     }
@@ -156,7 +156,7 @@ function gateway_store_generated_items($table, $invoiceId, $items, $link) {
 
 function gateway_invoice_db_failure($link) { throw new RuntimeException(mysql_error($link)); }
 
-function gateway_consume_unissued_slot(&$issuedCount) { if($issuedCount>0){$issuedCount--;return false;} return true; }
+function gateway_consume_unissued_slot(&$issuedCount) { if(gw_num($issuedCount)>0){$issuedCount--;return false;} return true; }
 
 // Anchor each occurrence to its original calendar day, including month ends.
 function gateway_invoice_month_date($value, $months) {
@@ -165,7 +165,7 @@ function gateway_invoice_month_date($value, $months) {
     $day=(int)$base->format('d');
     $base->modify('first day of this month');
     $base->modify('+'.(int)$months.' months');
-    $base->setDate((int)$base->format('Y'),(int)$base->format('m'),min($day,(int)$base->format('t')));
+    $base->setDate((int)$base->format('Y'),(int)$base->format('m'),gw_min($day,(int)$base->format('t')));
     return $base->format('Y-m-d');
 }
 function gateway_invoice_offset_date($value, $anchor, $occurrence) {
@@ -179,8 +179,8 @@ function gateway_invoice_total($post,$index) {
     if(!empty($post['gateway_frequency_copy'][$index]))return 0;
     $subtotal=(float)$post['total'][$index];$percent=isset($post['gateway_tax_percent'][$index]) ? (float)$post['gateway_tax_percent'][$index] : 0;
     $totals=gateway_invoice_tax_totals($subtotal,$percent,!empty($post['gateway_vat_inclusive'][$index]));
-    $count=isset($post['gateway_plan_total'][$index]) && $subtotal>0 ? $post['gateway_plan_total'][$index]/$subtotal : 1;
-    return round($totals['invoice_net_total']*$count,2);
+    $count=isset($post['gateway_plan_total'][$index]) && gw_num($subtotal)>0 ? gw_div($post['gateway_plan_total'][$index],$subtotal) : 1;
+    return gw_round(gw_num($totals['invoice_net_total'])*gw_num($count),2);
 }
 function gateway_store_frequency($id,$post,$index,$link) {
     gateway_store_plan($id,$post,$index,$link);
@@ -194,18 +194,18 @@ function gateway_expand_invoice_months(&$post, &$groups, $end, $today=null) {
     if(!$original) return $copies;
     $end=gateway_invoice_date($end,'Contract end date');
     $today=$today===null ? gateway_invoice_business_date() : gateway_invoice_date($today,'Today');
-    $next=max(array_map('intval',array_keys($original)))+1;
+    $next=gw_num(gw_max(gw_array_map('intval',gw_array_keys($original))))+1;
     $fields=array('invoice_date','invoice_due_date','item_date','item_type','invoice_item','notesforpayment','units','rate','total','yes_no','invoice_day','invoice_no','contract_id','invoice_tax_id','gateway_tax_percent','schedule_uid','invoice_period','due_days','start_weekday','start_month','custom_days','plan_active','gateway_existing_plan','gateway_biller_id','gateway_vat_inclusive','auto_invoice_notes','invoice_template');
     foreach($original as $index=>$date) {
-        $frequency=isset($post['recurring_frequency'][$index]) ? trim((string)$post['recurring_frequency'][$index]) : '';
-        if($frequency!=='' && (!ctype_digit($frequency) || $frequency<1 || $frequency>1200)) throw new InvalidArgumentException('Recurring Frequency must be between 1 and 1200 months.');
+        $frequency=isset($post['recurring_frequency'][$index]) ? gw_trim((string)$post['recurring_frequency'][$index]) : '';
+        if($frequency!=='' && (!ctype_digit($frequency) || gw_num($frequency)<1 || gw_num($frequency)>1200)) throw new InvalidArgumentException('Recurring Frequency must be between 1 and 1200 months.');
         if(isset($post['invoice_period'][$index]) && $post['invoice_period'][$index]!=='legacy') {
             $dates=gateway_plan_dates($post,$index);
             $post['gateway_source_only'][$index]=true;
-            $post['gateway_plan_total'][$index]=count($dates)*(float)$post['total'][$index];
+            $post['gateway_plan_total'][$index]=gw_count($dates)*(float)$post['total'][$index];
             if(!gateway_plan_enabled($post,$index))continue;
             foreach($dates as $occurrence) {
-                foreach($fields as $field)if(isset($post[$field]) && is_array($post[$field]) && array_key_exists($index,$post[$field]))$post[$field][$next]=$post[$field][$index];
+                foreach($fields as $field)if(isset($post[$field]) && is_array($post[$field]) && gw_array_key_exists($index,$post[$field]))$post[$field][$next]=$post[$field][$index];
                 $post['invoice_date'][$next]=$occurrence;
                 foreach(array('invoice_due_date','item_date') as $field)if(isset($post[$field][$next]))$post[$field][$next]=gateway_invoice_offset_date($post[$field][$index],$date,$occurrence);
                 $groups[$next]=$groups[$index];
@@ -217,18 +217,18 @@ function gateway_expand_invoice_months(&$post, &$groups, $end, $today=null) {
         if(!isset($post['yes_no'][$index]) || $post['yes_no'][$index]!=='Yes') continue;
         if($frequency!=='') {
             $day=isset($post['invoice_day'][$index]) ? $post['invoice_day'][$index] : '';
-            if(!ctype_digit((string)$day) || $day<1 || $day>31) throw new InvalidArgumentException('Invoice Day must be between 1 and 31.');
+            if(!ctype_digit((string)$day) || gw_num($day)<1 || gw_num($day)>31) throw new InvalidArgumentException('Invoice Day must be between 1 and 31.');
             $limit=gateway_invoice_month_date($date,(int)$frequency);
             $post['gateway_source_only'][$index]=true;
             $post['gateway_plan_total'][$index]=0;
-            for($month=0;$month<=(int)$frequency;$month++) {
+            for($month=0;gw_num($month)<=(int)$frequency;$month++) {
                 $base=DateTime::createFromFormat('!Y-m-d',gateway_invoice_month_date($date,$month));
-                $base->setDate((int)$base->format('Y'),(int)$base->format('m'),min((int)$day,(int)$base->format('t')));
+                $base->setDate((int)$base->format('Y'),(int)$base->format('m'),gw_min((int)$day,(int)$base->format('t')));
                 $occurrence=$base->format('Y-m-d');
-                if($occurrence<$date || $occurrence>$limit) continue;
-                $post['gateway_plan_total'][$index]+=$post['total'][$index];
-                if($occurrence<$today) continue;
-                foreach($fields as $field) if(isset($post[$field]) && is_array($post[$field]) && array_key_exists($index,$post[$field])) $post[$field][$next]=$post[$field][$index];
+                if(gw_rel($occurrence, '<', $date) || gw_rel($occurrence, '>', $limit)) continue;
+                $post['gateway_plan_total'][$index]= gw_num($post['gateway_plan_total'][$index]) + gw_num($post['total'][$index]);
+                if(gw_rel($occurrence, '<', $today)) continue;
+                foreach($fields as $field) if(isset($post[$field]) && is_array($post[$field]) && gw_array_key_exists($index,$post[$field])) $post[$field][$next]=$post[$field][$index];
                 $post['invoice_date'][$next]=$occurrence;
                 foreach(array('invoice_due_date','item_date') as $field) if(isset($post[$field][$next])) $post[$field][$next]=gateway_invoice_offset_date($post[$field][$index],$date,$occurrence);
                 if(isset($groups[$index])) {
@@ -240,11 +240,11 @@ function gateway_expand_invoice_months(&$post, &$groups, $end, $today=null) {
             }
             continue;
         }
-        for($month=1;$month<=1200;$month++) {
+        for($month=1;gw_num($month)<=1200;$month++) {
             $occurrence=gateway_invoice_month_date($date,$month);
-            if($occurrence >= $end) break;
+            if(gw_rel($occurrence , '>=',  $end)) break;
             if($month===1200) throw new InvalidArgumentException('Monthly invoice period must be shorter than 100 years.');
-            foreach($fields as $field) if(isset($post[$field]) && is_array($post[$field]) && array_key_exists($index,$post[$field])) $post[$field][$next]=$post[$field][$index];
+            foreach($fields as $field) if(isset($post[$field]) && is_array($post[$field]) && gw_array_key_exists($index,$post[$field])) $post[$field][$next]=$post[$field][$index];
             foreach(array('invoice_date','invoice_due_date','item_date') as $field) if(isset($post[$field][$next])) $post[$field][$next]=gateway_invoice_month_date($post[$field][$index],$month);
             if(isset($groups[$index])) {
                 $groups[$next]=$groups[$index];
@@ -267,7 +267,7 @@ function gateway_validate_invoice_taxes(&$post,$link) {
     foreach($post['invoice_tax_id'] as $index=>$value){
         if(!is_scalar($value) || !ctype_digit((string)$value))throw new InvalidArgumentException('Choose Tax or Non-Tax for each invoice.');
         $post['gateway_tax_percent'][$index]=0;
-        if((int)$value){$q=mysql_query('SELECT tax_rate FROM taxes WHERE id='.(int)$value,$link);$t=$q ? mysql_fetch_assoc($q) : false;if(!$t || $t['tax_rate']<0 || $t['tax_rate']>100)throw new InvalidArgumentException('Choose a valid master tax rate.');$post['gateway_tax_percent'][$index]=(float)$t['tax_rate'];}
+        if((int)$value){$q=mysql_query('SELECT tax_rate FROM taxes WHERE id='.(int)$value,$link);$t=$q ? mysql_fetch_assoc($q) : false;if(!$t || gw_num($t['tax_rate'])<0 || gw_num($t['tax_rate'])>100)throw new InvalidArgumentException('Choose a valid master tax rate.');$post['gateway_tax_percent'][$index]=(float)$t['tax_rate'];}
     }
 }
 function gateway_apply_invoice_tax(&$data,$post,$index,$link,$unit = null) {
@@ -321,26 +321,26 @@ function gateway_plan_dates($post,$index) {
     $months=array('monthly'=>1,'two_months'=>2,'quarterly'=>3,'trimester'=>4,'semester'=>6,'yearly'=>12);
     if(!isset($intervals[$period]) && !isset($months[$period]))throw new InvalidArgumentException('Select a valid invoice period.');
     $count=isset($post['recurring_frequency'][$index]) ? (string)$post['recurring_frequency'][$index] : '';
-    if(!ctype_digit($count) || $count<1 || $count>1200)throw new InvalidArgumentException('Recurring Frequency must be between 1 and 1200 invoices.');
+    if(!ctype_digit($count) || gw_num($count)<1 || gw_num($count)>1200)throw new InvalidArgumentException('Recurring Frequency must be between 1 and 1200 invoices.');
     $base=DateTime::createFromFormat('!Y-m-d',$start);$dates=array();
     if(isset($months[$period])) {
         $day=isset($post['invoice_day'][$index]) ? (string)$post['invoice_day'][$index] : '';
-        $month=isset($post['start_month'][$index]) ? (string)$post['start_month'][$index] : substr($start,0,7);
-        if(!ctype_digit($day) || $day<1 || $day>28)throw new InvalidArgumentException('Monthly Invoice Day must be between 1 and 28.');
+        $month=isset($post['start_month'][$index]) ? (string)$post['start_month'][$index] : gw_substr($start,0,7);
+        if(!ctype_digit($day) || gw_num($day)<1 || gw_num($day)>28)throw new InvalidArgumentException('Monthly Invoice Day must be between 1 and 28.');
         gateway_invoice_date($month.'-01','Start month');
         $base=DateTime::createFromFormat('!Y-m-d',$month.'-'.sprintf('%02d',$day));
-        if($base->format('Y-m-d')<$start)$base->modify('+'.$months[$period].' months');
-        if($base->format('Y-m-d')<$start)throw new InvalidArgumentException('Start month must not precede the start date.');
-        for($n=0;$n<(int)$count;$n++){$dates[]=$base->format('Y-m-d');$base->modify('+'.$months[$period].' months');}
+        if(gw_rel($base->format('Y-m-d'), '<', $start))$base->modify('+'.$months[$period].' months');
+        if(gw_rel($base->format('Y-m-d'), '<', $start))throw new InvalidArgumentException('Start month must not precede the start date.');
+        for($n=0;gw_num($n)<(int)$count;$n++){$dates[]=$base->format('Y-m-d');$base->modify('+'.$months[$period].' months');}
     } else {
         $days=$intervals[$period];
-        if($period==='custom'){$days=isset($post['custom_days'][$index]) ? (string)$post['custom_days'][$index] : '';if(!ctype_digit($days) || $days<1 || $days>3650)throw new InvalidArgumentException('Custom Days must be between 1 and 3650.');}
-        if(in_array($period,array('weekly','fortnightly'),true)){
+        if($period==='custom'){$days=isset($post['custom_days'][$index]) ? (string)$post['custom_days'][$index] : '';if(!ctype_digit($days) || gw_num($days)<1 || gw_num($days)>3650)throw new InvalidArgumentException('Custom Days must be between 1 and 3650.');}
+        if(gw_in_array($period,array('weekly','fortnightly'),true)){
             $weekday=isset($post['start_weekday'][$index]) ? (string)$post['start_weekday'][$index] : '';
-            if(!ctype_digit($weekday) || $weekday>6)throw new InvalidArgumentException('Select a start weekday.');
+            if(!ctype_digit($weekday) || gw_num($weekday)>6)throw new InvalidArgumentException('Select a start weekday.');
             $offset=((int)$weekday-(int)$base->format('w')+7)%7;$base->modify('+'.$offset.' days');
         }
-        for($n=0;$n<(int)$count;$n++){$dates[]=$base->format('Y-m-d');$base->modify('+'.(int)$days.' days');}
+        for($n=0;gw_num($n)<(int)$count;$n++){$dates[]=$base->format('Y-m-d');$base->modify('+'.(int)$days.' days');}
     }
     return $dates;
 }
@@ -368,10 +368,10 @@ function gateway_store_plan($id,$post,$index,$link) {
     $set[]="invoice_notes='".mysql_real_escape_string(isset($post['auto_invoice_notes'][$index]) ? (string)$post['auto_invoice_notes'][$index] : '',$link)."'";
     foreach($fields as $field){$value=isset($post[$field][$index]) ? $post[$field][$index] : null;if($field==='plan_active')$value=gateway_plan_enabled($post,$index) ? 1 : 0;if($field==='invoice_period' && $value==='legacy')$value=null;$set[]='`'.$field.'`='.($value===null || $value==='' ? 'NULL' : "'".mysql_real_escape_string((string)$value,$link)."'");}
     if(gateway_invoice_template_supported($link,'contract_invoice'))$set[]=gateway_plan_template_sql($post,$index,$link);
-    if(!mysql_query('UPDATE contract_invoice SET '.implode(',',$set).' WHERE auto_invoice_id='.(int)$id,$link))gateway_invoice_db_failure($link);
+    if(!mysql_query('UPDATE contract_invoice SET '.gw_implode(',',$set).' WHERE auto_invoice_id='.(int)$id,$link))gateway_invoice_db_failure($link);
 }
 function gateway_plan_generated($table,$id,$post,$index,$link) {
-    if(!in_array($table,array('invoice','cron_invoice'),true))return;
+    if(!gw_in_array($table,array('invoice','cron_invoice'),true))return;
     $set=array("invoice_notes='".mysql_real_escape_string(isset($post['auto_invoice_notes'][$index]) ? (string)$post['auto_invoice_notes'][$index] : '',$link)."'");
     if(!empty($post['schedule_uid'][$index])){
         $set[]="invoice_schedule_uid='".mysql_real_escape_string($post['schedule_uid'][$index],$link)."'";
@@ -381,7 +381,7 @@ function gateway_plan_generated($table,$id,$post,$index,$link) {
             $set[]="invoice_due_date='".mysql_real_escape_string($post['invoice_due_date'][$index],$link)."'";
     }
     if(gateway_invoice_template_supported($link,$table))$set[]=gateway_plan_template_sql($post,$index,$link);
-    if(!mysql_query('UPDATE '.$table.' SET '.implode(',',$set).' WHERE invoice_id='.(int)$id,$link))gateway_invoice_db_failure($link);
+    if(!mysql_query('UPDATE '.$table.' SET '.gw_implode(',',$set).' WHERE invoice_id='.(int)$id,$link))gateway_invoice_db_failure($link);
     if($table==='invoice'){gateway_capture_invoice_rate($id,$link);gateway_auto_invoice_log($id,'Generated','Generated from contract auto invoice setup',$link);}
 }
 function gateway_plan_unissued($post,$index,$link,&$legacyCounts) {
@@ -417,7 +417,7 @@ function gateway_contract_billing_unit($unit_id, $link, $scope = '1=1', $lock = 
  * Edit permission on Biller Profiles). Otherwise an assigned biller stays locked, as before. */
 function gateway_contract_unit_biller_state($unit_id, $type, $link, $choice = 0, $lock = false, $include_options = false, $allow_change = false) {
     $unit_id = (int)$unit_id;
-    $sale = in_array(strtolower(trim($type)), array('sale','sales','deal','scon','owner'), true);
+    $sale = gw_in_array(strtolower(gw_trim($type)), array('sale','sales','deal','scon','owner'), true);
     $field = $sale ? 'owner_biller_profile_id' : 'tenant_biller_profile_id';
     $party = $sale ? 'Owner' : 'Tenant';
     $result = mysql_query("SELECT COALESCE(u.$field,0) AS assigned, b.ownername AS developer
@@ -479,7 +479,7 @@ function gateway_contract_biller_tax_profile($biller, $link) {
     foreach (gateway_biller_invoice_template_options($biller, $link) as $key => $name) {
         $tax = gateway_contract_biller_tax(gateway_biller_with_invoice_template($biller, $key), $link);
         $profile['invoiceTemplates'][] = array('value' => $key === $default ? '' : $key, 'key' => $key, 'name' => $name,
-                'group' => gateway_invoice_template_group($key, $biller)) + $tax;
+                'group' => gateway_invoice_template_group($key, $biller)) + gw_num($tax);
     }
     return $profile;
 }

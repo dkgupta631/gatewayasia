@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -41,7 +41,7 @@ $msg = "";
 if(isset($_POST['submit']))
 {
       
-     $count=count($_POST['txtbillduedate']);
+     $count=gw_count($_POST['txtbillduedate']);
      $billtypeid=$_POST['txtbilltypeid'];
      $billdetailtype=$_POST['billdetailtype'];
      $readingstart=$_POST['txtreadingstart'];
@@ -66,7 +66,7 @@ $insertbillsql = "INSERT INTO `tbl_bills`(`bill_reference_no`, `bill_date`, `bil
 
 $result=mysql_query($insertbillsql,$link); 
  $lastid = mysql_insert_id();
-  for($i=0;$i<$count;$i++)
+  for($i=0;gw_rel($i, '<', $count);$i++)
 {
 
  $insertbilldetailsql = "INSERT INTO `tbl_bill_details`(`bill_id`,`bill_type_id`, `bill_detail_type`, `bill_detail_start_reading`, `billdetail_end_reading`, `fare_amount`, `paid_fare_amount`, `balance_fare_amout`, `bill_date`, `bill_due_date`) VALUES ('".$lastid."','$billtypeid[$i]',' $billdetailtype[$i]','$readingstart[$i]','$readingend[$i]','$amount[$i]','0','$amount[$i]','$billdate','$billduedate[$i]')";

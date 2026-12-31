@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -28,10 +28,10 @@ if(!isset($_SESSION['objLogin'])){
  
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Adjustment Receipt'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -107,7 +107,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
 
     <div class="gj_filt_invoice">
       <form action="<?php echo $form_url; ?>" method="get" enctype="multipart/form-data" style="display:flex; gap:15px; flex-wrap:wrap; " class="table-form input-main margin-top-50"> 
-        <?php /* keep RCON / SCON type when filtering (2026-12-25) */ if(isset($_GET['dealtype']) && in_array($_GET['dealtype'],array('rental','deal'),true)) { ?><input type="hidden" name="dealtype" value="<?php echo $_GET['dealtype']; ?>"><?php } ?>
+        <?php /* keep RCON / SCON type when filtering (2026-12-25) */ if(isset($_GET['dealtype']) && gw_in_array($_GET['dealtype'],array('rental','deal'),true)) { ?><input type="hidden" name="dealtype" value="<?php echo $_GET['dealtype']; ?>"><?php } ?>
         <!--<div class="gj_srh_complex_sec">--> 
           <select id="buildingselect" name="srh_complex" class="gj_srh_complex" style="width:20%;">
               <option value="">Select Complex</option>
@@ -115,7 +115,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
                 $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                   while($buildrow = mysql_fetch_array($buildings)){
                       $selected = false;
-                      if(!empty($_GET["srh_complex"])&& $_GET["srh_complex"]==$buildrow['bldid']){
+                      if(!empty($_GET["srh_complex"])&& gw_eq($_GET["srh_complex"],$buildrow['bldid'])){
                           $selected=true;
                       }
                       ?>
@@ -132,7 +132,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
                   $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '".$_GET["srh_complex"]."'",$link);
                   while($row = mysql_fetch_array($floors_all)){
                       $selected = false;
-                      if(!empty($_GET["srh_section"])&&$_GET["srh_section"]==$row['building_floor_id']){
+                      if(!empty($_GET["srh_section"])&&gw_eq($_GET["srh_section"],$row['building_floor_id'])){
                           $selected=true;
                       }
                       ?>
@@ -150,7 +150,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
                   $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".$_GET["srh_section"],$link);;
                   while($row = mysql_fetch_array($units_all)){
                       $selected = false;
-                      if(!empty($_GET["srh_unit"])&&$_GET["srh_unit"]==$row['uid']){
+                      if(!empty($_GET["srh_unit"])&&gw_eq($_GET["srh_unit"],$row['uid'])){
                           $selected=true;
                       }
                       ?>
@@ -162,7 +162,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
           </select>
         <!--</div>-->
 
-        <input type="date" name="srh_date" id="srh_date" value="<?php  if(!empty($_GET["srh_date"])){echo htmlspecialchars($_GET["srh_date"],ENT_QUOTES,'UTF-8');}?>" class="gj_srh_date" placeholder="Date" style="width:20%;">
+        <input type="date" name="srh_date" id="srh_date" value="<?php  if(!empty($_GET["srh_date"])){echo gw_htmlspecialchars($_GET["srh_date"],ENT_QUOTES,'UTF-8');}?>" class="gj_srh_date" placeholder="Date" style="width:20%;">
 
         <button type="submit" class="btn btn-success gj_srh_unit_but" style="border-radius:7px;">Submit</button>
       </form>
@@ -250,7 +250,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
                 $inv_cn_qry = " AND receipt.receipt_customer_contact LIKE '%".$_GET['srh_cust_no']."%'";
               }
 
-              if($_SESSION['login_type'] != 5) {
+              if(gw_num($_SESSION['login_type']) != 5) {
                 $hs_del_qry=" AND receipt.is_delete<>1";
               }
 
@@ -270,11 +270,11 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
     $inv_type = " and a.type='" . $_GET['type'] . "'";
 }
             $inv_stas = [1,2,3];
-            if($role_qu['role_id'] == 15 OR $role_qu['asigned_role_id'] == 15){
+            if(gw_num($role_qu['role_id']) == 15 OR gw_num($role_qu['asigned_role_id']) == 15){
             $where_user=" AND receipt.user_id='".$user_id."'";       
-            $result = mysql_query("SELECT a.*, receipt.*, invoice.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt_details as a LEFT JOIN receipt ON receipt.receipt_id = a.receipt_id LEFT JOIN tbl_checklist_history as che ON receipt.deal_id = che.checlist_his_id LEFT JOIN invoice ON invoice.invoice_id = a.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id where receipt.receipt_id IS NOT NULL and $_g_cmplx_qry AND invoice.status IN (" . implode(',', $inv_stas) . ")".$dealtype_qry.$where_user.$inv_compl_qry.$inv_sd_qry.$inv_unt_qry.$inv_st_qry.$inv_it_qry.$inv_cn_qry.$hs_del_qry.$inv_date_qry.$rec_id_qry.$inv_type);
+            $result = mysql_query("SELECT a.*, receipt.*, invoice.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt_details as a LEFT JOIN receipt ON receipt.receipt_id = a.receipt_id LEFT JOIN tbl_checklist_history as che ON receipt.deal_id = che.checlist_his_id LEFT JOIN invoice ON invoice.invoice_id = a.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id where receipt.receipt_id IS NOT NULL and $_g_cmplx_qry AND invoice.status IN (" . gw_implode(',', $inv_stas) . ")".$dealtype_qry.$where_user.$inv_compl_qry.$inv_sd_qry.$inv_unt_qry.$inv_st_qry.$inv_it_qry.$inv_cn_qry.$hs_del_qry.$inv_date_qry.$rec_id_qry.$inv_type);
             }else{
-               $result = mysql_query("SELECT a.*, receipt.*, invoice.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt_details as a LEFT JOIN receipt ON receipt.receipt_id = a.receipt_id LEFT JOIN tbl_checklist_history as che ON receipt.deal_id = che.checlist_his_id LEFT JOIN invoice ON invoice.invoice_id = a.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id where receipt.receipt_id IS NOT NULL and $_g_cmplx_qry AND invoice.status IN (" . implode(',', $inv_stas) . ")".$dealtype_qry.$inv_compl_qry.$inv_sd_qry.$inv_unt_qry.$inv_st_qry.$inv_it_qry.$inv_cn_qry.$hs_del_qry.$inv_date_qry.$rec_id_qry.$inv_typ);
+               $result = mysql_query("SELECT a.*, receipt.*, invoice.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt_details as a LEFT JOIN receipt ON receipt.receipt_id = a.receipt_id LEFT JOIN tbl_checklist_history as che ON receipt.deal_id = che.checlist_his_id LEFT JOIN invoice ON invoice.invoice_id = a.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id where receipt.receipt_id IS NOT NULL and $_g_cmplx_qry AND invoice.status IN (" . gw_implode(',', $inv_stas) . ")".$dealtype_qry.$inv_compl_qry.$inv_sd_qry.$inv_unt_qry.$inv_st_qry.$inv_it_qry.$inv_cn_qry.$hs_del_qry.$inv_date_qry.$rec_id_qry.$inv_typ);
             }
             $arc_id = 1;
             while($row = mysql_fetch_array($result)){
@@ -288,7 +288,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
               while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
                   $rec_avl = 1;
               }*/
-              if(round(($row['amount_paid'] - $row['invoice_net_total']), 2) != 0) {
+              if(gw_round((gw_num($row['amount_paid']) - gw_num($row['invoice_net_total'])), 2) != 0) {
             ?>
                 <tr>
                   <td>
@@ -301,7 +301,7 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
                     
                   <td>
                     <?php if($row['receipt_date']) {
-                      echo date('d-m-Y', strtotime($row['receipt_date']));
+                      echo gw_date('d-m-Y', gw_strtotime($row['receipt_date']));
                     } else {
                       echo "-----";
                     } ?>
@@ -312,15 +312,15 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
                   </td>
 
                   <td>
-                    $ <?php echo round($row['amount_paid'], 2); ?>
+                    $ <?php echo gw_round($row['amount_paid'], 2); ?>
                   </td>
 
                   <td>
-                    $ <?php echo round($row['invoice_net_total'], 2); ?>
+                    $ <?php echo gw_round($row['invoice_net_total'], 2); ?>
                   </td>
 
                   <td>
-                    $ <?php echo round(($row['amount_paid'] - $row['invoice_net_total']), 2); ?>
+                    $ <?php echo gw_round((gw_num($row['amount_paid']) - gw_num($row['invoice_net_total'])), 2); ?>
                   </td>
 
                   <!-- <td>
@@ -340,9 +340,9 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
 
                   <!-- <td>
                     <?php 
-                    if($row['status'] == 1) {
+                    if(gw_num($row['status']) == 1) {
                       echo "Open";
-                    } else if($row['status'] == 2) {
+                    } else if(gw_num($row['status']) == 2) {
                       echo "Close";
                     } else {
                       echo "-----";
@@ -352,13 +352,13 @@ $form_url = WEB_URL . "invoice/receipt_adjustment.php";
 
                  
                     <td>
-                      <?php if(round(($row['amount_paid'] - $row['invoice_net_total']), 2) != 0) { ?>
+                      <?php if(gw_round((gw_num($row['amount_paid']) - gw_num($row['invoice_net_total'])), 2) != 0) { ?>
                         <a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/set_adjustment.php?rec_det_id='.$row['receipt_detail_id']; ?>" data-original-title="Adjustment Receipt">Adjustment Receipt</a>
                       <?php } ?>
                     </td>  
                  
                 </tr>
-                <?php $arc_id = $arc_id + 1;
+                <?php $arc_id = gw_num($arc_id) + 1;
               }
             } mysql_close($link); ?>
           </tbody>

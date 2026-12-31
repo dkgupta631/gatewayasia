@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_unit.php');
 if(!isset($_SESSION['objLogin'])){
@@ -14,7 +14,7 @@ if($last_up_id_row = mysql_fetch_array($last_up_id_res)) {
   $last_up_id = $last_up_id_row['profile_code'];
 }
 
-$year = date('Y');
+$year = gw_date('Y');
 $max_id = "000001";
 $max_st = "UNP/";
 $max_st = $max_st.$year.'-';
@@ -23,11 +23,11 @@ if($last_up_id) {
   $max = $last_up_id;
   // echo $max;
   if(($max)) {
-      $max_no = substr($max, 9);
-      $max_y = substr($max, 4);
-      $max_yr = explode('-', $max_y);
+      $max_no = gw_substr($max, 9);
+      $max_y = gw_substr($max, 4);
+      $max_yr = gw_explode('-', $max_y);
 
-      if(isset($max_yr[0]) && $year == $max_yr[0]) {
+      if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
         $increment = (int)$max_no + 1;
         $profile_code = $max_st.sprintf("%06d", $increment);
       }
@@ -131,10 +131,10 @@ if (isset($_GET['copy_id']) && $_GET['copy_id'] != '') {
 if(isset($_POST['profile_name'])){ 
     if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Unit Profiles'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               redirectTo( WEB_URL . "dashboard.php?ad=acd");
             }
@@ -160,10 +160,10 @@ if(isset($_POST['profile_name'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Unit Profiles'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['edit'] == 1) {      
+            if(gw_num($accs_row['edit']) == 1) {      
             } else {
                 redirectTo(WEB_URL . "dashboard.php?ad=acd");
             }
@@ -188,12 +188,12 @@ if(isset($_POST['profile_name'])){
 }
 
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGunit_profile_id() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGunit_profile_id() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -206,11 +206,11 @@ function uploadImage(){
 function NewGunit_profile_id() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $gunit_profile_idText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $gunit_profile_idText;
 }
 
@@ -230,7 +230,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
     $file_tmp   = $files['tmp_name'][$key];
     $file_type  = $files['type'][$key];
 
-    if($file_size > 2097152){
+    if(gw_num($file_size) > 2097152){
       $errors[]='File size must be less than 2 MB';
     }   
         
@@ -402,7 +402,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtbgyn" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_gyn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_gyn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -412,7 +412,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtbtyn" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_tyn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_tyn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -422,7 +422,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtcpn" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_cpn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_cpn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -434,7 +434,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtwmc" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_wmc == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_wmc , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -456,7 +456,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtovn" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_ovn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_ovn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -466,7 +466,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtac" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_ac == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_ac , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -478,7 +478,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txthp" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_hp == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_hp , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -488,7 +488,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtcp" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_cp == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_cp , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -498,7 +498,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtin" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_in == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_in , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -508,7 +508,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtsec" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_sec == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_sec , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -521,7 +521,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtct" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_ct == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_ct , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -531,7 +531,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 
                                 <select name="txtwyn" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_wyn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_wyn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -541,7 +541,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                               
                                 <select name="txtmyn" id="txtUnit" class="form-control" >
                                     <?php foreach($yesno_options as $opt): ?>
-                                      <option value="<?= $opt ?>" <?= ($unit_myn == $opt) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
+                                      <option value="<?= $opt ?>" <?= (gw_eq($unit_myn , $opt)) ? 'selected' : '' ?>><?= ucwords($opt) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -588,9 +588,9 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                             <div class="form-group">
                                 <label for="txtstatus">Select Status :</label>
                                 <select name="txtstatus" id="txtstatus" class="form-control" >
-                                    <option value="1" <?= ($unit_status == 1) ? 'selected' : '' ?>>Active</option>
+                                    <option value="1" <?= (gw_num($unit_status) == 1) ? 'selected' : '' ?>>Active</option>
                                    
-                                    <option value="0" <?= ($unit_status == 0) ? 'selected' : '' ?>>DeActive</option>                       
+                                    <option value="0" <?= (gw_num($unit_status) == 0) ? 'selected' : '' ?>>DeActive</option>                       
                                 </select>
                             </div>
                         </div>

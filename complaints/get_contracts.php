@@ -1,7 +1,7 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
-$current_date = date('Y-m-d');
+$current_date = gw_date('Y-m-d');
 
 $query = "SELECT contract_id, contreact_ref_no FROM tbl_contract WHERE contract_check_out >= '$current_date' AND contreact_ref_no IS NOT NULL";
 $result = mysql_query($query, $link);

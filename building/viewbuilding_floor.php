@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*session_start();
 if($_SESSION['login_type']=="2")
 {
@@ -28,10 +28,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['view'] == 1) {      
+    if(gw_num($accs_row['view']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -360,13 +360,13 @@ while($row = mysql_fetch_array($result)){
                while($rowsfds= mysql_fetch_array($unitfields)){ ?>
                   <tr>
                 <td><?php echo $i; ?></td>
-                <td><a target="_blank" href="<?php echo WEB_URL.'unit/viewunit.php?id='.(int)$rowsfds['uid']; ?>"><?php echo htmlspecialchars($rowsfds['unit_no']); ?></a></td>
-                <td><?php echo htmlspecialchars($rowsfds['owner_biller_profile'] ? $rowsfds['owner_biller_profile'] : ($rowsfds['contract_owner_profile'] ? $rowsfds['contract_owner_profile'] : ($rowsfds['unit_owner_profile'] ? $rowsfds['unit_owner_profile'] : '-'))); ?></td>
-                <td><?php echo htmlspecialchars($rowsfds['tenant_biller_profile'] ? $rowsfds['tenant_biller_profile'] : ($rowsfds['tenant_profile'] ? $rowsfds['tenant_profile'] : '-')); ?></td>
-                <td><?php if($rowsfds['contract_id']) { ?><a target="_blank" href="<?php echo WEB_URL.'contract/view_contract.php?eid='.(int)$rowsfds['contract_id']; ?>"><?php echo htmlspecialchars($rowsfds['contreact_ref_no']); ?></a><?php } else { echo '-'; } ?></td>
+                <td><a target="_blank" href="<?php echo WEB_URL.'unit/viewunit.php?id='.(int)$rowsfds['uid']; ?>"><?php echo gw_htmlspecialchars($rowsfds['unit_no']); ?></a></td>
+                <td><?php echo gw_htmlspecialchars($rowsfds['owner_biller_profile'] ? $rowsfds['owner_biller_profile'] : ($rowsfds['contract_owner_profile'] ? $rowsfds['contract_owner_profile'] : ($rowsfds['unit_owner_profile'] ? $rowsfds['unit_owner_profile'] : '-'))); ?></td>
+                <td><?php echo gw_htmlspecialchars($rowsfds['tenant_biller_profile'] ? $rowsfds['tenant_biller_profile'] : ($rowsfds['tenant_profile'] ? $rowsfds['tenant_profile'] : '-')); ?></td>
+                <td><?php if($rowsfds['contract_id']) { ?><a target="_blank" href="<?php echo WEB_URL.'contract/view_contract.php?eid='.(int)$rowsfds['contract_id']; ?>"><?php echo gw_htmlspecialchars($rowsfds['contreact_ref_no']); ?></a><?php } else { echo '-'; } ?></td>
                 <td>
                   <?php 
-                    $is_current_contract = $rowsfds['contract_id'] && $rowsfds['c_status'] != '3' && $rowsfds['contract_checkin'] <= date('Y-m-d') && $rowsfds['contract_check_out'] >= date('Y-m-d');
+                    $is_current_contract = $rowsfds['contract_id'] && $rowsfds['c_status'] != '3' && gw_rel($rowsfds['contract_checkin'] , '<=',  gw_date('Y-m-d')) && gw_rel($rowsfds['contract_check_out'] , '>=',  gw_date('Y-m-d'));
                     if($is_current_contract){
                       echo 'Tenanted';
                     } elseif($rowsfds['unit_availability']=='available_for_sale'){

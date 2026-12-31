@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -35,11 +35,11 @@ if(isset($_POST['save_laundry_slot'])){
  try{
     if(!$slot_permission)throw new InvalidArgumentException('You do not have permission to manage time slots.');
     if(empty($_POST['slot_token']) || !hash_equals($_SESSION['laundry_slot_token'],(string)$_POST['slot_token']))throw new InvalidArgumentException('Reload this page before saving.');
-    $slot_name=isset($_POST['slot_name']) ? trim((string)$_POST['slot_name']) : '';$start=isset($_POST['start_time']) ? $_POST['start_time'] : '';$end=isset($_POST['end_time']) ? $_POST['end_time'] : '';
-    if($slot_name==='' || strlen($slot_name)>100 || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$start) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$end) || $start>=$end)throw new InvalidArgumentException('Enter a name and an end time later than the start time.');
+    $slot_name=isset($_POST['slot_name']) ? gw_trim((string)$_POST['slot_name']) : '';$start=isset($_POST['start_time']) ? $_POST['start_time'] : '';$end=isset($_POST['end_time']) ? $_POST['end_time'] : '';
+    if($slot_name==='' || gw_strlen($slot_name)>100 || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$start) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$end) || gw_rel($start, '>=', $end))throw new InvalidArgumentException('Enter a name and an end time later than the start time.');
     $id=isset($_POST['slot_id']) ? (int)$_POST['slot_id'] : 0;$scope=(int)$role_qu['role_id']===15 ? ' AND user_id='.(int)$user_id : '';
     $values="slot_name='".mysql_real_escape_string($slot_name,$link)."',start_time='".mysql_real_escape_string($start,$link)."',end_time='".mysql_real_escape_string($end,$link)."',is_active=".(empty($_POST['slot_active']) ? 0 : 1);
-    $sql=$id>0 ? 'UPDATE laundry_time_slots SET '.$values.' WHERE slot_id='.$id.$scope : 'INSERT INTO laundry_time_slots SET '.$values.',user_id='.(int)$user_id;
+    $sql=gw_num($id)>0 ? 'UPDATE laundry_time_slots SET '.$values.' WHERE slot_id='.$id.$scope : 'INSERT INTO laundry_time_slots SET '.$values.',user_id='.(int)$user_id;
     if(!mysql_query($sql,$link))throw new RuntimeException('Unable to save the time slot.');$slot_message='Laundry time slot saved.';
  }catch(Exception $e){$slot_error=$e->getMessage();}
 }
@@ -56,12 +56,12 @@ if(isset($_POST['save_laundry_slot'])){
 
 if(isset($_POST['ldy_service_type'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Service Types'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -77,12 +77,12 @@ if(isset($_POST['ldy_service_type'])){
       mysql_close($link);
         redirectTo(WEB_URL . 'laundry/laundry_service_type_list.php?m=add');
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Service Types'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -127,18 +127,18 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 
 <section class="content" id="laundry-time-slots"><div class="box box-info"><div class="box-header"><h3 class="box-title">Laundry Time Slots</h3></div><div class="box-body">
 <p>Configure reusable time slots, then select them by day in Edit Contract → Laundry.</p>
-<?php if($slot_error!=='')echo '<div class="alert alert-danger">'.htmlspecialchars($slot_error,ENT_QUOTES,'UTF-8').'</div>';if($slot_message!=='')echo '<div class="alert alert-success">'.$slot_message.'</div>';
+<?php if($slot_error!=='')echo '<div class="alert alert-danger">'.gw_htmlspecialchars($slot_error,ENT_QUOTES,'UTF-8').'</div>';if($slot_message!=='')echo '<div class="alert alert-success">'.$slot_message.'</div>';
 $slot_edit=array('slot_id'=>0,'slot_name'=>'','start_time'=>'09:00','end_time'=>'10:00','is_active'=>1);
 if(!empty($_GET['edit_slot'])){$scope=(int)$role_qu['role_id']===15 ? ' AND user_id='.(int)$user_id : '';$q=mysql_query('SELECT * FROM laundry_time_slots WHERE slot_id='.(int)$_GET['edit_slot'].$scope,$link);if($q && ($e=mysql_fetch_assoc($q)))$slot_edit=$e;}
 if($slot_permission){ ?>
-<form method="post" action="<?php echo WEB_URL; ?>laundry/laundry_service_type_list.php#laundry-time-slots"><input type="hidden" name="slot_token" value="<?php echo htmlspecialchars($_SESSION['laundry_slot_token'],ENT_QUOTES,'UTF-8'); ?>"><input type="hidden" name="slot_id" value="<?php echo (int)$slot_edit['slot_id']; ?>">
-<label>Slot Name <input required maxlength="100" name="slot_name" value="<?php echo htmlspecialchars($slot_edit['slot_name'],ENT_QUOTES,'UTF-8'); ?>"></label>
-<label>Start Time <input required type="time" name="start_time" value="<?php echo substr($slot_edit['start_time'],0,5); ?>"></label>
-<label>End Time <input required type="time" name="end_time" value="<?php echo substr($slot_edit['end_time'],0,5); ?>"></label>
+<form method="post" action="<?php echo WEB_URL; ?>laundry/laundry_service_type_list.php#laundry-time-slots"><input type="hidden" name="slot_token" value="<?php echo gw_htmlspecialchars($_SESSION['laundry_slot_token'],ENT_QUOTES,'UTF-8'); ?>"><input type="hidden" name="slot_id" value="<?php echo (int)$slot_edit['slot_id']; ?>">
+<label>Slot Name <input required maxlength="100" name="slot_name" value="<?php echo gw_htmlspecialchars($slot_edit['slot_name'],ENT_QUOTES,'UTF-8'); ?>"></label>
+<label>Start Time <input required type="time" name="start_time" value="<?php echo gw_substr($slot_edit['start_time'],0,5); ?>"></label>
+<label>End Time <input required type="time" name="end_time" value="<?php echo gw_substr($slot_edit['end_time'],0,5); ?>"></label>
 <label><input type="checkbox" name="slot_active" value="1" <?php echo (int)$slot_edit['is_active']===1 ? 'checked' : ''; ?>> Active</label>
 <button type="submit" name="save_laundry_slot" value="1" class="btn btn-primary">Save Time Slot</button></form><?php } ?>
 <table class="table table-bordered"><thead><tr><th>Time Slot</th><th>Start Time</th><th>End Time</th><th>Status</th><th>Action</th></tr></thead><tbody>
-<?php $scope=(int)$role_qu['role_id']===15 ? ' WHERE user_id='.(int)$user_id : '';$q=mysql_query('SELECT * FROM laundry_time_slots'.$scope.' ORDER BY start_time,slot_id',$link);while($q && ($slot=mysql_fetch_assoc($q))){ ?><tr><td><?php echo htmlspecialchars($slot['slot_name'],ENT_QUOTES,'UTF-8'); ?></td><td><?php echo substr($slot['start_time'],0,5); ?></td><td><?php echo substr($slot['end_time'],0,5); ?></td><td><?php echo $slot['is_active'] ? 'Active' : 'Inactive'; ?></td><td><?php if($slot_permission){ ?><a href="?edit_slot=<?php echo (int)$slot['slot_id']; ?>#laundry-time-slots">Edit Time Slot</a><?php } ?></td></tr><?php } ?></tbody></table>
+<?php $scope=(int)$role_qu['role_id']===15 ? ' WHERE user_id='.(int)$user_id : '';$q=mysql_query('SELECT * FROM laundry_time_slots'.$scope.' ORDER BY start_time,slot_id',$link);while($q && ($slot=mysql_fetch_assoc($q))){ ?><tr><td><?php echo gw_htmlspecialchars($slot['slot_name'],ENT_QUOTES,'UTF-8'); ?></td><td><?php echo gw_substr($slot['start_time'],0,5); ?></td><td><?php echo gw_substr($slot['end_time'],0,5); ?></td><td><?php echo $slot['is_active'] ? 'Active' : 'Inactive'; ?></td><td><?php if($slot_permission){ ?><a href="?edit_slot=<?php echo (int)$slot['slot_id']; ?>#laundry-time-slots">Edit Time Slot</a><?php } ?></td></tr><?php } ?></tbody></table>
 </div></div></section>
 <!-- Main content -->
 <section class="content">
@@ -170,13 +170,13 @@ if($slot_permission){ ?>
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Laundry Service Types'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -226,7 +226,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </thead>
                 <tbody>
                   <?php
-       if($role_qu['role_id'] == 15){              
+       if(gw_num($role_qu['role_id']) == 15){              
         $result = mysql_query("SELECT * FROM ldy_service_types_table where user_id = '$user_id' order by ldy_st_id ASC ",$link);
        }else{
            $result = mysql_query("SELECT * FROM ldy_service_types_table order by ldy_st_id ASC ",$link);

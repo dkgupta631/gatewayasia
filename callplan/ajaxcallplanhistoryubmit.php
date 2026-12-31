@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 
 include('../config.php');
@@ -12,9 +12,9 @@ $date = '';
     $checkout_date = '';
     
   if(isset($_POST['historydate']) && $_POST['historydate']) {
-    $_POST['historydate'] = date('Y-m-d', strtotime($_POST['historydate']));
+    $_POST['historydate'] = gw_date('Y-m-d', gw_strtotime($_POST['historydate']));
   } else {
-    $_POST['historydate'] = date('Y-m-d');
+    $_POST['historydate'] = gw_date('Y-m-d');
   }
 
 /*$result = mysql_query("SELECT * FROM tbl_booking ORDER BY booking_id DESC LIMIT 1",$link);

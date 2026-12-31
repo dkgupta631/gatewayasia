@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 
 if (!isset($_SESSION['objLogin'])) {
@@ -33,13 +33,13 @@ if (!$visitor) {
     <div class="box box-info">
         <div class="box-body">
             <table class="table table-bordered">
-                <tr><th>Complex</th><td><?php echo htmlspecialchars($visitor['complex_name'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
-                <tr><th>Subdivision</th><td><?php echo htmlspecialchars($visitor['floor_no'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
-                <tr><th>Unit</th><td><?php echo htmlspecialchars($visitor['unit_no'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
-                <tr><th>Visitor Name</th><td><?php echo htmlspecialchars($visitor['name'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
-                <tr><th>Phone Number</th><td><?php echo htmlspecialchars($visitor['mobile'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
+                <tr><th>Complex</th><td><?php echo gw_htmlspecialchars($visitor['complex_name'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
+                <tr><th>Subdivision</th><td><?php echo gw_htmlspecialchars($visitor['floor_no'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
+                <tr><th>Unit</th><td><?php echo gw_htmlspecialchars($visitor['unit_no'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
+                <tr><th>Visitor Name</th><td><?php echo gw_htmlspecialchars($visitor['name'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
+                <tr><th>Phone Number</th><td><?php echo gw_htmlspecialchars($visitor['mobile'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
                 <tr><th>Visitor Type</th><td><?php echo $visitor['visitor_type'] === 'foreigner' ? 'Foreigner' : 'Cambodian Citizen'; ?></td></tr>
-                <tr><th>Pass No</th><td><?php echo htmlspecialchars($visitor['pass_no'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
+                <tr><th>Pass No</th><td><?php echo gw_htmlspecialchars($visitor['pass_no'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
                 <?php if ($visitor['visitor_type'] === 'foreigner' && !empty($visitor['vis_photo'])) { ?>
                     <tr><th>Passport Photo</th><td><a target="_blank" href="<?php echo WEB_URL . 'img/upload/' . rawurlencode($visitor['vis_photo']); ?>">View Passport Photo</a></td></tr>
                 <?php } ?>

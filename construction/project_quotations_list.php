@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -9,10 +9,10 @@ if(!isset($_SESSION['objLogin'])){
 $p_com_per = array('1' => 'To Start', '2' => 'On Hold', '3' => 'Ongoing', '4' => 'Finished');
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Project Quotations'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -36,7 +36,7 @@ if($_SESSION['login_type'] != 5) {
   $pro_quot_selected =2;
   $pro_quot_remarks ='';
   $pro_quot_approved_staff ='';
-  $pro_quot_approved_date =date('Y-m-d');
+  $pro_quot_approved_date =gw_date('Y-m-d');
   $pro_quot_doc_1 ='';
   $pro_quot_doc_2 ='';
   $pro_quot_doc_3 ='';
@@ -60,7 +60,7 @@ if($_SESSION['login_type'] != 5) {
   $res_n_code = mysql_query("SELECT * FROM project_quotations_table ORDER BY pro_quot_id DESC LIMIT 1",$link);
   $n_code = mysql_fetch_array($res_n_code);
   
-  $year = date('Y');
+  $year = gw_date('Y');
   $max_id = "001";
   $max_st = "PQUT/";
   $max_st = $max_st.$year.'-';
@@ -68,11 +68,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['pro_quot_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 10);
-          $max_y = substr($max, 5);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 10);
+          $max_y = gw_substr($max, 5);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$max_no + 1;
             $pro_quot_code = $max_st.sprintf("%03d", $increment);
           } else {
@@ -93,11 +93,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['pro_quot_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 10);
-          $max_y = substr($max, 5);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 10);
+          $max_y = gw_substr($max, 5);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$clast_pstg_id + 1;
             $pro_quot_code = $max_st.sprintf("%03d", $increment);
           } else {
@@ -131,54 +131,54 @@ if(isset($_POST['project_id'])){
     }
 
     if(isset($_POST['pro_quot_approved_date']) && $_POST['pro_quot_approved_date']) {
-      $_POST['pro_quot_approved_date'] = date('Y-m-d', strtotime($_POST['pro_quot_approved_date']));
+      $_POST['pro_quot_approved_date'] = gw_date('Y-m-d', gw_strtotime($_POST['pro_quot_approved_date']));
     } else {
-      $_POST['pro_quot_approved_date'] = date('Y-m-d');
+      $_POST['pro_quot_approved_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['pro_quot_status']) && $_POST['pro_quot_status']) {} else {
       $_POST['pro_quot_status'] = 1;
     }
 
-    if((!empty($_FILES["pro_quot_doc_1"])) && ($_FILES['pro_quot_doc_1']['error'] == 0)) {
+    if((!empty($_FILES["pro_quot_doc_1"])) && (gw_num($_FILES['pro_quot_doc_1']['error']) == 0)) {
       $filename = basename($_FILES['pro_quot_doc_1']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["pro_quot_doc_1"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["pro_quot_doc_1"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["pro_quot_doc_1"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $pro_quot_doc_1 = $newfilename;
       /*if(($ext == "jpg" && $_FILES["pro_quot_doc_1"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["pro_quot_doc_1"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["pro_quot_doc_1"]["type"] == 'image/gif')){   
       }*/
     }
 
-    if((!empty($_FILES["pro_quot_doc_2"])) && ($_FILES['pro_quot_doc_2']['error'] == 0)) {
+    if((!empty($_FILES["pro_quot_doc_2"])) && (gw_num($_FILES['pro_quot_doc_2']['error']) == 0)) {
       $filename = basename($_FILES['pro_quot_doc_2']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["pro_quot_doc_2"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["pro_quot_doc_2"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["pro_quot_doc_2"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $pro_quot_doc_2 = $newfilename;
     }
 
-    if((!empty($_FILES["pro_quot_doc_3"])) && ($_FILES['pro_quot_doc_3']['error'] == 0)) {
+    if((!empty($_FILES["pro_quot_doc_3"])) && (gw_num($_FILES['pro_quot_doc_3']['error']) == 0)) {
       $filename = basename($_FILES['pro_quot_doc_3']['name']);
-      $ext = substr($filename, strrpos($filename, '.') + 1);
+      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
       
-      $temp = explode(".",$_FILES["pro_quot_doc_3"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["pro_quot_doc_3"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
       move_uploaded_file($_FILES["pro_quot_doc_3"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
       $pro_quot_doc_3 = $newfilename;
     }
 
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Project Quotations'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -203,12 +203,12 @@ if(isset($_POST['project_id'])){
 
       mysql_close($link);
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Project Quotations'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -251,11 +251,11 @@ $success = "block";
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -331,7 +331,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 <option value="0"> Select Work Flow</option>
                 <?php $res_stype = mysql_query("SELECT * FROM work_flow_table Where wrk_fw_complete_percentage != 4 ORDER BY wrk_fw_id DESC",$link);
                 while($stype = mysql_fetch_array($res_stype)) { ?>
-                    <option value="<?php echo $stype['wrk_fw_id'] ?>" <?php if($wrk_fw_id == $stype['wrk_fw_id']){echo 'selected';}?> > <?php echo $stype['wrk_fw_code']; ?> </option>
+                    <option value="<?php echo $stype['wrk_fw_id'] ?>" <?php if(gw_eq($wrk_fw_id , $stype['wrk_fw_id'])){echo 'selected';}?> > <?php echo $stype['wrk_fw_code']; ?> </option>
                 <?php } ?>
             </select>
           </div>
@@ -351,7 +351,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 <option value="0"> Select Contractor</option>
                 <?php $res_stype = mysql_query("SELECT * FROM contractor_table Where contractor_status = 1 ORDER BY contractor_id DESC",$link);
                 while($stype = mysql_fetch_array($res_stype)) { ?>
-                    <option value="<?php echo $stype['contractor_id'] ?>" <?php if($contractor_id == $stype['contractor_id']){echo 'selected';}?> > <?php echo $stype['contractor_name']; ?> </option>
+                    <option value="<?php echo $stype['contractor_id'] ?>" <?php if(gw_eq($contractor_id , $stype['contractor_id'])){echo 'selected';}?> > <?php echo $stype['contractor_name']; ?> </option>
                 <?php } ?>
             </select>
           </div>
@@ -364,8 +364,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
           <div class="form-group">
             <label for="pro_quot_selected">Selected :</label>
             <select class="form-control"name="pro_quot_selected" id="pro_quot_selected">
-              <option <?php if($pro_quot_selected == 1) { echo "selected"; } ?> value='1'>Yes</option>
-              <option <?php if($pro_quot_selected == 2) { echo "selected"; } ?> value='2'>No</option>              
+              <option <?php if(gw_num($pro_quot_selected) == 1) { echo "selected"; } ?> value='1'>Yes</option>
+              <option <?php if(gw_num($pro_quot_selected) == 2) { echo "selected"; } ?> value='2'>No</option>              
             </select>          
           </div>
 
@@ -376,7 +376,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 <option value="0"> Select Approved Staff</option>
                 <?php $res_stype_sf = mysql_query("SELECT * FROM project_staff_table ORDER BY pro_stf_id DESC",$link);
                 while($stype_stf = mysql_fetch_array($res_stype_sf)) { ?>
-                    <option value="<?php echo $stype_stf['pro_stf_id'] ?>" <?php if($pro_quot_approved_staff == $stype_stf['pro_stf_id']){echo 'selected';}?> > <?php echo $stype_stf['pro_stf_name']; ?> </option>
+                    <option value="<?php echo $stype_stf['pro_stf_id'] ?>" <?php if(gw_eq($pro_quot_approved_staff , $stype_stf['pro_stf_id'])){echo 'selected';}?> > <?php echo $stype_stf['pro_stf_name']; ?> </option>
                 <?php } ?>
             </select>                  
           </div>
@@ -389,8 +389,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
           <!-- <div class="form-group">
             <label for="pro_quot_status">Status :</label>
             <select class="form-control"name="pro_quot_status" id="pro_quot_status">
-              <option <?php if($pro_quot_status == 1) { echo "selected"; } ?> value='1'>Active</option>
-              <option <?php if($pro_quot_status == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
+              <option <?php if(gw_num($pro_quot_status) == 1) { echo "selected"; } ?> value='1'>Active</option>
+              <option <?php if(gw_num($pro_quot_status) == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
             </select>          
           </div> -->
 
@@ -447,13 +447,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Project Quotations'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -512,7 +512,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <?php
                     $result = mysql_query("SELECT project_quotations_table.*,projects_table.project_name,work_flow_table.wrk_fw_code,contractor_table.contractor_name,project_staff_table.pro_stf_name,job_card_table.job_cd_code FROM project_quotations_table LEFT JOIN work_flow_table ON project_quotations_table.wrk_fw_id=work_flow_table.wrk_fw_id LEFT JOIN projects_table ON project_quotations_table.project_id=projects_table.project_id LEFT JOIN job_card_table ON project_quotations_table.job_cd_id=job_card_table.job_cd_id LEFT JOIN contractor_table ON project_quotations_table.contractor_id=contractor_table.contractor_id LEFT JOIN project_staff_table ON project_quotations_table.pro_quot_approved_staff=project_staff_table.pro_stf_id WHERE project_quotations_table.project_id = ".$_GET['proj_id']." order by project_quotations_table.pro_quot_id ASC",$link);
                     while($row = mysql_fetch_array($result)){?>
-                   <tr <?php if($row['quotation_status']==1){echo "style='background-color:green; color:white'";}?>>
+                   <tr <?php if(gw_num($row['quotation_status'])==1){echo "style='background-color:green; color:white'";}?>>
                     <td><?php echo $row['project_name']; ?></td>
                     <td><?php echo $row['pro_quot_code']; ?></td>
                     <td><?php echo $row['wrk_fw_code']; ?></td>
@@ -521,12 +521,12 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <td><?php echo $row['pro_stf_name']; ?></td>
             
                     <td>
-                      <?php echo date('d-m-Y', strtotime($row['pro_quot_approved_date'])); ?>
+                      <?php echo gw_date('d-m-Y', gw_strtotime($row['pro_quot_approved_date'])); ?>
                     </td>
 
                     <td>
                       <?php  
-                      if($row['pro_quot_selected'] == 1) {
+                      if(gw_num($row['pro_quot_selected']) == 1) {
                         echo "Yes";
                       } else {
                         echo "No";
@@ -539,7 +539,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteModule(<?php echo $row['pro_quot_id']; ?>, <?php echo $row['project_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>    
 
-                      <input type="checkbox" id="approve_checkbox" value="<?php echo $row['pro_quot_id']; ?>" <?php if($row['quotation_status']==1){echo "checked";}?> name="approval_checkbox">
+                      <input type="checkbox" id="approve_checkbox" value="<?php echo $row['pro_quot_id']; ?>" <?php if(gw_num($row['quotation_status'])==1){echo "checked";}?> name="approval_checkbox">
                      
                     </td>
                   </tr>

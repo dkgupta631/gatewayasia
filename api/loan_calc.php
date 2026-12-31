@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
@@ -31,13 +31,13 @@ $msg = "Total loan amount is required..";
 
 
 
-$interest = $data->interest_rate /100/12;//10 is the interest rate
+$interest = gw_num($data->interest_rate) /100/12;//10 is the interest rate
 $months = $data->months_term; //60 months_term
 $loan = $data->loan_amount;// total loan_amount
 
-$monthly_payment = $loan * $interest / (1-(pow((1+$interest),-$months)));
-$total_payable = $monthly_payment * $months;
-$total_interest = ($total_payable - $loan);
+$monthly_payment = gw_div(gw_num($loan) * gw_num($interest) , (1-(gw_num(pow((1+gw_num($interest)),-gw_num($months))))));
+$total_payable = gw_num($monthly_payment) * gw_num($months);
+$total_interest = (gw_num($total_payable) - gw_num($loan));
 
 
 

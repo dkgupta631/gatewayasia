@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -11,9 +11,9 @@ $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id 
 $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Visitors Management'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
-    if($accs_row['list'] != 1) {      
+    if(gw_num($accs_row['list']) != 1) {      
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
   } else {
@@ -25,11 +25,11 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitor_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Visitors Management'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
-      if($accs_row['delete'] != 1) {      
+      if(gw_num($accs_row['delete']) != 1) {      
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
     } else {
@@ -41,7 +41,7 @@ if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
   $visitor_id = (int)$_GET['id'];
   $sqlx = "DELETE FROM `tbl_visitor` WHERE vid = $visitor_id AND (check_out_status IS NULL OR check_out_status != 'yes')";
   mysql_query($sqlx,$link);
-  if (mysql_affected_rows($link) > 0) {
+  if (gw_num(mysql_affected_rows($link)) > 0) {
     $delinfo = 'block';
   }
 }
@@ -81,7 +81,7 @@ if (isset($_GET['unit_id']) && $_GET['unit_id'] != '') {
 
 $where_clause = '';
 if (!empty($filter_conditions)) {
-    $where_clause = ' AND ' . implode(' AND ', $filter_conditions);
+    $where_clause = ' AND ' . gw_implode(' AND ', $filter_conditions);
 }
 
 ?>
@@ -174,7 +174,7 @@ if (!empty($filter_conditions)) {
         
 
         $result_complex = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
-                                       WHERE b.bldid IN (" . implode(',', array_unique($building_ids)) . ") 
+                                       WHERE b.bldid IN (" . gw_implode(',', gw_array_unique($building_ids)) . ") 
                                        ORDER BY b.bldid ASC", $link);
         
 
@@ -232,7 +232,7 @@ if (!empty($filter_conditions)) {
                 <?php
                 $unit_query = mysql_query("SELECT uid, unit_no FROM tbl_add_unit  ORDER BY unit_no ASC", $link);
                 while ($unit_row = mysql_fetch_array($unit_query)) {
-                    $selected = (isset($_GET['unit_id']) && $_GET['unit_id'] == $unit_row['uid']) ? 'selected' : '';
+                    $selected = (isset($_GET['unit_id']) && gw_eq($_GET['unit_id'] , $unit_row['uid'])) ? 'selected' : '';
                     echo '<option value="' . $unit_row['uid'] . '" ' . $selected . '>' . $unit_row['unit_no'] . '</option>';
                 }
                 ?>
@@ -262,7 +262,7 @@ if (!empty($filter_conditions)) {
     </thead>
     <tbody>
         <?php
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
             $qry = "Select *,fr.floor_no,u.unit_no from tbl_visitor v left join tbl_add_floor fr on fr.fid = v.floor_id left join tbl_add_unit u on u.uid = v.unit_id where  v.user_id = " . $user_id . " $where_clause order by fr.fid desc";
         }else{
             $qry = "Select *,fr.floor_no,u.unit_no from tbl_visitor v left join tbl_add_floor fr on fr.fid = v.floor_id left join tbl_add_unit u on u.uid = v.unit_id where  v.user_id = " . $user_id . " $where_clause order by fr.fid desc";
@@ -272,10 +272,10 @@ if (!empty($filter_conditions)) {
         while($row = mysql_fetch_array($res)){ ?>
             <tr>
                 <td><?php echo $serial_no++; ?></td>
-                <td><?php echo htmlspecialchars($row['pass_no'], ENT_QUOTES, 'UTF-8'); ?></td>
+                <td><?php echo gw_htmlspecialchars($row['pass_no'], ENT_QUOTES, 'UTF-8'); ?></td>
                 <td><?php echo $row['name']; ?></td>
-                <td><?php echo date('Y-m-d H:i', strtotime($row['indate'] . ' ' . $row['intime'])); ?></td>
-                <td><?php echo date('Y-m-d H:i', strtotime($row['outdate'] . ' ' . $row['outtime'])); ?></td>
+                <td><?php echo gw_date('Y-m-d H:i', gw_strtotime($row['indate'] . ' ' . $row['intime'])); ?></td>
+                <td><?php echo gw_date('Y-m-d H:i', gw_strtotime($row['outdate'] . ' ' . $row['outtime'])); ?></td>
                 <td><?php echo ucwords($row['check_in_status']); ?></td>
                 <td><?php echo ucwords($row['check_out_status']); ?></td>
                 <td>
@@ -284,11 +284,11 @@ if (!empty($filter_conditions)) {
                         <button type="button" class="btn btn-default td-icon-btn-a print-visitor-pass"
                             data-toggle="modal" data-target="#visitorPassModal"
                             data-qr-url="<?php echo WEB_URL; ?>visitor/visitor_qr.php?id=<?php echo (int)$row['vid']; ?>"
-                            data-pass="<?php echo htmlspecialchars($row['pass_no'], ENT_QUOTES, 'UTF-8'); ?>"
-                            data-date="<?php echo htmlspecialchars(date('d M Y', strtotime($row['indate'])), ENT_QUOTES, 'UTF-8'); ?>"
-                            data-checkin="<?php echo htmlspecialchars(date('h:i A', strtotime($row['intime'])), ENT_QUOTES, 'UTF-8'); ?>"
-                            data-checkout="<?php echo htmlspecialchars(date('d M Y h:i A', strtotime($row['outdate'] . ' ' . $row['outtime'])), ENT_QUOTES, 'UTF-8'); ?>"
-                            data-name="<?php echo htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
+                            data-pass="<?php echo gw_htmlspecialchars($row['pass_no'], ENT_QUOTES, 'UTF-8'); ?>"
+                            data-date="<?php echo gw_htmlspecialchars(gw_date('d M Y', gw_strtotime($row['indate'])), ENT_QUOTES, 'UTF-8'); ?>"
+                            data-checkin="<?php echo gw_htmlspecialchars(gw_date('h:i A', gw_strtotime($row['intime'])), ENT_QUOTES, 'UTF-8'); ?>"
+                            data-checkout="<?php echo gw_htmlspecialchars(gw_date('d M Y h:i A', gw_strtotime($row['outdate'] . ' ' . $row['outtime'])), ENT_QUOTES, 'UTF-8'); ?>"
+                            data-name="<?php echo gw_htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'); ?>"
                             title="Print visitor pass"><i class="fa fa-print"></i> Print</button>
                         <?php if (!$is_closed) { ?>
                         <a class="btn btn-primary td-icon-btn-a" data-toggle="tooltip" href="<?php echo WEB_URL;?>visitor/addvisitor.php?id=<?php echo $row['vid']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> 

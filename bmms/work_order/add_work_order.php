@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../../php_compat.php'; 
 include('../../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -10,11 +10,11 @@ $user_id = $session['user_id'];
 
 // Developers use the report/module assignments maintained from
 // developer_assign_modules.php.
-$can_manage_work_orders = $_SESSION['login_type'] == 5;
-if($_SESSION['login_type'] == 1) {
+$can_manage_work_orders = gw_num($_SESSION['login_type']) == 5;
+if(gw_num($_SESSION['login_type']) == 1) {
   $developer_module_qry = mysql_query("SELECT id FROM developer_assign_modules WHERE user_id = '" . (int)$user_id . "' AND module_name IN ('Work Orders', 'Maintenance') LIMIT 1", $link);
   $can_manage_work_orders = $developer_module_qry && mysql_num_rows($developer_module_qry) > 0;
-} elseif($_SESSION['login_type'] != 5) {
+} elseif(gw_num($_SESSION['login_type']) != 5) {
   $accs_qry = mysql_query("SELECT p.`add` FROM privileges p JOIN modules m ON m.module_id = p.module WHERE p.user_type = '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Orders'", $link);
   $accs_row = $accs_qry ? mysql_fetch_array($accs_qry) : false;
   $can_manage_work_orders = $accs_row && (int)$accs_row['add'] === 1;
@@ -28,7 +28,7 @@ $success = "none";
 $msg = "";
 
 $work_order_no = '';
-$date_of_issue = date('Y-m-d');
+$date_of_issue = gw_date('Y-m-d');
 $scheduled_date = '';
 $priority = '';
 $status = 'Open';
@@ -72,18 +72,18 @@ $is_view_mode = false;
 $is_locked_completed = false;
 
 function work_order_datetime_sql($value) {
-  $value = trim($value);
+  $value = gw_trim($value);
   if($value === '') {
     return 'NULL';
   }
-  $timestamp = strtotime($value);
-  return $timestamp === false ? 'NULL' : "'" . date('Y-m-d H:i:s', $timestamp) . "'";
+  $timestamp = gw_strtotime($value);
+  return $timestamp === false ? 'NULL' : "'" . gw_date('Y-m-d H:i:s', $timestamp) . "'";
 }
 
 if(isset($_GET['spid']) && (int)$_GET['spid'] > 0){
   $status_check = mysql_query("SELECT status FROM bmms_work_orders WHERE work_order_id = '".intval($_GET['spid'])."'", $link);
   if($status_check && $status_row = mysql_fetch_array($status_check)){
-    $is_locked_completed = in_array(strtolower(trim($status_row['status'])), array('completed', 'closed'));
+    $is_locked_completed = gw_in_array(strtolower(gw_trim($status_row['status'])), array('completed', 'closed'));
   }
 }
 
@@ -97,7 +97,7 @@ if(!isset($_GET['spid']) && !isset($_POST['work_order_no'])) {
   // Get count of existing work orders and add 1
   $result_count = mysql_query("SELECT COUNT(*) as total FROM bmms_work_orders", $link);
   $count_row = mysql_fetch_array($result_count);
-  $next_number = $count_row['total'] + 1;
+  $next_number = gw_num($count_row['total']) + 1;
   $work_order_no = 'WO_' . str_pad($next_number, 4, '0', STR_PAD_LEFT);
 
 
@@ -119,7 +119,7 @@ if(isset($_POST['work_order_no']) && !isset($_GET['spid'])){
 
     $result_count = mysql_query("SELECT COUNT(*) as total FROM bmms_work_orders", $link);
     $count_row = mysql_fetch_array($result_count);
-    $next_number = $count_row['total'] + 1;
+    $next_number = gw_num($count_row['total']) + 1;
     $work_order_no = 'WO_' . str_pad($next_number, 4, '0', STR_PAD_LEFT);
 
 
@@ -139,15 +139,15 @@ if(isset($_POST['work_order_no']) && !isset($_GET['spid'])){
   $attachments_file = '';
   $signature_file = '';
   
-  if(isset($_FILES['checklist_sop_file']) && $_FILES['checklist_sop_file']['error'] == 0) {
+  if(isset($_FILES['checklist_sop_file']) && gw_num($_FILES['checklist_sop_file']['error']) == 0) {
     $checklist_file = uploadFile($_FILES['checklist_sop_file'], 'checklist');
   }
   
-  if(isset($_FILES['attachments_file']) && $_FILES['attachments_file']['error'] == 0) {
+  if(isset($_FILES['attachments_file']) && gw_num($_FILES['attachments_file']['error']) == 0) {
     $attachments_file = uploadFile($_FILES['attachments_file'], 'attachments');
   }
   
-  if(isset($_FILES['signature_file']) && $_FILES['signature_file']['error'] == 0) {
+  if(isset($_FILES['signature_file']) && gw_num($_FILES['signature_file']['error']) == 0) {
     $signature_file = uploadFile($_FILES['signature_file'], 'signature');
   }
   $start_datetime_sql = work_order_datetime_sql(isset($_POST['start_datetime']) ? $_POST['start_datetime'] : '');
@@ -215,15 +215,15 @@ if(isset($_POST['work_order_no']) && isset($_GET['spid'])){
   $attachments_file = isset($_POST['existing_attachments']) ? $_POST['existing_attachments'] : '';
   $signature_file = isset($_POST['existing_signature']) ? $_POST['existing_signature'] : '';
 
-  if(isset($_FILES['checklist_sop_file']) && $_FILES['checklist_sop_file']['error'] == 0) {
+  if(isset($_FILES['checklist_sop_file']) && gw_num($_FILES['checklist_sop_file']['error']) == 0) {
     $checklist_file = uploadFile($_FILES['checklist_sop_file'], 'checklist');
   }
 
-  if(isset($_FILES['attachments_file']) && $_FILES['attachments_file']['error'] == 0) {
+  if(isset($_FILES['attachments_file']) && gw_num($_FILES['attachments_file']['error']) == 0) {
     $attachments_file = uploadFile($_FILES['attachments_file'], 'attachments');
   }
 
-  if(isset($_FILES['signature_file']) && $_FILES['signature_file']['error'] == 0) {
+  if(isset($_FILES['signature_file']) && gw_num($_FILES['signature_file']['error']) == 0) {
     $signature_file = uploadFile($_FILES['signature_file'], 'signature');
   }
   $start_datetime_sql = work_order_datetime_sql(isset($_POST['start_datetime']) ? $_POST['start_datetime'] : '');
@@ -329,7 +329,7 @@ if(isset($_POST['work_order_no']) && isset($_GET['spid'])){
     $signature_digital_approval = $row['signature_digital_approval'];
     $remarks_comments = $row['remarks_comments'];
 
-    if(strtolower(trim($row['status'])) === 'completed') {
+    if(strtolower(gw_trim($row['status'])) === 'completed') {
       $is_edit_mode = false;
       $is_view_mode = true;
       $title = 'View Work Order Details';
@@ -363,7 +363,7 @@ function uploadFile($file, $type) {
     $allowed_types = array('jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx');
   }
   
-  if(!in_array($file_extension, $allowed_types)) {
+  if(!gw_in_array($file_extension, $allowed_types)) {
     return '';
   }
   
@@ -440,23 +440,23 @@ function uploadFile($file, $type) {
                           if((int)$assigned_complex_id > 0) $assigned_complex_ids[] = (int)$assigned_complex_id;
                         }
                       }
-                      if(empty($assigned_complex_ids) && $_SESSION['login_type'] != 5) {
+                      if(empty($assigned_complex_ids) && gw_num($_SESSION['login_type']) != 5) {
                         $assigned_complex_result = mysql_query("SELECT assign_complex FROM tbl_add_admin WHERE aid = '" . intval($user_id) . "'", $link);
                         if($assigned_complex_result && $assigned_complex_row = mysql_fetch_array($assigned_complex_result)) {
-                          foreach(explode(',', $assigned_complex_row['assign_complex']) as $assigned_complex_id) {
+                          foreach(gw_explode(',', $assigned_complex_row['assign_complex']) as $assigned_complex_id) {
                             if((int)$assigned_complex_id > 0) $assigned_complex_ids[] = (int)$assigned_complex_id;
                           }
                         }
                       }
-                      if($_SESSION['login_type'] != 5) {
-                        $complex_query .= " WHERE " . (!empty($assigned_complex_ids) ? "bldid IN (" . implode(',', array_unique($assigned_complex_ids)) . ")" : "1 = 0");
+                      if(gw_num($_SESSION['login_type']) != 5) {
+                        $complex_query .= " WHERE " . (!empty($assigned_complex_ids) ? "bldid IN (" . gw_implode(',', gw_array_unique($assigned_complex_ids)) . ")" : "1 = 0");
                       }
                       $complex_query .= " ORDER BY name ASC";
                       $result_complex = mysql_query($complex_query, $link);
                       if($result_complex) {
                         while($row_complex = mysql_fetch_array($result_complex)) {
-                          $selected = ($row_complex['bldid'] == $complex_id) ? 'selected' : '';
-                          echo '<option value="' . $row_complex['bldid'] . '" ' . $selected . '>' . htmlspecialchars($row_complex['name']) . '</option>';
+                          $selected = (gw_eq($row_complex['bldid'] , $complex_id)) ? 'selected' : '';
+                          echo '<option value="' . $row_complex['bldid'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_complex['name']) . '</option>';
                         }
                       }
                       ?>
@@ -482,7 +482,7 @@ function uploadFile($file, $type) {
                       <?php if($subdivision_id && $complex_id) {
                         $result_sub = mysql_query("SELECT bf.building_floor_id, f.floor_no FROM tbl_building_floor bf LEFT JOIN tbl_add_floor f ON f.fid = bf.floor_id WHERE bf.building_id = '" . intval($complex_id) . "' ORDER BY f.floor_no ASC", $link);
                         while($row_sub = mysql_fetch_array($result_sub)) {
-                          echo '<option value="' . $row_sub['building_floor_id'] . '" ' . ($row_sub['building_floor_id'] == $subdivision_id ? 'selected' : '') . '>' . htmlspecialchars($row_sub['floor_no']) . '</option>';
+                          echo '<option value="' . $row_sub['building_floor_id'] . '" ' . (gw_eq($row_sub['building_floor_id'] , $subdivision_id) ? 'selected' : '') . '>' . gw_htmlspecialchars($row_sub['floor_no']) . '</option>';
                         }
                       } ?>
                     </select>
@@ -507,7 +507,7 @@ function uploadFile($file, $type) {
                       <?php if($unit_id && $subdivision_id) {
                         $result_unit = mysql_query("SELECT uid, unit_no FROM tbl_add_unit WHERE building_floor_id = '" . intval($subdivision_id) . "' ORDER BY unit_no ASC", $link);
                         while($row_unit = mysql_fetch_array($result_unit)) {
-                          echo '<option value="' . $row_unit['uid'] . '" ' . ($row_unit['uid'] == $unit_id ? 'selected' : '') . '>' . htmlspecialchars($row_unit['unit_no']) . '</option>';
+                          echo '<option value="' . $row_unit['uid'] . '" ' . (gw_eq($row_unit['uid'] , $unit_id) ? 'selected' : '') . '>' . gw_htmlspecialchars($row_unit['unit_no']) . '</option>';
                         }
                       } ?>
                     </select>
@@ -517,13 +517,13 @@ function uploadFile($file, $type) {
               <div class="col-lg-4 mb-3">
                 <div class="table-form-inp">
                   <label for="date_of_issue">Date of Issue <span style="color: red;">*</span></label>
-                  <input type="date" name="date_of_issue" id="date_of_issue" value="<?php echo $date_of_issue; ?>" class="form-control" required min="<?php echo date('Y-m-d'); ?>" <?php echo $is_view_mode ? 'readonly' : ''; ?> />
+                  <input type="date" name="date_of_issue" id="date_of_issue" value="<?php echo $date_of_issue; ?>" class="form-control" required min="<?php echo gw_date('Y-m-d'); ?>" <?php echo $is_view_mode ? 'readonly' : ''; ?> />
                 </div>
               </div>
               <div class="col-lg-4 mb-3">
                 <div class="table-form-inp">
                   <label for="scheduled_date">Scheduled Date <span style="color: red;">*</span></label>
-                  <input type="date" name="scheduled_date" id="scheduled_date" value="<?php echo $scheduled_date; ?>" class="form-control" required min="<?php echo date('Y-m-d'); ?>" <?php echo $is_view_mode ? 'readonly' : ''; ?> />
+                  <input type="date" name="scheduled_date" id="scheduled_date" value="<?php echo $scheduled_date; ?>" class="form-control" required min="<?php echo gw_date('Y-m-d'); ?>" <?php echo $is_view_mode ? 'readonly' : ''; ?> />
                 </div>
               </div>
               <div class="col-lg-4 mb-3">
@@ -631,13 +631,13 @@ function uploadFile($file, $type) {
                         while($row_asset = mysql_fetch_array($result_assets)) {
                           // Some legacy master rows contain only non-breaking or
                           // zero-width spaces. They render as blank dropdown rows.
-                          $asset_type_name = html_entity_decode($row_asset['type_name'], ENT_QUOTES, 'UTF-8');
+                          $asset_type_name = gw_html_entity_decode($row_asset['type_name'], ENT_QUOTES, 'UTF-8');
                           $asset_type_visible_text = preg_replace('/[\s\x{00A0}\x{200B}]+/u', '', $asset_type_name);
                           if($asset_type_visible_text === '') {
                             continue;
                           }
-                          $selected = ($row_asset['asset_id'] == $asset_type_id) ? 'selected' : '';
-                          echo '<option value="' . $row_asset['asset_id'] . '" ' . $selected . '>' . htmlspecialchars($asset_type_name, ENT_QUOTES, 'UTF-8') . '</option>';
+                          $selected = (gw_eq($row_asset['asset_id'] , $asset_type_id)) ? 'selected' : '';
+                          echo '<option value="' . $row_asset['asset_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($asset_type_name, ENT_QUOTES, 'UTF-8') . '</option>';
                         }
                       }
                       ?>
@@ -699,8 +699,8 @@ function uploadFile($file, $type) {
                       $result_tech = mysql_query("SELECT staff_id, s_name FROM staff WHERE role_id = 12 AND s_status = 1 ORDER BY s_name ASC", $link);
                       if($result_tech) {
                         while($row_tech = mysql_fetch_array($result_tech)) {
-                          $selected = ($row_tech['staff_id'] == $technician_engineer_id) ? 'selected' : '';
-                          echo '<option value="' . $row_tech['staff_id'] . '" ' . $selected . '>' . htmlspecialchars($row_tech['s_name']) . '</option>';
+                          $selected = (gw_eq($row_tech['staff_id'] , $technician_engineer_id)) ? 'selected' : '';
+                          echo '<option value="' . $row_tech['staff_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_tech['s_name']) . '</option>';
                         }
                       }
                       ?>
@@ -727,8 +727,8 @@ function uploadFile($file, $type) {
                       $result_super = mysql_query("SELECT staff_id, s_name FROM staff WHERE role_id IN (6,7,8,9) AND s_status = 1 ORDER BY s_name ASC", $link);
                       if($result_super) {
                         while($row_super = mysql_fetch_array($result_super)) {
-                          $selected = ($row_super['staff_id'] == $supervisor_approver_id) ? 'selected' : '';
-                          echo '<option value="' . $row_super['staff_id'] . '" ' . $selected . '>' . htmlspecialchars($row_super['s_name']) . '</option>';
+                          $selected = (gw_eq($row_super['staff_id'] , $supervisor_approver_id)) ? 'selected' : '';
+                          echo '<option value="' . $row_super['staff_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_super['s_name']) . '</option>';
                         }
                       }
                       ?>
@@ -755,8 +755,8 @@ function uploadFile($file, $type) {
                       $result_inspector = mysql_query("SELECT staff_id, s_name FROM staff WHERE role_id IN (6,7,8,9) AND s_status = 1 ORDER BY s_name ASC", $link);
                       if($result_inspector) {
                         while($row_inspector = mysql_fetch_array($result_inspector)) {
-                          $selected = ($row_inspector['staff_id'] == $inspected_by_id) ? 'selected' : '';
-                          echo '<option value="' . $row_inspector['staff_id'] . '" ' . $selected . '>' . htmlspecialchars($row_inspector['s_name']) . '</option>';
+                          $selected = (gw_eq($row_inspector['staff_id'] , $inspected_by_id)) ? 'selected' : '';
+                          echo '<option value="' . $row_inspector['staff_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_inspector['s_name']) . '</option>';
                         }
                       }
                       ?>
@@ -789,13 +789,13 @@ function uploadFile($file, $type) {
               <div class="col-lg-3 mb-3">
                 <div class="table-form-inp">
                   <label for="start_datetime">Start Date & Time</label>
-                  <input type="datetime-local" name="start_datetime" id="start_datetime" value="<?php echo $start_datetime ? date('Y-m-d\\TH:i', strtotime($start_datetime)) : ''; ?>" class="form-control" <?php echo $is_view_mode ? 'readonly' : ''; ?> />
+                  <input type="datetime-local" name="start_datetime" id="start_datetime" value="<?php echo $start_datetime ? gw_date('Y-m-d\\TH:i', gw_strtotime($start_datetime)) : ''; ?>" class="form-control" <?php echo $is_view_mode ? 'readonly' : ''; ?> />
                 </div>
               </div>
               <div class="col-lg-3 mb-3">
                 <div class="table-form-inp">
                   <label for="completion_datetime">Completion Date & Time</label>
-                  <input type="datetime-local" name="completion_datetime" id="completion_datetime" value="<?php echo $completion_datetime ? date('Y-m-d\\TH:i', strtotime($completion_datetime)) : ''; ?>" class="form-control" <?php echo $is_view_mode ? 'readonly' : ''; ?> />
+                  <input type="datetime-local" name="completion_datetime" id="completion_datetime" value="<?php echo $completion_datetime ? gw_date('Y-m-d\\TH:i', gw_strtotime($completion_datetime)) : ''; ?>" class="form-control" <?php echo $is_view_mode ? 'readonly' : ''; ?> />
                 </div>
               </div>
               <div class="col-lg-6  mb-3">

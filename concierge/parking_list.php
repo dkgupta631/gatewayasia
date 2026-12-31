@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -11,10 +11,10 @@ $session = $_SESSION['objLogin'];
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parkings'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -31,13 +31,13 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parkings'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -127,7 +127,7 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
                       <?php
                       $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                         while($buildrow = mysql_fetch_array($buildings)){ 
-                          if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                          if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                             <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                           <?php } else { ?>
                             <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -160,8 +160,8 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
                 <label for="srh_park_status">Status :</label>
                 <select id="srh_park_status" name="srh_park_status" class="gj_srh_park_status form-control">
                   <option value="">All</option>
-                  <option <?php if(isset($_GET['srh_park_status']) && $_GET['srh_park_status'] == 1) { echo "selected"; } ?> value="1">Open</option>
-                  <option <?php if(isset($_GET['srh_park_status']) && $_GET['srh_park_status'] == 2) { echo "selected"; } ?> value="2">Closed</option>
+                  <option <?php if(isset($_GET['srh_park_status']) && gw_num($_GET['srh_park_status']) == 1) { echo "selected"; } ?> value="1">Open</option>
+                  <option <?php if(isset($_GET['srh_park_status']) && gw_num($_GET['srh_park_status']) == 2) { echo "selected"; } ?> value="2">Closed</option>
                 </select>
               </div>
 
@@ -224,7 +224,7 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
               }*/
 
               
-              if($role_qu['role_id'] == 15){
+              if(gw_num($role_qu['role_id']) == 15){
               $us_qry=" AND a.user_id='".$user_id."'";
               $result = mysql_query("SELECT a.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no, parking_spots.ps_code, parking_types.pt_type FROM parkings as a LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.park_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN parking_types ON parking_types.pt_id = a.park_type LEFT JOIN parking_spots ON parking_spots.ps_id = a.park_spot WHERE a.park_id IS NOT NULL".$us_qry.$hs_date_qry.$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_sts_qry);
               }else{
@@ -242,7 +242,7 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
                     
                   <td>
                     <?php if($row['park_from_date_time']) {
-                      echo date('d-m-Y h:i A', strtotime($row['park_from_date_time']));
+                      echo gw_date('d-m-Y h:i A', gw_strtotime($row['park_from_date_time']));
                     } else {
                       echo "-----";
                     } ?>
@@ -250,7 +250,7 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
 
                   <td>
                     <?php if($row['park_to_date_time']) {
-                      echo date('d-m-Y h:i A', strtotime($row['park_to_date_time']));
+                      echo gw_date('d-m-Y h:i A', gw_strtotime($row['park_to_date_time']));
                     } else {
                       echo "-----";
                     } ?>
@@ -278,9 +278,9 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
 
                    <td>
                     <?php 
-                    if($row['park_status'] == 1) {
+                    if(gw_num($row['park_status']) == 1) {
                       echo "Open";
-                    } else if($row['park_status'] == 2) {
+                    } else if(gw_num($row['park_status']) == 2) {
                       echo "Closed";
                     } else {
                       echo "-----";
@@ -290,7 +290,7 @@ if(isset($_GET['srh_park_date']) && $_GET['srh_park_date']){ } else {
                  
                     <td>
                       <div style="display:flex;">
-                            <?php if($row['park_status'] == 1) { ?>
+                            <?php if(gw_num($row['park_status']) == 1) { ?>
                             <a class="btn btn-primary" style="padding-top:8px;" data-toggle="tooltip" href="<?php echo WEB_URL.'concierge/add_parking.php?id='.$row['park_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
 
                             <a class="btn btn-danger" style="padding-top:8px;" data-toggle="tooltip" onclick="deleteTicket(<?php echo $row['park_id']; ?>);" href="javascript:void(0);" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>

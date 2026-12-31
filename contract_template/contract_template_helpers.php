@@ -1,11 +1,11 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 function gateway_contract_templates($contract_type, $current_template_id, $link) {
     $contract_type = strtolower((string)$contract_type);
     $type_filter = '';
-    if (in_array($contract_type, array('deal','sale','scon'), true)) {
+    if (gw_in_array($contract_type, array('deal','sale','scon'), true)) {
         $type_filter = " AND template_type IN ('sale','deal','scon')";
-    } elseif (in_array($contract_type, array('rent','rental','lease','leasing','rcon'), true)) {
+    } elseif (gw_in_array($contract_type, array('rent','rental','lease','leasing','rcon'), true)) {
         $type_filter = " AND template_type IN ('rent','rental','lease','leasing','chinese_rent')";
     }
     return mysql_query(
@@ -59,10 +59,10 @@ function gateway_contract_document_html($html) {
         foreach ($node->attributes as $attribute) $attributes[] = $attribute;
         foreach ($attributes as $attribute) {
             $name = strtolower($attribute->name);
-            if (in_array($name, array('href','src'), true)
-                && preg_match('~^(?:https?://|[./#]|mailto:|tel:|[a-z0-9_/-]+[.][a-z0-9])~i', trim($attribute->value))) continue;
+            if (gw_in_array($name, array('href','src'), true)
+                && preg_match('~^(?:https?://|[./#]|mailto:|tel:|[a-z0-9_/-]+[.][a-z0-9])~i', gw_trim($attribute->value))) continue;
             if ($name === 'style' && !preg_match('~url\s*\(|expression\s*\(|@import|behavior\s*:~i', $attribute->value)) continue;
-            if (in_array($name, array('id','class','lang','dir','align','valign','width','height','border','cellspacing',
+            if (gw_in_array($name, array('id','class','lang','dir','align','valign','width','height','border','cellspacing',
                 'cellpadding','colspan','rowspan','alt','title','scope'), true)) continue;
             $node->removeAttributeNode($attribute);
         }

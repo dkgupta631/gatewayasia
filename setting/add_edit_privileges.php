@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 // echo phpinfo();
 // die();
 include('../header.php');
@@ -9,10 +9,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Privileges'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['add'] == 1) {      
+    if(gw_num($accs_row['add']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -36,7 +36,7 @@ if($_SESSION['login_type'] != 5) {
     //   echo "<pre/>";
     //   print_r($_POST['mid']);
     //   die();
-    if(sizeof($_POST['mid']) != 0) {
+    if(gw_count($_POST['mid']) != 0) {
     
        $sqlx= "DELETE FROM `privileges`";
       $sqlx= "DELETE FROM `privileges` WHERE user_type = ".$_POST['txtuser_type'];
@@ -89,7 +89,7 @@ if($_SESSION['login_type'] != 5) {
       }
       
      
-     $sql = substr(trim($sql), 0, -1).";";
+     $sql = gw_substr(gw_trim($sql), 0, -1).";";
      // die($sql);
        mysql_query($sql, $link);
 
@@ -219,7 +219,7 @@ if($_SESSION['login_type'] != 5) {
                                     <input type="hidden" name="h_statuscheck[]" class="h_statuscheck" id="h_statuscheck_<?php echo $modules['module_id'] ?>" value="2" autocomplete="off"/>
                                 </td>
                             </tr>
-                            <?php $i = $i+1;
+                            <?php $i = gw_num($i)+1;
                           }
                         } ?>
                       </tbody>

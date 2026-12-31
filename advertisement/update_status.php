@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 if(isset($_GET['id']) && isset($_GET['status'])) {

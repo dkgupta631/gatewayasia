@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* The five non-tax invoice templates (Debit Notes), 2026-12-16:
  *   profit          Profit                blue bands, Quantity / Unit Price, NOT FOR DECLARATION notes
  *   parking_fee     Parking Fee           as Profit with green bands and "Plate number"
@@ -7,12 +7,12 @@
  *   tacc_debit_note Apartment Rental Fee  Customer box, DN No. block, Total / Grand Total
  * Bank details come from the invoice's biller profile. */
 $is_debit_note = $invoice_layout === 'tacc_debit_note';                       // Apartment Rental Fee
-$is_fee_note = in_array($invoice_layout, array('profit', 'parking_fee'), true);  // Profit / Parking Fee
+$is_fee_note = gw_in_array($invoice_layout, array('profit', 'parking_fee'), true);  // Profit / Parking Fee
 $is_parking = $invoice_layout === 'parking_fee';
 $is_profit = $invoice_layout === 'profit';
 $is_scsf = !$is_debit_note && !$is_fee_note;                                    // SCSOF / SCSF RTA
-$customer_name_value = trim($invoice_customer_company_name) !== '' ? $invoice_customer_company_name : $invoice_customer_name;
-$attn_value = trim($invoice_customer_company_name) !== '' && trim($invoice_customer_company_name) !== trim($invoice_customer_name) ? $invoice_customer_name : '';
+$customer_name_value = gw_trim($invoice_customer_company_name) !== '' ? $invoice_customer_company_name : $invoice_customer_name;
+$attn_value = gw_trim($invoice_customer_company_name) !== '' && gw_trim($invoice_customer_company_name) !== gw_trim($invoice_customer_name) ? $invoice_customer_name : '';
 
 if ($is_debit_note) {
     $customer_fields = array('Name' => $customer_name_value, 'Address' => $invoice_customer_address, 'Attn' => $attn_value, 'Tel' => $invoice_customer_contact);
@@ -28,7 +28,7 @@ if ($is_debit_note) {
 } else {
     // 2026-12-26 (Canva): SCSOF / SCSF RTA show their prefix before the invoice number.
     $scsf_prefix = $invoice_layout === 'pfm_scsf_rta' ? 'SCSFRTA-' : 'SCSOF-';
-    if (strpos($invoice_no, $scsf_prefix) !== 0) $invoice_no = $scsf_prefix.$invoice_no;
+    if (gw_strpos($invoice_no, $scsf_prefix) !== 0) $invoice_no = $scsf_prefix.$invoice_no;
     $customer_fields = array('Owner /Tenant Name' => $customer_name_value, 'Address' => $invoice_customer_address,
         'Attn' => $attn_value, 'Tel' => $invoice_customer_contact, 'Email' => $invoice_customer_email);
     $document_fields = array('Invoice Number' => $invoice_no, 'Invoice Date' => $invoice_date_en, 'Payment Due' => $invoice_due_date_en,
@@ -128,10 +128,10 @@ $signatures = function () use ($is_debit_note, $is_fee_note) {
                 </tr>
             <?php } ?>
             <?php if (!$is_debit_note && $billing_period !== '') { $row_number++; ?>
-                <tr><td></td><td><?php echo invoice_view_escape($billing_period); ?></td><?php echo str_repeat('<td></td>', $column_count - 2); ?></tr>
+                <tr><td></td><td><?php echo invoice_view_escape($billing_period); ?></td><?php echo gw_str_repeat('<td></td>', gw_num($column_count) - 2); ?></tr>
             <?php } ?>
-            <?php for ($row = $row_number; $row < $minimum_rows; $row++) { ?>
-                <tr aria-hidden="true"><?php for ($column = 0; $column < $column_count; $column++) { ?><td></td><?php } ?></tr>
+            <?php for ($row = $row_number; gw_rel($row , '<',  $minimum_rows); $row++) { ?>
+                <tr aria-hidden="true"><?php for ($column = 0; gw_rel($column , '<',  $column_count); $column++) { ?><td></td><?php } ?></tr>
             <?php } ?>
         </tbody>
         <tfoot>
@@ -184,10 +184,10 @@ else {
         $bank_labels = array('bank_account_name'=>'Account Holder Name', 'bank_account_number'=>'Account Number',
             'bank_name'=>"Bank's Name", 'bank_swift'=>'SWIFT Code');
         $show_bank_address_label = true;
-        $bank_region = implode(', ', array_unique(array_filter(array($bank_fields['bank_address_city'], $bank_fields['bank_address_country']), 'strlen')));
+        $bank_region = gw_implode(', ', gw_array_unique(gw_array_filter(array($bank_fields['bank_address_city'], $bank_fields['bank_address_country']), 'strlen')));
         $region_suffix = ', '.$bank_region;
-        if ($bank_region !== '' && substr($bank_address, -strlen($region_suffix)) === $region_suffix) {
-            $bank_address_display = substr($bank_address, 0, -strlen($region_suffix))."\n".$bank_region;
+        if ($bank_region !== '' && gw_substr($bank_address, -gw_strlen($region_suffix)) === $region_suffix) {
+            $bank_address_display = gw_substr($bank_address, 0, -gw_strlen($region_suffix))."\n".$bank_region;
         }
         require __DIR__.'/invoice_bank_details.php';
         ?>

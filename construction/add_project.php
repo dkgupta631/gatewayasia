@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -37,7 +37,7 @@ $pro_stg_id=0;
 $project_desc='';
 $project_cost='';
 $actual_cost='';
-$project_start_date=date('d-m-Y');
+$project_start_date=gw_date('d-m-Y');
 $project_end_date='';
 $project_date_complete='';
 $project_complete_percentage='';
@@ -47,7 +47,7 @@ $project_internal='';
 $project_remark='';
 $project_status=1;
 $progress_status='';
-$updated_at=date("Y-m-d H:i:s");
+$updated_at=gw_date("Y-m-d H:i:s");
 
 if(isset($_POST['project_name'])){
     // echo "doing";die();
@@ -84,7 +84,7 @@ if(isset($_POST['project_name'])){
     }
 
     if(isset($_POST['project_start_date']) && $_POST['project_start_date']) { } else {
-      $_POST['project_start_date'] = date('d-m-Y');
+      $_POST['project_start_date'] = gw_date('d-m-Y');
     }
 
     if(isset($_POST['project_end_date']) && $_POST['project_end_date']) { } else {
@@ -127,10 +127,10 @@ if(isset($_POST['project_name'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Projects'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               redirectTo( WEB_URL . "dashboard.php?ad=acd");
             }
@@ -157,10 +157,10 @@ values('$user_id','$_POST[project_name]','$_POST[project_complex]','$_POST[proje
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Projects'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -184,11 +184,11 @@ values('$user_id','$_POST[project_name]','$_POST[project_complex]','$_POST[proje
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -278,7 +278,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value='0'>---Select Complex---</option>
                                     <?php $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                                     while($buildrow = mysql_fetch_array($buildings)){ ?>
-                                      <option value="<?= $buildrow['bldid'] ?>" <?= ($project_complex == $buildrow['bldid']) ? 'selected' : '' ?>><?= $buildrow['name'] ?></option>
+                                      <option value="<?= $buildrow['bldid'] ?>" <?= (gw_eq($project_complex , $buildrow['bldid'])) ? 'selected' : '' ?>><?= $buildrow['name'] ?></option>
                                     <?php } ?>
                                 </select>  
 
@@ -316,7 +316,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Task</option>
                                     <?php $res_stype = mysql_query("SELECT project_task_table.*,project_stage_table.pro_stg_code FROM project_task_table LEFT JOIN project_stage_table ON project_task_table.pro_stg_id=project_stage_table.pro_stg_id Where pro_task_status=1 ORDER BY pro_task_id DESC",$link);
                                     while($stype = mysql_fetch_array($res_stype)) { ?>
-                                        <option data-stgc="<?php echo $stype['pro_stg_code']; ?>" data-stgi="<?php echo $stype['pro_stg_id']; ?>" value="<?php echo $stype['pro_task_id'] ?>" <?php if($pro_task_id == $stype['pro_task_id']){echo 'selected';}?> > <?php echo $stype['pro_task_code']; ?> </option>
+                                        <option data-stgc="<?php echo $stype['pro_stg_code']; ?>" data-stgi="<?php echo $stype['pro_stg_id']; ?>" value="<?php echo $stype['pro_task_id'] ?>" <?php if(gw_eq($pro_task_id , $stype['pro_task_id'])){echo 'selected';}?> > <?php echo $stype['pro_task_code']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -380,7 +380,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Staff</option>
                                     <?php $res_stype = mysql_query("SELECT * FROM project_staff_table ORDER BY pro_stf_id DESC",$link);
                                     while($stype = mysql_fetch_array($res_stype)) { ?>
-                                        <option value="<?php echo $stype['pro_stf_id'] ?>" <?php if($project_assign_staff == $stype['pro_stf_id']){echo 'selected';}?> > <?php echo $stype['pro_stf_name']; ?> </option>
+                                        <option value="<?php echo $stype['pro_stf_id'] ?>" <?php if(gw_eq($project_assign_staff , $stype['pro_stf_id'])){echo 'selected';}?> > <?php echo $stype['pro_stf_name']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -394,7 +394,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Staff</option>
                                     <?php $res_stype = mysql_query("SELECT * FROM project_staff_table ORDER BY pro_stf_id DESC",$link);
                                     while($stype = mysql_fetch_array($res_stype)) { ?>
-                                        <option value="<?php echo $stype['pro_stf_id'] ?>" <?php if($project_managed_staff == $stype['pro_stf_id']){echo 'selected';}?> > <?php echo $stype['pro_stf_name']; ?> </option>
+                                        <option value="<?php echo $stype['pro_stf_id'] ?>" <?php if(gw_eq($project_managed_staff , $stype['pro_stf_id'])){echo 'selected';}?> > <?php echo $stype['pro_stf_name']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -406,9 +406,9 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <select class="" name="progress_status" id="progress_status" required="">
                                   <option value="0">Select Status</option>
 
-                                  <?php if(isset($p_com_per) && sizeof($p_com_per) != 0) {
+                                  <?php if(isset($p_com_per) && gw_count($p_com_per) != 0) {
                                     foreach ($p_com_per as $cpkey => $cpvalue) {
-                                      if($cpkey == $progress_status) {
+                                      if(gw_eq($cpkey , $progress_status)) {
                                         echo '<option selected value="'.$cpkey.'">'.$cpvalue.'</option>';
                                       } else {
                                         echo '<option value="'.$cpkey.'">'.$cpvalue.'</option>';
@@ -423,8 +423,8 @@ if(isset($_GET['id']) && $_GET['id']){
                               <div class="form-group">
                                 <label for="project_status">Status :</label>
                                 <select class="form-control"name="project_status" id="project_status">
-                                  <option <?php if($project_status == 1) { echo "selected"; } ?> value='1'>Active</option>
-                                  <option <?php if($project_status == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
+                                  <option <?php if(gw_num($project_status) == 1) { echo "selected"; } ?> value='1'>Active</option>
+                                  <option <?php if(gw_num($project_status) == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
                                 </select>          
                               </div>
                             </div> -->

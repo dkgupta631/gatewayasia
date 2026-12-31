@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'/language/'.$lang_code_global.'/lang_add_m_committee.php');
 if(!isset($_SESSION['objLogin'])){
@@ -35,10 +35,10 @@ $txtnidno = '';
 if(isset($_POST['txtMCName'])){
   if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Member Management'",$link);
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['add'] == 1) {      
+        if(gw_num($accs_row['add']) == 1) {      
         } else {
           redirectTo(WEB_URL . "dashboard.php?ad=acd");
         }
@@ -59,10 +59,10 @@ if(isset($_POST['txtMCName'])){
   // echo "INSERT INTO tbl_add_management_committee(mc_name,mc_email, mc_contact, mc_pre_address,mc_per_address,mc_nid,member_type,mc_joining_date,mc_ending_date,mc_status,image,branch_id,nid_number,complex_id) values('$_POST[txtMCName]','$_POST[txtMCEmail]','$_POST[txtMCContact]','$_POST[txtMCPreAddress]','$_POST[txtMCPerAddress]','$_POST[txtMCNID]','$_POST[ddlMemberType]','$_POST[txtMCJoiningDate]','$_POST[txtMCEndingDate]','$mc_status','$image_url','".$_SESSION['objLogin']['branch_id']."','$_POST[txtnidno]','$_POST[txtcomplexid]')";
 }else{
   $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Member Management'",$link);
-  if($_SESSION['login_type'] != 5) {
+  if(gw_num($_SESSION['login_type']) != 5) {
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['edit'] == 1) {      
+      if(gw_num($accs_row['edit']) == 1) {      
       } else {
           redirectTo(WEB_URL . "dashboard.php?ad=acd");
       }
@@ -119,12 +119,12 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 }
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -137,11 +137,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 } 
 ?>
@@ -229,7 +229,7 @@ function NewGuid() {
               <?php 
               $sqlnew1 = mysql_query("SELECT * FROM tbl_identity_proof_type");
               while($national= mysql_fetch_array($sqlnew1)){ ?>
-              <option value="<?php echo $national['nid_id']; ?>" <?php if($mc_nid==$national['nid_id']){ echo 'selected'; } ?>>
+              <option value="<?php echo $national['nid_id']; ?>" <?php if(gw_eq($mc_nid,$national['nid_id'])){ echo 'selected'; } ?>>
                 <?php echo $national['nid_name']; ?>
               </option>
             <?php } ?>
@@ -252,7 +252,7 @@ function NewGuid() {
             $result_type = mysql_query("SELECT * FROM tbl_add_member_type order by member_id ASC",$link);
           while($row_type = mysql_fetch_array($result_type)){
           ?>
-              <option <?php if($member_type == $row_type['member_id']){echo 'selected';}?> value="<?php echo $row_type['member_id'];?>"><?php echo $row_type['member_type'];?></option>
+              <option <?php if(gw_eq($member_type , $row_type['member_id'])){echo 'selected';}?> value="<?php echo $row_type['member_id'];?>"><?php echo $row_type['member_type'];?></option>
               <?php } //mysql_close($link);?>
             </select>
           </div>
@@ -283,12 +283,12 @@ function NewGuid() {
 
 
                             $result_complex = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
-                                                           WHERE b.bldid IN (" . implode(',', array_unique($building_ids)) . ") 
+                                                           WHERE b.bldid IN (" . gw_implode(',', gw_array_unique($building_ids)) . ") 
                                                            ORDER BY b.bldid ASC", $link);
 
 
                             while ($row_complex = mysql_fetch_array($result_complex)) { ?>
-                                <option value="<?php echo $row_complex['bldid']; ?>" <?php if ($complex == $row_complex['bldid']) { echo 'selected'; } ?>>
+                                <option value="<?php echo $row_complex['bldid']; ?>" <?php if (gw_eq($complex , $row_complex['bldid'])) { echo 'selected'; } ?>>
                                     <?php echo $row_complex['name']; ?>
                                 </option>
                             <?php } 

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -27,10 +27,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Discperancy  Records'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -47,12 +47,12 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['inv_id']) && $_GET['inv_id'] != '' && $_GET['inv_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['inv_id']) && $_GET['inv_id'] != '' && gw_num($_GET['inv_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Discperancy  Records'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -69,11 +69,11 @@ if(isset($_GET['inv_id']) && $_GET['inv_id'] != '' && $_GET['inv_id'] > 0){
   $d_r_ids = [];
   $d_inv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id=".$_GET['inv_id']);
   while ($d_all_row = mysql_fetch_array($d_inv_all_qry)) {
-    array_push($d_r_ids, $d_all_row['receipt_id']);
+    gw_array_push($d_r_ids, $d_all_row['receipt_id']);
   }
 
-  if(isset($d_r_ids) && sizeof($d_r_ids) != 0) {
-    $ids = implode("','", $d_r_ids);
+  if(isset($d_r_ids) && gw_count($d_r_ids) != 0) {
+    $ids = gw_implode("','", $d_r_ids);
     $d_r_sqlx= "DELETE FROM `receipt` WHERE receipt_id IN ('".$ids."')";
     mysql_query($d_r_sqlx,$link);
 
@@ -86,12 +86,12 @@ if(isset($_GET['inv_id']) && $_GET['inv_id'] != '' && $_GET['inv_id'] > 0){
   $delinfo = 'block';
 }
 
-if(isset($_GET['chk_id']) && $_GET['chk_id'] != '' && $_GET['chk_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['chk_id']) && $_GET['chk_id'] != '' && gw_num($_GET['chk_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Discperancy  Records'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -116,11 +116,11 @@ if(isset($_GET['chk_id']) && $_GET['chk_id'] != '' && $_GET['chk_id'] > 0){
     $d_i_ids = [];
     $d_inv_all_qry = mysql_query("SELECT a.* FROM invoice as a WHERE a.deal_id=".$_GET['chk_id']);
     while ($d_iall_row = mysql_fetch_array($d_inv_all_qry)) {
-      array_push($d_i_ids, $d_iall_row['invoice_id']);
+      gw_array_push($d_i_ids, $d_iall_row['invoice_id']);
     }  
 
-    if(isset($d_i_ids) && sizeof($d_i_ids) != 0) {
-      $i_ids = implode("','", $d_i_ids);
+    if(isset($d_i_ids) && gw_count($d_i_ids) != 0) {
+      $i_ids = gw_implode("','", $d_i_ids);
       $d_i_sqlx= "DELETE FROM `invoice` WHERE invoice_id IN ('".$i_ids."')";
       mysql_query($d_r_sqlx,$link);
 
@@ -130,11 +130,11 @@ if(isset($_GET['chk_id']) && $_GET['chk_id'] != '' && $_GET['chk_id'] > 0){
       $d_r_ids = [];
       $d_rec_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id IN ('".$i_ids."')");
       while ($d_rall_row = mysql_fetch_array($d_rec_all_qry)) {
-        array_push($d_r_ids, $d_rall_row['receipt_id']);
+        gw_array_push($d_r_ids, $d_rall_row['receipt_id']);
       }
 
-      if(isset($d_r_ids) && sizeof($d_r_ids) != 0) {
-        $ids = implode("','", $d_r_ids);
+      if(isset($d_r_ids) && gw_count($d_r_ids) != 0) {
+        $ids = gw_implode("','", $d_r_ids);
         $d_r_sqlx= "DELETE FROM `receipt` WHERE receipt_id IN ('".$ids."')";
         mysql_query($d_r_sqlx,$link);
 
@@ -203,11 +203,11 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
               $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
               while($buildrow = mysql_fetch_array($buildings)){
                   $selected = false;
-                  if(!empty($_GET["srh_complex"])&& $_GET["srh_complex"]==$buildrow['bldid']){
+                  if(!empty($_GET["srh_complex"])&& gw_eq($_GET["srh_complex"],$buildrow['bldid'])){
                       $selected=true;
                   }
                   ?>
-                  <option value="<?= $buildrow['bldid'] ?>" <? if($selected){echo "selected";}?>><?= $buildrow['name'] ?></option>
+                  <option value="<?= $buildrow['bldid'] ?>" <?php if($selected){echo "selected";}?>><?= $buildrow['name'] ?></option>
                   <?php
               }
               ?>
@@ -220,11 +220,11 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                   $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '".$_GET["srh_complex"]."'",$link);
                   while($row = mysql_fetch_array($floors_all)){
                       $selected = false;
-                      if(!empty($_GET["srh_section"])&&$_GET["srh_section"]==$row['building_floor_id']){
+                      if(!empty($_GET["srh_section"])&&gw_eq($_GET["srh_section"],$row['building_floor_id'])){
                           $selected=true;
                       }
                       ?>
-                      <option value="<?= $row['building_floor_id'] ?>" <? if($selected==true){echo "selected";}?>><?= $row['floor_no'] ?></option>
+                      <option value="<?= $row['building_floor_id'] ?>" <?php if($selected==true){echo "selected";}?>><?= $row['floor_no'] ?></option>
                       <?php
                   }
               }
@@ -238,11 +238,11 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                   $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".$_GET["srh_section"],$link);;
                   while($row = mysql_fetch_array($units_all)){
                       $selected = false;
-                      if(!empty($_GET["srh_unit"])&&$_GET["srh_unit"]==$row['uid']){
+                      if(!empty($_GET["srh_unit"])&&gw_eq($_GET["srh_unit"],$row['uid'])){
                           $selected=true;
                       }
                       ?>
-                      <option value="<?= $row['uid'] ?>" <? if($selected==true){echo "selected";}?>><?= $row['unit_no'] ?></option>
+                      <option value="<?= $row['uid'] ?>" <?php if($selected==true){echo "selected";}?>><?= $row['unit_no'] ?></option>
                       <?php
                   }
               }
@@ -340,7 +340,7 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                 $inv_cn_qry = " AND a.invoice_customer_contact LIKE '%".$_GET['srh_cust_no']."%'";
               }
 
-              if($_SESSION['login_type'] != 5) {
+              if(gw_num($_SESSION['login_type']) != 5) {
                 $hs_del_qry=" AND a.is_delete<>1";
               }
 
@@ -348,16 +348,16 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
               if(isset($_GET['rec_id']) && $_GET['rec_id']) {
                 $rec_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.receipt_id='$_GET[rec_id]'");
                 while ($rec_all_row = mysql_fetch_array($rec_all_qry)) {
-                  array_push($invs, $rec_all_row['invoice_id']);
+                  gw_array_push($invs, $rec_all_row['invoice_id']);
                 }
               }
 
-              if(sizeof($invs) != 0) {
-                $inv_id_qry = " AND a.invoice_id IN (" . implode(',', $invs) . ")";
+              if(gw_count($invs) != 0) {
+                $inv_id_qry = " AND a.invoice_id IN (" . gw_implode(',', $invs) . ")";
               }
               
               
-           if($role_qu['role_id'] == 15 OR $role_qu['asigned_role_id'] == 15){
+           if(gw_num($role_qu['role_id']) == 15 OR gw_num($role_qu['asigned_role_id']) == 15){
             $where_user=" AND a.user_id='".$user_id."'";       
             $result = mysql_query("SELECT a.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM invoice as a LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id where a.invoice_id IS NOT NULL".$where_user.$inv_compl_qry.$inv_sd_qry.$inv_unt_qry.$inv_st_qry.$inv_it_qry.$inv_cn_qry.$hs_del_qry.$inv_date_qry.$inv_id_qry.$inv_type_qry);
            // die();
@@ -372,7 +372,7 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                 $inv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$row[invoice_id]'");
                 while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
                     $rec_avl = 1;
-                    $inv_net_total = $inv_net_total + $inv_all_row['amount_paid'];
+                    $inv_net_total = gw_num($inv_net_total) + gw_num($inv_all_row['amount_paid']);
                 }
 
                 $res_qry = mysql_query("SELECT a.*, b.* FROM tbl_checklist_history as a LEFT JOIN tbl_contract as b ON a.checlist_his_id = b.contract_booking_id where a.checlist_his_id=".$row['deal_id']);
@@ -383,14 +383,14 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                   <td>
                     <?php echo $row['invoice_no']; ?>
 
-                    <?php if($row['cron_invoice'] == 1){echo '<span class="badge badge-pill badge-success gj_inv_badge">Contract</span>';} ?>
+                    <?php if(gw_num($row['cron_invoice']) == 1){echo '<span class="badge badge-pill badge-success gj_inv_badge">Contract</span>';} ?>
 
-                    <?php if($res_row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
+                    <?php if(gw_num($res_row['contract_extension']) == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
                   </td>
                     
                   <td>
                     <?php if($row['invoice_date']) {
-                      echo date('d-m-Y', strtotime($row['invoice_date']));
+                      echo gw_date('d-m-Y', gw_strtotime($row['invoice_date']));
                     } else {
                       echo "-----";
                     } ?>
@@ -416,9 +416,9 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                     <span>$ <?php echo $inv_net_total; ?></span>
 
                     <?php  
-                      if($inv_net_total >= $row['invoice_net_total']) {
+                      if(gw_rel($inv_net_total , '>=',  $row['invoice_net_total'])) {
                         echo '<span class="badge badge-pill badge-success label-success gj_inv_badge_paid">Paid</span>';
-                      } else if($inv_net_total == 0) {
+                      } else if(gw_num($inv_net_total) == 0) {
                         echo '<span class="badge badge-pill badge-danger label-danger gj_inv_badge_paid">Unpaid</span>';                    
                       } else {
                         echo '<span class="badge badge-pill badge-warning label-warning gj_inv_badge_paid">Partial</span>';                    
@@ -429,15 +429,15 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
 
                    <td>
                     <?php 
-                    if($row['status'] == 1) {
+                    if(gw_num($row['status']) == 1) {
                       echo "Unpaid";
-                    } else if($row['status'] == 2) {
+                    } else if(gw_num($row['status']) == 2) {
                       echo "Paid";
-                    } else if($row['status'] == 3) {
+                    } else if(gw_num($row['status']) == 3) {
                       echo "Partial";
-                    } else if($row['status'] == 4) {
+                    } else if(gw_num($row['status']) == 4) {
                       echo "Bad Dept";
-                    } else if($row['status'] == 5) {
+                    } else if(gw_num($row['status']) == 5) {
                       echo "Void";
                     } else {
                       echo "-----";
@@ -448,7 +448,7 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                  
                     <td>
                       <div style="display:flex;">
-                            <?php if($row['invoice_complete'] == 1) { ?>
+                            <?php if(gw_num($row['invoice_complete']) == 1) { ?>
                             <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                         <?php } else { ?>
                             <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_invoice.php?id='.$row['invoice_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
@@ -458,7 +458,7 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
 
                         <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/view_invoice.php?pdf=1&id='.$row['invoice_id']; ?>" data-original-title="Generate PDF" target="_blank">Generate PDF</a>
 
-                        <?php if($row['invoice_complete'] == 1) { ?>
+                        <?php if(gw_num($row['invoice_complete']) == 1) { ?>
                             <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteInvoice(<?php echo $row['invoice_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
 
                             <a class="btn btn-warning gj_inv_sndml" data-id="<?php echo $row['invoice_id']; ?>" data-toggle="tooltip" href="javascript:void(0);" data-original-title="Send Mail">Send Mail</a>
@@ -468,10 +468,10 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                             <a class="btn btn-warning" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Send Mail">Send Mail</a>
                         <?php } ?>
 
-                        <?php if($row['status'] == 1) { ?>
+                        <?php if(gw_num($row['status']) == 1) { ?>
                             <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?lead_id='.$_GET['lead_id'].'&inv_id='.$row['invoice_id']; ?>" data-original-title="Generate Receipt">Generate Receipt</a>
                         <?php } else { ?>
-                          <?php if($rec_avl == 1) { ?>
+                          <?php if(gw_num($rec_avl) == 1) { ?>
                             <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/all_receipt.php?inv_id='.$row['invoice_id']; ?>" data-original-title="View Receipt">View Receipt</a>
                           <?php } ?>
                         <?php } ?>
@@ -520,7 +520,7 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
           </thead>
           <tbody>
             <?php
-               if($role_qu['role_id'] == 15 OR $role_qu['asigned_role_id'] == 15){
+               if(gw_num($role_qu['role_id']) == 15 OR gw_num($role_qu['asigned_role_id']) == 15){
                $qa = " AND tbl_checklist_history.user_id='$user_id' ";
               $result_qry = mysql_query("SELECT tbl_checklist_history.*, tbl_add_employee.*,tbl_contract.*,tbl_call_checklist.checklist_salutation,tbl_call_checklist.checklist_name,tbl_add_owner.o_name, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_checklist_history.checlist_his_id = tbl_contract.contract_booking_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id LEFT JOIN tbl_add_employee ON tbl_add_employee.eid = tbl_call_checklist.employee LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_checklist_history.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_checklist_history.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_checklist_history.histor_building LEFT JOIN tbl_add_owner ON tbl_add_unit.unit_owner_id = tbl_add_owner.ownid WHERE tbl_checklist_history.history_status='confirmed' AND tbl_checklist_history.contract_generated_status=1".$qa.$hs_clx_qry.$hs_flr_qry.$hs_unt_qry." ORDER BY tbl_checklist_history.history_date DESC");
                }else{
@@ -534,8 +534,8 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                   $blokandowner = mysql_query("SELECT tbl_add_unit.*, tbl_add_unit.unit_no AS name, tbl_add_unit.unit_image AS image FROM tbl_add_unit WHERE uid='".$row['history_unit']."'");
                   $blockdetail = mysql_fetch_array($blokandowner);
 
-                  $now = date('Y-m-d');
-                  $now_7 = date('Y-m-d',strtotime('-7 days',strtotime($row['contract_check_out'])));
+                  $now = gw_date('Y-m-d');
+                  $now_7 = gw_date('Y-m-d',gw_strtotime('-7 days',gw_strtotime($row['contract_check_out'])));
                   
                   $swch_url = $switch_url.'&chk_his='.$row['checklist_forin_id'].'&type='.$row['history_type']; ?>
                   <tr>
@@ -543,7 +543,7 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                     <td><input type="checkbox" name="con_check[]" value="<?php echo $row['checlist_his_id']; ?>" class="gj_con_checkBoxClass"></td>
                     <td>
                       <?php  
-                        if(isset($row['contract_check_out']) && $row['contract_check_out'] && $now >= $row['contract_check_out']) {
+                        if(isset($row['contract_check_out']) && $row['contract_check_out'] && gw_rel($now , '>=',  $row['contract_check_out'])) {
                           echo '<span class="gj_exp_date" style="color:red;">'.$row['contreact_ref_no'].'</span>';
 
                           echo '<span class="badge badge-pill badge-warning label-warning">Expired</span>';
@@ -552,16 +552,16 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                         }
                       ?>
 
-                      <?php if($row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger label-danger gj_terminate_badge">Contract Terminated</span>';} ?>
+                      <?php if(gw_num($row['contract_extension']) == 2){echo '<span class="badge badge-pill badge-danger label-danger gj_terminate_badge">Contract Terminated</span>';} ?>
                     </td>
 
                     <td>
                       <?php  
                       if(isset($row['contract_check_out']) && $row['contract_check_out']) {
                         $now_time = time(); // or your date as well
-                        $con_exp = strtotime($row['contract_check_out']);
-                        $exp_con = $con_exp - $now_time;
-                        $exp_con = round($exp_con / (60 * 60 * 24));
+                        $con_exp = gw_strtotime($row['contract_check_out']);
+                        $exp_con = gw_num($con_exp) - gw_num($now_time);
+                        $exp_con = gw_round(gw_div($exp_con , (60 * 60 * 24)));
                         echo $exp_con.'Days(s)';
                         /*if($exp_con > 0) {
                         } else {
@@ -575,11 +575,11 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                       <p>
                         <?php  
                         if(isset($row['contract_checkin']) && $row['contract_checkin']) {
-                          echo date('d-m-Y', strtotime($row['contract_checkin'])).' / ';
+                          echo gw_date('d-m-Y', gw_strtotime($row['contract_checkin'])).' / ';
                         }
 
                         if(isset($row['contract_check_out']) && $row['contract_check_out']) {
-                          echo date('d-m-Y', strtotime($row['contract_check_out']));                  
+                          echo gw_date('d-m-Y', gw_strtotime($row['contract_check_out']));                  
                         }
                         ?>
                       </p>
@@ -639,7 +639,7 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
                     </td>
                     <td>
                       <?php if($row['contract_generated_status']=='0'){  ?>
-                          <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                          <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                             <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Generate Contract">Generate Contract</a>
                           <?php } else { ?>
                             <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/generate_contract.php?id=<?php echo $row['checlist_his_id']; ?>" data-original-title="Generate Contract">Generate Contract</a>
@@ -702,7 +702,7 @@ $form_url = WEB_URL . "invoice/discperancy_records.php";
 
 
                      <?php } ?>
-                        <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                        <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                           <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type">Switch Type</a>
                         <?php } else { ?>
                           <a class="btn btn-primary" data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type" onclick="SwitchType('<?php echo $swch_url;?>');">Switch Type</a>

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -23,10 +23,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Documents'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -42,12 +42,12 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_booking_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Documents'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -82,7 +82,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
   <li class="active">Documents List</li>
   </ol>
   <div class="topbackplusadd" style="position:static">
-    <?php if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){ ?>
+    <?php if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){ ?>
         <a class="btn btn-primary " style="    width: fit-content;  padding: 2px 12px !important; font-size: 14px !important;   margin-top: 5px;  margin-left: 9px; ;" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_document.php?lead_id='.$_GET['lead_id']; ?>" data-original-title="Add Document">Add Document</a>
     <?php } ?>
 
@@ -113,7 +113,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
             <?php 
               $lead_id = 0;
-              if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+              if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
                 $lead_id = $_GET['lead_id'];
               }
 
@@ -167,7 +167,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 
               <td>
                 <?php if($row['expiry_date']) {
-                  echo date('d-m-Y', strtotime($row['expiry_date']));
+                  echo gw_date('d-m-Y', gw_strtotime($row['expiry_date']));
                 } else {
                   echo "-----";
                 } ?>
@@ -186,7 +186,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
              
             </tr>
             <?php 
-            $i = $i + 1;
+            $i = gw_num($i) + 1;
           } mysql_close($link); ?>
           </tbody>
         </table>

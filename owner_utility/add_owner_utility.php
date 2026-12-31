@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_owner_utility.php');
 if(!isset($_SESSION['objLogin'])){
@@ -10,7 +10,7 @@ $type = 'Owner';
 $floor_no = '';
 $unit_no = '';
 $month_id = '';
-$xyear = date('Y');
+$xyear = gw_date('Y');
 $rent = '0.00';
 $water_bill = '0.00';
 $electric_bill = '0.00';
@@ -83,7 +83,7 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 else{
 	//
 	$total_rent = (float)$gas_bill + (float)$security_bill;
-	$total_rent = number_format($total_rent, 2, '.', ' ');
+	$total_rent = gw_number_format($total_rent, 2, '.', ' ');
 }
 //	
 ?>
@@ -116,7 +116,7 @@ else{
               <?php 
 				  	$result_floor = mysql_query("SELECT * FROM tbl_add_floor order by fid ASC",$link);
 					while($row_floor = mysql_fetch_array($result_floor)){?>
-              <option <?php if($floor_no == $row_floor['fid']){echo 'selected';}?> value="<?php echo $row_floor['fid'];?>"><?php echo $row_floor['floor_no'];?></option>
+              <option <?php if(gw_eq($floor_no , $row_floor['fid'])){echo 'selected';}?> value="<?php echo $row_floor['fid'];?>"><?php echo $row_floor['floor_no'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -127,7 +127,7 @@ else{
               <?php 
 				  	$result_unit = mysql_query("SELECT * FROM tbl_add_unit where floor_no = '".(int)$floor_no."' order by uid ASC",$link);
 					while($row_unit = mysql_fetch_array($result_unit)){?>
-              <option <?php if($unit_no == $row_unit['uid']){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>
+              <option <?php if(gw_eq($unit_no , $row_unit['uid'])){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -143,7 +143,7 @@ else{
               <?php 
 				  	$result_month = mysql_query("SELECT * FROM tbl_add_month_setup order by m_id ASC",$link);
 					while($row_month = mysql_fetch_array($result_month)){?>
-              <option <?php if($month_id == $row_month['m_id']){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
+              <option <?php if(gw_eq($month_id , $row_month['m_id'])){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
               <?php } ?>
             </select>
           </div>

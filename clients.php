@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -23,10 +23,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -88,11 +88,11 @@ if($_SESSION['login_type'] != 5) {
         if (isset($_SESSION['building_ids']) && !empty($_SESSION['building_ids'])) {
             $building_ids = $_SESSION['building_ids'];
             $buildings = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
-                                      WHERE b.bldid IN (" . implode(',', array_unique($building_ids)) . ") 
+                                      WHERE b.bldid IN (" . gw_implode(',', gw_array_unique($building_ids)) . ") 
                                       ORDER BY b.bldid ASC", $link);
             while ($building = mysql_fetch_array($buildings)) { ?>
                 <option value="<?php echo $building['bldid']; ?>" 
-                        <?php echo (isset($_GET['building_id']) && $_GET['building_id'] == $building['bldid']) ? 'selected' : ''; ?>>
+                        <?php echo (isset($_GET['building_id']) && gw_eq($_GET['building_id'] , $building['bldid'])) ? 'selected' : ''; ?>>
                     <?php echo $building['name']; ?>
                 </option>
             <?php }
@@ -217,11 +217,11 @@ $res_qry = "
     WHERE a.call_checklist_id IS NOT NULL AND a.direct_deal=2";
 
 $res_qry .= $hs_sts_qry . $hs_type_qry . $show_type_qry . $hs_uno_qry . $hs_cno_qry . $hs_del_qry . $hs_clx_qry . $hs_flr_qry . $hs_unt_qry . $hs_gun_qry . $con_notification_sts;
-if (isset($_GET['building_id']) && is_numeric($_GET['building_id'])) {
+if (isset($_GET['building_id']) && gw_is_numeric($_GET['building_id'])) {
     $building_id = intval($_GET['building_id']);
     $res_qry .= " AND c.histor_building = " . $building_id;
 }
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     $user_id = $_SESSION['objLogin']['user_id'];
     $res_qry .= " AND a.user_id = " . intval($user_id); 
 }
@@ -268,7 +268,7 @@ $result = mysql_query($res_qry);
                                     };
                             ?>
                             </td>
-                            <td><?php if($row["direct_deal"]==2){echo "<a class='btn btn-warning'>Lead</a>"; }else{echo "<a class='btn btn-success' >Deal</a>";} ?></td>
+                            <td><?php if(gw_num($row["direct_deal"])==2){echo "<a class='btn btn-warning'>Lead</a>"; }else{echo "<a class='btn btn-success' >Deal</a>";} ?></td>
                             <td>
                                 <?php 
                                     if($con_type=="rental"){

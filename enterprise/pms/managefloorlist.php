@@ -1,9 +1,9 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../../php_compat.php'; include('../header.php');
 
 $user_id = $_SESSION['user_id'];
 include_once get_lang_path('lang_add_buildingfloor_list.php');
 
-if(isset($_GET['did']) && $_GET['did'] != '' && $_GET['did'] > 0){
+if(isset($_GET['did']) && $_GET['did'] != '' && gw_num($_GET['did']) > 0){
 
     $sqly= "DELETE FROM `tbl_building_floor` WHERE building_floor_id  = ".$_GET['did'];
   mysql_query($sqly,$link); 

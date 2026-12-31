@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -10,13 +10,13 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "invoice/add_invoice.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $lead_id = 0;
 $invoice_ref_no = 0;
 $deal_id = 0;
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = $_GET['lead_id'];
 }
 
@@ -79,10 +79,10 @@ if(isset($_GET['id']) && $_GET['id']){
   $revenue_notes=$rowcheck['revenue_notes'];
   $status=$rowcheck['status'];
 
-    $now = strtotime($revenue_date); 
-    $due_date = strtotime($revenue_due_date);
-    $datediff = $due_date - $now;
-    $invoice_payment_period = round($datediff / (60 * 60 * 24));
+    $now = gw_strtotime($revenue_date); 
+    $due_date = gw_strtotime($revenue_due_date);
+    $datediff = gw_num($due_date) - gw_num($now);
+    $invoice_payment_period = gw_round(gw_div($datediff , (60 * 60 * 24)));
 
     $form_url = WEB_URL . "invoice/add_invoice.php?id=".$_GET['id'];
     $available_credit_limit = 0.00;
@@ -195,9 +195,9 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <div class="gj_vwinv_cus_dets3">
                                     <p class="gj_vwinv_no">Invoice # : <?php echo $revenue_no; ?></p>
 
-                                    <p class="gj_vwinv_vat_isdate">Issue Date : <?php echo date('d-m-Y', strtotime($revenue_date)); ?></p>
+                                    <p class="gj_vwinv_vat_isdate">Issue Date : <?php echo gw_date('d-m-Y', gw_strtotime($revenue_date)); ?></p>
 
-                                    <p class="gj_vwinv_vat_billdate">Period : <?php echo date('d-m-Y', strtotime($revenue_date)); ?> - <?php echo date('d-m-Y', strtotime($revenue_due_date)); ?></p>
+                                    <p class="gj_vwinv_vat_billdate">Period : <?php echo gw_date('d-m-Y', gw_strtotime($revenue_date)); ?> - <?php echo gw_date('d-m-Y', gw_strtotime($revenue_due_date)); ?></p>
                                     
                                     <p class="gj_vwinv_pay_prid">Payment Period : <?php echo $invoice_payment_period; ?> Day(s)</p>
                                 </div>
@@ -241,7 +241,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                         <td>$ <?php echo $value['revenue_item_total']; ?></td>
                                     </tr>
 
-                                    <?php $i = $i + 1; ?>
+                                    <?php $i = gw_num($i) + 1; ?>
                                 <?php } ?>
 
                                 <?php   if($revenue_vat == "Yes") { ?>

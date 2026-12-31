@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 include("../config.php");
 include("middleware.php");
@@ -32,8 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id_photo = handleFileUpload('id_card_photo');
     }
 
-    $month = date('m');
-    $year = date('Y');
+    $month = gw_date('m');
+    $year = gw_date('Y');
 
     $sql = "
     INSERT INTO `tbl_visitor` (
@@ -124,8 +124,8 @@ function handleFileUpload($fieldName) {
     $filename = basename($_FILES[$fieldName]['name']);
     $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
-    if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif']) && 
-        in_array($_FILES[$fieldName]["type"], ['image/jpeg', 'image/png', 'image/gif'])) {  
+    if (gw_in_array($ext, ['jpg', 'jpeg', 'png', 'gif']) && 
+        gw_in_array($_FILES[$fieldName]["type"], ['image/jpeg', 'image/png', 'image/gif'])) {  
         
         $newfilename = NewGuid() . '.' . $ext;
         move_uploaded_file($_FILES[$fieldName]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
@@ -139,6 +139,6 @@ function NewGuid() {
 }
 
 function convertTo24HourFormat($time) {
-    return date("H:i:s", strtotime($time));
+    return gw_date("H:i:s", gw_strtotime($time));
 }
 ?>

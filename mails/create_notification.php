@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('config.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
@@ -8,10 +8,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Messages'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -30,7 +30,7 @@ if(isset($_POST['group_id'])){
         $data=mysql_query("SELECT * FROM tbl_call_checklist WHERE group_name='$grp_nm' AND checklist__email!='' AND checklist__email IS NOT NULL", $link);
         while($result=mysql_fetch_array($data)){
         // echo($result);
-          $date=date('Y-m-d');
+          $date=gw_date('Y-m-d');
           $sql="INSERT INTO `notification`(`email`, `subject`, `message`, `priority`, `status`) VALUES ('$result[checklist__email]', '$_POST[subject]', '$_POST[message]', '$_POST[priority]', 'active')"; 
           //echo $sql;
           //die();

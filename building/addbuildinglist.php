@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -28,10 +28,10 @@ if(!isset($_SESSION['objLogin'])){
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complex'",$link);
 $can_delete_building = ((int)$_SESSION['login_type'] === 5);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -385,7 +385,7 @@ background: transparent !important;
     <li class="active"><?php echo $_data['add_new_building_information_breadcam'];?></li>
   <li class="active"><?php echo $_data['building_list'];?></li>
   </ol>
-  <div class="topbackplusadd"> <?php if($_SESSION['login_type']!=1 && $_SESSION['objLogin']['subadmin']==0){ ?>
+  <div class="topbackplusadd"> <?php if(gw_num($_SESSION['login_type'])!=1 && gw_num($_SESSION['objLogin']['subadmin'])==0){ ?>
   
   <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL; ?>building/addbuilding.php" data-original-title="<?php echo $_data['add_new_building_breadcam'];?>">
       <i class="fa fa-plus"></i></a> 
@@ -433,23 +433,23 @@ $result = '';
 if (empty($user_id)) {
     $user_id = 0;
 }
-$clx_ids = array_map('intval', (array)(isset($_SESSION['building_ids']) ? $_SESSION['building_ids'] : array()));
+$clx_ids = gw_array_map('intval', (array)(isset($_SESSION['building_ids']) ? $_SESSION['building_ids'] : array()));
 if (empty($clx_ids)) {
     $clx_ids = extract_building_ids_from_property_codes(extract_property_codes_from_session());
 }
-$clx_ids = array_values(array_unique(array_filter($clx_ids)));
+$clx_ids = gw_array_values(gw_array_unique(gw_array_filter($clx_ids)));
 $developer_property_codes = extract_property_codes_from_session();
 $developer_property_code_map = array();
 foreach ($developer_property_codes as $developer_property_code) {
     if (preg_match('/^PMS_DEV[0-9]+_([0-9]+)$/', $developer_property_code, $developer_property_match)) {
         $mapped_building_id = (int)$developer_property_match[1];
-        if ($mapped_building_id > 0 && !isset($developer_property_code_map[$mapped_building_id])) {
+        if (gw_num($mapped_building_id) > 0 && !isset($developer_property_code_map[$mapped_building_id])) {
             $developer_property_code_map[$mapped_building_id] = $developer_property_code;
         }
     }
 }
 $developer_filter = '';
-if ((int)$_SESSION['login_type'] === 1 && $user_id > 0) {
+if ((int)$_SESSION['login_type'] === 1 && gw_num($user_id) > 0) {
     $developer_filter = " AND dp.developer_id = " . (int)$user_id;
 }
 $building_select_sql = "SELECT b.*, b.name AS complexname, b.address AS b_address, o.name AS develpername, o.*,
@@ -457,13 +457,13 @@ $building_select_sql = "SELECT b.*, b.name AS complexname, b.address AS b_addres
     FROM tbl_add_building_info AS b 
     LEFT JOIN tbl_add_admin AS o ON o.aid = b.ownername";
 
-if ($_SESSION['login_type'] != 5 && !empty($clx_ids)) {
-    $result = mysql_query($building_select_sql . " WHERE b.bldid IN (" . implode(',', $clx_ids) . ")");
+if (gw_num($_SESSION['login_type']) != 5 && !empty($clx_ids)) {
+    $result = mysql_query($building_select_sql . " WHERE b.bldid IN (" . gw_implode(',', $clx_ids) . ")");
 } else {
     $result = mysql_query($building_select_sql);
 }
 
-if ($_SESSION['login_type'] != 1 && $role_qu['role_id'] == 15 && $user_id) {
+if (gw_num($_SESSION['login_type']) != 1 && gw_num($role_qu['role_id']) == 15 && $user_id) {
     $result = mysql_query($building_select_sql . " WHERE user_id = '$user_id'");
 }
 
@@ -483,7 +483,7 @@ while ($row = mysql_fetch_array($result)) {
         </td>
               <td><?php echo $row['develpername']; ?></td>
               <?php $row_building_property_code = isset($developer_property_code_map[(int)$row['bldid']]) ? $developer_property_code_map[(int)$row['bldid']] : $row['fallback_property_code']; ?>
-              <td><?php echo htmlspecialchars($row_building_property_code); ?></td>
+              <td><?php echo gw_htmlspecialchars($row_building_property_code); ?></td>
               <td><?php echo $row['secrataty_mobile']; ?></td>
               <td><?php echo $row['b_address']; ?></h3>
               <td><a class="" href="<?php echo WEB_URL;?>building/managefloorlist.php?id=<?php echo $row['bldid']; ?>" >View Floor</a></td>

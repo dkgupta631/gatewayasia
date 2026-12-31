@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 if (empty($readonly_contract['contract_id'])) {
     http_response_code(404);
     exit;
@@ -17,7 +17,7 @@ function gateway_contract_particulars_html($v, $is_sale, $chinese, $amount_words
             'unit_type' => 'Unit Type', 'view' => 'Location View', 'term' => 'Term', 'amount' => $is_sale ? 'Sale Amount' : 'Monthly Rent',
             'deposit' => 'Deposit', 'place' => 'Place of Contract', 'date' => 'Contract Date', 'no' => 'Contract No', 'reg' => 'Reg. No',
             'vat' => 'VAT TIN', 'sign' => 'Signature', 'name' => 'Name', 'signdate' => 'Date');
-    $join = function ($parts, $glue) { return implode($glue, array_filter($parts, function ($p) { return trim(strip_tags($p)) !== ''; })); };
+    $join = function ($parts, $glue) { return gw_implode($glue, gw_array_filter($parts, function ($p) { return gw_trim(strip_tags($p)) !== ''; })); };
     $seller = $join(array('<strong>'.$v['biller_name'].'</strong>', $v['biller_address'],
         $v['biller_reg_no'] !== '' ? $l['reg'].': '.$v['biller_reg_no'] : '', $v['biller_vat_no'] !== '' ? $l['vat'].': '.$v['biller_vat_no'] : '',
         $join(array($v['biller_contact'], $v['biller_email']), ' · ')), '<br>');
@@ -31,18 +31,18 @@ function gateway_contract_particulars_html($v, $is_sale, $chinese, $amount_words
         $l['seller'] => $seller, $l['buyer'] => $buyer, $l['property'] => $property,
         $l['unit_type'] => $v['unit_type'], $l['view'] => $v['location_view'], $l['term'] => $term,
         $l['amount'] => (float)str_replace(',', '', $v['monthly_contract_rent']) != 0
-            ? 'USD '.$v['monthly_contract_rent'].' <span class="gw-cd-words">('.htmlspecialchars($amount_words, ENT_QUOTES, 'UTF-8').')</span>' : '',
+            ? 'USD '.$v['monthly_contract_rent'].' <span class="gw-cd-words">('.gw_htmlspecialchars($amount_words, ENT_QUOTES, 'UTF-8').')</span>' : '',
         $l['deposit'] => (float)str_replace(',', '', $v['contract_deposit']) != 0 ? 'USD '.$v['contract_deposit'] : '',
         $l['place'] => $v['place'], $l['date'] => $v['date'],
     );
     $html = '<section class="gw-cd-particulars"><h2 class="gw-cd-title">'.$v['contract_title'].'</h2>'
         .'<p class="gw-cd-ref">'.$l['no'].': <strong>'.$v['contract_no'].'</strong></p><table class="gw-cd-table">';
     foreach ($rows as $label => $value) {
-        if (trim(strip_tags($value)) === '') continue;
+        if (gw_trim(strip_tags($value)) === '') continue;
         $html .= '<tr><th>'.$label.'</th><td>'.$value.'</td></tr>';
     }
     $html .= '</table>';
-    if (trim(strip_tags($v['contract_clause'])) !== '') $html .= '<div class="gw-cd-clause">'.$v['contract_clause'].'</div>';
+    if (gw_trim(strip_tags($v['contract_clause'])) !== '') $html .= '<div class="gw-cd-clause">'.$v['contract_clause'].'</div>';
     $html .= '<table class="gw-cd-sign"><tr>';
     foreach (array($l['seller'] => $v['biller_name'] !== '' ? $v['biller_name'] : $v['ownername'], $l['buyer'] => $v['customer_name']) as $party => $name) {
         $html .= '<td><div class="gw-cd-sign-line"></div><strong>'.$party.' '.$l['sign'].'</strong><br>'
@@ -51,9 +51,9 @@ function gateway_contract_particulars_html($v, $is_sale, $chinese, $amount_words
     return $html.'</tr></table></section>';
 }
 
-$escape = function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
+$escape = function ($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
 $contract_id = (int)$readonly_contract['contract_id'];
-$is_sale = in_array(strtolower($readonly_contract['contract_type']), array('deal','sale','scon'), true);
+$is_sale = gw_in_array(strtolower($readonly_contract['contract_type']), array('deal','sale','scon'), true);
 
 /* Template: the one selected on the contract (Edit Contract → Template). If none is selected,
  * or it was removed, use the first active template for the contract's type. */
@@ -82,10 +82,10 @@ require_once __DIR__.'/../invoice/biller_template_resolver.php';
 $document_unit_id = isset($readonly_contract['document_unit_id']) ? (int)$readonly_contract['document_unit_id'] : 0;
 $biller = $document_unit_id ? gateway_unit_biller_profile($document_unit_id, $is_sale ? 'Sale' : 'Rent', $link) : false;
 if (!$biller) $biller = array();
-$biller_value = function ($key) use ($biller) { return isset($biller[$key]) ? trim((string)$biller[$key]) : ''; };
+$biller_value = function ($key) use ($biller) { return isset($biller[$key]) ? gw_trim((string)$biller[$key]) : ''; };
 $biller_name = $biller_value('company_name') !== '' ? $biller_value('company_name') : $biller_value('full_name');
-$unit_type = isset($readonly_contract['document_unit_type']) ? trim((string)$readonly_contract['document_unit_type']) : '';
-$location_view = isset($readonly_contract['document_location_view']) ? trim((string)$readonly_contract['document_location_view']) : '';
+$unit_type = isset($readonly_contract['document_unit_type']) ? gw_trim((string)$readonly_contract['document_unit_type']) : '';
+$location_view = isset($readonly_contract['document_location_view']) ? gw_trim((string)$readonly_contract['document_location_view']) : '';
 $chinese = (isset($readonly_contract['contract_template_lang']) && (int)$readonly_contract['contract_template_lang'] === 2)
     || ($template && isset($template['template_type']) && $template['template_type'] === 'chinese_rent');
 $language = $chinese ? 'zh-Hans' : 'en';
@@ -100,14 +100,14 @@ $notice = $template_id && !$result
 if ($template) {
     $date_format = $chinese ? 'Y年n月j日' : 'd F Y';
     $parse_date = function ($value) {
-        $value = substr((string)$value, 0, 10);
+        $value = gw_substr((string)$value, 0, 10);
         $parsed = DateTime::createFromFormat('!Y-m-d', $value);
         return $parsed && $parsed->format('Y-m-d') === $value ? $parsed : false;
     };
-    $customer = trim($readonly_contract['checklist_salutation'].' '.(
+    $customer = gw_trim($readonly_contract['checklist_salutation'].' '.(
         !empty($readonly_contract['checklist_name']) ? $readonly_contract['checklist_name'] : $readonly_contract['lead_guest_name']
     ));
-    $customer_address = implode(', ', array_filter(array($readonly_contract['lead_address'], $readonly_contract['lead_city'],
+    $customer_address = gw_implode(', ', gw_array_filter(array($readonly_contract['lead_address'], $readonly_contract['lead_city'],
         $readonly_contract['lead_state'], $readonly_contract['lead_country'])));
     $amount = (float)$readonly_contract['contract_sale_amount_or_rent_per'];
     if (!$is_sale && (float)$readonly_contract['monthly_contract_rent'] > 0) {
@@ -116,7 +116,7 @@ if ($template) {
     // Letterhead logo: the contract biller's logo, else the template logo, else the contract image.
     $logo = '';
     foreach (array($biller_value('logo'), $template['template_logo'], $readonly_contract['contract_img']) as $logo_file) {
-        $logo_file = basename(trim((string)$logo_file));
+        $logo_file = basename(gw_trim((string)$logo_file));
         if ($logo_file !== '' && is_file(__DIR__.'/../img/upload/'.$logo_file)) { $logo = $logo_file; break; }
     }
     $logo_html = $logo !== '' ? '<img class="gw-contract-logo" alt="" src="../img/upload/'.rawurlencode(basename($logo)).'">' : '';
@@ -128,14 +128,14 @@ if ($template) {
     $end = $end_date ? $end_date->format($date_format) : '';
     if ($start_date && $end_date) {
         $duration = $start_date->diff($end_date);
-        $months = max(1, $duration->y * 12 + $duration->m);
+        $months = gw_max(1, gw_num($duration->y) * 12 + gw_num($duration->m));
     }
 
     $source = $template['template_header'].$template['template_body'].$template['template_footer'];
-    $document_queries = count($readonly_query_errors);
+    $document_queries = gw_count($readonly_query_errors);
     $utilities = array();
     $deposits = array();
-    if (strpos($source, '{allutility}') !== false || strpos($source, '{all_utilitys}') !== false) {
+    if (gw_strpos($source, '{allutility}') !== false || gw_strpos($source, '{all_utilitys}') !== false) {
         $utilities = readonly_contract_rows(
             "SELECT um.utility_master_name AS Utility, uc.utility_contract_amount_per_unit AS Rate,
                     bc.tbl_billing_name AS Period
@@ -145,7 +145,7 @@ if ($template) {
              WHERE uc.utility_contract_ids=$contract_id AND uc.utility_contract_amount_per_unit<>0", 'lease utility terms'
         );
     }
-    if (strpos($source, '{deposit_history}') !== false) {
+    if (gw_strpos($source, '{deposit_history}') !== false) {
         $received = $chinese ? '已收款' : 'Received';
         $returned = $chinese ? '已退还或调整' : 'Returned/Adjusted';
         $deposits = readonly_contract_rows(
@@ -158,7 +158,7 @@ if ($template) {
     $table_html = function ($rows, $labels) use ($chinese) {
         if (!$rows) return '';
         if ($chinese) {
-            $rows = array_map(function ($row) use ($labels) { return array_combine($labels, array_values($row)); }, $rows);
+            $rows = gw_array_map(function ($row) use ($labels) { return array_combine($labels, gw_array_values($row)); }, $rows);
         }
         ob_start();
         readonly_contract_table($rows);
@@ -167,38 +167,38 @@ if ($template) {
     $utility_html = $table_html($utilities, array('公用事业', '费率', '周期'));
     $deposit_html = $table_html($deposits, array('日期', '说明', '支付方式', '状态', '金额'));
 
-    $amount_in_words = number_format($amount, 2);
+    $amount_in_words = gw_number_format($amount, 2);
     if (class_exists('NumberFormatter')) {
         $formatter = new NumberFormatter($chinese ? 'zh_CN' : 'en', NumberFormatter::SPELLOUT);
         if ($chinese) {
-            $words = $formatter->format(round($amount, 2));
+            $words = $formatter->format(gw_round($amount, 2));
             if ($words !== false) $amount_in_words = $words;
         } else {
-            list($dollars, $cents) = explode('.', number_format(abs($amount), 2, '.', ''));
-            $amount_in_words = ($amount < 0 ? 'minus ' : '').$formatter->format((float)$dollars);
+            list($dollars, $cents) = gw_explode('.', gw_number_format(gw_abs($amount), 2, '.', ''));
+            $amount_in_words = (gw_num($amount) < 0 ? 'minus ' : '').$formatter->format((float)$dollars);
             if ((int)$cents) $amount_in_words .= ' and '.$formatter->format((int)$cents).' cents';
         }
     }
 
-    $values = array_map($escape, array(
+    $values = gw_array_map($escape, array(
         'contract_no' => $reference, 'contract_number' => $reference,
         'ownername' => $readonly_contract['owner_name'], 'lessor_name' => $readonly_contract['owner_name'],
         'owneraddress' => $readonly_contract['owner_address'], 'roomno' => $readonly_contract['unit_no'],
         'checkin' => $start, 'checkout' => $end, 'contract_checkin' => $start, 'contract_check_out' => $end,
-        'monthlyrentinnumber' => number_format($amount, 2), 'monthly_contract_rent' => number_format($amount, 2),
+        'monthlyrentinnumber' => gw_number_format($amount, 2), 'monthly_contract_rent' => gw_number_format($amount, 2),
         'monthlyrentinwords' => $amount_in_words, 'place' => $readonly_contract['contract_place'],
-        'date' => $contract_date ? $contract_date->format($date_format) : '', 'now_date' => date($date_format),
+        'date' => $contract_date ? $contract_date->format($date_format) : '', 'now_date' => gw_date($date_format),
         'customer_name' => $customer, 'customer_company' => $readonly_contract['lead_company_name'],
         'id_pp_no' => $readonly_contract['document_customer_id'], 'period_month' => $months ?: '',
-        'contract_deposit' => number_format((float)$readonly_contract['contract_deposit'], 2),
+        'contract_deposit' => gw_number_format((float)$readonly_contract['contract_deposit'], 2),
     ));
-    $biller_address = implode(', ', array_unique(array_filter(array($biller_value('address'), $biller_value('street'), $biller_value('city')))));
-    $biller_contact = trim($biller_value('mob_code').' '.$biller_value('contact_no'));
+    $biller_address = gw_implode(', ', gw_array_unique(gw_array_filter(array($biller_value('address'), $biller_value('street'), $biller_value('city')))));
+    $biller_contact = gw_trim($biller_value('mob_code').' '.$biller_value('contact_no'));
     if ($biller_contact === '') $biller_contact = $biller_value('phone_no');
     $biller_reg_no = $biller_value('company_reg_no') !== '' ? $biller_value('company_reg_no') : $biller_value('reg_no');
-    $owner_name = trim((string)$readonly_contract['owner_name']) !== '' ? $readonly_contract['owner_name'] : $biller_name;
-    $owner_address = trim((string)$readonly_contract['owner_address']) !== '' ? $readonly_contract['owner_address'] : $biller_address;
-    $values = array_merge($values, array_map($escape, array(
+    $owner_name = gw_trim((string)$readonly_contract['owner_name']) !== '' ? $readonly_contract['owner_name'] : $biller_name;
+    $owner_address = gw_trim((string)$readonly_contract['owner_address']) !== '' ? $readonly_contract['owner_address'] : $biller_address;
+    $values = gw_array_merge($values, gw_array_map($escape, array(
         'ownername' => $owner_name, 'lessor_name' => $owner_name, 'owneraddress' => $owner_address,
         'biller_name' => $biller_name, 'biller_company' => $biller_name, 'biller_representative' => $biller_value('full_name'),
         'biller_address' => $biller_address, 'biller_contact' => $biller_contact, 'biller_email' => $biller_value('email'),
@@ -209,11 +209,11 @@ if ($template) {
         'customer_email' => $readonly_contract['checklist__email'], 'contract_title' => $title,
     )));
     $values['logo'] = $values['biller_logo'] = $logo_html;
-    $values['lessee'] = implode('<br>', array_map($escape, array_filter(array($customer, $readonly_contract['lead_company_name'], $customer_address))));
+    $values['lessee'] = gw_implode('<br>', gw_array_map($escape, gw_array_filter(array($customer, $readonly_contract['lead_company_name'], $customer_address))));
     $values['allutility'] = $values['all_utilitys'] = $utility_html;
     $values['deposit_history'] = $deposit_html;
     $values['contract_clause'] = gateway_contract_document_html($readonly_contract['contract_clause']);
-    if (count($readonly_query_errors) > $document_queries) {
+    if (gw_count($readonly_query_errors) > gw_num($document_queries)) {
         $notice = $chinese ? '无法加载合同中的公用事业或押金记录。请重试。'
             : 'The utility or deposit records required by this template could not be loaded. Please try again.';
         http_response_code(503);
@@ -226,10 +226,10 @@ if ($template) {
             $template['template_header'].$template['template_body'], $values))
             .$particulars
             .gateway_contract_document_html(gateway_contract_merge_template($template['template_footer'], $values));
-        if ($logo_html !== '' && strpos($source, '{logo}') === false) $document_html = $logo_html.$document_html;
+        if ($logo_html !== '' && gw_strpos($source, '{logo}') === false) $document_html = $logo_html.$document_html;
     }
 }
-$file_base = trim(preg_replace('/[^A-Za-z0-9_.-]+/', '-', (string)$reference), '-');
+$file_base = gw_trim(preg_replace('/[^A-Za-z0-9_.-]+/', '-', (string)$reference), '-');
 if ($file_base === '') $file_base = 'contract-'.$contract_id;
 require_once __DIR__.'/generated_contract_helpers.php';
 ob_start(); // the document's CSS is also kept with a generated copy
@@ -285,7 +285,7 @@ if ($document_html !== '') gateway_generated_contract_handle_post($contract_id, 
         <a href="<?php echo $escape($details_url); ?>">Contract Details</a>
         <?php // The contract's chosen template (Edit Contract → Unit Details → Contract Template), when it has one.
         $gw_tpl_cid = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
-        $gw_tpl_res = $gw_tpl_cid > 0 ? @mysql_query('SELECT 1 FROM tbl_contract_template_choice WHERE contract_id=' . $gw_tpl_cid . ' LIMIT 1', $link) : false;
+        $gw_tpl_res = gw_num($gw_tpl_cid) > 0 ? @mysql_query('SELECT 1 FROM tbl_contract_template_choice WHERE contract_id=' . $gw_tpl_cid . ' LIMIT 1', $link) : false;
         if ($gw_tpl_res && mysql_num_rows($gw_tpl_res) > 0) { ?>
             <a href="<?php echo $escape(WEB_URL . 'contract/contract_template_view.php?contractid=' . $gw_tpl_cid); ?>">Contract Template</a>
         <?php } ?>

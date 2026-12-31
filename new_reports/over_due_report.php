@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -13,10 +13,10 @@ if(!isset($_SESSION['objLogin'])){
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Over Due Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -151,23 +151,23 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
 
         <div class="gj_filter_brd_crmb" >
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/over_due_report.php">Over Due Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
 
               if(isset($_GET['srh_date']) && $_GET['srh_date']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['srh_date'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['srh_date'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
                 // $_GET['srh_date'] = date('Y-m-d');
               }
             ?>
@@ -186,7 +186,7 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -229,7 +229,7 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -243,8 +243,8 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
             <label for="gj_srh_status">Status :</label>
             <select id="gj_srh_status" name="srh_status" class="gj_srh_status form-control">
               <option value="">Select Status</option>
-              <option <?php if(isset($_GET['srh_status']) && $_GET['srh_status']==1){ echo "selected"; } ?> value="1">Unpaid</option>
-              <option <?php if(isset($_GET['srh_status']) && $_GET['srh_status']==3){ echo "selected"; } ?> value="3">Partial</option>
+              <option <?php if(isset($_GET['srh_status']) && gw_num($_GET['srh_status'])==1){ echo "selected"; } ?> value="1">Unpaid</option>
+              <option <?php if(isset($_GET['srh_status']) && gw_num($_GET['srh_status'])==3){ echo "selected"; } ?> value="3">Partial</option>
             </select>
           </div>
                 </div>
@@ -327,16 +327,16 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
         if(isset($_GET['srh_ph_no']) && $_GET['srh_ph_no']){
           $hs_phn_qry=" AND tbl_call_checklist.checklist_contact_no LIKE '%".$_GET['srh_ph_no']."%'";
         }
-        $result_qry = mysql_query("SELECT invoice.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM invoice LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = invoice.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON invoice.lead_id=tbl_call_checklist.call_checklist_id WHERE invoice.invoice_id IS NOT NULL AND invoice.status IN (" . implode(',', [1,3]) . ")".$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_unt_pfl_qry);
+        $result_qry = mysql_query("SELECT invoice.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM invoice LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = invoice.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON invoice.lead_id=tbl_call_checklist.call_checklist_id WHERE invoice.invoice_id IS NOT NULL AND invoice.status IN (" . gw_implode(',', [1,3]) . ")".$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_unt_pfl_qry);
 
         $tot_val = 0;
         while($row_qry = mysql_fetch_array($result_qry)){ 
-          $tot_val = $tot_val + $row_qry['invoice_net_total'];
+          $tot_val = gw_num($tot_val) + gw_num($row_qry['invoice_net_total']);
         }
       ?>
 
 
-      <h4 class="gj_tot_detal text-right" style="margin-right:25px;">Net Total : <b>$ <?php echo round($tot_val, 2); ?></b></h4>
+      <h4 class="gj_tot_detal text-right" style="margin-right:25px;">Net Total : <b>$ <?php echo gw_round($tot_val, 2); ?></b></h4>
 
       <div class="box-body bdr-0 input-main bdr-table dt-none  " style="border-radius:10px !important;  ">
           <table class="table sakotable_x_gj table-bordered table-striped dt-responsive" style="border:0 !important;border:1px solid #cccccc2e !important;">
@@ -362,34 +362,34 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
                 $tot = 0;
                 
                 $user = '';
-                if($role_qu['asigned_role_id'] == 15){
+                if(gw_num($role_qu['asigned_role_id']) == 15){
                 $user = " AND invoice.user_id= '".$role_qu['user_id']."'";    
                 } 
                 
-                if($role_qu['role_id'] == 15){
+                if(gw_num($role_qu['role_id']) == 15){
                 $user = " AND invoice.user_id= '".$user_id."'";
                 }
                 
-                $result = mysql_query("SELECT invoice.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM invoice LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = invoice.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON invoice.lead_id=tbl_call_checklist.call_checklist_id WHERE invoice.invoice_id IS NOT NULL AND invoice.status IN (" . implode(',', [1,3]) . ")".$user.$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_unt_pfl_qry);
+                $result = mysql_query("SELECT invoice.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM invoice LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = invoice.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON invoice.lead_id=tbl_call_checklist.call_checklist_id WHERE invoice.invoice_id IS NOT NULL AND invoice.status IN (" . gw_implode(',', [1,3]) . ")".$user.$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_unt_pfl_qry);
               ?>
               <?php while($row = mysql_fetch_array($result)){ 
-                $tot = $tot + $row['invoice_net_total'];
+                $tot = gw_num($tot) + gw_num($row['invoice_net_total']);
                 ?>
                   <tr>
                       <td><?php echo $i; ?></td>
                       <td><?php echo $row['invoice_no']; ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($row['invoice_date'])); ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($row['invoice_due_date'])); ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($row['invoice_date'])); ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($row['invoice_due_date'])); ?></td>
 
                       <td>
                         <?php  
                           $now = time();
                           $dde = 0;
                           if(isset($row['invoice_due_date']) && $row['invoice_due_date']) {
-                            $exp = strtotime($row['invoice_due_date']);
-                            $datediff = $now - $exp;
-                            $dde = round($datediff / (60 * 60 * 24));
-                            if($dde > 0) {
+                            $exp = gw_strtotime($row['invoice_due_date']);
+                            $datediff = gw_num($now) - gw_num($exp);
+                            $dde = gw_round(gw_div($datediff , (60 * 60 * 24)));
+                            if(gw_num($dde) > 0) {
                               echo $dde."Day(s)";
                             } else {
                               echo "-----";
@@ -402,11 +402,11 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
 
                       <td>
                         <?php  
-                          if($dde <= 30) {
+                          if(gw_num($dde) <= 30) {
                             echo "<span class='gj_exp_gap  label label-success'>< = 30</span>";
-                          } else if($dde <= 60) {
+                          } else if(gw_num($dde) <= 60) {
                             echo "<span class='gj_exp_gap  label label-warning'>< = 60</span>";
-                          } else if($dde <= 120) {
+                          } else if(gw_num($dde) <= 120) {
                             echo "<span class='gj_exp_gap  label label-danger'>< = 120</span>";
                           } else {
                             echo "<span class='gj_exp_gap  label label-primary'>> 120</span>";
@@ -436,10 +436,10 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
                         ?>                              
                       </td>
 
-                      <td align="right"><?php echo number_format((float)$row['invoice_net_total'], 2, '.', ''); ?></td>
+                      <td align="right"><?php echo gw_number_format((float)$row['invoice_net_total'], 2, '.', ''); ?></td>
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
               <?php } ?>
           </tbody>
       </table>
@@ -514,7 +514,7 @@ $form_url = WEB_URL . "new_reports/over_due_report.php";
     }
   });
 
-  var ttttt = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> \n\n";
+  var ttttt = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> \n\n";
   var bot_msg = "";
 
   $(".gj_filter_brd_crmb li").each(function(){

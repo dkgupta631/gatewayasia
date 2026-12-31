@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Smart Invoice Notification'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -65,7 +65,7 @@ $form_url = WEB_URL . "contract/smart_invoice_notification.php";
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -100,9 +100,9 @@ $form_url = WEB_URL . "contract/smart_invoice_notification.php";
             <label for="srh_not_sts">Notification Type :</label>
             <select id="srh_not_sts" name="srh_not_sts" class="gj_srh_not_sts form-control">
                 <option value="">All</option>
-                <option <?php if(isset($_GET['srh_not_sts']) && $_GET['srh_not_sts']==1){ echo "selected"; } ?> value="1">Daily</option>
-                <option <?php if(isset($_GET['srh_not_sts']) && $_GET['srh_not_sts']==2){ echo "selected"; } ?> value="2">Weekly</option>
-                <option <?php if(isset($_GET['srh_not_sts']) && $_GET['srh_not_sts']==3){ echo "selected"; } ?> value="3">Monthly</option>
+                <option <?php if(isset($_GET['srh_not_sts']) && gw_num($_GET['srh_not_sts'])==1){ echo "selected"; } ?> value="1">Daily</option>
+                <option <?php if(isset($_GET['srh_not_sts']) && gw_num($_GET['srh_not_sts'])==2){ echo "selected"; } ?> value="2">Weekly</option>
+                <option <?php if(isset($_GET['srh_not_sts']) && gw_num($_GET['srh_not_sts'])==3){ echo "selected"; } ?> value="3">Monthly</option>
             </select>
           </div>
 
@@ -165,8 +165,8 @@ $form_url = WEB_URL . "contract/smart_invoice_notification.php";
                 $sel_bill_cycle=mysql_query("SELECT * FROM contract_billing WHERE contract_id='".$row['contract_id']."'",$link); 
                 if($row_bill_cycle = mysql_fetch_array($sel_bill_cycle)){
                   $billing_unit_no = $row_bill_cycle['billing_unit_no'];
-                  $billing_from = date('Y-m-d', strtotime($row_bill_cycle['billing_from']));
-                  $billing_to = date('Y-m-d', strtotime($row_bill_cycle['billing_to']));
+                  $billing_from = gw_date('Y-m-d', gw_strtotime($row_bill_cycle['billing_from']));
+                  $billing_to = gw_date('Y-m-d', gw_strtotime($row_bill_cycle['billing_to']));
                 }
                 ?>
                   <tr>
@@ -177,7 +177,7 @@ $form_url = WEB_URL . "contract/smart_invoice_notification.php";
                       <td><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
               <?php } ?>
           </tbody>
       </table>

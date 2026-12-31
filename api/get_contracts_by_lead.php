@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 include("middleware.php");
 
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    $current_date = date('Y-m-d');
+    $current_date = gw_date('Y-m-d');
 
 
     $query = "

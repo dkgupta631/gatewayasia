@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 include("../config.php");
 include("middleware.php");
@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo api_json([], $msg, 400);
         die();
     }
-    if (!is_numeric($lead_id)) {
+    if (!gw_is_numeric($lead_id)) {
         $msg = "Lead ID must be number";
         http_response_code(400);
         echo api_json([], $msg, 400);
@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reservation_ids[] = $deal_row['reservation_id'];
     }
 
-    $reservation_ids_str = implode("','", $reservation_ids);
+    $reservation_ids_str = gw_implode("','", $reservation_ids);
     $reservation_sql = "SELECT * FROM reservation WHERE reserve_id IN ('$reservation_ids_str')";
     $reservation_query = mysql_query($reservation_sql, $link);
 

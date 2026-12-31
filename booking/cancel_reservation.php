@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 
 if (!isset($_SESSION['objLogin'])) {
@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $reserve_id = isset($_POST['reserve_id']) ? (int)$_POST['reserve_id'] : 0;
-$reason = trim(isset($_POST['reason']) ? $_POST['reason'] : '');
+$reason = gw_trim(isset($_POST['reason']) ? $_POST['reason'] : '');
 require_once dirname(__DIR__) . '/gw_staff_access.php'; 
 $user_id = (int)gw_crm_user_id($link);
 $cancelled = false;
@@ -26,7 +26,7 @@ function gateway_cancel_query($sql, $link) {
 }
 
 try {
-    if ($reserve_id <= 0 || $reason === '') {
+    if (gw_num($reserve_id) <= 0 || $reason === '') {
         throw new Exception('A reservation and cancellation reason are required.');
     }
     foreach (array('reservation', 'tbl_call_checklist') as $table) {
@@ -52,8 +52,8 @@ try {
     if ($deal) {
         throw new Exception('This reservation has already been converted to a deal.');
     }
-    $existing_remark = trim((string)$reservation['remarkhistory']);
-    $cancellation_remark = 'Cancelled (' . date('Y-m-d H:i:s') . '): ' . $reason;
+    $existing_remark = gw_trim((string)$reservation['remarkhistory']);
+    $cancellation_remark = 'Cancelled (' . gw_date('Y-m-d H:i:s') . '): ' . $reason;
     $new_remark = $existing_remark === '' ? $cancellation_remark : $existing_remark . "\n" . $cancellation_remark;
     gateway_cancel_query("UPDATE reservation SET status = 'cancelled', remarkhistory = '" . mysql_real_escape_string($new_remark, $link) . "' WHERE reserve_id = " . $reserve_id . " AND user_id = " . $user_id . " AND status = 'active'", $link);
     if (mysql_affected_rows($link) !== 1) {

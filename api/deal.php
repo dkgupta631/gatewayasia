@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include("status.php");
 include("../config.php");
 header("Access-Control-Allow-Origin: *");
@@ -38,7 +38,7 @@ $res_qry = "SELECT a.*,b.floor_no,b.fid,u.unit_no, tbl_add_building_info.name as
           while($row = mysql_fetch_array($result)){
            $datas[] = $row;
            $is_adj = 0;
-           $total_arr = count($datas);
+           $total_arr = gw_count($datas);
            
            
 
@@ -64,7 +64,7 @@ $res_qry = "SELECT a.*,b.floor_no,b.fid,u.unit_no, tbl_add_building_info.name as
           echo api_json("",'No data found');
           die();
         }else{
-          echo api_json($datas,count($datas));  
+          echo api_json($datas,gw_count($datas));  
         }
 
 

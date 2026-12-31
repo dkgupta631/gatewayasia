@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 ob_start();
 session_start();
 include("../config.php");

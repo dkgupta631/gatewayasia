@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -30,10 +30,10 @@ require_once __DIR__.'/contract_client_cell.php';
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Receipt'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -50,12 +50,12 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Receipt'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -73,12 +73,12 @@ if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
   $delinfo = 'block';
 }
 
-if(isset($_GET['v_id']) && $_GET['v_id'] != '' && $_GET['v_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['v_id']) && $_GET['v_id'] != '' && gw_num($_GET['v_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Receipt'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -193,7 +193,7 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
     </style>
     <div class="gj_filt_invoice">
       <form action="<?php echo $form_url; ?>" method="get" enctype="multipart/form-data" style="display:flex; gap:15px; flex-wrap:wrap;" class="input-main margin-top-50"> 
-        <?php /* keep RCON / SCON type when filtering (2026-12-25) */ if(isset($_GET['dealtype']) && in_array($_GET['dealtype'],array('rental','deal'),true)) { ?><input type="hidden" name="dealtype" value="<?php echo $_GET['dealtype']; ?>"><?php } ?>
+        <?php /* keep RCON / SCON type when filtering (2026-12-25) */ if(isset($_GET['dealtype']) && gw_in_array($_GET['dealtype'],array('rental','deal'),true)) { ?><input type="hidden" name="dealtype" value="<?php echo $_GET['dealtype']; ?>"><?php } ?>
         <!--<div class="gj_srh_complex_sec">-->
           <select id="buildingselect" name="srh_complex" class="gj_srh_complex" style="width:14%;">
               <option value="">Select Complex</option>
@@ -201,7 +201,7 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
                 $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                   while($buildrow = mysql_fetch_array($buildings)){
                       $selected = false;
-                      if(!empty($_GET["srh_complex"])&& $_GET["srh_complex"]==$buildrow['bldid']){
+                      if(!empty($_GET["srh_complex"])&& gw_eq($_GET["srh_complex"],$buildrow['bldid'])){
                           $selected=true;
                       }?>
                   <option value="<?= $buildrow['bldid'] ?>" <?php  if($selected){echo "selected";}?>><?= $buildrow['name'] ?></option>
@@ -217,7 +217,7 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
                   $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = ".(int)$_GET["srh_complex"],$link);
                   while($row = mysql_fetch_array($floors_all)){
                       $selected = false;
-                      if(!empty($_GET["srh_section"])&&$_GET["srh_section"]==$row['building_floor_id']){
+                      if(!empty($_GET["srh_section"])&&gw_eq($_GET["srh_section"],$row['building_floor_id'])){
                           $selected=true;
                       }
                       ?>
@@ -235,7 +235,7 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
                   $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".(int)$_GET["srh_section"],$link);;
                   while($row = mysql_fetch_array($units_all)){
                       $selected = false;
-                      if(!empty($_GET["srh_unit"])&&$_GET["srh_unit"]==$row['uid']){
+                      if(!empty($_GET["srh_unit"])&&gw_eq($_GET["srh_unit"],$row['uid'])){
                           $selected=true;
                       }
                       ?>
@@ -253,11 +253,11 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
             <option value="2" <?php  if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="2"){echo "selected";}?>> Close</option>
         </select> 
 
-        <input type="text" name="srh_cust_no" id="srh_cust_no" value="<?php  if(!empty($_GET["srh_cust_no"])){echo htmlspecialchars($_GET["srh_cust_no"],ENT_QUOTES,'UTF-8');}?>" class="gj_srh_cust_no" placeholder="Contact No" style="width:14%;">
+        <input type="text" name="srh_cust_no" id="srh_cust_no" value="<?php  if(!empty($_GET["srh_cust_no"])){echo gw_htmlspecialchars($_GET["srh_cust_no"],ENT_QUOTES,'UTF-8');}?>" class="gj_srh_cust_no" placeholder="Contact No" style="width:14%;">
 
         <input type="hidden" name="inv_id" id="inv_id" class="gj_inv_id" value="<?php if(isset($_GET['inv_id']) && $_GET['inv_id']) { echo $_GET['inv_id']; } ?>" placeholder="Inv Id" style="width:14%;">
 
-        <input type="date" name="srh_date" id="srh_date" value="<?php  if(!empty($_GET["srh_date"])){echo htmlspecialchars($_GET["srh_date"],ENT_QUOTES,'UTF-8');}?>" class="gj_srh_date" placeholder="Date" style="width:14%;">
+        <input type="date" name="srh_date" id="srh_date" value="<?php  if(!empty($_GET["srh_date"])){echo gw_htmlspecialchars($_GET["srh_date"],ENT_QUOTES,'UTF-8');}?>" class="gj_srh_date" placeholder="Date" style="width:14%;">
 
         <button type="submit" class="btn gj_srh_unit_but"><i class="fa fa-search"></i> Submit</button>
       </form>
@@ -342,7 +342,7 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
                 $inv_cn_qry = " AND a.receipt_customer_contact LIKE '%".$_GET['srh_cust_no']."%'";
               }
 
-              if($_SESSION['login_type'] != 5) {
+              if(gw_num($_SESSION['login_type']) != 5) {
                 $hs_del_qry=" AND a.is_delete<>1";
               }
 
@@ -350,18 +350,18 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
               if(isset($_GET['inv_id']) && $_GET['inv_id']) {
                 $rec_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$_GET[inv_id]'");
                 while ($rec_all_row = mysql_fetch_array($rec_all_qry)) {
-                  array_push($recs, $rec_all_row['receipt_id']);
+                  gw_array_push($recs, $rec_all_row['receipt_id']);
                 }
               }
 
-              if(sizeof($recs) != 0) {
-                $rec_id_qry = " AND a.receipt_id IN (" . implode(',', $recs) . ")";
+              if(gw_count($recs) != 0) {
+                $rec_id_qry = " AND a.receipt_id IN (" . gw_implode(',', $recs) . ")";
               }
               $inv_type='';
               if (isset($_GET['type'])) {
     $inv_type = " and a.type='" . $_GET['type'] . "'";
 }
-            if($role_qu['role_id'] == 15 OR $role_qu['asigned_role_id'] == 15){
+            if(gw_num($role_qu['role_id']) == 15 OR gw_num($role_qu['asigned_role_id']) == 15){
             $where_user=" AND a.user_id='".$user_id."'";  
             
             $result = mysql_query("SELECT  a.*,che.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt as a LEFT JOIN tbl_checklist_history as che ON a.deal_id = che.checlist_his_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id where a.receipt_id IS NOT NULL and $_g_cmplx_qry ".$dealtype_qry.$where_user.$inv_compl_qry.$inv_sd_qry.$inv_unt_qry.$inv_st_qry.$inv_it_qry.$inv_cn_qry.$hs_del_qry.$inv_date_qry.$rec_id_qry.$inv_type." order by receipt_date Desc");
@@ -382,26 +382,26 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
               $inv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.receipt_id='$row[receipt_id]'");
               while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
                   $rec_avl = 1;
-                  array_push($inv_r_ids, $inv_all_row['invoice_id']);
+                  gw_array_push($inv_r_ids, $inv_all_row['invoice_id']);
               }
 
-              if(sizeof($inv_r_ids) != 0) {
-                $inv_id_qry = " AND a.invoice_id IN (" . implode(',', $inv_r_ids) . ")";
-                $result_iv = mysql_query("SELECT a.* FROM invoice as a WHERE a.status IN (" . implode(',', $inv_stas) . ")".$inv_id_qry);
+              if(gw_count($inv_r_ids) != 0) {
+                $inv_id_qry = " AND a.invoice_id IN (" . gw_implode(',', $inv_r_ids) . ")";
+                $result_iv = mysql_query("SELECT a.* FROM invoice as a WHERE a.status IN (" . gw_implode(',', $inv_stas) . ")".$inv_id_qry);
                 while($row_iv = mysql_fetch_array($result_iv)){
-                  $inv_amont = $inv_amont + $row_iv['invoice_net_total'];
+                  $inv_amont = gw_num($inv_amont) + gw_num($row_iv['invoice_net_total']);
 
                   $inv_r_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$row_iv[invoice_id]'");
                   while ($inv_r_all_row = mysql_fetch_array($inv_r_all_qry)) {
-                      array_push($rec_r_ids, $inv_r_all_row['receipt_id']);
+                      gw_array_push($rec_r_ids, $inv_r_all_row['receipt_id']);
                   }
                 }
               }
 
-              if(sizeof($rec_r_ids) != 0) {
-                $result_rc = mysql_query("SELECT a.* FROM receipt as a WHERE a.receipt_id IN (" . implode(',', $rec_r_ids) . ")");
+              if(gw_count($rec_r_ids) != 0) {
+                $result_rc = mysql_query("SELECT a.* FROM receipt as a WHERE a.receipt_id IN (" . gw_implode(',', $rec_r_ids) . ")");
                 while($row_rc = mysql_fetch_array($result_rc)){
-                  $rec_amont = $rec_amont + $row_rc['receipt_net_amount_paid'];
+                  $rec_amont = gw_num($rec_amont) + gw_num($row_rc['receipt_net_amount_paid']);
                 }
               }
             ?>
@@ -409,12 +409,12 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
               <td>
                 <?php echo $row['receipt_no']; ?>
 
-                <?php if($res_row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
+                <?php if(gw_num($res_row['contract_extension']) == 2){echo '<span class="badge badge-pill badge-danger gj_terminate_badge">Contract Terminated</span>';} ?>
               </td>
                 
               <td>
                 <?php if($row['receipt_date']) {
-                  echo date('d-m-Y', strtotime($row['receipt_date']));
+                  echo gw_date('d-m-Y', gw_strtotime($row['receipt_date']));
                 } else {
                   echo "-----";
                 } ?>
@@ -422,22 +422,22 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
 
               <?php // Complex / Sub Division / Unit in one column, same format as contract_list.php (2026-12-28)
               $unit_details = array();
-              foreach (array('complex', 'flr_no', 'unit_no') as $unit_part) { $unit_details[] = trim((string)$row[$unit_part]) !== '' ? trim((string)$row[$unit_part]) : '---'; } ?>
-              <td><?php echo htmlspecialchars(implode(' / ', $unit_details), ENT_QUOTES, 'UTF-8'); ?></td>
+              foreach (array('complex', 'flr_no', 'unit_no') as $unit_part) { $unit_details[] = gw_trim((string)$row[$unit_part]) !== '' ? gw_trim((string)$row[$unit_part]) : '---'; } ?>
+              <td><?php echo gw_htmlspecialchars(gw_implode(' / ', $unit_details), ENT_QUOTES, 'UTF-8'); ?></td>
               <?php echo gateway_contract_client_cell($row['checlist_his_id'], $row['receipt_customer_name'], $link); ?>
 
               <td><?php echo $row['receipt_payment_method']; ?></td>
               <td><?php echo $row['receipt_remarks']; ?></td>
 
               <td>
-                $ <?php echo round($row['receipt_net_amount_paid'], 2); ?>
+                $ <?php echo gw_round($row['receipt_net_amount_paid'], 2); ?>
               </td>
 
               <td>
                 <?php 
-                if($row['status'] == 1) {
+                if(gw_num($row['status']) == 1) {
                   echo "Open";
-                } else if($row['status'] == 2) {
+                } else if(gw_num($row['status']) == 2) {
                   echo "Close";
                 } else {
                   echo "-----";
@@ -446,12 +446,12 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
               </td>  
 
               <!-- <td>
-                $ <?php echo round($inv_amont - $rec_amont, 2); ?>
+                $ <?php echo gw_round(gw_num($inv_amont) - gw_num($rec_amont), 2); ?>
               </td> -->  
              
                 <td>
                   <div style="display:flex;">
-                        <?php if($row['status'] == 2) { ?>
+                        <?php if(gw_num($row['status']) == 2) { ?>
                       <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                     <?php } else { ?>
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_receipt.php?id='.$row['receipt_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
@@ -461,13 +461,13 @@ $form_url = WEB_URL . "invoice/all_receipt.php";
 
                     <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/view_receipt.php?pdf=1&id='.$row['receipt_id']; ?>" data-original-title="Generate PDF" target="_blank">Generate PDF</a>
 
-                    <?php if($_SESSION['login_type'] == 5) { ?>
+                    <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteRecept(<?php echo $row['receipt_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                     <?php } else { ?>
                       <!-- <a class="btn btn-danger" data-toggle="tooltip" onclick="VoidRecept(<?php echo $row['receipt_id']; ?>, <?php echo $_GET['lead_id']; ?>);" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a> -->
                     <?php } ?>
                     
-                    <?php if($rec_avl == 1) { ?>
+                    <?php if(gw_num($rec_avl) == 1) { ?>
                       <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/all_invoice.php?rec_id='.$row['receipt_id']; ?>" data-original-title="View Invoice">View Invoice</a>
 
                       <?php  

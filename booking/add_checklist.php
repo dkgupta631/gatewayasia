@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 require_once __DIR__.'/lead_referral.php';
@@ -81,15 +81,15 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
 
     // Keep the existing legacy fallback for an empty DOB so strict MySQL
     // modes do not receive an empty date value.
-    $dateofbirth = date("Y-m-d", strtotime(isset($_POST['txtdob']) ? $_POST['txtdob'] : ''));
+    $dateofbirth = gw_date("Y-m-d", gw_strtotime(isset($_POST['txtdob']) ? $_POST['txtdob'] : ''));
     try { list($referral_type,$referral_id)=gateway_referral_input($_POST,$link); }
     catch (InvalidArgumentException $e) { die('<div class="alert alert-danger">'.gateway_referral_escape($e->getMessage()).'</div>'); }
     if($_POST['checklistid']==''){
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -101,7 +101,7 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
         $session = $_SESSION['objLogin'];
         require_once dirname(__DIR__) . '/gw_staff_access.php'; $user_id = gw_crm_user_id($link); // staff save leads under their developer
         
-        $sqlquery= "INSERT INTO tbl_call_checklist(user_id,checklist_salutation,checklist_name,guest_name,agency,employee,checklist_contact_no,checklist_alter_mobile,checklist__email,checklist_password,added_date,checklist_status,lead_dob, lead_company_name, lead_nationality, lead_id_type, lead_id_no, lead_address, lead_city, lead_state, lead_country, lead_pincode, lead_bank, lead_account_no,lead_assigned_by,status_remark,checklist_hot_cold_warm,checklist_source,checklist_contact_type,agency_representative_id, group_name,building_id,referred_by_type,referred_by_id) values('$user_id','$_POST[txtsalutation]','$_POST[txtpersonname]','','$_POST[txtagent]','$_POST[txtsalesperson]','$_POST[txtmobile]','$_POST[txtaltermobile]','$_POST[txtemail]','','".date('Y-m-d')."','$_POST[txtcheckstatus]','$dateofbirth','$_POST[txtcompany]','$_POST[txtnationality]','$_POST[txtidtypes]','$_POST[txtidno]','$_POST[txtaddress]','$_POST[txtBCity]','$_POST[txtBState]','$_POST[txtBCountry]','$_POST[txtBPincode]','$_POST[txtbankname]','$_POST[txtaccountno]','$_POST[txtassignedby]','$_POST[checklistnote]','$_POST[hotflag]','$_POST[txtsource]','$_POST[txtleadcontacttype]',0, '$_POST[txtgroupname]', '$_POST[building_id]','$referral_type','$referral_id')";
+        $sqlquery= "INSERT INTO tbl_call_checklist(user_id,checklist_salutation,checklist_name,guest_name,agency,employee,checklist_contact_no,checklist_alter_mobile,checklist__email,checklist_password,added_date,checklist_status,lead_dob, lead_company_name, lead_nationality, lead_id_type, lead_id_no, lead_address, lead_city, lead_state, lead_country, lead_pincode, lead_bank, lead_account_no,lead_assigned_by,status_remark,checklist_hot_cold_warm,checklist_source,checklist_contact_type,agency_representative_id, group_name,building_id,referred_by_type,referred_by_id) values('$user_id','$_POST[txtsalutation]','$_POST[txtpersonname]','','$_POST[txtagent]','$_POST[txtsalesperson]','$_POST[txtmobile]','$_POST[txtaltermobile]','$_POST[txtemail]','','".gw_date('Y-m-d')."','$_POST[txtcheckstatus]','$dateofbirth','$_POST[txtcompany]','$_POST[txtnationality]','$_POST[txtidtypes]','$_POST[txtidno]','$_POST[txtaddress]','$_POST[txtBCity]','$_POST[txtBState]','$_POST[txtBCountry]','$_POST[txtBPincode]','$_POST[txtbankname]','$_POST[txtaccountno]','$_POST[txtassignedby]','$_POST[checklistnote]','$_POST[hotflag]','$_POST[txtsource]','$_POST[txtleadcontacttype]',0, '$_POST[txtgroupname]', '$_POST[building_id]','$referral_type','$referral_id')";
         // echo $sqlquery;die();
          
        $query= mysql_query($sqlquery,$link);
@@ -112,12 +112,12 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
           
           
           
-             $socialcount=count($_POST['txtsocialname']);
+             $socialcount=gw_count($_POST['txtsocialname']);
              $socialname=$_POST['txtsocialname'];
              $sociallink=$_POST['txtsociallink'];
              $socialstatus = 'active';
                   
-            for($i=0;$i<$socialcount;$i++)
+            for($i=0;gw_rel($i, '<', $socialcount);$i++)
             {
               if($socialname[$i]!='')
               {
@@ -144,10 +144,10 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
         }
     }else{
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link);
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -164,18 +164,18 @@ $is_edit_checklist = isset($_GET['id']) && (int)$_GET['id'] > 0;
     {
         
         
-        $socialcount=count($_POST['txtsocialname']);
+        $socialcount=gw_count($_POST['txtsocialname']);
          $socialname=$_POST['txtsocialname'];
          $sociallink=$_POST['txtsociallink'];
          $socialstatus = 'active';
          $record = $_POST['primaryidsocial'];
               
-        for($i=0;$i<$socialcount;$i++)
+        for($i=0;gw_rel($i, '<', $socialcount);$i++)
         {
           
               
             if($record[$i]==''){
-                $socialsql = "INSERT INTO `tbl_lead_social_media`(lead_social_lead_id,lead_social_social_name,lead_social_link,lead_social_status) VALUES ('".$_POST[checklistid]."','$socialname[$i]','$sociallink[$i]','$socialstatus')";
+                $socialsql = "INSERT INTO `tbl_lead_social_media`(lead_social_lead_id,lead_social_social_name,lead_social_link,lead_social_status) VALUES ('".$_POST['checklistid']."','$socialname[$i]','$sociallink[$i]','$socialstatus')";
             }else{
                 $socialsql="UPDATE tbl_lead_social_media SET lead_social_social_name = '$socialname[$i]', lead_social_link='$sociallink[$i]' WHERE lead_social_id='$record[$i]'";
             }
@@ -219,7 +219,7 @@ if(isset($_GET['id'])){
    $address=$rowcheck['address'];
    $checkstate = $rowcheck['checklist_status'];
    $checkgroup = $rowcheck['group_title'];
-    $dob=date("d-m-Y", strtotime($rowcheck['lead_dob']));
+    $dob=gw_date("d-m-Y", gw_strtotime($rowcheck['lead_dob']));
     $companyname=$rowcheck['lead_company_name'];
     $nationality=$rowcheck['lead_nationality'];
     $idtype=$rowcheck['lead_id_type'];
@@ -240,9 +240,9 @@ if(isset($_GET['id'])){
 
  ?>
 <?php
-$lf = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+$lf = function ($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
 // An empty date of birth is stored as 1970-01-01 (see the save code above): show it as blank.
-if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
+if ($dob === '01-01-1970' || gw_strpos($dob, '-0001') !== false) $dob = '';
 ?>
 <section class="content-header">
   <h1><?php echo $is_edit_checklist ? 'Edit Lead' : 'Add Lead'; ?></h1>
@@ -309,7 +309,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
   <div class="gw-lf-top">
     <span class="gw-lf-top-ico"><i class="fa fa-user"></i></span>
     <div>
-      <div class="gw-lf-top-title"><?php echo $is_edit_checklist && $names !== '' ? $lf(trim($salutationss.' '.$names)) : 'New Lead'; ?></div>
+      <div class="gw-lf-top-title"><?php echo $is_edit_checklist && $names !== '' ? $lf(gw_trim($salutationss.' '.$names)) : 'New Lead'; ?></div>
       <div class="gw-lf-top-sub">Fields marked * are required</div>
     </div>
   </div>
@@ -325,7 +325,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
           <label for="txtsalutation">Salutation</label>
           <select name="txtsalutation" id="txtsalutation" class="form-control">
             <?php foreach(array('Mr','Ms','Dr') as $salut) { ?>
-            <option value="<?php echo $salut ?>" <?php if($salutationss==$salut){echo 'selected';}?>><?php echo $salut; ?></option>
+            <option value="<?php echo $salut ?>" <?php if(gw_eq($salutationss,$salut)){echo 'selected';}?>><?php echo $salut; ?></option>
             <?php } ?>
           </select>
         </div>
@@ -355,7 +355,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
             <?php
             $rs_cnty = mysql_query("SELECT * FROM country order by id ASC",$link);
             while($rows_cnty = mysql_fetch_array($rs_cnty)){?>
-            <option <?php if($nationality == $rows_cnty['nicename']){echo 'selected';}else if($rows_cnty['nicename'] == 'Cambodia'){echo 'selected';}?> value="<?php echo $lf($rows_cnty['nicename']);?>"><?php echo $lf($rows_cnty['nicename']);?></option>
+            <option <?php if(gw_eq($nationality , $rows_cnty['nicename'])){echo 'selected';}else if($rows_cnty['nicename'] == 'Cambodia'){echo 'selected';}?> value="<?php echo $lf($rows_cnty['nicename']);?>"><?php echo $lf($rows_cnty['nicename']);?></option>
             <?php } ?>
           </select>
         </div>
@@ -391,7 +391,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
       <div class="gw-lead-card-body gw-lf-grid">
         <div class="gw-lf-field gw-lf-wide">
           <label for="txtaddress">Permanent Address</label>
-          <textarea name="txtaddress" id="txtaddress" class="form-control" rows="2"><?php echo $lf(trim($address)); ?></textarea>
+          <textarea name="txtaddress" id="txtaddress" class="form-control" rows="2"><?php echo $lf(gw_trim($address)); ?></textarea>
         </div>
         <div class="gw-lf-field">
           <label for="txtBCity">City</label>
@@ -431,7 +431,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
             <?php foreach(gateway_referral_sources() as $type=>$source) {
               $referrers=mysql_query('SELECT '.$source[1].' AS id,'.$source[2].' AS name FROM '.$source[0].' ORDER BY '.$source[2],$link);
               while($referrers && ($referrer=mysql_fetch_assoc($referrers))) { ?>
-            <option data-referral-type="<?php echo $type; ?>" value="<?php echo (int)$referrer['id']; ?>" <?php if($referral_type===$type && $referral_id==(int)$referrer['id'])echo 'selected'; ?>><?php echo gateway_referral_escape($referrer['name']); ?></option>
+            <option data-referral-type="<?php echo $type; ?>" value="<?php echo (int)$referrer['id']; ?>" <?php if($referral_type===$type && gw_num($referral_id)==(int)$referrer['id'])echo 'selected'; ?>><?php echo gateway_referral_escape($referrer['name']); ?></option>
             <?php } } ?>
           </select>
           <script>
@@ -463,7 +463,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
             <?php
             $rs = mysql_query("SELECT * FROM tbl_add_employee order by e_name ASC",$link);
             while($rows = mysql_fetch_array($rs)){?>
-            <option <?php if($employee == $rows['eid']){echo 'selected';}?> value="<?php echo $rows['eid'];?>"><?php echo $lf($rows['e_name']);?></option>
+            <option <?php if(gw_eq($employee , $rows['eid'])){echo 'selected';}?> value="<?php echo $rows['eid'];?>"><?php echo $lf($rows['e_name']);?></option>
             <?php } ?>
           </select>
         </div>
@@ -474,7 +474,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
             <?php
             $employees = mysql_query("SELECT tbl_add_employee.* FROM tbl_add_employee ORDER BY tbl_add_employee.eid DESC");
             while($emp = mysql_fetch_array($employees)){ ?>
-            <option value="<?php echo $emp['eid']; ?>" <?php if(isset($_GET['id'])){if($emp['eid']==$leadassignedby){echo 'selected';}}else{ if($emp['eid']==$loggedemployee){echo 'selected';}} ?>><?php echo $lf($emp['e_name']); ?></option>
+            <option value="<?php echo $emp['eid']; ?>" <?php if(isset($_GET['id'])){if(gw_eq($emp['eid'],$leadassignedby)){echo 'selected';}}else{ if(gw_eq($emp['eid'],$loggedemployee)){echo 'selected';}} ?>><?php echo $lf($emp['e_name']); ?></option>
             <?php } ?>
           </select>
         </div>
@@ -492,7 +492,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
             <?php
             $group_names=mysql_query("SELECT * FROM manage_groups   WHERE status='active'", $link);
             while($group=mysql_fetch_array($group_names)){ ?>
-            <option value="<?php echo $lf($group['group_title']); ?>" <?php if ($checkgroup==$group['group_title']){echo 'selected'; }?>><?php echo $lf($group['group_title']); ?></option>
+            <option value="<?php echo $lf($group['group_title']); ?>" <?php if (gw_eq($checkgroup,$group['group_title'])){echo 'selected'; }?>><?php echo $lf($group['group_title']); ?></option>
             <?php }?>
           </select>
         </div>
@@ -546,7 +546,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
         </div>
         <div class="gw-lf-field gw-lf-wide">
           <label for="checklistnote">Remark</label>
-          <textarea name="checklistnote" id="checklistnote" class="form-control" rows="3"><?php echo $lf(trim($leadremark)); ?></textarea>
+          <textarea name="checklistnote" id="checklistnote" class="form-control" rows="3"><?php echo $lf(gw_trim($leadremark)); ?></textarea>
         </div>
       </div>
     </div>
@@ -557,7 +557,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
         $gwMessaging = gateway_lead_messaging_load($gwLeadId, $link);
         $gwEmergency = gateway_lead_emergency_load($gwLeadId, $link);
         if (!$gwEmergency) $gwEmergency = array(array('contact_name' => '', 'relationship' => '', 'telephone' => '', 'remarks' => ''));
-        $gwE = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+        $gwE = function ($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
         ?>
         <div class="gw-lead-card">
           <div class="gw-lead-card-head"><i class="fa fa-comments-o"></i> Messaging Apps</div>
@@ -587,7 +587,7 @@ if ($dob === '01-01-1970' || strpos($dob, '-0001') !== false) $dob = '';
                 <tbody id="gwEmergencyRows">
                 <?php foreach ($gwEmergency as $gwIndex => $gwContact) { ?>
                   <tr>
-                    <td class="gw-lead-no"><?php echo $gwIndex + 1; ?></td>
+                    <td class="gw-lead-no"><?php echo gw_num($gwIndex) + 1; ?></td>
                     <td><input type="text" name="emergency_name[]" class="form-control" maxlength="150" placeholder="Full name" value="<?php echo $gwE($gwContact['contact_name']); ?>"></td>
                     <td><input type="text" name="emergency_relationship[]" class="form-control" maxlength="100" placeholder="e.g. Spouse, Parent" list="gwRelationships" value="<?php echo $gwE($gwContact['relationship']); ?>"></td>
                     <td><input type="tel" name="emergency_phone[]" class="form-control" maxlength="50" placeholder="Telephone" value="<?php echo $gwE($gwContact['telephone']); ?>"></td>

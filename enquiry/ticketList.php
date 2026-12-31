@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -10,7 +10,7 @@ $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
 
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
   $sqlx= "DELETE FROM `ticket` WHERE tid = ".$_GET['id'];
   mysql_query($sqlx, $link); 
   $delinfo = 'block';

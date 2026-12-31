@@ -1,5 +1,5 @@
-<?php
-$type = isset($_GET['type']) ? trim($_GET['type']) : '';
+<?php require_once __DIR__ . '/php_compat.php';
+$type = isset($_GET['type']) ? gw_trim($_GET['type']) : '';
 
 ob_start();
 session_start();
@@ -117,7 +117,7 @@ if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['passwo
     }
     
 	
-    else if($row && (($is_staff_login && in_array((string)$row['s_status'], array("0","2"), true)) || (!$is_staff_login && $row['status'] == "0"))){
+    else if($row && (($is_staff_login && gw_in_array((string)$row['s_status'], array("0","2"), true)) || (!$is_staff_login && $row['status'] == "0"))){
                 $msg = 'block';
                 $error = 'The Account is Temporarily Locked by Admin. Please contact at admin@esmartpms.com';
                
@@ -143,14 +143,14 @@ if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['passwo
                     }
                 }
 
-                $_SESSION['developer_property_codes'] = array_values(array_unique($property_codes));
-                $_SESSION['building_ids'] = array_values(array_unique($building_ids));
+                $_SESSION['developer_property_codes'] = gw_array_values(gw_array_unique($property_codes));
+                $_SESSION['building_ids'] = gw_array_values(gw_array_unique($building_ids));
             } elseif (!empty($row['assign_complex'])) {
                 $temp = str_replace("[", "", $row['assign_complex']);
                 $temp = str_replace("]", "", $temp);
                 $temp = str_replace('"', "", $temp);
-                $assign_complex = explode(',', $temp);
-                if (in_array($building_id, $assign_complex)) {
+                $assign_complex = gw_explode(',', $temp);
+                if (gw_in_array($building_id, $assign_complex)) {
                     $_SESSION['building_id'] = $building_id;
                 }
             }
@@ -272,7 +272,7 @@ if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['passwo
             }
             $_SESSION['staff_permission_role_id'] = $staff_permission_role_id;
             $_SESSION['login_type'] = $is_staff_login
-                ? ($staff_permission_role_id > 0 ? $staff_permission_role_id : $row['role_id'])
+                ? (gw_num($staff_permission_role_id) > 0 ? $staff_permission_role_id : $row['role_id'])
                 : $login_type;
 
             if($login_type == '2'){
@@ -295,7 +295,7 @@ if(isset($_POST['username']) && $_POST['username'] != '' && isset($_POST['passwo
 }
 function make_safe($variable) 
 {
-   $variable = strip_tags(mysql_real_escape_string(trim($variable)));
+   $variable = strip_tags(mysql_real_escape_string(gw_trim($variable)));
    return $variable; 
 }
 ?>
@@ -349,15 +349,15 @@ function make_safe($variable)
             
             <form onSubmit="return validationForm();" role="form" id="form" method="post">
                 <img src="<?php echo WEB_URL; ?>img/l3.png" class="top-logo">
-                <p class="gw-auth-title"><?php echo in_array($type, array('Developer', 'Staff', 'Super Admin'), true) ? $type . ' login' : 'Login'; ?></p>
+                <p class="gw-auth-title"><?php echo gw_in_array($type, array('Developer', 'Staff', 'Super Admin'), true) ? $type . ' login' : 'Login'; ?></p>
                 <?php if ($msg === 'block') { ?>
-                <div class="gw-login-error" role="alert"><i class="fa fa-exclamation-circle"></i> <span><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></span></div>
+                <div class="gw-login-error" role="alert"><i class="fa fa-exclamation-circle"></i> <span><?php echo gw_htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></span></div>
                 <?php } ?>
                 <div class="row">
                     <div class="col-lg-12 mb-3">
                         <div class="auth-field">
                              <label for="username">Username</label>
-                             <input type="text" name="username" id="username" class="form-control" placeholder="Enter Your Username" value="<?php echo isset($_POST['username']) ? htmlspecialchars(trim($_POST['username']), ENT_QUOTES, 'UTF-8') : ''; ?>" />
+                             <input type="text" name="username" id="username" class="form-control" placeholder="Enter Your Username" value="<?php echo isset($_POST['username']) ? gw_htmlspecialchars(gw_trim($_POST['username']), ENT_QUOTES, 'UTF-8') : ''; ?>" />
                         </div>
                     </div>
                     <div class="col-lg-12 mb-3">
@@ -381,7 +381,7 @@ function make_safe($variable)
                   while($rol_row = mysql_fetch_array($roles_result)){
                       ?>
                       <label style="display: flex;color: white;text-align: center;align-items: center;margin-left: 10px">
-                          <input type="radio" name="ddlLoginType" <?php if($rol_row['role_name']==$type){ echo "checked";}?>
+                          <input type="radio" name="ddlLoginType" <?php if(gw_eq($rol_row['role_name'],$type)){ echo "checked";}?>
                                  value="<?php echo $rol_row['role_id']; ?>" /> <?php echo $rol_row['role_name']; ?>
                       </label>
                       

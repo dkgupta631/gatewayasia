@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 // required headers
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
@@ -75,7 +75,7 @@ if(($password == "") && ($username == "")) {
             $customers_arr = ""; 
         }
     }
-    if($log_id != 0) {
+    if(gw_num($log_id) != 0) {
         http_response_code(201);
         
         

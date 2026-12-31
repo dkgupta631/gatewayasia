@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -16,7 +16,7 @@ require_once __DIR__ . '/deal_form_helpers.php';
  */
 $user_id = gw_crm_user_id($link); // staff work on their developer's deals
 $deal_id = isset($_GET['cc_id']) ? (int)$_GET['cc_id'] : 0;
-$is_edit = $deal_id > 0;
+$is_edit = gw_num($deal_id) > 0;
 $form_url = WEB_URL . 'booking/add_deal.php' . ($is_edit ? '?cc_id=' . $deal_id : '');
 $msg = '';
 
@@ -37,9 +37,9 @@ if(isset($_POST['submitchecklist'])){
     }
 
     // Permission: same Leads add/edit privilege as before (super admin always allowed).
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_row = mysql_fetch_array(gateway_deal_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link));
-      if(!$accs_row || $accs_row[$is_edit ? 'edit' : 'add'] != 1)throw new InvalidArgumentException('You do not have permission to change deals.');
+      if(!$accs_row || gw_num($accs_row[$is_edit ? 'edit' : 'add']) != 1)throw new InvalidArgumentException('You do not have permission to change deals.');
     }
 
     $fields = gw_deal_posted_fields($_POST, $link);   // throws InvalidArgumentException with a clear message
@@ -60,13 +60,13 @@ if(isset($_POST['submitchecklist'])){
       $reserve_id=(int)$deal['reservation_id'];
 
       // Earlier saves could blank the name; take it from the linked customer again.
-      if(trim((string)$deal['checklist_name'])==='' && (int)$deal['lead_id']>0) {
+      if(gw_trim((string)$deal['checklist_name'])==='' && (int)$deal['lead_id']>0) {
         $parent=mysql_fetch_assoc(gateway_deal_query('SELECT checklist_name FROM tbl_call_checklist WHERE call_checklist_id='.(int)$deal['lead_id'],$link));
         if($parent)$fields['checklist_name']=gw_deal_sql($parent['checklist_name'],$link);
       }
       $set=array();
       foreach($fields as $column=>$sql_value)$set[]=$column.'='.$sql_value;
-      gateway_deal_query('UPDATE tbl_call_checklist SET '.implode(', ',$set).' WHERE call_checklist_id='.$deal_id,$link);
+      gateway_deal_query('UPDATE tbl_call_checklist SET '.gw_implode(', ',$set).' WHERE call_checklist_id='.$deal_id,$link);
 
       // Only the period can change here. A deal with several units keeps each unit's own period.
       $history=gateway_deal_query('SELECT checlist_his_id FROM tbl_checklist_history WHERE checklist_forin_id='.$deal_id.' AND entity_type IS NULL FOR UPDATE',$link);
@@ -92,18 +92,18 @@ if(isset($_POST['submitchecklist'])){
       if(!$parent)throw new InvalidArgumentException('The customer of this reservation no longer exists.');
 
       $saved_type=strtolower((string)($reservation_row['reservation_type'] ? $reservation_row['reservation_type'] : $reservation_row['historytypes']));
-      $deal_type=in_array($saved_type,array('sale','sales','deal'),true) ? 'deal' : (in_array($saved_type,array('rent','rental'),true) ? 'rental' : $saved_type);
-      if(!in_array($deal_type,array('rental','deal','hotel'),true))throw new InvalidArgumentException('The reservation has no valid type.');
+      $deal_type=gw_in_array($saved_type,array('sale','sales','deal'),true) ? 'deal' : (gw_in_array($saved_type,array('rent','rental'),true) ? 'rental' : $saved_type);
+      if(!gw_in_array($deal_type,array('rental','deal','hotel'),true))throw new InvalidArgumentException('The reservation has no valid type.');
       list($from_date,$to_date)=gw_deal_period(
         empty($_POST['historydate']) ? $reservation_row['historydate'] : $_POST['historydate'],
         empty($_POST['history_to_date']) ? $reservation_row['history_to_date'] : $_POST['history_to_date']);
 
       $fields['deal_type']="'$deal_type'";
-      $fields += array(
+      $fields = gw_num($fields) + gw_num( array(
         'user_id'=>(int)$user_id,
         'checklist_name'=>gw_deal_sql($parent['checklist_name'],$link),
         'checklist_password'=>"''",
-        'added_date'=>"'".date('Y-m-d')."'",
+        'added_date'=>"'".gw_date('Y-m-d')."'",
         'agency_representative_id'=>0,
         'direct_deal'=>1,
         'direct_lead'=>1,
@@ -111,8 +111,8 @@ if(isset($_POST['submitchecklist'])){
         'reservation_id'=>$reserve_id,
         'referred_by_type'=>gw_deal_sql($parent['referred_by_type'],$link),
         'referred_by_id'=>(int)$parent['referred_by_id'],
-      );
-      gateway_deal_query('INSERT INTO tbl_call_checklist('.implode(',',array_keys($fields)).') VALUES('.implode(',',$fields).')',$link);
+      ));
+      gateway_deal_query('INSERT INTO tbl_call_checklist('.gw_implode(',',gw_array_keys($fields)).') VALUES('.gw_implode(',',$fields).')',$link);
       $saved_id=(int)mysql_insert_id($link);
       gateway_deal_query("UPDATE reservation SET historydate='$from_date', history_to_date='$to_date' WHERE reserve_id=".$reserve_id,$link);
 
@@ -132,7 +132,7 @@ if(isset($_POST['submitchecklist'])){
         'checklisthistory_name'=>gw_deal_sql($reservation_row['txtchecklistname'],$link),
         'checklisthistory_company'=>gw_deal_sql($reservation_row['txtchecklisthistory_company'],$link),
       );
-      gateway_deal_query('INSERT INTO tbl_checklist_history('.implode(',',array_keys($history_values)).') VALUES('.implode(',',$history_values).')',$link);
+      gateway_deal_query('INSERT INTO tbl_checklist_history('.gw_implode(',',gw_array_keys($history_values)).') VALUES('.gw_implode(',',$history_values).')',$link);
 
       $unit_status=array('confirmed'=>2,'reserved'=>4);
       if(isset($unit_status[$reservation_row['historystatus']]))gateway_deal_query('UPDATE tbl_add_unit SET availability_status='.$unit_status[$reservation_row['historystatus']].' WHERE uid='.(int)$reservation_row['ddlUnitNo'],$link);
@@ -170,7 +170,7 @@ if($is_edit) {
   if($record) {
     $lead_id = (int)$record['lead_id'];
     $reserve_no = (int)$record['reservation_id'];
-    if(trim((string)$record['checklist_name'])==='' && $lead_id) {
+    if(gw_trim((string)$record['checklist_name'])==='' && $lead_id) {
       $parent = mysql_fetch_assoc(mysql_query('SELECT checklist_name FROM tbl_call_checklist WHERE call_checklist_id='.$lead_id,$link));
       if($parent)$record['checklist_name'] = $parent['checklist_name'];
     }
@@ -198,7 +198,7 @@ if($is_edit) {
       LEFT JOIN tbl_add_unit u ON u.uid=r.ddlUnitNo
       WHERE r.lead_id=".$lead_id." AND r.reserve_id=".$reserve_no,$link);
     if($units) {
-      if(strtolower((string)$units[0]['hold_status'])!=='active' || $units[0]['to_date']<date('Y-m-d')) {
+      if(strtolower((string)$units[0]['hold_status'])!=='active' || gw_rel($units[0]['to_date'], '<', gw_date('Y-m-d'))) {
         redirectTo(WEB_URL . 'booking/reservation_list.php?m=locked');
         die();
       }
@@ -206,14 +206,14 @@ if($is_edit) {
       $record = $result ? mysql_fetch_assoc($result) : null;
       if($record) {
         $type = strtolower((string)($units[0]['reservation_type'] ? $units[0]['reservation_type'] : $units[0]['type']));
-        $record['deal_type'] = in_array($type,array('sale','sales','deal'),true) ? 'deal' : ($type==='rent' ? 'rental' : $type);
+        $record['deal_type'] = gw_in_array($type,array('sale','sales','deal'),true) ? 'deal' : ($type==='rent' ? 'rental' : $type);
       }
     }
   }
 }
 
 $page_title = $is_edit ? 'Edit Deal' : 'Add Deal';
-$single_unit = count($units)===1;
+$single_unit = gw_count($units)===1;
 $dates_locked = isset($_GET['edit']);
 if($is_edit && isset($_GET['renew']) && $single_unit) {   // Renew: the new period starts where the old one ended
   $units[0]['from_date'] = $units[0]['to_date'];
@@ -227,9 +227,9 @@ if($record) {
     'txtsalutation'=>$record['checklist_salutation'], 'dealType'=>$record['deal_type'],
     'txtmobile'=>gw_deal_phone_display($record['checklist_contact_no']), 'txtaltermobile'=>gw_deal_phone_display($record['checklist_alter_mobile']),
     'txtemail'=>$record['checklist__email'],
-    'txtdob'=>in_array($record['lead_dob'],array(null,'','0000-00-00','1970-01-01'),true) ? '' : $record['lead_dob'],
+    'txtdob'=>gw_in_array($record['lead_dob'],array(null,'','0000-00-00','1970-01-01'),true) ? '' : $record['lead_dob'],
     'txtcompany'=>$record['lead_company_name'], 'txtnationality'=>$record['lead_nationality'] ? $record['lead_nationality'] : 'Cambodia',
-    'txtidtypes'=>$record['lead_id_type'], 'txtidno'=>$record['lead_id_no'], 'txtaddress'=>trim((string)$record['lead_address']),
+    'txtidtypes'=>$record['lead_id_type'], 'txtidno'=>$record['lead_id_no'], 'txtaddress'=>gw_trim((string)$record['lead_address']),
     'txtBCity'=>$record['lead_city'], 'txtBState'=>$record['lead_state'], 'txtBCountry'=>$record['lead_country'],
     'txtBPincode'=>(int)$record['lead_pincode'] ? $record['lead_pincode'] : '',
     'txtbankname'=>$record['lead_bank'], 'txtaccountno'=>$record['lead_account_no'],
@@ -305,7 +305,7 @@ if($record && $v['dealType']==='hotel')$deal_types['hotel'] = 'Hotel';
       <div class="gwd-field"><label for="txtemail">Email</label>
         <input type="email" name="txtemail" id="txtemail" placeholder="name@example.com" value="<?php echo gw_deal_h($v['txtemail']); ?>"></div>
       <div class="gwd-field"><label for="txtdob">Date of Birth</label>
-        <input type="date" name="txtdob" id="txtdob" max="<?php echo date('Y-m-d'); ?>" value="<?php echo gw_deal_h($v['txtdob']); ?>"></div>
+        <input type="date" name="txtdob" id="txtdob" max="<?php echo gw_date('Y-m-d'); ?>" value="<?php echo gw_deal_h($v['txtdob']); ?>"></div>
       <div class="gwd-field"><label for="txtnationality">Nationality</label>
         <select name="txtnationality" id="txtnationality"><?php echo gw_deal_options($countries,$v['txtnationality']); ?></select></div>
       <div class="gwd-field"><label for="txtcompany">Company Name</label>
@@ -377,11 +377,11 @@ if($record && $v['dealType']==='hotel')$deal_types['hotel'] = 'Hotel';
   <div class="gwd-card">
     <div class="gwd-head"><span class="gwd-ico"><i class="fa fa-building"></i></span><div><h2><?php echo $single_unit ? 'Reservation Details' : 'Units in this Deal'; ?></h2>
       <p><?php echo $single_unit ? ($dates_locked ? 'Shown for reference' : 'Only the period can be changed here') : 'Shown for reference'; ?></p></div>
-      <?php $unit_tag = $single_unit ? trim((string)$units[0]['reservation_no']) : count($units).' units'; if($unit_tag !== '') { ?><span class="gwd-tag"><?php echo gw_deal_h($unit_tag); ?></span><?php } ?></div>
+      <?php $unit_tag = $single_unit ? gw_trim((string)$units[0]['reservation_no']) : gw_count($units).' units'; if($unit_tag !== '') { ?><span class="gwd-tag"><?php echo gw_deal_h($unit_tag); ?></span><?php } ?></div>
     <?php if($single_unit) { $unit = $units[0]; ?>
       <dl class="gwd-info">
         <?php foreach(array('Reserved For'=>$unit['name'],'Company'=>$unit['company'],'Type'=>ucfirst((string)$unit['type']),'Status'=>ucfirst((string)$unit['status']),'Complex'=>$unit['complex'],'Sub Division'=>$unit['floor'],'Unit'=>$unit['unit'],'Remarks'=>$unit['remark']) as $label=>$value) { ?>
-          <div><dt><?php echo $label; ?></dt><dd><?php echo trim((string)$value)==='' ? '&ndash;' : gw_deal_h($value); ?></dd></div>
+          <div><dt><?php echo $label; ?></dt><dd><?php echo gw_trim((string)$value)==='' ? '&ndash;' : gw_deal_h($value); ?></dd></div>
         <?php } ?>
       </dl>
       <div class="gwd-grid">
@@ -395,7 +395,7 @@ if($record && $v['dealType']==='hotel')$deal_types['hotel'] = 'Hotel';
         <thead><tr><th>Complex</th><th>Sub Division</th><th>Unit</th><th>From</th><th>To</th><th>Status</th></tr></thead>
         <tbody><?php foreach($units as $unit) { ?>
           <tr><td><?php echo gw_deal_h($unit['complex']); ?></td><td><?php echo gw_deal_h($unit['floor']); ?></td><td><?php echo gw_deal_h($unit['unit']); ?></td>
-            <td><?php echo $unit['from_date'] ? date('d M Y',strtotime($unit['from_date'])) : ''; ?></td><td><?php echo $unit['to_date'] ? date('d M Y',strtotime($unit['to_date'])) : ''; ?></td>
+            <td><?php echo $unit['from_date'] ? gw_date('d M Y',gw_strtotime($unit['from_date'])) : ''; ?></td><td><?php echo $unit['to_date'] ? gw_date('d M Y',gw_strtotime($unit['to_date'])) : ''; ?></td>
             <td><?php echo gw_deal_h(ucfirst((string)$unit['status'])); ?></td></tr>
         <?php } ?></tbody>
       </table></div>

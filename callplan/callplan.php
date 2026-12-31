@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -56,7 +56,7 @@ $msg = "";
  $leadtype = mysql_query("SELECT tbl_call_plan_type.* FROM tbl_call_plan_type ORDER BY tbl_call_plan_type.type_id DESC"); 
 
                         while($lead = mysql_fetch_array($leadtype)){ ?>
-    <option value="<?php echo $lead['type_id']; ?>" <?php if($lead['type_id']==$row['call_plan_type']){echo "selected=selected";} ?>>
+    <option value="<?php echo $lead['type_id']; ?>" <?php if(gw_eq($lead['type_id'],$row['call_plan_type'])){echo "selected=selected";} ?>>
                             <?php echo $lead['type_name']; ?>
                           </option>
                         <?php } ?>

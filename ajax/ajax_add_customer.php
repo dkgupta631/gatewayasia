@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 
 include('../config.php');
@@ -12,9 +12,9 @@ session_start();
     $checkout_date = '';
     
   if(isset($_POST['cust_dob']) && $_POST['cust_dob']) {
-    $_POST['cust_dob'] = date('Y-m-d', strtotime($_POST['cust_dob']));
+    $_POST['cust_dob'] = gw_date('Y-m-d', gw_strtotime($_POST['cust_dob']));
   } else {
-    $_POST['cust_dob'] = date('Y-m-d');
+    $_POST['cust_dob'] = gw_date('Y-m-d');
   }
 
   if(isset($_POST['cust_email']) && $_POST['cust_email']) {

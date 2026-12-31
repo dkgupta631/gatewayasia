@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 //original file: booking/viewdetailedchecklistlead.php
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['view'] == 1) {      
+    if(gw_num($accs_row['view']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -69,7 +69,7 @@ function gateway_activity_type_label($value, $link) {
 /* What to write for a chosen type: array(entity_type value, check_his_status_remark value or null). */
 function gateway_activity_type_storage($key, $link) {
     $db = gateway_activity_db_types($link);
-    if (in_array($key, $db, true)) return array($key, null);
+    if (gw_in_array($key, $db, true)) return array($key, null);
     $catalog = gateway_activity_catalog();
     $base = isset($catalog[$key]) ? $catalog[$key][1] : 'call';
     return array($base, 'type:' . $key);
@@ -77,18 +77,18 @@ function gateway_activity_type_storage($key, $link) {
 /* The exact type of a saved activity row. */
 function gateway_activity_row_type($row) {
     $tag = isset($row['check_his_status_remark']) ? (string)$row['check_his_status_remark'] : '';
-    if (strpos($tag, 'type:') === 0) {
-        $key = substr($tag, 5);
+    if (gw_strpos($tag, 'type:') === 0) {
+        $key = gw_substr($tag, 5);
         $catalog = gateway_activity_catalog();
         if (isset($catalog[$key])) return $key;
     }
     return (string)$row['entity_type'];
 }
 function gateway_activity_is_open($row) {
-    return empty($row['lead_activity_status']) && !in_array((string)$row['history_status'], array('close', 'dropped', 'confirmed'), true);
+    return empty($row['lead_activity_status']) && !gw_in_array((string)$row['history_status'], array('close', 'dropped', 'confirmed'), true);
 }
 }
-$gwActivityTypeSql = implode(',', array_map(function ($t) use ($link) { return "'" . mysql_real_escape_string($t, $link) . "'"; }, gateway_activity_db_types($link)));
+$gwActivityTypeSql = gw_implode(',', gw_array_map(function ($t) use ($link) { return "'" . mysql_real_escape_string($t, $link) . "'"; }, gateway_activity_db_types($link)));
 $activity_scope = "ch.entity_type IN (" . $gwActivityTypeSql . ") AND NOT EXISTS
     (SELECT 1 FROM tbl_contract activity_contract WHERE activity_contract.contract_booking_id=ch.checlist_his_id)";
 $activity_error = '';
@@ -101,27 +101,27 @@ if (isset($_POST['submitaddhistory'])) {
     $activity_id = isset($_GET['lid']) ? (int)$_GET['lid'] : 0;
     $complex_id = isset($_POST['complex']) ? (int)$_POST['complex'] : 0;
     $floor_id = isset($_POST['ddlFloorNo']) ? (int)$_POST['ddlFloorNo'] : 0;
-    $history_type = isset($_POST['historytypes']) ? trim($_POST['historytypes']) : '';
-    $entity_type = isset($_POST['entity_type']) ? trim($_POST['entity_type']) : '';
-    $gwStatusKey = isset($_POST['historystatus']) ? trim($_POST['historystatus']) : 'open';
+    $history_type = isset($_POST['historytypes']) ? gw_trim($_POST['historytypes']) : '';
+    $entity_type = isset($_POST['entity_type']) ? gw_trim($_POST['entity_type']) : '';
+    $gwStatusKey = isset($_POST['historystatus']) ? gw_trim($_POST['historystatus']) : 'open';
     if (isset($_POST['close'])) $gwStatusKey = 'closed';
     $gwStatuses = gateway_activity_statuses();
     $history_status = isset($gwStatuses[$gwStatusKey]) ? $gwStatuses[$gwStatusKey][1] : '';
     $allowed_history_types = array('rental', 'deal');
-    $allowed_entity_types = array_keys(gateway_activity_types($link));
+    $allowed_entity_types = gw_array_keys(gateway_activity_types($link));
     $allowed_statuses = array('active', 'suspended', 'close', 'dropped');
 
     if ($lead_id !== $ridd || !$lead_id) {
         $activity_error = 'Invalid lead selected.';
-    } elseif (!in_array($history_type, $allowed_history_types, true) || !in_array($entity_type, $allowed_entity_types, true) || !in_array($history_status, $allowed_statuses, true)) {
+    } elseif (!gw_in_array($history_type, $allowed_history_types, true) || !gw_in_array($entity_type, $allowed_entity_types, true) || !gw_in_array($history_status, $allowed_statuses, true)) {
         $activity_error = 'Please select valid activity type and status values.';
-    } elseif ($complex_id && !empty($_SESSION['building_ids']) && !in_array($complex_id, array_map('intval', $_SESSION['building_ids']), true)) {
+    } elseif ($complex_id && !empty($_SESSION['building_ids']) && !gw_in_array($complex_id, gw_array_map('intval', $_SESSION['building_ids']), true)) {
         $activity_error = 'The selected complex is not available for your account.';
     } elseif ($complex_id && $floor_id && !mysql_num_rows(mysql_query("SELECT building_floor_id FROM tbl_building_floor WHERE building_floor_id = '" . $floor_id . "' AND building_id = '" . $complex_id . "'", $link))) {
         $activity_error = 'The selected subdivision does not belong to the selected complex.';
     } else {
-        $selected_units = isset($_POST['ddlUnitNo']) && is_array($_POST['ddlUnitNo']) ? array_unique(array_filter(array_map('intval', $_POST['ddlUnitNo']))) : array();
-        $selected_staff = isset($_POST['assigned_to']) && is_array($_POST['assigned_to']) ? array_unique(array_filter(array_map('intval', $_POST['assigned_to']))) : array();
+        $selected_units = isset($_POST['ddlUnitNo']) && is_array($_POST['ddlUnitNo']) ? gw_array_unique(gw_array_filter(gw_array_map('intval', $_POST['ddlUnitNo']))) : array();
+        $selected_staff = isset($_POST['assigned_to']) && is_array($_POST['assigned_to']) ? gw_array_unique(gw_array_filter(gw_array_map('intval', $_POST['assigned_to']))) : array();
 
         if (!empty($selected_units) && !$floor_id) {
             $activity_error = 'Please select a subdivision before selecting units.';
@@ -129,11 +129,11 @@ if (isset($_POST['submitaddhistory'])) {
 
         if (!$activity_error && !empty($selected_units)) {
             $valid_units = array();
-            $unit_result = mysql_query("SELECT uid FROM tbl_add_unit WHERE building_floor_id = '" . $floor_id . "' AND uid IN (" . implode(',', $selected_units) . ")", $link);
+            $unit_result = mysql_query("SELECT uid FROM tbl_add_unit WHERE building_floor_id = '" . $floor_id . "' AND uid IN (" . gw_implode(',', $selected_units) . ")", $link);
             while ($unit_row = mysql_fetch_assoc($unit_result)) {
                 $valid_units[] = (int)$unit_row['uid'];
             }
-            if (count($valid_units) !== count($selected_units)) {
+            if (gw_count($valid_units) !== gw_count($selected_units)) {
                 $activity_error = 'One or more selected units do not belong to the selected subdivision.';
             }
             $selected_units = $valid_units;
@@ -141,11 +141,11 @@ if (isset($_POST['submitaddhistory'])) {
 
         if (!$activity_error && !empty($selected_staff)) {
             $valid_staff = array();
-            $staff_result = mysql_query("SELECT eid FROM tbl_add_employee WHERE eid IN (" . implode(',', $selected_staff) . ")", $link);
+            $staff_result = mysql_query("SELECT eid FROM tbl_add_employee WHERE eid IN (" . gw_implode(',', $selected_staff) . ")", $link);
             while ($staff_row = mysql_fetch_assoc($staff_result)) {
                 $valid_staff[] = (int)$staff_row['eid'];
             }
-            if (count($valid_staff) !== count($selected_staff)) {
+            if (gw_count($valid_staff) !== gw_count($selected_staff)) {
                 $activity_error = 'One or more selected staff members are invalid.';
             }
             $selected_staff = $valid_staff;
@@ -153,13 +153,13 @@ if (isset($_POST['submitaddhistory'])) {
 
         if (!$activity_error) {
             $escape = function ($value) use ($link) {
-                return mysql_real_escape_string(trim((string)$value), $link);
+                return mysql_real_escape_string(gw_trim((string)$value), $link);
             };
             $activity_name = $escape(isset($_POST['txtchecklistname']) ? $_POST['txtchecklistname'] : '');
             $company = $escape(isset($_POST['txtchecklisthistory_company']) ? $_POST['txtchecklisthistory_company'] : '');
-            $history_date = $escape(isset($_POST['historydate']) && $_POST['historydate'] !== '' ? date('Y-m-d', strtotime($_POST['historydate'])) : date('Y-m-d'));
+            $history_date = $escape(isset($_POST['historydate']) && $_POST['historydate'] !== '' ? gw_date('Y-m-d', gw_strtotime($_POST['historydate'])) : gw_date('Y-m-d'));
             $date_literal = function ($name) use ($link) {
-                $value = isset($_POST[$name]) ? trim((string)$_POST[$name]) : '';
+                $value = isset($_POST[$name]) ? gw_trim((string)$_POST[$name]) : '';
                 if ($value === '') { return 'NULL'; }
                 foreach (array('!Y-m-d\TH:i', '!Y-m-d\TH:i:s', '!Y-m-d H:i:s') as $format) {
                     $date = DateTime::createFromFormat($format, $value);
@@ -177,7 +177,7 @@ if (isset($_POST['submitaddhistory'])) {
             $remark = $escape(isset($_POST['remarkhistory']) ? $_POST['remarkhistory'] : '');
             $primary_unit = !empty($selected_units) ? (int)$selected_units[0] : 0;
             $close_status = ($history_status === 'close') ? 1 : 0;
-            if ($close_status && $close_date === 'NULL') $close_date = "'" . date('Y-m-d H:i:s') . "'";
+            if ($close_status && $close_date === 'NULL') $close_date = "'" . gw_date('Y-m-d H:i:s') . "'";
             list($gwStoreType, $gwTypeTag) = gateway_activity_type_storage($entity_type, $link);
             $gwStoreType = mysql_real_escape_string($gwStoreType, $link);
             $gwTypeTagSql = $gwTypeTag === null ? 'NULL' : "'" . mysql_real_escape_string($gwTypeTag, $link) . "'";
@@ -487,14 +487,14 @@ error_reporting(0); ?>
                     
       <div class="">
 
-                                    <?php $gwLeadValue = function ($v) { $v = trim((string)$v); return $v === '' ? '<span class="gw-lead-empty">—</span>' : htmlspecialchars($v, ENT_QUOTES, 'UTF-8'); }; ?>
+                                    <?php $gwLeadValue = function ($v) { $v = gw_trim((string)$v); return $v === '' ? '<span class="gw-lead-empty">—</span>' : gw_htmlspecialchars($v, ENT_QUOTES, 'UTF-8'); }; ?>
                                     <div class="gw-lead-info">
                                       <div class="gw-lead-info-main">
-                                        <div class="gw-lead-avatar"><?php echo htmlspecialchars(strtoupper(substr(trim((string)$rowmainlead['checklist_name']), 0, 1)) ?: '?', ENT_QUOTES, 'UTF-8'); ?></div>
+                                        <div class="gw-lead-avatar"><?php echo gw_htmlspecialchars(strtoupper(gw_substr(gw_trim((string)$rowmainlead['checklist_name']), 0, 1)) ?: '?', ENT_QUOTES, 'UTF-8'); ?></div>
                                         <div>
-                                          <div class="gw-lead-name"><?php echo htmlspecialchars(trim($rowmainlead['checklist_salutation'] . ' ' . $rowmainlead['checklist_name']), ENT_QUOTES, 'UTF-8'); ?></div>
+                                          <div class="gw-lead-name"><?php echo gw_htmlspecialchars(gw_trim($rowmainlead['checklist_salutation'] . ' ' . $rowmainlead['checklist_name']), ENT_QUOTES, 'UTF-8'); ?></div>
                                           <div class="gw-lead-sub">Lead ID <?php echo (int)$rowmainlead['call_checklist_id']; ?>
-                                            <span class="gw-lead-state <?php echo $rowmainlead['checklist_status'] === 'active' ? 'on' : 'off'; ?>"><?php echo htmlspecialchars(ucfirst((string)$rowmainlead['checklist_status']), ENT_QUOTES, 'UTF-8'); ?></span></div>
+                                            <span class="gw-lead-state <?php echo $rowmainlead['checklist_status'] === 'active' ? 'on' : 'off'; ?>"><?php echo gw_htmlspecialchars(ucfirst((string)$rowmainlead['checklist_status']), ENT_QUOTES, 'UTF-8'); ?></span></div>
                                         </div>
                                       </div>
                                       <dl class="gw-lead-facts">
@@ -557,10 +557,10 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
 
                          <div class="box-body acd-box-body gw-af">
                           <div class="gw-af-head"><div><div class="divforleaddethead"><?php echo $is_editing ? 'Edit Lead Activity' : 'Add Lead Activity'; ?></div><p>Fields marked <span class="gw-req">*</span> are required.</p></div>
-                            <?php if ($is_editing) { ?><a class="gw-af-x" title="Close" href="<?php echo htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8'); ?>">&times;</a><?php } else { ?><button type="button" class="gw-af-x toggleaddcallactivitybutton" title="Close">&times;</button><?php } ?></div>
+                            <?php if ($is_editing) { ?><a class="gw-af-x" title="Close" href="<?php echo gw_htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8'); ?>">&times;</a><?php } else { ?><button type="button" class="gw-af-x toggleaddcallactivitybutton" title="Close">&times;</button><?php } ?></div>
                           <div id="errohistoryleadmessage" data-success-message="Lead activity saved successfully." data-failure-message="Lead activity could not be saved." aria-live="polite" class="gw-af-msg"></div>
                           <?php $gwFormAction = WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd . (($is_editing && empty($gwLidClosed) && !empty($_GET['lid'])) ? '&lid=' . (int)$_GET['lid'] : ''); ?>
-                          <form id="gatewayLeadActivityForm" action="<?php echo htmlspecialchars($gwFormAction, ENT_QUOTES, 'UTF-8'); ?>" data-action="<?php echo htmlspecialchars($gwFormAction, ENT_QUOTES, 'UTF-8'); ?>" method="post" enctype="multipart/form-data" class="acd-form" novalidate>
+                          <form id="gatewayLeadActivityForm" action="<?php echo gw_htmlspecialchars($gwFormAction, ENT_QUOTES, 'UTF-8'); ?>" data-action="<?php echo gw_htmlspecialchars($gwFormAction, ENT_QUOTES, 'UTF-8'); ?>" method="post" enctype="multipart/form-data" class="acd-form" novalidate>
     <input type="hidden" name="txtleadid" value="<?php echo (int)$_GET['id']; ?>">
     <div class="gw-af-sec">
       <div class="gw-af-sec-title"><i class="fa fa-flag"></i> Activity <span>What kind of activity is this?</span></div>
@@ -570,7 +570,7 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
         <select class="form-control" name="entity_type">
             <?php if ($entity_type === '' || $entity_type === null) $entity_type = 'general';
             foreach (gateway_activity_types($link) as $gwTypeKey => $gwTypeLabel) { ?>
-            <option value="<?php echo htmlspecialchars($gwTypeKey, ENT_QUOTES, 'UTF-8'); ?>" <?php if($entity_type == $gwTypeKey){ echo 'selected'; } ?>><?php echo htmlspecialchars($gwTypeLabel, ENT_QUOTES, 'UTF-8'); ?></option>
+            <option value="<?php echo gw_htmlspecialchars($gwTypeKey, ENT_QUOTES, 'UTF-8'); ?>" <?php if(gw_eq($entity_type , $gwTypeKey)){ echo 'selected'; } ?>><?php echo gw_htmlspecialchars($gwTypeLabel, ENT_QUOTES, 'UTF-8'); ?></option>
             <?php } ?>
         </select>
         </div>
@@ -591,7 +591,7 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
         </div>
         <div class="form-group">
           <label for="txtFBuilding"><span style="color:red;">*</span>Date</label>
-        <input id="gwActDate" class="form-control" type="date" name="historydate" value="<?php echo htmlspecialchars(preg_match('/^\d{4}-\d{2}-\d{2}/', (string)$history_date) ? substr($history_date, 0, 10) : date('Y-m-d'), ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" id="historydate5">
+        <input id="gwActDate" class="form-control" type="date" name="historydate" value="<?php echo gw_htmlspecialchars(preg_match('/^\d{4}-\d{2}-\d{2}/', (string)$history_date) ? gw_substr($history_date, 0, 10) : gw_date('Y-m-d'), ENT_QUOTES, 'UTF-8'); ?>"><input type="hidden" id="historydate5">
         </div>
         </div>
     </div>
@@ -624,11 +624,11 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
             <option value="">--Select Complex--</option>
             <?php 
                 $complex_condition = !empty($_SESSION['building_ids'])
-                    ? " WHERE bldid IN (" . implode(',', array_map('intval', $_SESSION['building_ids'])) . ")"
+                    ? " WHERE bldid IN (" . gw_implode(',', gw_array_map('intval', $_SESSION['building_ids'])) . ")"
                     : '';
                 $result_complex = mysql_query("SELECT bldid, name FROM tbl_add_building_info" . $complex_condition . " ORDER BY name ASC", $link);
                 while ($row_complex = mysql_fetch_array($result_complex)) {
-                    $selected = ($complex == $row_complex['bldid']) ? 'selected' : '';
+                    $selected = (gw_eq($complex , $row_complex['bldid'])) ? 'selected' : '';
                     echo '<option value="' . $row_complex['bldid'] . '" ' . $selected . '>' . $row_complex['name'] . '</option>';
                 }
             ?>
@@ -645,9 +645,9 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
         <select name="ddlUnitNo[]" id="ddlUnitNo" class="form-control" multiple>
                         <?php 
                 if (!empty($properties)) {
-                    $result_unit = mysql_query("SELECT uid, unit_no FROM tbl_add_unit WHERE uid IN (" . implode(',', array_map('intval', $properties)) . ") ORDER BY unit_no ASC", $link);
+                    $result_unit = mysql_query("SELECT uid, unit_no FROM tbl_add_unit WHERE uid IN (" . gw_implode(',', gw_array_map('intval', $properties)) . ") ORDER BY unit_no ASC", $link);
                     while ($row_unit = mysql_fetch_array($result_unit)) {
-                        $selected = (in_array($row_unit['uid'], $properties)) ? 'selected' : '';
+                        $selected = (gw_in_array($row_unit['uid'], $properties)) ? 'selected' : '';
                         echo '<option value="' . $row_unit['uid'] . '" ' . $selected . '>' . $row_unit['unit_no'] . '</option>';
                     }
                 }
@@ -665,7 +665,7 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
         </div>
         <div class="form-group">
           <label for="txtchecklisthistory_company">Company</label>
-        <input class="form-control" type="text" name="txtchecklisthistory_company" value="<?php echo htmlspecialchars($txtchecklisthistory_company); ?>">
+        <input class="form-control" type="text" name="txtchecklisthistory_company" value="<?php echo gw_htmlspecialchars($txtchecklisthistory_company); ?>">
         </div>
         <div class="form-group">
           <label for="assigned_to">Assigned To Staff</label>
@@ -673,7 +673,7 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
             <?php 
                 $result_employee = mysql_query("SELECT eid, e_name FROM tbl_add_employee ORDER BY e_name ASC", $link);
                 while ($row_employee = mysql_fetch_array($result_employee)) {
-                    $selected = (in_array($row_employee['eid'], $assigned_to)) ? 'selected' : '';
+                    $selected = (gw_in_array($row_employee['eid'], $assigned_to)) ? 'selected' : '';
                     echo '<option value="' . $row_employee['eid'] . '" ' . $selected . '>' . $row_employee['e_name'] . '</option>';
                 }
             ?>
@@ -686,12 +686,12 @@ if (isset($_GET['lid']) && !empty($_GET['lid'])) {
       <div class="gw-af-grid">
         <div class="form-group gw-af-wide">
           <label for="remarkhistory">Remarks</label>
-        <textarea class="form-control" name="remarkhistory" id="remarkhistory" rows="4" placeholder="What happened, what was discussed, next steps..."><?php echo htmlspecialchars($remarkhistory); ?></textarea>
+        <textarea class="form-control" name="remarkhistory" id="remarkhistory" rows="4" placeholder="What happened, what was discussed, next steps..."><?php echo gw_htmlspecialchars($remarkhistory); ?></textarea>
         </div>
         </div>
     </div>
     <div class="gw-af-foot">
-      <?php if ($is_editing) { ?><a class="gw-af-btn ghost" href="<?php echo htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8'); ?>">Cancel</a><?php } else { ?><button type="button" class="gw-af-btn ghost toggleaddcallactivitybutton">Cancel</button><?php } ?>
+      <?php if ($is_editing) { ?><a class="gw-af-btn ghost" href="<?php echo gw_htmlspecialchars(WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd, ENT_QUOTES, 'UTF-8'); ?>">Cancel</a><?php } else { ?><button type="button" class="gw-af-btn ghost toggleaddcallactivitybutton">Cancel</button><?php } ?>
       <input type="hidden" name="submitaddhistory" value="1">
       <button type="submit" id="gwActSubmit" class="gw-af-btn primary"><i class="fa fa-check"></i> <span><?php echo $is_editing ? 'Update Activity' : 'Save Activity'; ?></span></button>
     </div>
@@ -746,8 +746,8 @@ $gwActivityResult = mysql_query("
     ORDER BY sort_date DESC, ch.checlist_his_id DESC", $link);
 while ($gwActivityResult && ($gwRow = mysql_fetch_assoc($gwActivityResult))) $gwActivityRows[] = $gwRow;
 $gwFmt = function ($value, $withTime = true) {
-    $value = trim((string)$value);
-    if ($value === '' || strpos($value, '0000-00-00') === 0) return '';
+    $value = gw_trim((string)$value);
+    if ($value === '' || gw_strpos($value, '0000-00-00') === 0) return '';
     if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/', $value, $m)) return $value;
     return $m[3] . '-' . $m[2] . '-' . $m[1] . ($withTime && isset($m[4]) && $m[4] !== '' ? ' ' . $m[4] . ':' . $m[5] : '');
 };
@@ -756,7 +756,7 @@ $gwStatusDefs = gateway_activity_statuses();
 ?>
           <div class="gw-act-card">
             <div class="gw-act-head">
-              <div><i class="fa fa-history"></i> Activity List <span class="gw-act-count"><?php echo count($gwActivityRows); ?></span></div>
+              <div><i class="fa fa-history"></i> Activity List <span class="gw-act-count"><?php echo gw_count($gwActivityRows); ?></span></div>
               <div class="gw-act-tools">
                 <input type="search" id="gwActSearch" placeholder="Search activity, status, staff, remarks..." aria-label="Search activities">
                 <select id="gwActType" aria-label="Filter by activity type"><option value="">All types</option>
@@ -790,15 +790,15 @@ $gwStatusDefs = gateway_activity_statuses();
                         'edit' => $gwOpen ? WEB_URL . 'booking/view_detailed_checklist_lead_activity.php?id=' . (int)$ridd . '&lid=' . $gwId : '',
                     );
                 ?>
-                  <tr data-type="<?php echo htmlspecialchars($gwTypeKey, ENT_QUOTES, 'UTF-8'); ?>" data-state="<?php echo $gwOpen ? 'open' : 'closed'; ?>">
-                    <td class="gw-act-date"><?php echo htmlspecialchars($gwDetail['date'] ?: '—', ENT_QUOTES, 'UTF-8'); ?></td>
-                    <td><span class="gw-act-type"><?php echo htmlspecialchars($gwType, ENT_QUOTES, 'UTF-8'); ?></span></td>
-                    <td><?php echo htmlspecialchars($gwDetail['deal'] ?: '—', ENT_QUOTES, 'UTF-8'); ?></td>
-                    <td><span class="gw-act-status <?php echo isset($gwStatusTone[$gwStatus]) ? $gwStatusTone[$gwStatus] : 'done'; ?>"><?php echo htmlspecialchars($gwDetail['status'], ENT_QUOTES, 'UTF-8'); ?></span><?php if (!$gwOpen) { ?> <i class="fa fa-lock gw-act-lock" title="Closed activities cannot be edited"></i><?php } ?></td>
-                    <td><?php echo htmlspecialchars($gwDetail['staff'] !== '' ? $gwDetail['staff'] : '—', ENT_QUOTES, 'UTF-8'); ?></td>
+                  <tr data-type="<?php echo gw_htmlspecialchars($gwTypeKey, ENT_QUOTES, 'UTF-8'); ?>" data-state="<?php echo $gwOpen ? 'open' : 'closed'; ?>">
+                    <td class="gw-act-date"><?php echo gw_htmlspecialchars($gwDetail['date'] ?: '—', ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td><span class="gw-act-type"><?php echo gw_htmlspecialchars($gwType, ENT_QUOTES, 'UTF-8'); ?></span></td>
+                    <td><?php echo gw_htmlspecialchars($gwDetail['deal'] ?: '—', ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td><span class="gw-act-status <?php echo isset($gwStatusTone[$gwStatus]) ? $gwStatusTone[$gwStatus] : 'done'; ?>"><?php echo gw_htmlspecialchars($gwDetail['status'], ENT_QUOTES, 'UTF-8'); ?></span><?php if (!$gwOpen) { ?> <i class="fa fa-lock gw-act-lock" title="Closed activities cannot be edited"></i><?php } ?></td>
+                    <td><?php echo gw_htmlspecialchars($gwDetail['staff'] !== '' ? $gwDetail['staff'] : '—', ENT_QUOTES, 'UTF-8'); ?></td>
                     <td class="gw-act-actions">
-                      <button type="button" class="gw-act-btn view gw-act-see" data-detail="<?php echo htmlspecialchars(json_encode($gwDetail), ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-eye"></i> View</button>
-                      <?php if ($gwOpen) { ?><a class="gw-act-btn edit" href="<?php echo htmlspecialchars($gwDetail['edit'], ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-pencil"></i> Edit</a><?php } ?>
+                      <button type="button" class="gw-act-btn view gw-act-see" data-detail="<?php echo gw_htmlspecialchars(json_encode($gwDetail), ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-eye"></i> View</button>
+                      <?php if ($gwOpen) { ?><a class="gw-act-btn edit" href="<?php echo gw_htmlspecialchars($gwDetail['edit'], ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-pencil"></i> Edit</a><?php } ?>
                     </td>
                   </tr>
                 <?php } ?>
@@ -1284,10 +1284,10 @@ padding: 5px 15px;
   $(document).ready(function(){
 
         if (!$('#gwActDate').val()) {
-          $('#gwActDate').val('<?= date('Y-m-d') ?>');
+          $('#gwActDate').val('<?= gw_date('Y-m-d') ?>');
         }
 
-        var selectedActivityUnits = <?php echo json_encode(array_values(array_map('intval', $properties))); ?>;
+        var selectedActivityUnits = <?php echo json_encode(gw_array_values(gw_array_map('intval', $properties))); ?>;
         var initialActivityFloor = <?php echo (int)$floor; ?>;
         function loadActivityUnits(floorid, selectedUnits) {
           if (!floorid) {

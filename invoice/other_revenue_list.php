@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -27,10 +27,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Other Revenues'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -47,12 +47,12 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Other Revenues'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -69,11 +69,11 @@ if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
   $d_r_ids = [];
   $d_rec_all_qry = mysql_query("SELECT a.* FROM other_revenues_receipt_details as a WHERE a.revenue_id =".$_GET['id']);
   while ($d_rall_row = mysql_fetch_array($d_rec_all_qry)) {
-    array_push($d_r_ids, $d_rall_row['revenue_receipt_id']);
+    gw_array_push($d_r_ids, $d_rall_row['revenue_receipt_id']);
   }
 
-  if(isset($d_r_ids) && sizeof($d_r_ids) != 0) {
-    $ids = implode("','", $d_r_ids);
+  if(isset($d_r_ids) && gw_count($d_r_ids) != 0) {
+    $ids = gw_implode("','", $d_r_ids);
     $d_r_sqlx= "DELETE FROM `other_revenues_receipt` WHERE revenue_receipt_id IN ('".$ids."')";
     mysql_query($d_r_sqlx,$link);
 
@@ -85,12 +85,12 @@ if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
   $delinfo = 'block';
 }
 
-if(isset($_GET['v_id']) && $_GET['v_id'] != '' && $_GET['v_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['v_id']) && $_GET['v_id'] != '' && gw_num($_GET['v_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Other Revenues'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -157,14 +157,14 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
       <form action="<?php echo $form_url; ?>" method="get" enctype="multipart/form-data"> 
         <select name="srh_inv_status" id="srh_inv_status" class="gj_srh_inv_status">
             <option value=""> Select Invoice Type</option>
-            <option value="1" <? if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="1"){echo "selected";}?>> Unpaid</option>
-            <option value="2" <? if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="2"){echo "selected";}?>> Paid</option>
-            <option value="3" <? if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="3"){echo "selected";}?>> Partial</option>
+            <option value="1" <?php if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="1"){echo "selected";}?>> Unpaid</option>
+            <option value="2" <?php if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="2"){echo "selected";}?>> Paid</option>
+            <option value="3" <?php if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="3"){echo "selected";}?>> Partial</option>
             <!-- <option value="4"> Bad Dept</option> -->
-            <option value="5" <? if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="5"){echo "selected";}?>> Void</option>
+            <option value="5" <?php if(!empty($_GET["srh_inv_status"])&&$_GET["srh_inv_status"]=="5"){echo "selected";}?>> Void</option>
         </select> 
 
-        <input type="text" name="srh_cust_no" id="srh_cust_no" value="<? if(!empty($_GET["srh_cust_no"])){echo $_GET["srh_cust_no"];}?>" class="gj_srh_cust_no" placeholder="Contact No">
+        <input type="text" name="srh_cust_no" id="srh_cust_no" value="<?php if(!empty($_GET["srh_cust_no"])){echo $_GET["srh_cust_no"];}?>" class="gj_srh_cust_no" placeholder="Contact No">
 
         <input type="hidden" name="rec_id" id="rec_id" class="gj_rec_id" value="<?php if(isset($_GET['rec_id']) && $_GET['rec_id']) { echo $_GET['rec_id']; } ?>" placeholder="Rec Id">
 
@@ -261,7 +261,7 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
                 $inv_cn_qry = " AND a.revenue_customer_contact LIKE '%".$_GET['srh_cust_no']."%'";
               }
 
-              if($_SESSION['login_type'] != 5) {
+              if(gw_num($_SESSION['login_type']) != 5) {
                 $hs_del_qry=" AND a.is_delete<>1";
               }
 
@@ -269,14 +269,14 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
               if(isset($_GET['rec_id']) && $_GET['rec_id']) {
                 $rec_all_qry = mysql_query("SELECT a.* FROM other_revenues_receipt_details as a WHERE a.revenue_receipt_id='$_GET[rec_id]'");
                 while ($rec_all_row = mysql_fetch_array($rec_all_qry)) {
-                  array_push($invs, $rec_all_row['revenue_id']);
+                  gw_array_push($invs, $rec_all_row['revenue_id']);
                 }
               }
 
-              if(sizeof($invs) != 0) {
-                $inv_id_qry = " AND a.revenue_id IN (" . implode(',', $invs) . ")";
+              if(gw_count($invs) != 0) {
+                $inv_id_qry = " AND a.revenue_id IN (" . gw_implode(',', $invs) . ")";
               }
-            if($role_qu['role_id'] == 15 OR $role_qu['asigned_role_id'] == 15){
+            if(gw_num($role_qu['role_id']) == 15 OR gw_num($role_qu['asigned_role_id']) == 15){
             $where_user=" AND a.user_id='".$user_id."'";       
             $result = mysql_query("SELECT a.* FROM other_revenues as a WHERE a.revenue_id IS NOT NULL".$where_user.$inv_compl_qry.$inv_sd_qry.$inv_unt_qry.$inv_st_qry.$inv_it_qry.$inv_cn_qry.$hs_del_qry.$inv_date_qry.$inv_id_qry.$inv_type_qry);
             }else{
@@ -288,19 +288,19 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
               $inv_all_qry = mysql_query("SELECT a.* FROM other_revenues_receipt_details as a WHERE a.revenue_id='$row[revenue_id]'");
               while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
                   $rec_avl = 1;
-                  $inv_net_total = $inv_net_total + $inv_all_row['amount_paid'];
+                  $inv_net_total = gw_num($inv_net_total) + gw_num($inv_all_row['amount_paid']);
               }
             ?>
             <tr>
               <td>
                 <?php echo $row['revenue_no']; ?>
 
-                <?php if($row['cron_revenue'] == 1){echo '<span class="badge badge-pill badge-success gj_inv_badge">Auto Revenue</span>';} ?>
+                <?php if(gw_num($row['cron_revenue']) == 1){echo '<span class="badge badge-pill badge-success gj_inv_badge">Auto Revenue</span>';} ?>
               </td>
                 
               <td>
                 <?php if($row['revenue_date']) {
-                  echo date('d-m-Y', strtotime($row['revenue_date']));
+                  echo gw_date('d-m-Y', gw_strtotime($row['revenue_date']));
                 } else {
                   echo "-----";
                 } ?>
@@ -318,9 +318,9 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
                 <span>$ <?php echo $inv_net_total; ?></span>
 
                 <?php  
-                  if($inv_net_total >= $row['revenue_net_total']) {
+                  if(gw_rel($inv_net_total , '>=',  $row['revenue_net_total'])) {
                     echo '<span class="badge badge-pill badge-success label-success gj_inv_badge_paid">Paid</span>';
-                  } else if($inv_net_total == 0) {
+                  } else if(gw_num($inv_net_total) == 0) {
                     echo '<span class="badge badge-pill badge-danger label-danger gj_inv_badge_paid">Unpaid</span>';                    
                   } else {
                     echo '<span class="badge badge-pill badge-warning label-warning gj_inv_badge_paid">Partial</span>';                    
@@ -331,15 +331,15 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
 
                <td>
                 <?php 
-                if($row['status'] == 1) {
+                if(gw_num($row['status']) == 1) {
                   echo "Unpaid";
-                } else if($row['status'] == 2) {
+                } else if(gw_num($row['status']) == 2) {
                   echo "Paid";
-                } else if($row['status'] == 3) {
+                } else if(gw_num($row['status']) == 3) {
                   echo "Partial";
-                } else if($row['status'] == 4) {
+                } else if(gw_num($row['status']) == 4) {
                   echo "Bad Dept";
-                } else if($row['status'] == 5) {
+                } else if(gw_num($row['status']) == 5) {
                   echo "Void";
                 } else {
                   echo "-----";
@@ -349,7 +349,7 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
 
              
                 <td>
-                    <?php if($row['revenue_complete'] == 1) { ?>
+                    <?php if(gw_num($row['revenue_complete']) == 1) { ?>
                         <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                     <?php } else { ?>
                         <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_other_revenue.php?id='.$row['revenue_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
@@ -359,14 +359,14 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
 
                     <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/view_other_revenue.php?pdf=1&id='.$row['revenue_id']; ?>" data-original-title="Generate PDF" target="_blank">Generate PDF</a>
 
-                    <?php if($row['revenue_complete'] == 1) { ?>
-                        <?php if($_SESSION['login_type'] == 5) { ?>
+                    <?php if(gw_num($row['revenue_complete']) == 1) { ?>
+                        <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                           <!-- <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a> -->
                         <?php } else { ?>
                           <!-- <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a> -->
                         <?php } ?>
 
-                        <?php if($_SESSION['login_type'] == 5) { ?>
+                        <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                           <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteInvoice(<?php echo $row['revenue_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                         <?php } else { ?>
                           <a class="btn btn-danger" data-toggle="tooltip" onclick="VoidInvoice(<?php echo $row['revenue_id']; ?>);" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
@@ -374,20 +374,20 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
 
                         <!-- <a class="btn btn-warning gj_inv_sndml" data-id="<?php echo $row['revenue_id']; ?>" data-toggle="tooltip" href="javascript:void(0);" data-original-title="Send Mail">Send Mail</a> -->
                     <?php } else { ?>
-                        <?php if($rec_avl == 1) {
-                          if($_SESSION['login_type'] == 5) { ?>
+                        <?php if(gw_num($rec_avl) == 1) {
+                          if(gw_num($_SESSION['login_type']) == 5) { ?>
                             <!-- <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a> -->
                           <?php } else { ?>
                             <!-- <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a> -->
                           <?php }
 
-                          if($_SESSION['login_type'] == 5) { ?>
+                          if(gw_num($_SESSION['login_type']) == 5) { ?>
                             <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteInvoice(<?php echo $row['revenue_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                           <?php } else { ?>
                             <a class="btn btn-danger" data-toggle="tooltip" onclick="VoidInvoice(<?php echo $row['revenue_id']; ?>);" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
                           <?php }
                         } else { ?>
-                          <?php if($_SESSION['login_type'] == 5) { ?>
+                          <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                             <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteInvoice(<?php echo $row['revenue_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                           <?php } else { ?>
                             <a class="btn btn-danger" data-toggle="tooltip" onclick="VoidInvoice(<?php echo $row['revenue_id']; ?>);" href="javascript:;" data-original-title="Void"><i class="fa fa-times"></i></a>
@@ -397,10 +397,10 @@ $form_url = WEB_URL . "invoice/other_revenue_list.php";
                         <!-- <a class="btn btn-warning" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Send Mail">Send Mail</a> -->
                     <?php } ?>
 
-                    <?php if($row['status'] == 1) { ?>
+                    <?php if(gw_num($row['status']) == 1) { ?>
                         <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/add_revenue_receipt.php?inv_id='.$row['revenue_id']; ?>" data-original-title="Generate Receipt">Generate Receipt</a>
                     <?php } else { ?>
-                      <?php if($rec_avl == 1) { ?>
+                      <?php if(gw_num($rec_avl) == 1) { ?>
                         <a class="btn btn-primary" target="_blank" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/all_revenue_receipt.php?inv_id='.$row['revenue_id']; ?>" data-original-title="View Receipt">View Receipt</a>
                       <?php } ?>
                     <?php } ?>

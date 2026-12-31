@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -31,10 +31,10 @@ if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESS
     }
 }
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract Payments'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['view'] == 1) {      
+    if(gw_num($accs_row['view']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -89,35 +89,35 @@ $hundreds = array(
 "trillion", 
 "quadrillion" 
 ); //limit t quadrillion 
-$num = number_format($num,2,".",","); 
-$num_arr = explode(".",$num); 
+$num = gw_number_format($num,2,".",","); 
+$num_arr = gw_explode(".",$num); 
 $wholenum = $num_arr[0]; 
 $decnum = $num_arr[1]; 
-$whole_arr = array_reverse(explode(",",$wholenum)); 
+$whole_arr = gw_array_reverse(gw_explode(",",$wholenum)); 
 krsort($whole_arr); 
 $rettxt = ""; 
 foreach($whole_arr as $key => $i){ 
-if($i < 20){ 
+if(gw_num($i) < 20){ 
 $rettxt .= $ones[$i]; 
-}elseif($i < 100){ 
-$rettxt .= $tens[substr($i,0,1)]; 
-$rettxt .= " ".$ones[substr($i,1,1)]; 
+}elseif(gw_num($i) < 100){ 
+$rettxt .= $tens[gw_substr($i,0,1)]; 
+$rettxt .= " ".$ones[gw_substr($i,1,1)]; 
 }else{ 
-$rettxt .= $ones[substr($i,0,1)]." ".$hundreds[0]; 
-$rettxt .= " ".$tens[substr($i,1,1)]; 
-$rettxt .= " ".$ones[substr($i,2,1)]; 
+$rettxt .= $ones[gw_substr($i,0,1)]." ".$hundreds[0]; 
+$rettxt .= " ".$tens[gw_substr($i,1,1)]; 
+$rettxt .= " ".$ones[gw_substr($i,2,1)]; 
 } 
-if($key > 0){ 
+if(gw_num($key) > 0){ 
 $rettxt .= " ".$hundreds[$key]." "; 
 } 
 } 
-if($decnum > 0){ 
+if(gw_num($decnum) > 0){ 
 $rettxt .= " and "; 
-if($decnum < 20){ 
+if(gw_num($decnum) < 20){ 
 $rettxt .= $ones[$decnum]; 
-}elseif($decnum < 100){ 
-$rettxt .= $tens[substr($decnum,0,1)]; 
-$rettxt .= " ".$ones[substr($decnum,1,1)]; 
+}elseif(gw_num($decnum) < 100){ 
+$rettxt .= $tens[gw_substr($decnum,0,1)]; 
+$rettxt .= " ".$ones[gw_substr($decnum,1,1)]; 
 } 
 } 
 return $rettxt; 
@@ -471,7 +471,7 @@ $sum=0;
              $rowut['billdetail_end_reading']='';
 
           }
-           $sum+=$rowut['fare_amount'];
+           $sum= gw_num($sum) + gw_num($rowut['fare_amount']);
         ?>
             <tr class="details">
               
@@ -525,7 +525,7 @@ $sum2=0;
              $rowut['billdetail_end_reading']='';
 
           }
-           $sum2+=$rowut['fare_amount'];
+           $sum2= gw_num($sum2) + gw_num($rowut['fare_amount']);
         ?>
             <tr class="details">
               <td><?php echo $rowut['bill_due_date']; ?></td>
@@ -580,7 +580,7 @@ $sum1=0;
              $rowut['billdetail_end_reading']='';
 
           }
-           $sum1+=$rowut['fare_amount'];
+           $sum1= gw_num($sum1) + gw_num($rowut['fare_amount']);
         ?>
             <tr class="details">
               <td><?php echo $rowut['bill_due_date']; ?></td>
@@ -613,7 +613,7 @@ $sum1=0;
                       Bill Subtotal
                     </td>
                     <td>
-                      <?php echo $sum+$sum1+$sum2; ?>
+                      <?php echo gw_num($sum)+gw_num($sum1)+gw_num($sum2); ?>
                     </td>
                   </tr>
                   <tr>
@@ -649,10 +649,10 @@ $sum1=0;
                       Bill Amount
                     </td>
                     <td style="font-size: 32px;">
-                      $ <?php echo $sum+$sum1-$advanceamount+$balancetopay ?>
+                      $ <?php echo gw_num($sum)+gw_num($sum1)-gw_num($advanceamount)+gw_num($balancetopay) ?>
                       <br>
                       <span style="font-size: 13px;font-weight: bold;">
-                         <?php echo number_to_words($sum+$sum1-$advanceamount+$balancetopay).' Only'; ?>
+                         <?php echo number_to_words(gw_num($sum)+gw_num($sum1)-gw_num($advanceamount)+gw_num($balancetopay)).' Only'; ?>
                       </span>
                     </td>
                   </tr>

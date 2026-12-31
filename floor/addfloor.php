@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'/language/'.$lang_code_global.'/lang_add_floor.php');
 if(!isset($_SESSION['objLogin'])){
@@ -18,10 +18,10 @@ $hdnid="0";
 if(isset($_POST['txtFloor'])){
 	if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division Settings'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['add'] == 1) {      
+		    if(gw_num($accs_row['add']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -40,10 +40,10 @@ if(isset($_POST['txtFloor'])){
 	
 	} else{
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division Settings'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['edit'] == 1) {      
+		    if(gw_num($accs_row['edit']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }

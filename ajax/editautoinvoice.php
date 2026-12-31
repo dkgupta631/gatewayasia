@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 //echo "<pre>POST==";print_r($_POST);
 //die('@@@');
@@ -76,7 +76,7 @@ if( $_POST['contractid'] !="")
     $result = mysql_query($recordExist,$link);
     $row = mysql_fetch_array($result);
     //echo "<pre>result=";print_r($row['TotalContractCount']);die;
-    if($row['TotalContractCount'] >0 )
+    if(gw_num($row['TotalContractCount']) >0 )
     {
         $sql_upd = "UPDATE 
             `contract_invoice_total` 

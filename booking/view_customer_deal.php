@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -23,10 +23,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -52,12 +52,12 @@ $voidinfo = 'none';
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -80,7 +80,7 @@ $cname=$_GET['cname'];
 <!-- Content Header (Page header) -->
 
 <section class="content-header gj_lead_sec">
-    <p>Name : <? echo $cname ?></p>
+    <p>Name : <?php echo $cname ?></p>
     <table class="table checklists table-bordered table-striped dt-responsive">
         <thead>
             <tr>
@@ -122,8 +122,8 @@ $cname=$_GET['cname'];
                     // print_r($row_history['history_status']);
                 }
 
-                $now = date('Y-m-d');
-                $now_7 = date('Y-m-d',strtotime('-7 days',strtotime($row_contract['contract_check_out']))); ?>
+                $now = gw_date('Y-m-d');
+                $now_7 = gw_date('Y-m-d',gw_strtotime('-7 days',gw_strtotime($row_contract['contract_check_out']))); ?>
                 <tr>
                     <!--<td class="gj_deal_active">-->
                     <!--  <?php if($row['checklist_hot_cold_warm']=='hot'){echo '<span class="badge badge-pill badge-danger">Hot</span>';}elseif($row['checklist_hot_cold_warm']=='warm'){echo '<span class="badge badge-pill badge-primary">Warm</span>';}elseif($row['checklist_hot_cold_warm']=='cold'){echo '<span class="badge badge-pill badge-success">Cold</span>';} ?>-->
@@ -132,7 +132,7 @@ $cname=$_GET['cname'];
 
                     <!--  <?php if($row_history['history_status'] == "reserved"){echo '<span class="badge badge-pill badge-warning gj_reserve_badge">Reserved</span>';} ?>-->
 
-                    <!--  <?php if($row_history['reserve_status'] == 2){echo '<span class="badge badge-pill badge-danger gj_reservecan_badge">Reserved Cancel</span>';} ?>-->
+                    <!--  <?php if(gw_num($row_history['reserve_status']) == 2){echo '<span class="badge badge-pill badge-danger gj_reservecan_badge">Reserved Cancel</span>';} ?>-->
                     <!--</td>-->
                       
                     <td>
@@ -149,9 +149,9 @@ $cname=$_GET['cname'];
 
                           if(isset($row_contract['contract_check_out']) && $row_contract['contract_check_out']) {
                             $now_time = time(); // or your date as well
-                            $con_exp = strtotime($row_contract['contract_check_out']);
-                            $exp_con = $con_exp - $now_time;
-                            $exp_con = round($exp_con / (60 * 60 * 24));
+                            $con_exp = gw_strtotime($row_contract['contract_check_out']);
+                            $exp_con = gw_num($con_exp) - gw_num($now_time);
+                            $exp_con = gw_round(gw_div($exp_con , (60 * 60 * 24)));
                             echo '<span class="badge badge-pill badge-warning gj_labl_warning">'.$exp_con.' Days(s)</span>';
                           }
                         ?>
@@ -175,15 +175,15 @@ $cname=$_GET['cname'];
                      </td>
                         
                      <td>
-                        <?php echo date('d-m-Y', strtotime($row_history['history_date'])); ?>
+                        <?php echo gw_date('d-m-Y', gw_strtotime($row_history['history_date'])); ?>
 
                         <p>
                             <?php  
                             if(isset($row_history['history_to_date']) && $row_history['history_to_date']) {
                                 $now_time = time(); // or your date as well
-                                $rev_exp = strtotime($row_history['history_to_date']);
-                                $exp_rev = $rev_exp - $now_time;
-                                $exp_rev = round($exp_rev / (60 * 60 * 24));
+                                $rev_exp = gw_strtotime($row_history['history_to_date']);
+                                $exp_rev = gw_num($rev_exp) - gw_num($now_time);
+                                $exp_rev = gw_round(gw_div($exp_rev , (60 * 60 * 24)));
                                 echo '<span class="badge badge-pill badge-warning gj_labl_warning">'.$exp_rev.' Days(s)</span>';
                             }
                             ?>
@@ -191,13 +191,13 @@ $cname=$_GET['cname'];
                      </td>
 
                      <td>
-                        <?php echo date('d-m-Y', strtotime($row_history['history_to_date'])); ?>
+                        <?php echo gw_date('d-m-Y', gw_strtotime($row_history['history_to_date'])); ?>
                         <p>
                             <?php  
                             if(isset($row_history['history_to_date']) && $row_history['history_to_date']) {
-                                $rev_now = date('Y-m-d');
-                                $resv_exp = date('Y-m-d',strtotime($row_history['history_to_date']));
-                                if($resv_exp < $rev_now) {
+                                $rev_now = gw_date('Y-m-d');
+                                $resv_exp = gw_date('Y-m-d',gw_strtotime($row_history['history_to_date']));
+                                if(gw_rel($resv_exp , '<',  $rev_now)) {
                                 echo '<span class="badge badge-pill badge-danger label-danger">Expired</span>';
                                 echo '<button type="button" data-uid="'.$row_history['history_unit'].'" data-his_id="'.$row_history['checlist_his_id'].'" class="btn btn-warning gj_btn_archive">Archive</button>';
                                 }
@@ -225,7 +225,7 @@ $cname=$_GET['cname'];
                             
                         <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/document_list.php?lead_id='.$row['call_checklist_id']; ?>" data-original-title="Documents" target="_blank">Documents</a>
  
-                        <?php if($row['direct_deal'] == 1 && $row_history['contract_generated_status'] == 0){ ?>
+                        <?php if(gw_num($row['direct_deal']) == 1 && gw_num($row_history['contract_generated_status']) == 0){ ?>
                             <?php if(isset($row_history['history_unit']) && $row_history['history_unit']) { ?>
                                 <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/generate_contract.php?reserved=1&id=<?php echo $row_history['checlist_his_id']; ?>" data-original-title="Generate Contracts" target="_blank">Generate Contract</a>
                             <?php } else { ?>
@@ -239,7 +239,7 @@ $cname=$_GET['cname'];
 
                             <a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/receipt_list.php?lead_id='.$row['call_checklist_id']; ?>" data-original-title="Receipts" target="_blank">Receipts</a>
 
-                            <?php if($is_adj == 1) { ?>
+                            <?php if(gw_num($is_adj) == 1) { ?>
                                 <a class="btn btn-warning" data-toggle="tooltip" href="<?php echo WEB_URL.'invoice/adj_receipt_list.php?lead_id='.$row['call_checklist_id']; ?>" data-original-title="Adjustment Receipts" target="_blank">Adjustment Receipts</a>
                             <?php } ?>
 
@@ -250,7 +250,7 @@ $cname=$_GET['cname'];
                             <?php if($row_history['history_status'] != "reserved") { ?>
                                 
                             <?php } else { ?>
-                                <?php if($row_history['reserve_status'] == 1) { ?>
+                                <?php if(gw_num($row_history['reserve_status']) == 1) { ?>
                                     <a class="btn btn-primary gj_reserv_cancel" data-toggle="tooltip" data-chk_id="<?php echo $row_history['checlist_his_id']; ?>" href="javascript:void(0);" data-original-title="Cancel">Cancel</a>
 
                                     <a class="btn btn-warning gj_deal_confirm" data-toggle="tooltip" data-chk_id="<?php echo $row_history['checlist_his_id']; ?>" href="javascript:void(0);" data-original-title="Check In">Check In</a>
@@ -260,9 +260,9 @@ $cname=$_GET['cname'];
 
                                   <?php  
                                     if(isset($row_history['history_to_date']) && $row_history['history_to_date']) {
-                                      $rev_now = date('Y-m-d');
-                                      $resv_exp = date('Y-m-d',strtotime($row_history['history_to_date']));
-                                      if($resv_exp < $rev_now) { ?>
+                                      $rev_now = gw_date('Y-m-d');
+                                      $resv_exp = gw_date('Y-m-d',gw_strtotime($row_history['history_to_date']));
+                                      if(gw_rel($resv_exp , '<',  $rev_now)) { ?>
                                         <a class="btn btn-success" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/add_deal.php?renew=1&cc_id='.$row['call_checklist_id']; ?>" data-original-title="Renew">Renew</a>
                                       <?php }
                                     }

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 if(!isset($_SESSION['objLogin'])){
@@ -44,10 +44,10 @@ if (isset($_GET['id']) && $_GET['id'] != '') {
 }
 
 $developer_options = '';
-if ($created_user_type != 1) {
+if (gw_num($created_user_type) != 1) {
     $result = mysql_query("SELECT aid, name, email FROM tbl_add_admin", $link);
     while($row = mysql_fetch_assoc($result)){
-        $selected = ($developer_id == $row['aid']) ? 'selected' : '';
+        $selected = (gw_eq($developer_id , $row['aid'])) ? 'selected' : '';
         $developer_options .= '<option value="'.$row['aid'].'" '.$selected.'>'.$row['name'].' ('.$row['email'].')</option>';
     }
 } else {
@@ -143,7 +143,7 @@ function uploadCroppedImage($dataURL, $uploadDir) {
                 </div>
                 <form action="<?php echo $form_url; ?>" method="post" enctype="multipart/form-data" onsubmit="return validateDates()">
                     <div class="box-body">
-                        <?php if ($created_user_type != 1): ?>
+                        <?php if (gw_num($created_user_type) != 1): ?>
                         <div class="form-group">
                             <label for="developer_id">Name of the Developer:<span style="color: red;">*</span></label>
                             <select name="developer_id" id="developer_id" class="form-control" required>
@@ -177,8 +177,8 @@ function uploadCroppedImage($dataURL, $uploadDir) {
                         <div class="form-group">
                             <label for="status">Status:<span style="color: red;">*</span></label>
                             <select name="status" id="status" class="form-control" required>
-                                <option value="Active" <?php echo ($status == 1) ? 'selected' : ''; ?>>Active</option>
-                                <option value="Expired" <?php echo ($status == 0) ? 'selected' : ''; ?>>Expired</option>
+                                <option value="Active" <?php echo (gw_num($status) == 1) ? 'selected' : ''; ?>>Active</option>
+                                <option value="Expired" <?php echo (gw_num($status) == 0) ? 'selected' : ''; ?>>Expired</option>
                             </select>
                         </div>
                         <div class="form-group">

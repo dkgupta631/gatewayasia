@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 if (file_exists(dirname(__DIR__) . '/config.php')) {
 	header('Location: ../');
 	exit;
@@ -11,12 +11,12 @@ if($_SERVER['REQUEST_METHOD'] == 'POST'){
 	$options = array(
 		'server'		=> $base_url,
 		'root'			=> DIR_SMS,
-		'db_host'		=> trim($_POST['txtHostName']),
-		'db_user'		=> trim($_POST['txtDBUserName']),
-		'db_password'	=> trim($_POST['txtPassword']),
-		'db_name'		=> trim($_POST['txtDBName'])
+		'db_host'		=> gw_trim($_POST['txtHostName']),
+		'db_user'		=> gw_trim($_POST['txtDBUserName']),
+		'db_password'	=> gw_trim($_POST['txtPassword']),
+		'db_name'		=> gw_trim($_POST['txtDBName'])
 	);
-	if(importDatabase(trim($_POST['txtHostName']),trim($_POST['txtDBName']),trim($_POST['txtDBUserName']),trim($_POST['txtPassword']))){
+	if(importDatabase(gw_trim($_POST['txtHostName']),gw_trim($_POST['txtDBName']),gw_trim($_POST['txtDBUserName']),gw_trim($_POST['txtPassword']))){
 		write_config_files($options);
 		$success_token = 'SAKO APARTMENT MANAGEMENT SYSTEM SETUP SUCCESSFULLY <br/><a href="'.$base_url.'">Go to Website</a>';
 	}

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 // File: bmms/master/vendors.php
 include('../../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
@@ -12,9 +12,9 @@ $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id 
 $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Vendors'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
-    if($accs_row['list'] == 1) {
+    if(gw_num($accs_row['list']) == 1) {
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -59,10 +59,10 @@ if(isset($_POST['submit'])) {
   $vendor_type_id_input = !empty($_POST['ddlVendorType']) ? (int)$_POST['ddlVendorType'] : NULL;
 
   if($_POST['hdnSpid'] == '0') {
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Vendors'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
-        if($accs_row['add'] == 1) {
+        if(gw_num($accs_row['add']) == 1) {
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -110,10 +110,10 @@ if(isset($_POST['submit'])) {
       $msg = 'Error: Failed to add vendor. ' . mysql_error($link);
     }
   } else {
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Vendors'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
-        if($accs_row['edit'] == 1) {
+        if(gw_num($accs_row['edit']) == 1) {
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -184,11 +184,11 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
   }
 }
 
-if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Vendors'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
-      if($accs_row['delete'] == 1) {
+      if(gw_num($accs_row['delete']) == 1) {
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -230,20 +230,20 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
            
             <div class="table-form-inp col-lg-4">
               <label for="txtname">Name: <span style="color:red;">*</span></label>
-              <input type="text" name="txtname" value="<?php echo htmlspecialchars($name);?>" id="txtname" class="form-control" required />
+              <input type="text" name="txtname" value="<?php echo gw_htmlspecialchars($name);?>" id="txtname" class="form-control" required />
             </div>
             <div class="table-form-inp col-lg-4">
               <label for="txtphone">Phone: <span style="color:red;">*</span></label>
-              <input type="text" name="txtphone" value="<?php echo htmlspecialchars($phone);?>" id="txtphone" class="form-control" required />
+              <input type="text" name="txtphone" value="<?php echo gw_htmlspecialchars($phone);?>" id="txtphone" class="form-control" required />
             </div>
             <div class="table-form-inp col-lg-4">
               <label for="txtemail">Email: <span style="color:red;">*</span></label>
-              <input type="email" name="txtemail" value="<?php echo htmlspecialchars($email);?>" id="txtemail" class="form-control" required />
+              <input type="email" name="txtemail" value="<?php echo gw_htmlspecialchars($email);?>" id="txtemail" class="form-control" required />
             </div>
           
             <div class="table-form-inp col-lg-4">
               <label for="txtaddress">Address:</label>
-              <textarea name="txtaddress" id="txtaddress" class="form-control"><?php echo htmlspecialchars($address);?></textarea>
+              <textarea name="txtaddress" id="txtaddress" class="form-control"><?php echo gw_htmlspecialchars($address);?></textarea>
             </div>
              <div class="table-form-inp col-lg-4">
               <label for="ddlcountry">Country:</label>
@@ -252,8 +252,8 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                 $result_countries = mysql_query("SELECT id, nicename FROM country ORDER BY nicename ASC", $link);
                 if($result_countries) {
                   while($row_country = mysql_fetch_array($result_countries)) {
-                    $selected = ($row_country['id'] == $country) ? 'selected' : '';
-                    echo '<option value="' . $row_country['id'] . '" ' . $selected . '>' . htmlspecialchars($row_country['nicename']) . '</option>';
+                    $selected = (gw_eq($row_country['id'] , $country)) ? 'selected' : '';
+                    echo '<option value="' . $row_country['id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_country['nicename']) . '</option>';
                   }
                   mysql_free_result($result_countries);
                 }
@@ -262,19 +262,19 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
             </div>
             <div class="table-form-inp col-lg-4">
               <label for="txtstate">State/Province:</label>
-              <input type="text" name="txtstate" value="<?php echo htmlspecialchars($state_province);?>" id="txtstate" class="form-control" />
+              <input type="text" name="txtstate" value="<?php echo gw_htmlspecialchars($state_province);?>" id="txtstate" class="form-control" />
             </div>
             <div class="table-form-inp col-lg-4">
               <label for="txtpostal">Postal Code:</label>
-              <input type="text" name="txtpostal" value="<?php echo htmlspecialchars($postal_code);?>" id="txtpostal" class="form-control" />
+              <input type="text" name="txtpostal" value="<?php echo gw_htmlspecialchars($postal_code);?>" id="txtpostal" class="form-control" />
             </div>
               <div class="table-form-inp col-lg-4">
               <label for="txtwebsite">Website:</label>
-              <input type="url" name="txtwebsite" value="<?php echo htmlspecialchars($website);?>" id="txtwebsite" class="form-control" />
+              <input type="url" name="txtwebsite" value="<?php echo gw_htmlspecialchars($website);?>" id="txtwebsite" class="form-control" />
             </div>
             <div class="table-form-inp col-lg-4">
               <label for="txtnote">Note:</label>
-              <textarea name="txtnote" id="txtnote" class="form-control"><?php echo htmlspecialchars($note);?></textarea>
+              <textarea name="txtnote" id="txtnote" class="form-control"><?php echo gw_htmlspecialchars($note);?></textarea>
             </div>
            
             
@@ -286,8 +286,8 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                 $result_types = mysql_query("SELECT vendor_type_id, type_name FROM bmms_vendor_types WHERE status = 1 ORDER BY type_name ASC", $link);
                 if($result_types) {
                   while($row_type = mysql_fetch_array($result_types)) {
-                    $selected = ($row_type['vendor_type_id'] == $vendor_type_id) ? 'selected' : '';
-                    echo '<option value="' . $row_type['vendor_type_id'] . '" ' . $selected . '>' . htmlspecialchars($row_type['type_name']) . '</option>';
+                    $selected = (gw_eq($row_type['vendor_type_id'] , $vendor_type_id)) ? 'selected' : '';
+                    echo '<option value="' . $row_type['vendor_type_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_type['type_name']) . '</option>';
                   }
                   mysql_free_result($result_types);
                 }
@@ -297,7 +297,7 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
              <div class="table-form-inp col-lg-4">
               <label for="txtpicture">Picture:</label>
               <input type="file" name="txtpicture" id="txtpicture" class="form-control" />
-              <?php if($picture && file_exists($picture)) { echo '<img src="' . htmlspecialchars($picture) . '" alt="Vendor Picture" style="max-width:100px; max-height:100px;" />'; } ?>
+              <?php if($picture && file_exists($picture)) { echo '<img src="' . gw_htmlspecialchars($picture) . '" alt="Vendor Picture" style="max-width:100px; max-height:100px;" />'; } ?>
             </div>
             <div class="table-form-inp col-lg-12">
               <label>User Defined Fields:</label>
@@ -307,7 +307,7 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                   $result_udf = mysql_query("SELECT * FROM bmms_vendor_user_defined_fields WHERE vendor_id = '" . (int)$_GET['spid'] . "'",$link);
                   if($result_udf) {
                     while($row_udf = mysql_fetch_array($result_udf)) {
-                      echo '<div class="udf-row"><input type="text" name="udf_names[]" value="' . htmlspecialchars($row_udf['field_name']) . '" class="form-control udf-name" placeholder="Field Name" required /><input type="text" name="udf_values[]" value="' . htmlspecialchars($row_udf['field_value']) . '" class="form-control udf-value" placeholder="Field Value" /><button type="button" class="btn btn-danger remove-udf">Remove</button></div>';
+                      echo '<div class="udf-row"><input type="text" name="udf_names[]" value="' . gw_htmlspecialchars($row_udf['field_name']) . '" class="form-control udf-name" placeholder="Field Name" required /><input type="text" name="udf_values[]" value="' . gw_htmlspecialchars($row_udf['field_value']) . '" class="form-control udf-value" placeholder="Field Value" /><button type="button" class="btn btn-danger remove-udf">Remove</button></div>';
                     }
                     mysql_free_result($result_udf);
                   }
@@ -320,7 +320,7 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
               <button type="button" id="addUdf" class="btn btn-primary">Add Field</button>
             </div>
             <div class="flex-end fars buttonrightclass">
-              <?php if($role_qu['role_id'] == 15){ ?>
+              <?php if(gw_num($role_qu['role_id']) == 15){ ?>
                 <input disabled type="submit" name="submit" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
               <?php } else { ?>
                 <input type="submit" name="submit" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
@@ -334,11 +334,11 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
         <div class="alert alert-danger alert-dismissable" style="display:<?php echo $delinfo; ?>">
           <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
           <h4><i class="icon fa fa-ban"></i> <?php echo $_data['delete_text'];?> !</h4>
-          <?php echo htmlspecialchars($msg); ?> </div>
+          <?php echo gw_htmlspecialchars($msg); ?> </div>
         <div class="alert alert-success alert-dismissable" style="display:<?php echo $addinfo; ?>">
           <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
           <h4><i class="icon fa fa-check"></i> <?php echo $_data['success'];?> !</h4>
-          <?php echo htmlspecialchars($msg); ?> </div>
+          <?php echo gw_htmlspecialchars($msg); ?> </div>
         <div class="box box-info">
           <div class="box-header">
             <h3 class="box-title"><?php echo $_data['text_4'];?></h3>
@@ -366,15 +366,15 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                 } else {
                   while($row = mysql_fetch_array($result)){?>
                     <tr>
-                      <td><?php echo htmlspecialchars($row['name']); ?></td>
-                      <td><?php echo htmlspecialchars($row['phone']) ? htmlspecialchars($row['phone']) : '-'; ?></td>
-                      <td><?php echo htmlspecialchars($row['email']) ? htmlspecialchars($row['email']) : '-'; ?></td>
-                      <td><?php echo htmlspecialchars($row['website']) ? htmlspecialchars($row['website']) : '-'; ?></td>
-                      <td><?php echo htmlspecialchars($row['address']) ? htmlspecialchars($row['address']) : '-'; ?></td>
-                      <td><?php echo htmlspecialchars($row['state_province']) ? htmlspecialchars($row['state_province']) : '-'; ?></td>
-                      <td><?php echo htmlspecialchars($row['country_name']) ? htmlspecialchars($row['country_name']) : '-'; ?></td>
-                      <td><?php echo htmlspecialchars($row['type_name']) ? htmlspecialchars($row['type_name']) : '-'; ?></td>
-                      <?php if($role_qu['role_id'] == 15){ ?>
+                      <td><?php echo gw_htmlspecialchars($row['name']); ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['phone']) ? gw_htmlspecialchars($row['phone']) : '-'; ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['email']) ? gw_htmlspecialchars($row['email']) : '-'; ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['website']) ? gw_htmlspecialchars($row['website']) : '-'; ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['address']) ? gw_htmlspecialchars($row['address']) : '-'; ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['state_province']) ? gw_htmlspecialchars($row['state_province']) : '-'; ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['country_name']) ? gw_htmlspecialchars($row['country_name']) : '-'; ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['type_name']) ? gw_htmlspecialchars($row['type_name']) : '-'; ?></td>
+                      <?php if(gw_num($role_qu['role_id']) == 15){ ?>
                         <td>
                           <a disabled class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>bmms/master/vendors.php?spid=<?php echo $row['vendor_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a>
                           <a disabled class="btn btn-danger" data-toggle="tooltip" onclick="deleteVendor(<?php echo $row['vendor_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 require str_replace('enterprise', '', __DIR__) . "/config.php";
 $GLOBALS['link'] = $link;
 
@@ -29,10 +29,10 @@ class Common
     {
         if (is_array($data)) {
             array_walk($data, function (&$value, $key) {
-                $value = strip_tags(mysql_real_escape_string(trim($value)));
+                $value = strip_tags(mysql_real_escape_string(gw_trim($value)));
             });
         } else {
-            $data = strip_tags(mysql_real_escape_string(trim($data)));
+            $data = strip_tags(mysql_real_escape_string(gw_trim($data)));
         }
         return $data;
     }
@@ -41,8 +41,8 @@ class Common
     {
 
         $data = $this->cleanInput($data);
-        $field_values = implode(',', array_keys($data));
-        $data_values = implode("','", array_values($data));
+        $field_values = gw_implode(',', gw_array_keys($data));
+        $data_values = gw_implode("','", gw_array_values($data));
         $sql = "INSERT INTO $table ($field_values)VALUES('$data_values')";
         $result = mysql_query($sql, $GLOBALS['link']);
         return mysql_insert_id();
@@ -51,8 +51,8 @@ class Common
     function insert($table, $data)
     {
         $data = $this->cleanInput($data);
-        $field_values = implode(',', array_keys($data));
-        $data_values = implode("','", array_values($data));
+        $field_values = gw_implode(',', gw_array_keys($data));
+        $data_values = gw_implode("','", gw_array_values($data));
         $sql = "INSERT INTO $table ($field_values)VALUES('$data_values')";
         return mysql_query($sql, $GLOBALS['link']);
     }
@@ -66,7 +66,7 @@ class Common
                 $set[] = "$column='$val'";
             }
         }
-        $sql = "UPDATE $table SET " . implode(', ', $set) . " $where";
+        $sql = "UPDATE $table SET " . gw_implode(', ', $set) . " $where";
         return mysql_query($sql, $GLOBALS['link']);
     }
 
@@ -88,7 +88,7 @@ class Common
                 $cols[] = "$key = '$val'";
             }
         }
-        $sql = "UPDATE $table SET " . implode(', ', $cols) . " $where";
+        $sql = "UPDATE $table SET " . gw_implode(', ', $cols) . " $where";
         $result = mysql_query($sql, $GLOBALS['link']);
         return $result;
     }
@@ -129,8 +129,8 @@ class Common
             if (!file_exists($target_dir)) {
                 mkdir($target_dir, 0777, true);
             }
-            $temp = explode(".", $file["name"]);
-            $filename = round(microtime(true)) . '.' . end($temp);
+            $temp = gw_explode(".", $file["name"]);
+            $filename = gw_round(microtime(true)) . '.' . gw_end($temp);
             $output_path = $target_dir . basename($filename);
             move_uploaded_file($file["tmp_name"], $output_path);
             //$this->compressImage($output_path, $output_path, 20);
@@ -184,13 +184,13 @@ class Common
             );
             $src_file_name = $file["name"];
             $ext = strtolower(pathinfo($src_file_name, PATHINFO_EXTENSION));
-            if (in_array($ext, $supported)) {
-                if ($file['size'] > 1048576) {//1 MB (size is also in bytes)
+            if (gw_in_array($ext, $supported)) {
+                if (gw_num($file['size']) > 1048576) {//1 MB (size is also in bytes)
                     return "Document should be less than 1MB";
                 }
                 return null;
             } else {
-                return "Only " . implode(',', $supported) . " files are allowed";
+                return "Only " . gw_implode(',', $supported) . " files are allowed";
             }
         }
         return "Invalid Document";
@@ -204,8 +204,8 @@ class Common
             );
             $src_file_name = $file["name"];
             $ext = strtolower(pathinfo($src_file_name, PATHINFO_EXTENSION));
-            if (in_array($ext, $supported)) {
-                if ($file['size'] > 1048576) {//1 MB (size is also in bytes)
+            if (gw_in_array($ext, $supported)) {
+                if (gw_num($file['size']) > 1048576) {//1 MB (size is also in bytes)
                     return "PDF should be less than 1MB";
                 }
                 return null;
@@ -228,8 +228,8 @@ class Common
             );
             $src_file_name = $file["name"];
             $ext = strtolower(pathinfo($src_file_name, PATHINFO_EXTENSION));
-            if (in_array($ext, $supported_image)) {
-                if ($file['size'] > 1048576) {//1 MB (size is also in bytes)
+            if (gw_in_array($ext, $supported_image)) {
+                if (gw_num($file['size']) > 1048576) {//1 MB (size is also in bytes)
                     return "Images should be less than 1MB";
                 }
                 return null;
@@ -243,13 +243,13 @@ class Common
     function generatePassword($length = 9, $add_dashes = false, $available_sets = 'luds')
     {
         $sets = array();
-        if (strpos($available_sets, 'l') !== false)
+        if (gw_strpos($available_sets, 'l') !== false)
             $sets[] = 'abcdefghjkmnpqrstuvwxyz';
-        if (strpos($available_sets, 'u') !== false)
+        if (gw_strpos($available_sets, 'u') !== false)
             $sets[] = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-        if (strpos($available_sets, 'd') !== false)
+        if (gw_strpos($available_sets, 'd') !== false)
             $sets[] = '23456789';
-        if (strpos($available_sets, 's') !== false)
+        if (gw_strpos($available_sets, 's') !== false)
             $sets[] = '!@#$%&*?';
 
         $all = '';
@@ -260,7 +260,7 @@ class Common
         }
 
         $all = str_split($all);
-        for ($i = 0; $i < $length - count($sets); $i++)
+        for ($i = 0; gw_num($i) < gw_num($length) - gw_count($sets); $i++)
             $password .= $all[array_rand($all)];
 
         $password = str_shuffle($password);
@@ -268,11 +268,11 @@ class Common
         if (!$add_dashes)
             return $password;
 
-        $dash_len = floor(sqrt($length));
+        $dash_len = gw_floor(sqrt($length));
         $dash_str = '';
-        while (strlen($password) > $dash_len) {
-            $dash_str .= substr($password, 0, $dash_len) . '-';
-            $password = substr($password, $dash_len);
+        while (gw_strlen($password) > gw_num($dash_len)) {
+            $dash_str .= gw_substr($password, 0, $dash_len) . '-';
+            $password = gw_substr($password, $dash_len);
         }
         $dash_str .= $password;
         return $dash_str;

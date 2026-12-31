@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../../php_compat.php'; 
 include('../../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -11,11 +11,11 @@ $user_id = $session['user_id'];
 // Developers use the report/module assignments maintained from
 // developer_assign_modules.php. Staff roles retain their action-based
 // privileges.
-$can_access_work_orders = $_SESSION['login_type'] == 5;
-if($_SESSION['login_type'] == 1) {
+$can_access_work_orders = gw_num($_SESSION['login_type']) == 5;
+if(gw_num($_SESSION['login_type']) == 1) {
   $developer_module_qry = mysql_query("SELECT id FROM developer_assign_modules WHERE user_id = '" . (int)$user_id . "' AND module_name IN ('Work Orders', 'Maintenance') LIMIT 1", $link);
   $can_access_work_orders = $developer_module_qry && mysql_num_rows($developer_module_qry) > 0;
-} elseif($_SESSION['login_type'] != 5) {
+} elseif(gw_num($_SESSION['login_type']) != 5) {
   $accs_qry = mysql_query("SELECT p.`list` FROM privileges p JOIN modules m ON m.module_id = p.module WHERE p.user_type = '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Orders'", $link);
   $accs_row = $accs_qry ? mysql_fetch_array($accs_qry) : false;
   $can_access_work_orders = $accs_row && (int)$accs_row['list'] === 1;
@@ -53,11 +53,11 @@ if(isset($_GET['openid']) && (int)$_GET['openid'] > 0) {
 }
 
 // Handle delete
-if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-  if($_SESSION['login_type'] != 5 && $_SESSION['login_type'] != 1) {
+if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5 && gw_num($_SESSION['login_type']) != 1) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Work Orders'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -104,10 +104,10 @@ if(!empty($_SESSION['building_ids']) && is_array($_SESSION['building_ids'])) {
     if((int)$assigned_complex_id > 0) $assigned_complex_ids[] = (int)$assigned_complex_id;
   }
 }
-if(empty($assigned_complex_ids) && $_SESSION['login_type'] != 5) {
+if(empty($assigned_complex_ids) && gw_num($_SESSION['login_type']) != 5) {
   $assigned_complex_result = mysql_query("SELECT assign_complex FROM tbl_add_admin WHERE aid = '" . intval($user_id) . "'", $link);
   if($assigned_complex_result && $assigned_complex_row = mysql_fetch_array($assigned_complex_result)) {
-    foreach(explode(',', $assigned_complex_row['assign_complex']) as $assigned_complex_id) {
+    foreach(gw_explode(',', $assigned_complex_row['assign_complex']) as $assigned_complex_id) {
       if((int)$assigned_complex_id > 0) $assigned_complex_ids[] = (int)$assigned_complex_id;
     }
   }
@@ -133,9 +133,9 @@ if($search_technician) {
 if($search_work_order_type) {
   $where_conditions[] = "wo.work_order_type = '$search_work_order_type'";
 }
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   $where_conditions[] = !empty($assigned_complex_ids)
-    ? "wo.complex_id IN (" . implode(',', array_unique($assigned_complex_ids)) . ")"
+    ? "wo.complex_id IN (" . gw_implode(',', gw_array_unique($assigned_complex_ids)) . ")"
     : "1 = 0";
 }
 if($search_complex_id) $where_conditions[] = "wo.complex_id = $search_complex_id";
@@ -144,7 +144,7 @@ if($search_unit_id) $where_conditions[] = "wo.unit_id = $search_unit_id";
 
 $where_clause = '';
 if(!empty($where_conditions)) {
-  $where_clause = 'WHERE ' . implode(' AND ', $where_conditions);
+  $where_clause = 'WHERE ' . gw_implode(' AND ', $where_conditions);
 }
 ?>
 <style>
@@ -209,15 +209,15 @@ if(!empty($where_conditions)) {
                     <option value="">All Work Orders</option>
                     <?php
                     $work_order_option_where = '';
-                    if($_SESSION['login_type'] != 5) {
+                    if(gw_num($_SESSION['login_type']) != 5) {
                       $work_order_option_where = !empty($assigned_complex_ids)
-                        ? ' WHERE complex_id IN (' . implode(',', array_unique($assigned_complex_ids)) . ')'
+                        ? ' WHERE complex_id IN (' . gw_implode(',', gw_array_unique($assigned_complex_ids)) . ')'
                         : ' WHERE 1 = 0';
                     }
                     $work_order_options = mysql_query("SELECT work_order_no FROM bmms_work_orders" . $work_order_option_where . " ORDER BY work_order_no DESC", $link);
                     while($work_order_option = mysql_fetch_array($work_order_options)) {
                       $selected = ($search_wo_no === $work_order_option['work_order_no']) ? 'selected' : '';
-                      echo '<option value="' . htmlspecialchars($work_order_option['work_order_no']) . '" ' . $selected . '>' . htmlspecialchars($work_order_option['work_order_no']) . '</option>';
+                      echo '<option value="' . gw_htmlspecialchars($work_order_option['work_order_no']) . '" ' . $selected . '>' . gw_htmlspecialchars($work_order_option['work_order_no']) . '</option>';
                     }
                     ?>
                   </select>
@@ -230,14 +230,14 @@ if(!empty($where_conditions)) {
                     <option value="">All Complexes</option>
                     <?php
                     $complex_option_where = '';
-                    if($_SESSION['login_type'] != 5) {
+                    if(gw_num($_SESSION['login_type']) != 5) {
                       $complex_option_where = !empty($assigned_complex_ids)
-                        ? ' WHERE bldid IN (' . implode(',', array_unique($assigned_complex_ids)) . ')'
+                        ? ' WHERE bldid IN (' . gw_implode(',', gw_array_unique($assigned_complex_ids)) . ')'
                         : ' WHERE 1 = 0';
                     }
                     $complex_options = mysql_query("SELECT bldid, name FROM tbl_add_building_info" . $complex_option_where . " ORDER BY name ASC", $link);
                     while($complex_option = mysql_fetch_array($complex_options)) {
-                      echo '<option value="' . (int)$complex_option['bldid'] . '" ' . ($search_complex_id == $complex_option['bldid'] ? 'selected' : '') . '>' . htmlspecialchars($complex_option['name']) . '</option>';
+                      echo '<option value="' . (int)$complex_option['bldid'] . '" ' . (gw_eq($search_complex_id , $complex_option['bldid']) ? 'selected' : '') . '>' . gw_htmlspecialchars($complex_option['name']) . '</option>';
                     }
                     ?>
                   </select>
@@ -251,7 +251,7 @@ if(!empty($where_conditions)) {
                     <?php if($search_complex_id) {
                       $subdivision_options = mysql_query("SELECT bf.building_floor_id, f.floor_no FROM tbl_building_floor bf LEFT JOIN tbl_add_floor f ON f.fid = bf.floor_id WHERE bf.building_id = $search_complex_id ORDER BY f.floor_no ASC", $link);
                       while($subdivision_option = mysql_fetch_array($subdivision_options)) {
-                        echo '<option value="' . (int)$subdivision_option['building_floor_id'] . '" ' . ($search_subdivision_id == $subdivision_option['building_floor_id'] ? 'selected' : '') . '>' . htmlspecialchars($subdivision_option['floor_no']) . '</option>';
+                        echo '<option value="' . (int)$subdivision_option['building_floor_id'] . '" ' . (gw_eq($search_subdivision_id , $subdivision_option['building_floor_id']) ? 'selected' : '') . '>' . gw_htmlspecialchars($subdivision_option['floor_no']) . '</option>';
                       }
                     } ?>
                   </select>
@@ -265,7 +265,7 @@ if(!empty($where_conditions)) {
                     <?php if($search_subdivision_id) {
                       $unit_options = mysql_query("SELECT uid, unit_no FROM tbl_add_unit WHERE building_floor_id = $search_subdivision_id ORDER BY unit_no ASC", $link);
                       while($unit_option = mysql_fetch_array($unit_options)) {
-                        echo '<option value="' . (int)$unit_option['uid'] . '" ' . ($search_unit_id == $unit_option['uid'] ? 'selected' : '') . '>' . htmlspecialchars($unit_option['unit_no']) . '</option>';
+                        echo '<option value="' . (int)$unit_option['uid'] . '" ' . (gw_eq($search_unit_id , $unit_option['uid']) ? 'selected' : '') . '>' . gw_htmlspecialchars($unit_option['unit_no']) . '</option>';
                       }
                     } ?>
                   </select>
@@ -393,20 +393,20 @@ if(!empty($where_conditions)) {
                     }
                     ?>
                     <tr>
-                      <td><?php echo htmlspecialchars($row['work_order_no']); ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['work_order_no']); ?></td>
                       <td>
                         <?php
                         $type_class = ($row['work_order_type'] == 'Auto') ? 'label-info' : 'label-default';
-                        echo '<span class="label ' . $type_class . '">' . htmlspecialchars($row['work_order_type']) . '</span>';
+                        echo '<span class="label ' . $type_class . '">' . gw_htmlspecialchars($row['work_order_type']) . '</span>';
                         ?>
                       </td>
-                      <td><?php echo date('d/m/Y', strtotime($row['date_of_issue'])); ?></td>
-                      <td><?php echo date('d/m/Y', strtotime($row['scheduled_date'])); ?></td>
-                      <td><span class="label <?php echo $priority_class; ?>"><?php echo htmlspecialchars($row['priority']); ?></span></td>
-                      <td><span class="label <?php echo $status_class; ?>"><?php echo htmlspecialchars($row['status']); ?></span></td>
-                      <td><?php echo htmlspecialchars($row['asset_type_name'] . ($row['asset_name'] ? ' - ' . $row['asset_name'] : '')); ?></td>
-                      <td><?php echo htmlspecialchars($row['technician_name']); ?></td>
-                      <td><?php echo htmlspecialchars($row['supervisor_name']); ?></td>
+                      <td><?php echo gw_date('d/m/Y', gw_strtotime($row['date_of_issue'])); ?></td>
+                      <td><?php echo gw_date('d/m/Y', gw_strtotime($row['scheduled_date'])); ?></td>
+                      <td><span class="label <?php echo $priority_class; ?>"><?php echo gw_htmlspecialchars($row['priority']); ?></span></td>
+                      <td><span class="label <?php echo $status_class; ?>"><?php echo gw_htmlspecialchars($row['status']); ?></span></td>
+                      <td><?php echo gw_htmlspecialchars($row['asset_type_name'] . ($row['asset_name'] ? ' - ' . $row['asset_name'] : '')); ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['technician_name']); ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['supervisor_name']); ?></td>
                       <td>
                         <div style="display:flex; gap:5px;">
                           <a class="btn btn-warning btn-sm" data-toggle="tooltip" href="<?php echo WEB_URL;?>bmms/work_order/work_order_bom.php?work_order_id=<?php echo $row['work_order_id']; ?>" data-original-title="BOM"><i class="fa fa-list-alt"></i></a>

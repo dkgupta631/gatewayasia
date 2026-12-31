@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/php_compat.php'; 
 include('config.php');
 session_start();
 
@@ -10,7 +10,7 @@ $employeetype=$_POST['designationfilter'];
 $wherecond ='';
 $htmltosend='';
  if($availdate!=null){
-  $datearray=explode('/',$availdate);
+  $datearray=gw_explode('/',$availdate);
   $availnewdate = $datearray[2].'/'.$datearray[1].'/'.$datearray[0];
  }
 

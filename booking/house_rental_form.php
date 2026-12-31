@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* House Rental Agreement – fill-in page (same flow as the Tenancy Form):
  * fill the template's XX places, Preview the finished agreement, Generate PDF (saves first).
  * Also serves House Rental (Khmer & English): booking/house_rental_ke_form.php sets HR_KE first;
@@ -19,7 +19,7 @@ if (isset($_POST['tf_ajax'])) {
     if (!isset($_SESSION['objLogin'])) { echo json_encode(array('ok' => false, 'error' => 'Your session has expired. Please log in again.')); exit; }
     $ctx = cd_load_context(isset($_POST['checklist_id']) ? $_POST['checklist_id'] : 0, HR_TYPE, $link);
     if (!$ctx) { echo json_encode(array('ok' => false, 'error' => 'Booking not found.')); exit; }
-    $data = array_merge(hr_defaults($ctx), $ctx['saved']);
+    $data = gw_array_merge(hr_defaults($ctx), $ctx['saved']);
     $res = cd_save($ctx, $data, $hr_text_fields,hr_upload_fields(), 'unit_no', $link);
     $out = array('ok' => $res['ok']);
     if ($res['ok']) {
@@ -39,7 +39,7 @@ if (!isset($_SESSION['objLogin'])) { header('Location: ' . WEB_URL . 'logout.php
 $checklist_id = isset($_GET['checklist_id']) ? (int)$_GET['checklist_id'] : 0;
 $ctx = cd_load_context($checklist_id, HR_TYPE, $link);
 if (!$ctx) { echo '<section class="content"><div class="alert alert-danger">Booking not found.</div></section>'; include('../footer.php'); exit; }
-$form = array_merge(hr_defaults($ctx), $ctx['saved']);
+$form = gw_array_merge(hr_defaults($ctx), $ctx['saved']);
 $storage = cd_table_ready($link);
 
 function hri($form, $key, $label, $opts = array()) {

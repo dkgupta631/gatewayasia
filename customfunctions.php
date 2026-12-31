@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/php_compat.php'; 
   function pricelist($type, $condition=null, $priceval=''){
     $pnewarray=array();
     if($type=='building'){
@@ -36,30 +36,30 @@
       $minprice = 0;
       $i=1;
       foreach($pnewarray as $au){
-        if($i==1){
+        if(gw_num($i)==1){
           $minprice = $au;
         }
-        if($au<$minprice){
+        if(gw_rel($au, '<', $minprice)){
           $minprice = $au;
         }
-        if($au>$maxprice){
+        if(gw_rel($au, '>', $maxprice)){
           $maxprice = $au;
         }
         $i++;
       }
-      $calculator = ($maxprice-$minprice)/5;
+      $calculator = (gw_num($maxprice)-gw_num($minprice))/5;
                     $initialamnt = $minprice;
-                    for($a=1;$a<=5;$a++){ 
-                      $finalamount = $initialamnt+$calculator;
+                    for($a=1;gw_num($a)<=5;$a++){ 
+                      $finalamount = gw_num($initialamnt)+gw_num($calculator);
                       $display = '$'.$initialamnt.' - $'.$finalamount;
                       $valdisp = $initialamnt.','.$finalamount;
-                      if($valdisp == $priceval ){ 
+                      if(gw_eq($valdisp , $priceval) ){ 
                         $selctedvar = 'selected'; 
                       }else{
                         $selctedvar ='';
                       }
                       $options.= '<option value="'.$valdisp.'" '.$selctedvar.'>'.$display.'</option>';
-                      $initialamnt = $initialamnt+$calculator;
+                      $initialamnt = gw_num($initialamnt)+gw_num($calculator);
                    }                            
                               
                     return $options;        

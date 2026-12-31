@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include("status.php");
 include("../config.php");
 header("Access-Control-Allow-Origin: *");
@@ -41,7 +41,7 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
         $hs_del_qry = '';
         
         
-        $result = mysql_query("SELECT invd.*, a.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no,tbl_contract.available_credit_limit FROM invoice_details as invd LEFT JOIN invoice as a ON invd.invoice_id = a.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = a.deal_id WHERE a.lead_id=".$lead_id." AND a.status IN (" . implode(',', $inv_stas) . ")".$hs_del_qry.$inv_id_qry.$sts_qry);
+        $result = mysql_query("SELECT invd.*, a.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no,tbl_contract.available_credit_limit FROM invoice_details as invd LEFT JOIN invoice as a ON invd.invoice_id = a.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.invoice_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = a.deal_id WHERE a.lead_id=".$lead_id." AND a.status IN (" . gw_implode(',', $inv_stas) . ")".$hs_del_qry.$inv_id_qry.$sts_qry);
         
         while($row = mysql_fetch_array($result)){
           $data[] =$row;
@@ -49,13 +49,13 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
           
           
           
-          for ($x = 0; $x <= count($data); $x++) {
+          for ($x = 0; gw_num($x) <= gw_count($data); $x++) {
               
               if($data[$x]['invoice_item_type'] == "Utility") {
                     if($data[$x]['invoice_unit']) {
                       $unitutilityv = mysql_query("SELECT tbl_utility_master.*,tbl_unit_utility.* FROM tbl_unit_utility LEFT JOIN tbl_utility_master ON tbl_utility_master.utility_master_id = tbl_unit_utility.utility_mastr_id WHERE tbl_unit_utility.utility_unit_primary_id='".$data[$x]['invoice_unit']."' AND tbl_unit_utility.unit_u_fixed_flag='0'",$link);
                       while($ut_rows = mysql_fetch_array($unitutilityv)){
-                        if($ut_rows['unit_utility_id'] == $data[$x]['invoice_item']) {
+                        if(gw_eq($ut_rows['unit_utility_id'] , $data[$x]['invoice_item'])) {
                           $data[$x]['item'] = $ut_rows['utility_master_name'];
                         }
                       }
@@ -63,7 +63,7 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
                   } else if($data[$x]['invoice_item_type'] == "Payment") {
                       $payment = mysql_query("SELECT tbl_payment_types.* FROM tbl_payment_types",$link);
                       while($rows_pay = mysql_fetch_array($payment)){
-                        if($rows_pay['payment_type_id'] == $data[$x]['invoice_item']) {
+                        if(gw_eq($rows_pay['payment_type_id'] , $data[$x]['invoice_item'])) {
                           $data[$x]['item'] = $rows_pay['type_name'];
                         }
                       }

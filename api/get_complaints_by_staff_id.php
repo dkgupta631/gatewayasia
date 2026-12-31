@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 include("../config.php");
 include(__DIR__ . "/config_secret.php");
@@ -13,7 +13,7 @@ header("Access-Control-Max-Age: 3600");
 header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
 
 function make_safe($variable) {
-   return strip_tags(mysql_real_escape_string(trim($variable)));
+   return strip_tags(mysql_real_escape_string(gw_trim($variable)));
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         die();
     }
 
-    if ($from_date && $to_date && strtotime($to_date) < strtotime($from_date)) {
+    if ($from_date && $to_date && gw_strtotime($to_date) < gw_strtotime($from_date)) {
         $msg = "To date cannot be earlier than from date.";
         http_response_code(400);
         echo api_json([], $msg);

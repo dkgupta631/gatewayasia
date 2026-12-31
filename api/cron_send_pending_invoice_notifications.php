@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include "status.php";
 include "../config.php";
 include "middleware.php";
@@ -10,7 +10,7 @@ header("Access-Control-Max-Age: 3600");
 header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
 
 
-$currentDate = date('Y-m-d');
+$currentDate = gw_date('Y-m-d');
 
 
 $dueDateQuery = "
@@ -33,11 +33,11 @@ $invoicesDueToday = [];
 
 while ($invoice = mysql_fetch_assoc($invoiceResult)) {
     $dueDate = $invoice['invoice_due_date'];
-    $dueInDays = (strtotime($dueDate) - strtotime($currentDate)) / (60 * 60 * 24);
+    $dueInDays = gw_div((gw_strtotime($dueDate) - gw_strtotime($currentDate)) , (60 * 60 * 24));
 
-    if ($dueInDays == 2) {
+    if (gw_num($dueInDays) == 2) {
         $invoicesDueSoon[] = $invoice;
-    } elseif ($dueInDays == 0) {
+    } elseif (gw_num($dueInDays) == 0) {
         $invoicesDueToday[] = $invoice;
     }
 }

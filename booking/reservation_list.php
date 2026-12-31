@@ -1,8 +1,8 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 require_once __DIR__.'/record_deletion.php';
 if(empty($_SESSION['gateway_record_delete_token']))$_SESSION['gateway_record_delete_token']=bin2hex(openssl_random_pseudo_bytes(32));
-if(isset($_SESSION['gateway_record_delete_message'])){echo '<div class="alert alert-info">'.htmlspecialchars($_SESSION['gateway_record_delete_message'],ENT_QUOTES,'UTF-8').'</div>';unset($_SESSION['gateway_record_delete_message']);}
+if(isset($_SESSION['gateway_record_delete_message'])){echo '<div class="alert alert-info">'.gw_htmlspecialchars($_SESSION['gateway_record_delete_message'],ENT_QUOTES,'UTF-8').'</div>';unset($_SESSION['gateway_record_delete_message']);}
 
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -10,10 +10,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division Settings'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -28,12 +28,12 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_floor_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division Settings'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -67,15 +67,15 @@ if(isset($_GET['m']) && $_GET['m'] == 'cancel_error'){
 $reservation_filter_value = '';
 $reservation_status_options = array('active' => 'Active', 'expired' => 'Expired', 'completed' => 'Completed', 'cancel' => 'Cancel');
 $reservation_status_filter = isset($_GET['reservation_status']) && is_string($_GET['reservation_status'])
-    ? strtolower(trim($_GET['reservation_status'])) : '';
+    ? strtolower(gw_trim($_GET['reservation_status'])) : '';
 if (!isset($reservation_status_options[$reservation_status_filter])) {
     $reservation_status_filter = '';
 }
 if (isset($_GET['reservation_type'])) {
-    $reservation_type_value = strtolower(trim($_GET['reservation_type']));
-    if (in_array($reservation_type_value, ['rent', 'rental'])) {
+    $reservation_type_value = strtolower(gw_trim($_GET['reservation_type']));
+    if (gw_in_array($reservation_type_value, ['rent', 'rental'])) {
         $reservation_filter_value = 'Rental';
-    } elseif (in_array($reservation_type_value, ['sale', 'sales', 'deal'])) {
+    } elseif (gw_in_array($reservation_type_value, ['sale', 'sales', 'deal'])) {
         $reservation_filter_value = 'Sales';
     }
 }
@@ -426,11 +426,11 @@ background: transparent !important;
                     if (isset($_SESSION['building_ids']) && !empty($_SESSION['building_ids'])) {
                         $building_ids = $_SESSION['building_ids'];
                         $buildings = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
-                                                  WHERE b.bldid IN (" . implode(',', array_unique($building_ids)) . ") 
+                                                  WHERE b.bldid IN (" . gw_implode(',', gw_array_unique($building_ids)) . ") 
                                                   ORDER BY b.bldid ASC", $link);
                         while ($building = mysql_fetch_array($buildings)) { ?>
                             <option value="<?php echo $building['bldid']; ?>" 
-                                    <?php echo (isset($_GET['building_id']) && $_GET['building_id'] == $building['bldid']) ? 'selected' : ''; ?>>
+                                    <?php echo (isset($_GET['building_id']) && gw_eq($_GET['building_id'] , $building['bldid'])) ? 'selected' : ''; ?>>
                                 <?php echo $building['name']; ?>
                             </option>
                         <?php } 
@@ -489,11 +489,11 @@ $user_id = gw_crm_user_id($link); // staff see their developer's reservations
 $reservation_type_filter = '';
 $has_reservation_type_filter = false;
 if (isset($_GET['reservation_type'])) {
-    $reservation_type = strtolower(trim($_GET['reservation_type']));
-    if (in_array($reservation_type, array('rent', 'rental'), true)) {
+    $reservation_type = strtolower(gw_trim($_GET['reservation_type']));
+    if (gw_in_array($reservation_type, array('rent', 'rental'), true)) {
         $reservation_type_filter = "rental";
         $has_reservation_type_filter = true;
-    } elseif (in_array($reservation_type, array('sale', 'sales', 'deal'), true)) {
+    } elseif (gw_in_array($reservation_type, array('sale', 'sales', 'deal'), true)) {
         $reservation_type_filter = "deal";
         $has_reservation_type_filter = true;
     }
@@ -504,11 +504,11 @@ $reservation_query = "
     FROM reservation 
     WHERE user_id = " . $user_id;
 
-if (isset($_GET['lid']) && is_numeric($_GET['lid'])) {
+if (isset($_GET['lid']) && gw_is_numeric($_GET['lid'])) {
     $lid = intval($_GET['lid']); 
     $reservation_query .= " AND lead_id = " . $lid;
 }
-if (isset($_GET['building_id']) && is_numeric($_GET['building_id'])) {
+if (isset($_GET['building_id']) && gw_is_numeric($_GET['building_id'])) {
     $building_id = intval($_GET['building_id']);
     $reservation_query .= " AND complex = " . $building_id;
 }
@@ -531,8 +531,8 @@ while ($row = mysql_fetch_array($result)) {
             if ($row_checklist = mysql_fetch_array($result_checklist)) {
                 $deal_exists = true;
                 $deal_id = $row_checklist['call_checklist_id'];
-                $year = date('Y', strtotime($row_checklist['added_date']));
-                $prefix = ($row_checklist['direct_lead'] == 1) ? 'DL' : 'LD';
+                $year = gw_date('Y', gw_strtotime($row_checklist['added_date']));
+                $prefix = (gw_num($row_checklist['direct_lead']) == 1) ? 'DL' : 'LD';
                 $modified_id = $prefix . $year . '/' . $deal_id;
                 $deal_link = WEB_URL . 'booking/checklist.php?srh_show_type=Deal&dlid=' . $deal_id;
                 $link_text = 'View Deal (' . $modified_id . ')';
@@ -544,9 +544,9 @@ while ($row = mysql_fetch_array($result)) {
             // The legacy table stores only active/cancelled.  Expired and
             // completed are lifecycle states derived from the end date and
             // converted deal, so historical records do not need rewriting.
-            $today = date('Y-m-d');
+            $today = gw_date('Y-m-d');
             $is_cancelled = strtolower((string)$row['status']) === 'cancelled';
-            $is_expired = !$is_cancelled && !$deal_exists && !empty($row['history_to_date']) && $row['history_to_date'] < $today;
+            $is_expired = !$is_cancelled && !$deal_exists && !empty($row['history_to_date']) && gw_rel($row['history_to_date'] , '<',  $today);
             $is_completed = !$is_cancelled && $deal_exists;
             $can_edit_or_convert = !$is_cancelled && !$is_completed && !$is_expired;
             if ($is_cancelled) {
@@ -563,9 +563,9 @@ while ($row = mysql_fetch_array($result)) {
             }
             $status_class = $is_expired || $is_cancelled ? 'label-danger' : ($is_completed ? 'label-primary' : 'label-success');
             $days_to_expire = null;
-            if ($can_edit_or_convert && !empty($row['history_to_date']) && $row['history_to_date'] !== '0000-00-00' && strtotime($row['history_to_date']) !== false) {
+            if ($can_edit_or_convert && !empty($row['history_to_date']) && $row['history_to_date'] !== '0000-00-00' && gw_strtotime($row['history_to_date']) !== false) {
                 $expiry_date = new DateTime($row['history_to_date']);
-                $days_to_expire = max(0, (int)(new DateTime($today))->diff($expiry_date)->format('%r%a'));
+                $days_to_expire = gw_max(0, (int)(new DateTime($today))->diff($expiry_date)->format('%r%a'));
             }
             ?>
             <tr>
@@ -573,8 +573,8 @@ while ($row = mysql_fetch_array($result)) {
                 <td><?php
 
 
-$year = date('Y', strtotime($row['historydate']));
-$prefix = ($row['direct_lead'] == 1) ? 'DL' : 'LD';
+$year = gw_date('Y', gw_strtotime($row['historydate']));
+$prefix = (gw_num($row['direct_lead']) == 1) ? 'DL' : 'LD';
 
 $modified_leadID = $prefix . $year . '/' . $row['lead_id'];
 
@@ -593,16 +593,16 @@ echo $modified_leadID;
                             $gw_unit_no = (string)$gw_unit_row['unit_no'];
                         }
                     }
-                    echo $gw_unit_no !== '' ? htmlspecialchars($gw_unit_no, ENT_QUOTES, 'UTF-8') : '-';
+                    echo $gw_unit_no !== '' ? gw_htmlspecialchars($gw_unit_no, ENT_QUOTES, 'UTF-8') : '-';
                 ?></td>
-                <td style="text-align:right;white-space:nowrap;"><?php echo (isset($row['rental_amount']) && $row['rental_amount'] !== null && $row['rental_amount'] !== '') ? number_format((float)$row['rental_amount'], 2) : '-'; ?></td>
+                <td style="text-align:right;white-space:nowrap;"><?php echo (isset($row['rental_amount']) && $row['rental_amount'] !== null && $row['rental_amount'] !== '') ? gw_number_format((float)$row['rental_amount'], 2) : '-'; ?></td>
                 <td>
                     <span class="label <?php echo $status_class; ?>"><?php echo $display_status; ?></span>
                     <?php if ($days_to_expire !== null) { ?>
                         <br><small><b>Days to Expire:</b> <?php echo $days_to_expire; ?></small>
                     <?php } ?>
                 </td>
-                <td><?php echo htmlspecialchars((string)$row['remarkhistory'], ENT_QUOTES, 'UTF-8'); ?></td>
+                <td><?php echo gw_htmlspecialchars((string)$row['remarkhistory'], ENT_QUOTES, 'UTF-8'); ?></td>
                 <td >
                     <div style="display:flex;flex-wrap:wrap;gap:4px;">
 <?php /* Delete Reservation removed from the reservations list on request (2026-12-14). Backend: booking/record_deletion.php */ ?>

@@ -1,20 +1,20 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 require_once __DIR__.'/../invoice/exchange_rate_helpers.php';
     include('../config.php');
 
     session_start();
 
     $his_ststs = ['confirmed', 'reserved'];
-    $his_ststs = implode("','", $his_ststs);
+    $his_ststs = gw_implode("','", $his_ststs);
   
     $resulting = mysql_query("SELECT tbl_bill_details.*,tbl_bills.*,tbl_checklist_history.*,tbl_call_checklist.*,tbl_add_unit.unit_no,tbl_add_admin.name as dev_name,tbl_add_building_info.name as complex,tbl_add_floor.floor_no as sub_division FROM tbl_bill_details LEFT JOIN tbl_bills ON tbl_bills.bill_id=tbl_bill_details.bill_id LEFT JOIN tbl_checklist_history ON tbl_checklist_history.checlist_his_id=tbl_bills.conract_id LEFT JOIN tbl_add_unit ON tbl_checklist_history.history_unit=tbl_add_unit.uid LEFT JOIN tbl_call_checklist ON tbl_checklist_history.checklist_forin_id=tbl_call_checklist.call_checklist_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid=tbl_checklist_history.histor_building LEFT JOIN tbl_add_admin ON tbl_add_admin.aid=tbl_add_building_info.ownername LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id=tbl_checklist_history.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id WHERE tbl_bill_details.cron_inv_generate=2 AND tbl_bill_details.issue_date IS NOT NULL AND tbl_checklist_history.history_status IN ('".$his_ststs."')",$link);
     
     while($rowcheck = mysql_fetch_array($resulting)) {
-        $now = date("Y-m-d");
-        $invoice_date = date("Y-m-d");
+        $now = gw_date("Y-m-d");
+        $invoice_date = gw_date("Y-m-d");
         $res_n_code = mysql_query("SELECT * FROM invoice ORDER BY invoice_id DESC LIMIT 1",$link);
         $n_code = mysql_fetch_array($res_n_code);
-        $year = date('Y');
+        $year = gw_date('Y');
         $max_id = "000001";
         $max_st = "INV/";
         $max_st = $max_st.$year.'-';
@@ -22,11 +22,11 @@ require_once __DIR__.'/../invoice/exchange_rate_helpers.php';
         if($n_code) {
             $max = $n_code['invoice_no'];
             if(($max)) {
-                $max_no = substr($max, 9);
-                $max_y = substr($max, 4);
-                $max_yr = explode('-', $max_y);
+                $max_no = gw_substr($max, 9);
+                $max_y = gw_substr($max, 4);
+                $max_yr = gw_explode('-', $max_y);
 
-                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                   $increment = (int)$max_no + 1;
                   $invoice_no = $max_st.sprintf("%06d", $increment);
                 } else {
@@ -51,11 +51,11 @@ require_once __DIR__.'/../invoice/exchange_rate_helpers.php';
                 $max = $n_code['invoice_no'];
                 // echo $max;
                 if(($max_rid) && $max) {
-                    $max_no = substr($max, 9);
-                    $max_y = substr($max, 4);
-                    $max_yr = explode('-', $max_y);
+                    $max_no = gw_substr($max, 9);
+                    $max_y = gw_substr($max, 4);
+                    $max_yr = gw_explode('-', $max_y);
 
-                    if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                    if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                       $increment = (int)$max_rid + 1;
                       $invoice_no = $max_st.sprintf("%06d", $increment);
                     } else {
@@ -93,7 +93,7 @@ require_once __DIR__.'/../invoice/exchange_rate_helpers.php';
         $unit_name = $rowcheck['unit_no'];
         $history_type = $rowcheck['history_type'];
 
-        $invoice_due_date = date('Y-m-d');
+        $invoice_due_date = gw_date('Y-m-d');
         /*if(isset($rowcheck['bill_due_date']) && $rowcheck['bill_due_date']) {
             $invoice_due_date = date('Y-m-d', strtotime($rowcheck['bill_due_date']));
         }*/

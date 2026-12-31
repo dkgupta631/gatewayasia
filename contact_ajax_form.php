@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('config.php');
 
 $error = 0;
@@ -53,7 +53,7 @@ if(isset($_POST['name']) && $_POST['name']) {
             </div>
         </div>';
         // die();
-        $date=date('Y-m-d');
+        $date=gw_date('Y-m-d');
         
         $sql="INSERT INTO `emails`(`email`, `type`, `subject`, `message`, `priority`, `status`, `enquiry`, `created_at`) VALUES ('$email', 'individual', '$subject', '$message', 'low', 'web','$_POST[type]', '$date')"; 
 

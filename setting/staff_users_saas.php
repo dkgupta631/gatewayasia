@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header_saas.php');
 if (!isset($_SESSION['objLogin'])) {
     header("Location: " . WEB_URL . "logout.php");
@@ -41,12 +41,12 @@ $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_i
                 $delinfo = 'none';
                 $addinfo = 'none';
                 $msg = "";
-                if (isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0) {
-                    if ($_SESSION['login_type'] != 5) {
+                if (isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0) {
+                    if (gw_num($_SESSION['login_type']) != 5) {
                         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Staff Users'", $link);
                         if ($accs_row = mysql_fetch_array($accs_qry)) {
                             // print_r($accs_row);die();
-                            if ($accs_row['delete'] == 1) {
+                            if (gw_num($accs_row['delete']) == 1) {
                             } else {
                                 header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                             }
@@ -103,13 +103,13 @@ $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_i
                                     <tbody>
                                     <?php
                                     $result = mysql_query("SELECT * from staff a  order by a.staff_id DESC", $link);
-                                    if ($role_qu['role_id'] == 15) {
+                                    if (gw_num($role_qu['role_id']) == 15) {
                                         $result = mysql_query("SELECT * from staff a where a.user_id='$user_id' order by a.staff_id DESC", $link);
                                     }
 
                                     while ($row = mysql_fetch_array($result)) {
-                                        $phpdate = strtotime($row['created_at']);
-                                        $date = date('d/m/Y H:i:s', $phpdate);
+                                        $phpdate = gw_strtotime($row['created_at']);
+                                        $date = gw_date('d/m/Y H:i:s', $phpdate);
 
                                         $role_name = '------';
 

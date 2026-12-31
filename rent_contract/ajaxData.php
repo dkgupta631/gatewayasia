@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 
 include("../config.php");
@@ -15,7 +15,7 @@ if(!empty($_POST["buildingid"])){
    // $rowCount = $query->num_rows;
     $rowCount = mysql_num_rows($ors);
     //State option list
-    if($rowCount > 0){
+    if(gw_num($rowCount) > 0){
         echo '<option value="">---Floor Name---</option>';
        while($row = mysql_fetch_array($ors)){
             echo '<option value="'.$row['building_floor_id'].'">'.$row['floor_no'].'</option>';
@@ -35,7 +35,7 @@ if(!empty($_POST["buildingid"])){
    // $rowCount = $query->num_rows;
     $rowCount = mysql_num_rows($ors);
     //City option list
-    if($rowCount > 0){
+    if(gw_num($rowCount) > 0){
         echo '<option value="">---Unit Number---</option>';
        while($row = mysql_fetch_array($ors)){
             echo '<option value="'.$row['uid'].'">'.$row['unit_no'].'</option>';

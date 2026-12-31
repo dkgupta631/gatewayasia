@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../config.php');
 
 header('Content-Type: application/json');
@@ -30,7 +30,7 @@ try {
     }
     mysql_free_result($result);
 
-    echo json_encode(['success' => true, 'assets' => $assets, 'count' => count($assets)]);
+    echo json_encode(['success' => true, 'assets' => $assets, 'count' => gw_count($assets)]);
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'message' => 'Error loading assets: ' . $e->getMessage()]);
 }

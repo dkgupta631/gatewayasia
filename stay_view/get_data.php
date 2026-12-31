@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $bldid = $_POST['bldid'];
@@ -32,7 +32,7 @@ while($row = mysql_fetch_assoc($units_status_result)) {
 
 echo json_encode([
     'subdivisions' => $subdivisions_row['subdivisions'],
-    'units' => array_sum($status_counts), // Total units
+    'units' => gw_array_sum($status_counts), // Total units
     'available' => $status_counts['1'],
     'tenanted' => $status_counts['2'],
     'reserved' => $status_counts['4'],

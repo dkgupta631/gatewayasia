@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_visitor.php');
@@ -12,10 +12,10 @@ if(!isset($_SESSION['objLogin'])){
 
 if(isset($_POST['poststage'])){
 
-  $countutility = count($_POST['maincategoryid']);
+  $countutility = gw_count($_POST['maincategoryid']);
 
     
-    for($i=0;$i<$countutility;$i++){
+    for($i=0;gw_rel($i, '<', $countutility);$i++){
       $primary = $_POST['customstagedetailprimary'][$i];
       $historyid = $_POST['histortids'][$i];
       $maincat = $_POST['maincategoryid'][$i];
@@ -334,7 +334,7 @@ if(isset($_POST['poststage'])){
 
 
 
-                                    if($x==1){
+                                    if(gw_num($x)==1){
                                      $previousstagestatus="closed";
                                    }
 
@@ -438,7 +438,7 @@ if(isset($_POST['poststage'])){
                                                    $objection = mysql_query("SELECT tbl_lowerlevel_lead_category.* FROM tbl_lowerlevel_lead_category WHERE tbl_lowerlevel_lead_category.l_cat_type='".$stageadded1['select_type']."'"); 
 
                                                    while($obj11 = mysql_fetch_array($objection)){ ?>
-                                            <option value="<?php echo $obj11['l_cat_id']; ?>" <?php if($obj11['l_cat_id']==$stageadded1['value_1']){echo "selected";} ?>>
+                                            <option value="<?php echo $obj11['l_cat_id']; ?>" <?php if(gw_eq($obj11['l_cat_id'],$stageadded1['value_1'])){echo "selected";} ?>>
                                                         <?php echo $obj11['l_cat_code'].'-'.$obj11['l_cat_name']; ?>
                                                       </option>
                                                     <?php } ?>
@@ -464,7 +464,7 @@ if(isset($_POST['poststage'])){
                 </option>
                 <?php $callpalncount = mysql_query("SELECT COUNT(call_plan_id) AS cntcallplan FROM tbl_call_plan WHERE call_plan_flag_choose='stage' AND call_plan_checklist_id='".$stageadded1['detail_table_id']."' AND (call_plan_status='active' OR call_plan_status='inactive')");  
                                 $stagecalplancnt = mysql_fetch_array($callpalncount); ?>
-                <?php if($stagecalplancnt['cntcallplan']<=0){  ?>
+                <?php if(gw_num($stagecalplancnt['cntcallplan'])<=0){  ?>
                 <option value="closed" <?php if($stageadded1['status']=='closed'){ echo 'selected'; } ?>>
                   Closed
                 </option>
@@ -567,7 +567,7 @@ while($stageadded1 = mysql_fetch_array($stageadded11)){
                                    $leadtype = mysql_query("SELECT tbl_call_plan_type.* FROM tbl_call_plan_type ORDER BY tbl_call_plan_type.type_id DESC"); 
 
                                                           while($lead = mysql_fetch_array($leadtype)){ ?>
-                                      <option value="<?php echo $lead['type_id']; ?>" <?php if($lead['type_id']==$row['call_plan_type']){echo "selected=selected";} ?>>
+                                      <option value="<?php echo $lead['type_id']; ?>" <?php if(gw_eq($lead['type_id'],$row['call_plan_type'])){echo "selected=selected";} ?>>
                                                               <?php echo $lead['type_name']; ?>
                                                             </option>
                                                           <?php } ?>
@@ -730,7 +730,7 @@ while($stageadded1 = mysql_fetch_array($stageadded11)){
                                                                                $leadtype = mysql_query("SELECT tbl_call_plan_type.* FROM tbl_call_plan_type ORDER BY tbl_call_plan_type.type_id DESC"); 
 
                                                                                                       while($lead = mysql_fetch_array($leadtype)){ ?>
-                                                                                  <option value="<?php echo $lead['type_id']; ?>" <?php if($lead['type_id']==$callplans['call_plan_type']){echo "selected=selected";} ?>>
+                                                                                  <option value="<?php echo $lead['type_id']; ?>" <?php if(gw_eq($lead['type_id'],$callplans['call_plan_type'])){echo "selected=selected";} ?>>
                                                                                                           <?php echo $lead['type_name']; ?>
                                                                                                         </option>
                                                                                                       <?php } ?>

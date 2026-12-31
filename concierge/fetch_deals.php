@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 if (isset($_POST['lead_id'])) {
@@ -16,7 +16,7 @@ if (isset($_POST['lead_id'])) {
 
     $output = '<option value="">--Select Deal--</option>';
     while ($row = mysql_fetch_array($sql)) {
-         $year = date('Y', strtotime($row['added_date']));
+         $year = gw_date('Y', gw_strtotime($row['added_date']));
             $formatted_deal_id = 'LD'.$year.'/'.$row['deal_id'];
         $output .= '<option value="'.$row['deal_id'].'">'.$row['deal_name'].' ('.$formatted_deal_id.')</option>';
     }

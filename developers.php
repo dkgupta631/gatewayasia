@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('header.php');
 //include('customfunctions.php');
 /*echo "<pre>";
@@ -6,7 +6,7 @@ print_r($_SESSION);
 die();*/
 error_reporting(0);
 
-if($_SESSION['login_type'] == 15){
+if(gw_num($_SESSION['login_type']) == 15){
    include('footer.php');
    //die(); 
 }else{
@@ -37,10 +37,10 @@ $form_url='';
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -54,23 +54,23 @@ function NewGuid()
 {
     $s = strtoupper(md5(uniqid(rand(), true)));
     $guidText =
-        substr($s, 0, 8) . '-' .
-        substr($s, 8, 4) . '-' .
-        substr($s, 12, 4) . '-' .
-        substr($s, 16, 4) . '-' .
-        substr($s, 20);
+        gw_substr($s, 0, 8) . '-' .
+        gw_substr($s, 8, 4) . '-' .
+        gw_substr($s, 12, 4) . '-' .
+        gw_substr($s, 16, 4) . '-' .
+        gw_substr($s, 20);
     return $guidText;
 }
 
 //for image upload
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -95,11 +95,11 @@ $image_emp = WEB_URL . 'img/no_image.jpg';
 $hval = 0;
 if (isset($_POST['txtAdminName'])) {
     if ($_POST['hdnSpid'] == '0') {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['add'] == 1) {
+                if (gw_num($accs_row['add']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -119,13 +119,13 @@ if (isset($_POST['txtAdminName'])) {
             $numericPart = preg_replace("/[^0-9]/", "", $devCode);
 
             $newNumericPart = (int)$numericPart + 1;
-            $newDevCode = preg_replace("/[0-9]+/", str_pad($newNumericPart, strlen($numericPart), "0", STR_PAD_LEFT), $devCode);
+            $newDevCode = preg_replace("/[0-9]+/", str_pad($newNumericPart, gw_strlen($numericPart), "0", STR_PAD_LEFT), $devCode);
 
         }else{
             $newDevCode = "PMS_DEV#001";
         }
         
-         $propert_ids =implode(',', $_POST['property_ids']);
+         $propert_ids =gw_implode(',', $_POST['property_ids']);
         
 
         //$branch = implode(',',$_POST['ddlBranch']);'".$image_url."'
@@ -189,11 +189,11 @@ if (isset($_POST['txtAdminName'])) {
         mysql_close($link);
         redirectTo(WEB_URL . 'developers.php?m=add');
     } else {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['edit'] == 1) {
+                if (gw_num($accs_row['edit']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -223,7 +223,7 @@ if (isset($_GET['spid']) && $_GET['spid'] != '') {
         $contact = $row['contactno'];
         $address = $row['address'];
         $assign_complex = $row['assign_complex'];
-        $checkArrayValueAssign = explode(',',$assign_complex);
+        $checkArrayValueAssign = gw_explode(',',$assign_complex);
         
         if ($row['profileimage'] != '') {
             $image_emp = WEB_URL . 'img/upload/' . $row['profileimage'];
@@ -670,7 +670,7 @@ border: 2px solid #fff;
                             {
                             ?>
                             
-                              <input style=" color:#fff !important; font-size:13px !important; " type="checkbox" name="property_ids[]" value="<?php echo $crow['bldid']?>"  <?php if(in_array($crow['bldid'],$checkArrayValueAssign))   echo 'checked'; ?>><?php echo $crow['complexname']?> &nbsp; &nbsp;
+                              <input style=" color:#fff !important; font-size:13px !important; " type="checkbox" name="property_ids[]" value="<?php echo $crow['bldid']?>"  <?php if(gw_in_array($crow['bldid'],$checkArrayValueAssign))   echo 'checked'; ?>><?php echo $crow['complexname']?> &nbsp; &nbsp;
                             <?php
                             }
                             ?>
@@ -694,12 +694,12 @@ border: 2px solid #fff;
                 $delinfo = 'none';
                 $addinfo = 'none';
                 $msg = "";
-                if (isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0) {
-                    if ($_SESSION['login_type'] != 5) {
+                if (isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0) {
+                    if (gw_num($_SESSION['login_type']) != 5) {
                         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
                         if ($accs_row = mysql_fetch_array($accs_qry)) {
                             // print_r($accs_row);die();
-                            if ($accs_row['delete'] == 1) {
+                            if (gw_num($accs_row['delete']) == 1) {
                             } else {
                                 redirectTo(WEB_URL . "dashboard.php?ad=acd");
                             }
@@ -788,9 +788,9 @@ WHERE aid=" . $_GET['delid'];
                                         <?php
                                        $result = mysql_query("SELECT *,a.added_date as p_addted_date from tbl_add_admin a  order by a.aid DESC", $link);
                                         while ($row = mysql_fetch_array($result)) {
-                                            $phpdate = strtotime($row['p_addted_date']);
-                                            $date = date('d/m/Y H:i:s', $phpdate);
-                                            $vbranch = explode(',', $row['branch_id']);
+                                            $phpdate = gw_strtotime($row['p_addted_date']);
+                                            $date = gw_date('d/m/Y H:i:s', $phpdate);
+                                            $vbranch = gw_explode(',', $row['branch_id']);
                                             // $row['branch_name'];
                                             ?>
                                             <tr>
@@ -846,7 +846,7 @@ WHERE aid=" . $_GET['delid'];
                                                                                         while ($rowp = mysql_fetch_assoc($getPropertyCodeData)) {
                                                                                            
                                                                                              
-                                                                                            if ($icode > 0) {
+                                                                                            if (gw_num($icode) > 0) {
                                                                                                 echo ', ';
                                                                                             }
                                                                                            // echo $rowp['property_code'];

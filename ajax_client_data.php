@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('config.php');
 $_g_cmplx_qry = "1=1";
 if(!empty($_SESSION['login_type']) && ((int)$_SESSION['login_type'] > 5 || (int)$_SESSION['login_type'] == 1)){
@@ -28,7 +28,7 @@ $i = 1;
 $html = '';
 while($row = mysql_fetch_array($result)){
     $con_type = null;  // Initialize contract type
-    if($row["direct_deal"] == 2){
+    if(gw_num($row["direct_deal"]) == 2){
         $type = "Lead";
         $style = "style=background-color:orange; color:white";
         $report = "----";
@@ -83,7 +83,7 @@ while($row = mysql_fetch_array($result)){
         $html .= '<td>Inactive</td>';
     }
 
-    if($row["direct_deal"] == 2){
+    if(gw_num($row["direct_deal"]) == 2){
         $html .= '<td><a class="btn btn-warning">Lead</a></td>';
     } else {
         $html .= '<td><a class="btn btn-success">Deal</a></td>';
@@ -101,7 +101,7 @@ while($row = mysql_fetch_array($result)){
 
     $html .= '<td>';
     $html .= '<a class="btn btn-warning" data-toggle="tooltip" href="'.WEB_URL.'invoice/document_list.php?lead_id='.$row['call_checklist_id'].'" data-original-title="Documents" target="_blank">Documents</a>';
-    if($row["direct_deal"] != 2) {
+    if(gw_num($row["direct_deal"]) != 2) {
         $html .= '<a class="btn btn-primary" data-toggle="tooltip" href="'.WEB_URL.'booking/booking_list_final.php?checklist_id='.$row['call_checklist_id'].'" data-original-title="View Contract" target="_blank">View Contracts</a>';
         $html .= '<a class="btn btn-primary" data-toggle="tooltip" href="'.WEB_URL.'invoice/invoice_list.php?lead_id='.$row['call_checklist_id'].'" data-original-title="Invoices" target="_blank">Invoices</a>';
         $html .= '<a class="btn btn-success" data-toggle="tooltip" href="'.WEB_URL.'invoice/receipt_list.php?lead_id='.$row['call_checklist_id'].'" data-original-title="Receipts" target="_blank">Receipts</a>';

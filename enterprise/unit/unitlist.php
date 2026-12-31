@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../../php_compat.php'; include('../header.php');
 
 include_once get_lang_path('lang_unit_list.php');
 $user_id = $_SESSION['user_id'];
@@ -11,7 +11,7 @@ $srh_section = '';
 $srh_unit_status = '';
 
 
-if(isset($_GET['duid']) && $_GET['duid'] != '' && $_GET['duid'] > 0){
+if(isset($_GET['duid']) && $_GET['duid'] != '' && gw_num($_GET['duid']) > 0){
   $unit_del_qry = mysql_query("SELECT * FROM tbl_checklist_history where history_unit= '" . (int)$_GET['duid'] . "'",$link);
   if($unit_del_row = mysql_fetch_array($unit_del_qry)){
     $_data['delete_text'] = "This Unit Assign to another Deal, so Can't delete";
@@ -136,7 +136,7 @@ $form_url = EPMS_URL . "unit/unitlist.php";
               
 $result = mysql_query("Select b.name,g.floor_no,u.unit_no,u.uid,gd,sd,at,lt,u.building_floor_id,u.status as unitstatus,u.availability_status as availability_status from tbl_add_unit u inner join tbl_building_floor f on f.building_floor_id = u.building_floor_id inner join tbl_add_floor g on g.fid = f.floor_id inner join tbl_add_building_info b on b.bldid = f.building_id  where u.uid IS NOT NULL".$idgetcondition.$srh_qry.$unit_status_qry. " order by u.uid ASC",$link);
 // echo "Select b.name,g.floor_no,u.unit_no,u.uid,gd,sd,at,lt,u.building_floor_id,u.status as unitstatus,u.availability_status as availability_status from tbl_add_unit u inner join tbl_building_floor f on f.building_floor_id = u.building_floor_id inner join tbl_add_floor g on g.fid = f.floor_id inner join tbl_add_building_info b on b.bldid = f.building_id  where u.uid IS NOT NULL".$idgetcondition.$srh_qry.$unit_status_qry. " order by u.uid ASC";die();
-                if($role_qu['role_id'] == 15){
+                if(gw_num($role_qu['role_id']) == 15){
                     $us = " AND u.user_id='$user_id'";
                     $result = mysql_query("Select b.name,g.floor_no,u.unit_no,u.uid,gd,sd,at,lt,u.building_floor_id,u.status as unitstatus,u.availability_status as availability_status from tbl_add_unit u inner join tbl_building_floor f on f.building_floor_id = u.building_floor_id inner join tbl_add_floor g on g.fid = f.floor_id inner join tbl_add_building_info b on b.bldid = f.building_id  where u.uid IS NOT NULL".$us.$idgetcondition.$srh_qry.$unit_status_qry. " order by u.uid ASC",$link);
 

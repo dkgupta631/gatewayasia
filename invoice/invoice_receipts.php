@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* View Receipts (2026-12-30): every receipt of one invoice, with what is paid and still due,
  * a preview of each receipt and one PDF holding them all (one receipt per page). ?inv_id=<invoice id> */
 include('../header.php');
@@ -24,7 +24,7 @@ $scopes = array(
 $receipt_creator_scope = gateway_document_creator_scope('r', $staff_role);
 
 $invoice_id = isset($_GET['inv_id']) && is_scalar($_GET['inv_id']) ? (int)$_GET['inv_id'] : 0;
-$invoice_result = $invoice_id > 0 ? mysql_query(
+$invoice_result = gw_num($invoice_id) > 0 ? mysql_query(
     "SELECT i.*, u.unit_no FROM invoice i
      LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
      LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(i.invoice_complex,0))
@@ -48,14 +48,14 @@ if ($summary['payments']) {
          FROM receipt r
          LEFT JOIN tbl_add_unit u ON u.uid=r.receipt_unit
          LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(r.receipt_complex,0))
-         WHERE r.receipt_id IN (".implode(',', array_keys($summary['payments'])).") AND ({$scopes['complex']})
+         WHERE r.receipt_id IN (".gw_implode(',', gw_array_keys($summary['payments'])).") AND ({$scopes['complex']})
            AND ($receipt_creator_scope)", $link
     );
     $receipts = array();
     while ($receipt_result && ($receipt = mysql_fetch_assoc($receipt_result))) $receipts[(int)$receipt['receipt_id']] = $receipt;
     $balance = $summary['total'];
     foreach ($summary['payments'] as $receipt_id => $amount) {
-        $balance = round($balance - $amount, 2);
+        $balance = gw_round(gw_num($balance) - gw_num($amount), 2);
         if (!isset($receipts[$receipt_id])) continue;
         $rows[] = array('receipt' => $receipts[$receipt_id], 'amount' => $amount, 'balance' => $balance,
             'document' => gateway_receipt_document($receipts[$receipt_id], $scopes, false, $link));
@@ -123,10 +123,10 @@ gateway_receipt_document_styles();
             <tbody>
             <?php foreach ($rows as $index => $row) { $id = (int)$row['receipt']['receipt_id']; ?>
                 <tr>
-                    <td><?php echo $index + 1; ?></td>
+                    <td><?php echo gw_num($index) + 1; ?></td>
                     <td class="gw-recs-no"><?php echo receipt_view_escape($row['receipt']['receipt_no']); ?></td>
                     <td><?php echo receipt_view_escape(gateway_invoice_format_date($row['receipt']['receipt_date'], 'd-m-Y')); ?></td>
-                    <td><?php echo receipt_view_escape(trim($row['receipt']['receipt_payment_method']) !== '' ? $row['receipt']['receipt_payment_method'] : '-'); ?></td>
+                    <td><?php echo receipt_view_escape(gw_trim($row['receipt']['receipt_payment_method']) !== '' ? $row['receipt']['receipt_payment_method'] : '-'); ?></td>
                     <td class="is-money is-paid"><?php echo receipt_view_money($row['amount']); ?></td>
                     <td class="is-money"><?php echo receipt_view_money($row['balance']); ?></td>
                     <td>
@@ -142,7 +142,7 @@ gateway_receipt_document_styles();
     <div class="gw-recs-pages" id="gateway-receipts-pages">
         <?php foreach ($rows as $index => $row) { $id = (int)$row['receipt']['receipt_id']; ?>
         <div class="gw-recs-item" id="receipt-<?php echo $id; ?>">
-            <p class="gw-recs-caption no-print">Receipt <?php echo ($index + 1).' of '.count($rows).' · '.receipt_view_escape($row['receipt']['receipt_no']); ?></p>
+            <p class="gw-recs-caption no-print">Receipt <?php echo (gw_num($index) + 1).' of '.gw_count($rows).' · '.receipt_view_escape($row['receipt']['receipt_no']); ?></p>
             <?php gateway_receipt_document_render($row['document'], 'gw-rec-page-'.$id); ?>
         </div>
         <?php } ?>

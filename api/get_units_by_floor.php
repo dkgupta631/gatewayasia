@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("../config.php");
 include("middleware.php");
 
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         ];
     }
 
-    if (count($units) > 0) {
+    if (gw_count($units) > 0) {
         echo json_encode($units);
     } else {
         echo json_encode(["message" => "No units found for this floor."]);

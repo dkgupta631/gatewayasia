@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 include('../header.php');
 include('../utility/common.php');
@@ -28,10 +28,10 @@ $rental_unit = $invoice_date = $invoice_details = $remarks = $action_token = $bi
 if(isset($_POST['ddlBillType'])){
 	if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Bill'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['add'] == 1) {      
+		    if(gw_num($accs_row['add']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -42,10 +42,10 @@ if(isset($_POST['ddlBillType'])){
 
 		
 		$in_date = str_replace('/', '-', $_POST['invoice_date']);
-		$invoice_date = date('Y-m-d', strtotime($in_date));
+		$invoice_date = gw_date('Y-m-d', gw_strtotime($in_date));
 		
 		$pay_date = str_replace('/', '-', $_POST['payment_date']);
-		$payment_date = date('Y-m-d', strtotime($pay_date));
+		$payment_date = gw_date('Y-m-d', gw_strtotime($pay_date));
 		
 		$sql = "INSERT INTO tbl_add_bill(bill_type,bill_date,bill_month,bill_year,total_amount,deposit_bank_name,bill_details,branch_id,rental_unit,  invoice_date, invoice_details, remarks, action_token, billing_detail, payment_date, settled_by, payment_status) values('$_POST[ddlBillType]','$_POST[txtBillDate]','$_POST[ddlBillMonth]','$_POST[ddlBillYear]','$_POST[txtTotalAmount]','$_POST[txtDepositBankName]','$_POST[txtBillDetails]','" . $_SESSION['objLogin']['branch_id'] . "','$_POST[rental_unit]','$invoice_date','$_POST[invoice_details]','$_POST[remarks]','$_POST[action_token]','$_POST[billing_detail]','$payment_date','$_POST[settled_by]','$_POST[payment_status]')";
 		mysql_query($sql,$link);
@@ -63,10 +63,10 @@ if(isset($_POST['ddlBillType'])){
 		
 	}	else{
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Bill'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['edit'] == 1) {      
+		    if(gw_num($accs_row['edit']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -82,10 +82,10 @@ if(isset($_POST['ddlBillType'])){
 		}
 		
 		$in_date = str_replace('/', '-', $_POST['invoice_date']);
-		$invoice_date = date('Y-m-d', strtotime($in_date));
+		$invoice_date = gw_date('Y-m-d', gw_strtotime($in_date));
 		
 		$pay_date = str_replace('/', '-', $_POST['payment_date']);
-		$payment_date = date('Y-m-d', strtotime($pay_date));
+		$payment_date = gw_date('Y-m-d', gw_strtotime($pay_date));
 		
 		$sql = "UPDATE `tbl_add_bill` SET `bill_type`='".$_POST['ddlBillType']."',`bill_date`='".$_POST['txtBillDate']."',`bill_month`='".$_POST['ddlBillMonth']."',`bill_year`='".$_POST['ddlBillYear']."',`total_amount`='".$_POST['txtTotalAmount']."',`deposit_bank_name`='".$_POST['txtDepositBankName']."',`bill_details`='".$_POST['txtBillDetails']."',`rental_unit`='".$_POST['rental_unit']."',`invoice_date`='".$invoice_date."',`invoice_details`='".$_POST['invoice_details']."',`remarks`='".$_POST['remarks']."',`action_token`='".$_POST['action_token']."',`billing_detail`='".$_POST['billing_detail']."',`payment_date`='".$payment_date."',`settled_by`='".$_POST['settled_by']."',`payment_status`='".$_POST['payment_status']."' WHERE bill_id='".$_GET['id']."'";
 		mysql_query($sql,$link);
@@ -112,12 +112,12 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 		$button_text = $_data['update_button_text'];
 		$successful_msg = $_data['text_16'];
 		$rental_unit = $_data['rental_unit'];
-		$invoice_date = date('d/m/Y',strtotime($row['invoice_date']));
+		$invoice_date = gw_date('d/m/Y',gw_strtotime($row['invoice_date']));
 		$invoice_details = $_data['invoice_details'];
 		$remarks = $_data['remarks'];
 		$action_token = $_data['action_token'];
 		$billing_detail = $_data['billing_detail'];
-		$payment_date = date('d/m/Y',strtotime($row['payment_date']));
+		$payment_date = gw_date('d/m/Y',gw_strtotime($row['payment_date']));
 		$settled_by = $_data['settled_by'];
 		$payment_status = $_data['payment_status'];
 		$form_url = WEB_URL . "bill/add_bill.php?id=".$_GET['id'];
@@ -141,7 +141,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 		$file_tmp 	=	$files['tmp_name'][$key];
 		$file_type	=	$files['type'][$key];
 
-		if($file_size > 2097152){
+		if(gw_num($file_size) > 2097152){
 			$errors[]='File size must be less than 2 MB';
 		}   
 				
@@ -196,7 +196,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php 
 				  	$result_unit = mysql_query("SELECT * FROM tbl_add_bill_type order by bt_id ASC",$link);
 					while($row_unit = mysql_fetch_array($result_unit)){?>
-              <option <?php if($bill_type == $row_unit['bt_id']){echo 'selected';}?> value="<?php echo $row_unit['bt_id'];?>"><?php echo $row_unit['bill_type'];?></option>
+              <option <?php if(gw_eq($bill_type , $row_unit['bt_id'])){echo 'selected';}?> value="<?php echo $row_unit['bt_id'];?>"><?php echo $row_unit['bill_type'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -211,7 +211,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php 
 				  	$result_unit = mysql_query("SELECT * FROM tbl_add_month_setup order by m_id ASC",$link);
 					while($row_unit = mysql_fetch_array($result_unit)){?>
-              <option <?php if($bill_month == $row_unit['m_id']){echo 'selected';}?> value="<?php echo $row_unit['m_id'];?>"><?php echo $row_unit['month_name'];?></option>
+              <option <?php if(gw_eq($bill_month , $row_unit['m_id'])){echo 'selected';}?> value="<?php echo $row_unit['m_id'];?>"><?php echo $row_unit['month_name'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -222,7 +222,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php 
 				  	$result_unit = mysql_query("SELECT * FROM tbl_add_year_setup order by y_id ASC",$link);
 					while($row_unit = mysql_fetch_array($result_unit)){?>
-              <option <?php if($bill_year == $row_unit['y_id']){echo 'selected';}?> value="<?php echo $row_unit['y_id'];?>"><?php echo $row_unit['xyear'];?></option>
+              <option <?php if(gw_eq($bill_year , $row_unit['y_id'])){echo 'selected';}?> value="<?php echo $row_unit['y_id'];?>"><?php echo $row_unit['xyear'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -292,7 +292,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             <label for="settled_by">Settled by :</label>
 			<select name="settled_by" class="form-control">
 				<?php foreach($settled_by_values as $settled): ?>
-					<option value="<?= $settled ?>" <?php if($settled == $settled_by) echo 'selected'; ?>><?= $settled ?></option>
+					<option value="<?= $settled ?>" <?php if(gw_eq($settled , $settled_by)) echo 'selected'; ?>><?= $settled ?></option>
 				<?php endforeach; ?>
 			</select>
           </div>
@@ -302,7 +302,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             <label for="payment_status">Payment Status :</label>
 			<select name="payment_status" class="form-control">
 				<?php foreach($payment_status_values as $payment): ?>
-					<option value="<?= $payment ?>" <?php if($payment == $payment_status) echo 'selected'; ?>><?= ucwords($payment) ?></option>
+					<option value="<?= $payment ?>" <?php if(gw_eq($payment , $payment_status)) echo 'selected'; ?>><?= ucwords($payment) ?></option>
 				<?php endforeach; ?>
 			</select>
           </div>

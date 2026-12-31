@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -13,7 +13,7 @@ if (empty($_SESSION['objLogin'])) {
 }
 
 $invoiceId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-if ($invoiceId <= 0) {
+if (gw_num($invoiceId) <= 0) {
     http_response_code(400);
     echo json_encode(array('success' => false, 'message' => 'Invalid invoice.'));
     exit;

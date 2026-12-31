@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 require_once __DIR__.'/invoice_vat_helpers.php';
@@ -17,7 +17,7 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "invoice/add_invoice.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $created_user_type = 0;
 $created_user = 0;
@@ -38,18 +38,18 @@ $ldy_id = 0;
 $invoice_ref_no = 0;
 $deal_id = 0;
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = $_GET['lead_id'];
 }
 
-if(isset($_GET['ldy_id']) && $_GET['ldy_id'] != '' && $_GET['ldy_id'] > 0){
+if(isset($_GET['ldy_id']) && $_GET['ldy_id'] != '' && gw_num($_GET['ldy_id']) > 0){
     $ldy_id = $_GET['ldy_id'];
 }
 
 $invoice_id='';
 $invoice_contact_no='';
-$invoice_date=date("Y-m-d");
-$invoice_due_date=date("Y-m-d");
+$invoice_date=gw_date("Y-m-d");
+$invoice_due_date=gw_date("Y-m-d");
 $invoice_vat='No';
 $invoice_developer='';
 $invoice_customer_name='';
@@ -92,7 +92,7 @@ if(isset($_POST['lead_id'])){
     // print_r($_POST);
     // die();
     if(isset($_POST['invoice_date']) && $_POST['invoice_date']) {
-      $_POST['invoice_date'] = date('Y-m-d', strtotime($_POST['invoice_date']));
+      $_POST['invoice_date'] = gw_date('Y-m-d', gw_strtotime($_POST['invoice_date']));
     } elseif ($is_new_invoice) {
       $_POST['invoice_date'] = gateway_invoice_business_date($link);
     } else {
@@ -101,13 +101,13 @@ if(isset($_POST['lead_id'])){
 
     // Due date is always one week after the invoice (issue) date (2026-12-23); it is not typed in.
     if (isset($_POST['invoice_date'])) {
-      $_POST['invoice_due_date'] = date('Y-m-d', strtotime($_POST['invoice_date'] . ' +7 days'));
+      $_POST['invoice_due_date'] = gw_date('Y-m-d', gw_strtotime($_POST['invoice_date'] . ' +7 days'));
     } else {
       unset($_POST['invoice_due_date']);
     }
 
     if(isset($_POST['invoice_billing_period_start']) && $_POST['invoice_billing_period_start']) {
-      $_POST['invoice_billing_period_start'] = date('Y-m-d', strtotime($_POST['invoice_billing_period_start']));
+      $_POST['invoice_billing_period_start'] = gw_date('Y-m-d', gw_strtotime($_POST['invoice_billing_period_start']));
     } elseif ($is_new_invoice) {
       $_POST['invoice_billing_period_start'] = gateway_invoice_business_date($link);
     } else {
@@ -115,7 +115,7 @@ if(isset($_POST['lead_id'])){
     }
 
     if(isset($_POST['invoice_billing_period_end']) && $_POST['invoice_billing_period_end']) {
-      $_POST['invoice_billing_period_end'] = date('Y-m-d', strtotime($_POST['invoice_billing_period_end']));
+      $_POST['invoice_billing_period_end'] = gw_date('Y-m-d', gw_strtotime($_POST['invoice_billing_period_end']));
     } elseif ($is_new_invoice) {
       $_POST['invoice_billing_period_end'] = gateway_invoice_business_date($link);
     } else {
@@ -163,7 +163,7 @@ if(isset($_POST['lead_id'])){
     $query = mysql_query("SELECT * from prefix_settings a where a.menu_name= 'invoice' AND a.uid= '".$user_id."'",$link); 
     $p_data = mysql_fetch_array($query);
     
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = $p_data ? $p_data['scode'] : "000001";
     $max_st = $p_data ? $p_data['prefix'] .'/' :  "INV/";
     $max_st = $max_st.$year.'-';
@@ -171,11 +171,11 @@ if(isset($_POST['lead_id'])){
         $max = $n_code['invoice_no'];
         // echo $max;
         if(($max)) {
-            $max_no = substr($max, 9);
-            $max_y = substr($max, 4);
-            $max_yr = explode('-', $max_y);
+            $max_no = gw_substr($max, 9);
+            $max_y = gw_substr($max, 4);
+            $max_yr = gw_explode('-', $max_y);
 
-            if(isset($max_yr[0]) && $year == $max_yr[0]) {
+            if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
               $increment = (int)$max_no + 1;
               $invoice_no = $max_st.sprintf("%06d", $increment);
             } else {
@@ -201,11 +201,11 @@ if(isset($_POST['lead_id'])){
             $max = $n_code['invoice_no'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = substr($max, 9);
-                $max_y = substr($max, 4);
-                $max_yr = explode('-', $max_y);
+                $max_no = gw_substr($max, 9);
+                $max_y = gw_substr($max, 4);
+                $max_yr = gw_explode('-', $max_y);
 
-                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                   $increment = (int)$max_rid + 1;
                   $invoice_no = $max_st.sprintf("%06d", $increment);
                 } else {
@@ -225,7 +225,7 @@ if(isset($_POST['lead_id'])){
             $last_id = mysql_insert_id();
             gateway_capture_invoice_rate($last_id,$link);    
           
-            $inv_all_item=count($_POST['invoice_item_type']);
+            $inv_all_item=gw_count($_POST['invoice_item_type']);
             $ii_date=$_POST['invoice_item_date'];
             $ii_type=$_POST['invoice_item_type'];
             $ii_item=$_POST['invoice_item'];
@@ -239,10 +239,10 @@ if(isset($_POST['lead_id'])){
 
             $dets = '';
                   
-            for($i=0;$i<$inv_all_item;$i++) {
+            for($i=0;gw_rel($i, '<', $inv_all_item);$i++) {
                 if($_POST['invoice_item_type'][$i]!='') {  
                     if(isset($ii_date[$i]) && $ii_date[$i]) {
-                      $ii_date[$i] = date('Y-m-d', strtotime($ii_date[$i]));
+                      $ii_date[$i] = gw_date('Y-m-d', gw_strtotime($ii_date[$i]));
                     } else {
                       $ii_date[$i] = gateway_invoice_business_date($link);
                     }
@@ -280,13 +280,13 @@ if(isset($_POST['lead_id'])){
                     }
 
                     $dets = '<tr>
-                      <td style="border: 1px solid;"> '.date('d-m-Y', strtotime($ii_date[$i])).'</td>
+                      <td style="border: 1px solid;"> '.gw_date('d-m-Y', gw_strtotime($ii_date[$i])).'</td>
                       <td style="border: 1px solid;"> '.$ii_type[$i].'</td>
                       <td style="border: 1px solid;"> '.$itm_nme.'</td>
                       <td style="border: 1px solid;"> '.$ii_desc[$i].'</td>
                       <td style="border: 1px solid;"> '.$ii_unit[$i].'</td>
-                      <td style="border: 1px solid;">$ '.round($ii_rate[$i], 2).'</td>
-                      <td style="border: 1px solid;">$ '.round($ii_total[$i], 2).'</td>
+                      <td style="border: 1px solid;">$ '.gw_round($ii_rate[$i], 2).'</td>
+                      <td style="border: 1px solid;">$ '.gw_round($ii_total[$i], 2).'</td>
                     </tr>';
                 }  
             }
@@ -320,7 +320,7 @@ if(isset($_POST['lead_id'])){
                       <h4 style="color: white;margin-top: 0px;">'.$hd_ln.'</h4>
 
                       <p>Invoice #  : '.$_POST['invoice_no'].'</p>
-                      <p>Issue Date  : '.date('d-m-Y', strtotime($_POST['invoice_date'])).'</p>
+                      <p>Issue Date  : '.gw_date('d-m-Y', gw_strtotime($_POST['invoice_date'])).'</p>
                       <p>Tenant Name : '.$_POST['invoice_customer_name'].'</p>
                       <p>Premises  : '.$_POST['complex'].'</p>
                       <p>Unit number  : '.$_POST['unit_name'].'</p>
@@ -345,17 +345,17 @@ if(isset($_POST['lead_id'])){
                             '.$dets.'
                             <tr>
                               <td colspan="6" align="right">'.($inclusive_vat ? 'Sub Total (including VAT)' : 'Sub Total').' :</td>
-                              <td style="border: 1px solid;">$ '.round($_POST[$inclusive_vat ? 'invoice_net_total' : 'invoice_sub_total'], 2).'</td>
+                              <td style="border: 1px solid;">$ '.gw_round($_POST[$inclusive_vat ? 'invoice_net_total' : 'invoice_sub_total'], 2).'</td>
                             </tr>
 
                             <tr>
                               <td colspan="6" align="right">'.($inclusive_vat ? 'VAT included' : 'Tax').' :</td>
-                              <td style="border: 1px solid;">$ '.round($_POST['invoice_tax'], 2).'</td>
+                              <td style="border: 1px solid;">$ '.gw_round($_POST['invoice_tax'], 2).'</td>
                             </tr>
 
                             <tr>
                               <td colspan="6" align="right">Net Total :</td>
-                              <td style="border: 1px solid;">$ '.round($_POST['invoice_net_total'], 2).'</td>
+                              <td style="border: 1px solid;">$ '.gw_round($_POST['invoice_net_total'], 2).'</td>
                             </tr>
                         </tbody>
                       </table>
@@ -403,7 +403,7 @@ if(isset($_POST['lead_id'])){
     } catch (Exception $error) {
         if ($transaction) mysql_query('ROLLBACK', $link);
         http_response_code($error instanceof InvalidArgumentException ? 422 : 500);
-        echo '<div class="alert alert-danger">'.htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8').'</div>';
+        echo '<div class="alert alert-danger">'.gw_htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8').'</div>';
         include('../footer.php');
         exit;
     }
@@ -486,18 +486,18 @@ if(isset($_GET['id']) && $_GET['id']){
     }
 
     // Fallback: if display vars are still empty, resolve them directly from invoice IDs
-    if (empty($complex) && $invoice_complex > 0) {
+    if (empty($complex) && gw_num($invoice_complex) > 0) {
         $fb_bld = mysql_fetch_array(mysql_query("SELECT b.name as bname, a.name as aname FROM tbl_add_building_info b LEFT JOIN tbl_add_admin a ON a.aid = b.ownername WHERE b.bldid='" . (int)$invoice_complex . "' LIMIT 1", $link));
         if ($fb_bld) {
             $complex = $fb_bld['bname'];
             if (empty($invoice_owner)) $invoice_owner = $fb_bld['aname'];
         }
     }
-    if (empty($unit_name) && $invoice_unit > 0) {
+    if (empty($unit_name) && gw_num($invoice_unit) > 0) {
         $fb_unit = mysql_fetch_array(mysql_query("SELECT unit_no FROM tbl_add_unit WHERE uid='" . (int)$invoice_unit . "' LIMIT 1", $link));
         if ($fb_unit) $unit_name = $fb_unit['unit_no'];
     }
-    if (empty($sub_division) && $invoice_sub_division > 0) {
+    if (empty($sub_division) && gw_num($invoice_sub_division) > 0) {
         $fb_floor = mysql_fetch_array(mysql_query("SELECT f.floor_no FROM tbl_building_floor bf LEFT JOIN tbl_add_floor f ON f.fid = bf.floor_id WHERE bf.building_floor_id='" . (int)$invoice_sub_division . "' LIMIT 1", $link));
         if ($fb_floor) $sub_division = $fb_floor['floor_no'];
     }
@@ -509,10 +509,10 @@ if(isset($_GET['id']) && $_GET['id']){
     $receipt_amount = 0.00;
     $inv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$rowcheck[invoice_id]'");
     while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
-        $receipt_amount = $receipt_amount + $inv_all_row['amount_paid'];
+        $receipt_amount = gw_num($receipt_amount) + gw_num($inv_all_row['amount_paid']);
     }
 
-    $balance_amount  = $invoice_net_total - $receipt_amount;
+    $balance_amount  = gw_num($invoice_net_total) - gw_num($receipt_amount);
 } else {
     $res_n_code = mysql_query("SELECT * FROM invoice ORDER BY invoice_id DESC LIMIT 1",$link);
     $n_code = mysql_fetch_array($res_n_code);
@@ -523,7 +523,7 @@ if(isset($_GET['id']) && $_GET['id']){
     $query = mysql_query("SELECT * from prefix_settings a where a.menu_name= 'invoice' AND a.uid= '".$user_id."'",$link); 
     $p_data = mysql_fetch_array($query);
     
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = $p_data ? $p_data['scode'] : "000001";
     $max_st = $p_data ? $p_data['prefix'] .'/' :  "INV/";
     $max_st = $max_st.$year.'-';
@@ -531,11 +531,11 @@ if(isset($_GET['id']) && $_GET['id']){
         $max = $n_code['invoice_no'];
         // echo $max;
         if(($max)) {
-            $max_no = substr($max, 9);
-            $max_y = substr($max, 4);
-            $max_yr = explode('-', $max_y);
+            $max_no = gw_substr($max, 9);
+            $max_y = gw_substr($max, 4);
+            $max_yr = gw_explode('-', $max_y);
 
-            if(isset($max_yr[0]) && $year == $max_yr[0]) {
+            if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
               $increment = (int)$max_no + 1;
               $invoice_no = $max_st.sprintf("%06d", $increment);
             } else {
@@ -561,11 +561,11 @@ if(isset($_GET['id']) && $_GET['id']){
             $max = $n_code['invoice_no'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = substr($max, 9);
-                $max_y = substr($max, 4);
-                $max_yr = explode('-', $max_y);
+                $max_no = gw_substr($max, 9);
+                $max_y = gw_substr($max, 4);
+                $max_yr = gw_explode('-', $max_y);
 
-                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                   $increment = (int)$max_rid + 1;
                   $invoice_no = $max_st.sprintf("%06d", $increment);
                 } else {
@@ -601,7 +601,7 @@ if(isset($_GET['id']) && $_GET['id']){
         $deal_query_conditions[] = "tbl_checklist_history.checlist_his_id = " . (int)$_GET['id'];
     }
 
-    $deal_where_sql = !empty($deal_query_conditions) ? "(" . implode(" OR ", $deal_query_conditions) . ")" : "tbl_checklist_history.checklist_forin_id='$lead_id'";
+    $deal_where_sql = !empty($deal_query_conditions) ? "(" . gw_implode(" OR ", $deal_query_conditions) . ")" : "tbl_checklist_history.checklist_forin_id='$lead_id'";
 
     $result_deal = mysql_query("SELECT tbl_checklist_history.*,tbl_call_checklist.*,tbl_add_unit.unit_no,tbl_add_admin.name as dev_name,biller_profiles.biller_profile_id as dev_id,tbl_add_building_info.name as complex,tbl_add_floor.floor_no as sub_division, COALESCE(tbl_add_unit.building_id, NULLIF(contract_unit_history.complex, 0), tbl_checklist_history.histor_building) as invoice_complex, COALESCE(tbl_add_unit.building_floor_id, NULLIF(contract_unit_history.sub_division, 0), tbl_checklist_history.history_floor) as invoice_sub_division, COALESCE(tbl_add_unit.uid, NULLIF(tbl_contract.contract_entity_id, 0), tbl_checklist_history.history_unit) as invoice_unit, COALESCE(tbl_contract.contract_type, tbl_checklist_history.history_type) as history_type FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id=tbl_checklist_history.checlist_his_id LEFT JOIN tbl_call_checklist ON tbl_checklist_history.checklist_forin_id=tbl_call_checklist.call_checklist_id LEFT JOIN contract_unit_history ON contract_unit_history.cuh_id=(SELECT MAX(cuh_lookup.cuh_id) FROM contract_unit_history cuh_lookup WHERE cuh_lookup.contract_id=tbl_contract.contract_id) LEFT JOIN tbl_add_unit ON tbl_add_unit.uid=COALESCE(NULLIF(contract_unit_history.unit, 0), NULLIF(tbl_contract.contract_entity_id, 0), NULLIF(tbl_checklist_history.history_unit, 0)) LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid=COALESCE(tbl_add_unit.building_id, NULLIF(contract_unit_history.complex, 0), tbl_checklist_history.histor_building) LEFT JOIN tbl_add_admin ON tbl_add_admin.aid=tbl_add_building_info.ownername LEFT JOIN biller_profiles ON biller_profiles.developer_id=tbl_add_admin.aid LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id=COALESCE(tbl_add_unit.building_floor_id, NULLIF(contract_unit_history.sub_division, 0), tbl_checklist_history.history_floor) LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id WHERE " . $deal_where_sql . " ORDER BY tbl_checklist_history.checlist_his_id DESC LIMIT 1",$link);
 
@@ -681,7 +681,7 @@ if(isset($_GET['id']) && $_GET['id']){
     foreach($invoice_unit_biller_profiles as $invoice_unit_biller_profile_row) {
         $invoice_unit_profile_ids[] = (int)$invoice_unit_biller_profile_row['biller_profile_id'];
     }
-    if ($invoice_id && !in_array((int)$invoice_developer, $invoice_unit_profile_ids, true)) {
+    if ($invoice_id && !gw_in_array((int)$invoice_developer, $invoice_unit_profile_ids, true)) {
         $recorded_biller = gateway_saved_invoice_biller((int)$invoice_developer, 0, '', $link);
         if ($recorded_biller) $invoice_unit_biller_profiles[] = $recorded_biller;
     }
@@ -690,7 +690,7 @@ if(isset($_GET['id']) && $_GET['id']){
     }
     if (!$invoice_id) {
         $preferred_invoice_biller_profile = gateway_unit_biller_profile((int)$invoice_unit, $invoice_sale_type, $link);
-        if($preferred_invoice_biller_profile && in_array((int)$preferred_invoice_biller_profile['biller_profile_id'], $invoice_unit_profile_ids, true)) {
+        if($preferred_invoice_biller_profile && gw_in_array((int)$preferred_invoice_biller_profile['biller_profile_id'], $invoice_unit_profile_ids, true)) {
             $invoice_developer = (int)$preferred_invoice_biller_profile['biller_profile_id'];
         }
     }
@@ -802,34 +802,34 @@ if(isset($_GET['id']) && $_GET['id']){
         
 <?php
 /* Edit/new invoice form (2026-12-28): one navy palette taken from the Generate Invoice button, and every item line editable. */
-function gw_inv_e($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+function gw_inv_e($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
 
 // Item names per type. Auto Invoice saves "Utility" lines with an id from the payment types, so both lists are offered there.
 $gw_item_options = array('Utility' => array(), 'Payment' => array(), 'Laundry' => array());
 $gw_items = mysql_query("SELECT u.unit_utility_id AS id, m.utility_master_name AS name FROM tbl_unit_utility u
     JOIN tbl_utility_master m ON m.utility_master_id=u.utility_mastr_id
     WHERE u.utility_unit_primary_id=".(int)$invoice_unit." AND u.unit_u_fixed_flag='0'", $link);
-while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Utility'][(int)$gw_item['id']] = trim($gw_item['name']);
+while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Utility'][(int)$gw_item['id']] = gw_trim($gw_item['name']);
 $gw_items = mysql_query("SELECT payment_type_id AS id, type_name AS name FROM tbl_payment_types ORDER BY type_name", $link);
-while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Payment'][(int)$gw_item['id']] = trim($gw_item['name']);
-$gw_item_options['Utility'] += $gw_item_options['Payment'];
+while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Payment'][(int)$gw_item['id']] = gw_trim($gw_item['name']);
+$gw_item_options['Utility'] = gw_num($gw_item_options['Utility']) + gw_num( $gw_item_options['Payment']);
 $gw_items = mysql_query("SELECT ldy_itm_id AS id, ldy_itm_name AS name FROM ldy_items_table ORDER BY ldy_itm_name", $link);
-while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Laundry'][(int)$gw_item['id']] = trim($gw_item['name']);
+while ($gw_items && ($gw_item = mysql_fetch_assoc($gw_items))) $gw_item_options['Laundry'][(int)$gw_item['id']] = gw_trim($gw_item['name']);
 
 /* One item line; $line = null gives the empty line used by "Add Item". */
 function gw_inv_item_row($line, $options, $today) {
     $id = $line ? (int)$line['invoice_detail_id'] : '';
-    $date = !$line ? $today : (!empty($line['invoice_item_date']) && $line['invoice_item_date'] !== '0000-00-00' ? date('Y-m-d', strtotime($line['invoice_item_date'])) : '');
+    $date = !$line ? $today : (!empty($line['invoice_item_date']) && $line['invoice_item_date'] !== '0000-00-00' ? gw_date('Y-m-d', gw_strtotime($line['invoice_item_date'])) : '');
     $type = $line ? (string)$line['invoice_item_type'] : '';
     $item = $line ? (int)$line['invoice_item'] : 0;
     $list = isset($options[$type]) ? $options[$type] : array();
     if ($item && !isset($list[$item])) $list[$item] = 'Item #'.$item.' (not in list)';
-    $types = array_keys($options);
-    if ($type !== '' && !in_array($type, $types, true)) $types[] = $type;
+    $types = gw_array_keys($options);
+    if ($type !== '' && !gw_in_array($type, $types, true)) $types[] = $type;
     $rate = '';
     if ($line && $line['invoice_item_rate'] !== null) {
-        $rate = rtrim(number_format((float)$line['invoice_item_rate'], 6, '.', ''), '0');
-        $rate = strlen(substr($rate, strpos($rate, '.') + 1)) < 2 ? number_format((float)$rate, 2, '.', '') : $rate;
+        $rate = rtrim(gw_number_format((float)$line['invoice_item_rate'], 6, '.', ''), '0');
+        $rate = gw_strlen(gw_substr($rate, gw_num(gw_strpos($rate, '.')) + 1)) < 2 ? gw_number_format((float)$rate, 2, '.', '') : $rate;
     }
     ?>
     <tr class="gw-inv-line">
@@ -839,7 +839,7 @@ function gw_inv_item_row($line, $options, $today) {
         <td data-label="Description"><textarea class="gj_inv_itm_desc" name="invoice_item_desc[]" rows="1" placeholder="Shown on the invoice" aria-label="Description"><?php echo "\n".gw_inv_e($line ? $line['invoice_item_desc'] : ''); ?></textarea></td>
         <td data-label="Units"><input type="number" step="any" class="gj_inv_itm_unit" name="invoice_item_unit[]" value="<?php echo $line ? gw_inv_e($line['invoice_item_unit']) : '1'; ?>" aria-label="Units"></td>
         <td data-label="Rate"><input type="number" step="any" class="gj_inv_itm_rate" name="invoice_item_rate[]" value="<?php echo $rate; ?>" placeholder="0.00" aria-label="Rate"></td>
-        <td data-label="Total"><input type="text" readonly tabindex="-1" class="gj_inv_itm_total" name="invoice_item_total[]" value="<?php echo $line ? number_format((float)$line['invoice_item_total'], 2, '.', '') : '0.00'; ?>" aria-label="Line total"></td>
+        <td data-label="Total"><input type="text" readonly tabindex="-1" class="gj_inv_itm_total" name="invoice_item_total[]" value="<?php echo $line ? gw_number_format((float)$line['invoice_item_total'], 2, '.', '') : '0.00'; ?>" aria-label="Line total"></td>
         <td class="gw-inv-del"><button type="button" class="gj_inv_itm_del" title="Remove item" aria-label="Remove item"><i class="fa fa-trash-o"></i></button></td>
     </tr>
     <?php
@@ -920,7 +920,7 @@ $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 
                             <select name="invoice_vat" id="invoice_vat">
                                 <option value="No" data-id="0" data-rate="0">No Tax</option>
                                 <?php foreach ($gw_vats as $gw_vat) { ?>
-                                    <option value="<?php echo gw_inv_e($gw_vat['tax_name']); ?>" data-id="<?php echo (int)$gw_vat['id']; ?>" data-rate="<?php echo gw_inv_e($gw_vat['tax_rate']); ?>"<?php echo $invoice_vat == $gw_vat['tax_name'] ? ' selected' : ''; ?>><?php echo gw_inv_e($gw_vat['tax_name']); ?></option>
+                                    <option value="<?php echo gw_inv_e($gw_vat['tax_name']); ?>" data-id="<?php echo (int)$gw_vat['id']; ?>" data-rate="<?php echo gw_inv_e($gw_vat['tax_rate']); ?>"<?php echo gw_eq($invoice_vat , $gw_vat['tax_name']) ? ' selected' : ''; ?>><?php echo gw_inv_e($gw_vat['tax_name']); ?></option>
                                 <?php } ?>
                             </select>
                             <p class="gateway-vat-included" style="display:none;"><span class="gw_included_vat_rate">10</span>% VAT included</p>
@@ -945,18 +945,18 @@ $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 
                     <section class="gw-inv-card">
                         <header class="gw-inv-head"><i class="fa fa-user"></i><h3>Customer</h3></header>
                         <dl class="gw-inv-body">
-                            <div><dt>Name</dt><dd><?php echo gw_inv_e(trim($invoice_customer_name)) ?: '-'; ?></dd></div>
-                            <div><dt>Address</dt><dd><?php echo gw_inv_e(trim($invoice_customer_address)) ?: '-'; ?></dd></div>
-                            <div><dt>Contact No</dt><dd><?php echo gw_inv_e(trim($invoice_customer_contact)) ?: '-'; ?></dd></div>
+                            <div><dt>Name</dt><dd><?php echo gw_inv_e(gw_trim($invoice_customer_name)) ?: '-'; ?></dd></div>
+                            <div><dt>Address</dt><dd><?php echo gw_inv_e(gw_trim($invoice_customer_address)) ?: '-'; ?></dd></div>
+                            <div><dt>Contact No</dt><dd><?php echo gw_inv_e(gw_trim($invoice_customer_contact)) ?: '-'; ?></dd></div>
                         </dl>
                     </section>
                     <section class="gw-inv-card">
                         <header class="gw-inv-head"><i class="fa fa-building-o"></i><h3>Property</h3></header>
                         <dl class="gw-inv-body">
-                            <div><dt>Complex</dt><dd><?php echo gw_inv_e(trim($complex)) ?: '-'; ?></dd></div>
-                            <div><dt>Sub Division</dt><dd><?php echo gw_inv_e(trim($sub_division)) ?: '-'; ?></dd></div>
-                            <div><dt>Unit</dt><dd><?php echo gw_inv_e(trim($unit_name)) ?: '-'; ?></dd></div>
-                            <div><dt>Owner Name</dt><dd><?php echo gw_inv_e(trim($invoice_owner)) ?: '-'; ?></dd></div>
+                            <div><dt>Complex</dt><dd><?php echo gw_inv_e(gw_trim($complex)) ?: '-'; ?></dd></div>
+                            <div><dt>Sub Division</dt><dd><?php echo gw_inv_e(gw_trim($sub_division)) ?: '-'; ?></dd></div>
+                            <div><dt>Unit</dt><dd><?php echo gw_inv_e(gw_trim($unit_name)) ?: '-'; ?></dd></div>
+                            <div><dt>Owner Name</dt><dd><?php echo gw_inv_e(gw_trim($invoice_owner)) ?: '-'; ?></dd></div>
                         </dl>
                     </section>
                     <section class="gw-inv-card">
@@ -980,9 +980,9 @@ $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 
                     <div class="gw-inv-totals">
                         <p><span class="gj_invoice_subtotal_label">Total</span><b class="gj_ii_subtot"><?php echo gw_inv_e($invoice_sub_total); ?></b></p>
                         <p><span>Tax Amount</span><b class="gj_ii_tax_val"><?php echo gw_inv_e($invoice_tax); ?></b></p>
-                        <p class="is-net"><span>Net Total</span><b class="gj_ii_net_tot"><?php echo number_format((float)$invoice_net_total, 2, '.', ''); ?></b></p>
-                        <p><span>Receipt Amount</span><b class="gj_ii_rec_amt"><?php echo number_format((float)$receipt_amount, 2, '.', ''); ?></b></p>
-                        <p class="is-balance"><span>Balance to Pay</span><b class="gj_ii_bal_amt"><?php echo number_format((float)$balance_amount, 2, '.', ''); ?></b></p>
+                        <p class="is-net"><span>Net Total</span><b class="gj_ii_net_tot"><?php echo gw_number_format((float)$invoice_net_total, 2, '.', ''); ?></b></p>
+                        <p><span>Receipt Amount</span><b class="gj_ii_rec_amt"><?php echo gw_number_format((float)$receipt_amount, 2, '.', ''); ?></b></p>
+                        <p class="is-balance"><span>Balance to Pay</span><b class="gj_ii_bal_amt"><?php echo gw_number_format((float)$balance_amount, 2, '.', ''); ?></b></p>
                     </div>
                     <input type="hidden" name="invoice_sub_total" value="<?php echo gw_inv_e($invoice_sub_total); ?>" class="gj_inv_sub_tot">
                     <input type="hidden" name="invoice_tax" value="<?php echo gw_inv_e($invoice_tax); ?>" class="gj_inv_tax">
@@ -1002,10 +1002,10 @@ $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 
                                 <label for="invoice_payment_method">Payment Mode</label>
                                 <select name="invoice_payment_method" id="invoice_payment_method">
                                     <option value="">Select Payment Mode</option>
-                                    <?php $gw_mode_found = trim($invoice_payment_method) === '';
+                                    <?php $gw_mode_found = gw_trim($invoice_payment_method) === '';
                                     $inv_pm_result = mysql_query("SELECT mode_name FROM payment_modes WHERE is_active=1 ORDER BY pay_mode_id", $link);
                                     while ($inv_pm_result && ($inv_pm_row = mysql_fetch_assoc($inv_pm_result))) {
-                                        $gw_mode_on = !$gw_mode_found && strcasecmp(trim($invoice_payment_method), trim($inv_pm_row['mode_name'])) === 0;
+                                        $gw_mode_on = !$gw_mode_found && strcasecmp(gw_trim($invoice_payment_method), gw_trim($inv_pm_row['mode_name'])) === 0;
                                         if ($gw_mode_on) $gw_mode_found = true; ?>
                                         <option value="<?php echo gw_inv_e($inv_pm_row['mode_name']); ?>"<?php echo $gw_mode_on ? ' selected' : ''; ?>><?php echo gw_inv_e($inv_pm_row['mode_name']); ?></option>
                                     <?php }
@@ -1015,8 +1015,8 @@ $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 
                             <div class="form-group">
                                 <label>Is Invoice Editing Complete?</label>
                                 <div class="gj_inv_compt_div">
-                                    <label><input type="radio"<?php echo $invoice_complete == 1 ? ' checked' : ''; ?> name="invoice_complete" class="gj_invoice_complete" value="1"> Yes</label>
-                                    <label><input type="radio"<?php echo $invoice_complete == 2 ? ' checked' : ''; ?> name="invoice_complete" class="gj_invoice_complete" value="2"> No</label>
+                                    <label><input type="radio"<?php echo gw_num($invoice_complete) == 1 ? ' checked' : ''; ?> name="invoice_complete" class="gj_invoice_complete" value="1"> Yes</label>
+                                    <label><input type="radio"<?php echo gw_num($invoice_complete) == 2 ? ' checked' : ''; ?> name="invoice_complete" class="gj_invoice_complete" value="2"> No</label>
                                 </div>
                             </div>
                         </div>
@@ -1109,7 +1109,7 @@ $gw_due_days = !empty($rowcheck) ? gateway_invoice_due_days($rowcheck, $link) : 
         $('.gj_inv_bamt').val(bamt);
     }
 
-    var gwItemOptions = <?php echo json_encode(array_map(function ($list) {
+    var gwItemOptions = <?php echo json_encode(gw_array_map(function ($list) {
         $rows = array();
         foreach ($list as $id => $name) $rows[] = array('id' => (string)$id, 'name' => $name);
         return $rows;

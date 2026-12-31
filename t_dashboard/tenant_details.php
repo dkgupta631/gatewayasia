@@ -1,4 +1,4 @@
-<?php include('../header_ten.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header_ten.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_rented_tenant_details.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
 if(!isset($_SESSION['objLogin'])){

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -23,10 +23,10 @@ if (!isset($_SESSION['objLogin'])) {
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract Payments'", $link);
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['edit'] == 1) {
+        if (gw_num($accs_row['edit']) == 1) {
         } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -44,7 +44,7 @@ $msg = "";
 
 if (isset($_POST['updatebillinfo'])) {
 
-    $count = count($_POST['bill_detail_id']);
+    $count = gw_count($_POST['bill_detail_id']);
     $billingdetailid = $_POST['bill_detail_id'];
     $billtypeid = $_POST['txtbilltypeid'];
     $readingstart = $_POST['txtreadingstart'];
@@ -73,7 +73,7 @@ if (isset($_POST['updatebillinfo'])) {
 
     $result = mysql_query($insertbillsql, $link);
 
-    for ($i = 0; $i < $count; $i++) {
+    for ($i = 0; gw_rel($i , '<',  $count); $i++) {
 
         //$insertbilldetailsql = "INSERT INTO `tbl_bill_details`(`bill_id`,`bill_type_id`, `bill_detail_type`, `bill_detail_start_reading`, `billdetail_end_reading`, `fare_amount`, `paid_fare_amount`, `balance_fare_amout`, `outstanding_fare_amount`, `bill_date`, `bill_due_date`) VALUES ('".$lastid."','$billtypeid[$i]','','$readingstart[$i]','$readingend[$i]','$amount[$i]','0','$amount[$i]','$outstanding[$i]','$billdate','$billduedate[$i]')";
         if ($billingdetailid[$i] != "") {
@@ -462,7 +462,7 @@ if (isset($_POST['updatebillinfo'])) {
                                                     </tr>
                                                     <?php
 
-                                                    $sumforpayment += $rowut['fare_amount'];
+                                                    $sumforpayment = gw_num($sumforpayment) + gw_num( $rowut['fare_amount']);
                                                 }
                                                 ?>
 
@@ -639,7 +639,7 @@ if (isset($_POST['updatebillinfo'])) {
                                                         </tr>
                                                         <?php
 
-                                                        $variablesum += $rowut['fare_amount'];
+                                                        $variablesum = gw_num($variablesum) + gw_num( $rowut['fare_amount']);
 
                                                     }
 
@@ -700,7 +700,7 @@ if (isset($_POST['updatebillinfo'])) {
                                                         </tr>
 
 
-                                                        <?php $variablesum += $availutilitynew['v_amount'];
+                                                        <?php $variablesum = gw_num($variablesum) + gw_num( $availutilitynew['v_amount']);
                                                     }
 
                                                 }
@@ -883,7 +883,7 @@ if (isset($_POST['updatebillinfo'])) {
                                                         </tr>
                                                         <?php
 
-                                                        $sumfixedutil += $rowut['fare_amount'];
+                                                        $sumfixedutil = gw_num($sumfixedutil) + gw_num( $rowut['fare_amount']);
 
                                                     }
 
@@ -940,7 +940,7 @@ if (isset($_POST['updatebillinfo'])) {
                                                         </tr>
 
 
-                                                        <?php $sumfixedutil += $availutilitynew['unit_u_amount_per_unit'];
+                                                        <?php $sumfixedutil = gw_num($sumfixedutil) + gw_num( $availutilitynew['unit_u_amount_per_unit']);
                                                     }
 
                                                 }
@@ -1063,7 +1063,7 @@ if (isset($_POST['updatebillinfo'])) {
                                                     <td colspan="2" class="text-right">Sub Total Amount</td>
                                                     <td><input type="text" name="txtsubtotalbilltotalamt"
                                                                id="txtsubtotalbilltotalamt" readonly=""
-                                                               value="<?php echo $sumforpayment + $sumfixedutil + $variablesum ?>">
+                                                               value="<?php echo gw_num($sumforpayment) + gw_num($sumfixedutil) + gw_num($variablesum) ?>">
                                                     </td>
                                                     <td>
                                                     </td>

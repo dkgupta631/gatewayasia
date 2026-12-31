@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include('../utility/common.php');
 
@@ -19,7 +19,7 @@ $complaint_type = 'General';
 $sub_type = '';
 $other_sub_type = '';
 $form_url = WEB_URL . "complaints/create.php";
-$date_posted = date('Y-m-d'); 
+$date_posted = gw_date('Y-m-d'); 
 $complainant_name = '';
 $complaint_title = '';
 $complaint_details = '';
@@ -37,7 +37,7 @@ $building_info = '';
 $floor_info = '';
 $unit_info = '';
 
-if ($complaint_id > 0) {
+if (gw_num($complaint_id) > 0) {
     $query = "SELECT * FROM complaints WHERE complaint_id = '$complaint_id'";
     $result = mysql_query($query, $link);
     if ($row = mysql_fetch_assoc($result)) {
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $complaint_type = $_POST['complaint_type'];
     $sub_type = $_POST['sub_type'];
     $other_sub_type = $_POST['other_sub_type'];
-    $date_posted = date('Y-m-d');
+    $date_posted = gw_date('Y-m-d');
     $complainant_name = $_POST['complainant_name'];
     $complaint_title = $_POST['complaint_title'];
     $complaint_details = $_POST['complaint_details'];
@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $image_path3 = uploadImage('upload_image3');
     }
 
-    if ($complaint_id > 0) {
+    if (gw_num($complaint_id) > 0) {
         $sql = "UPDATE complaints SET
                     developer_id = '$developer_id',
                     property_id = '$property_id',
@@ -157,12 +157,12 @@ function uploadImage($input_name) {
         mkdir($uploadDir, 0755, true);
     }
 
-    if ((!empty($_FILES[$input_name])) && ($_FILES[$input_name]['error'] == 0)) {
+    if ((!empty($_FILES[$input_name])) && (gw_num($_FILES[$input_name]['error']) == 0)) {
         $filename = basename($_FILES[$input_name]['name']);
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));  
         
         $valid_extensions = ['jpg', 'jpeg', 'png', 'gif'];
-        if (in_array($ext, $valid_extensions)) {
+        if (gw_in_array($ext, $valid_extensions)) {
             $newfilename = NewGuid() . '.' . $ext;
             $filepath = $uploadDir . $newfilename;
             if (move_uploaded_file($_FILES[$input_name]["tmp_name"], $filepath)) {
@@ -175,7 +175,7 @@ function uploadImage($input_name) {
 
 function NewGuid() {
     $s = strtoupper(md5(uniqid(rand(), true)));
-    return substr($s, 0, 8) . '-' . substr($s, 8, 4) . '-' . substr($s, 12, 4) . '-' . substr($s, 16, 4) . '-' . substr($s, 20);
+    return gw_substr($s, 0, 8) . '-' . gw_substr($s, 8, 4) . '-' . gw_substr($s, 12, 4) . '-' . gw_substr($s, 16, 4) . '-' . gw_substr($s, 20);
 }
 ?>
 
@@ -195,7 +195,7 @@ function NewGuid() {
 </style>
 
 <section class="content-header">
-    <h1><?php echo $complaint_id > 0 ? 'Edit Complaint' : 'Add New Complaint'; ?></h1>
+    <h1><?php echo gw_num($complaint_id) > 0 ? 'Edit Complaint' : 'Add New Complaint'; ?></h1>
 </section>
 
 <section class="content">
@@ -203,7 +203,7 @@ function NewGuid() {
         <div class="col-md-12">
             <div class="box box-info">
                 <div class="box-header">
-                    <h3 class="box-title"><?php echo $complaint_id > 0 ? 'Update Complaint' : 'Complaint Form'; ?></h3>
+                    <h3 class="box-title"><?php echo gw_num($complaint_id) > 0 ? 'Update Complaint' : 'Complaint Form'; ?></h3>
                 </div>
                 <form action="<?php echo $form_url; ?>" method="post" enctype="multipart/form-data">
                     <input type="hidden" name="complaint_id" value="<?php echo $complaint_id; ?>">
@@ -241,7 +241,7 @@ function NewGuid() {
 
 $session = $_SESSION;
 
-if (isset($session['login_type']) && $session['login_type'] == 1) {
+if (isset($session['login_type']) && gw_num($session['login_type']) == 1) {
     $user_id = isset($session['objLogin']['user_id']) ? $session['objLogin']['user_id'] : 0;
     $is_disabled = 'disabled';
     
@@ -258,14 +258,14 @@ if (isset($session['login_type']) && $session['login_type'] == 1) {
         <select name="developer_id_disabled" id="developer_id" class="form-control" disabled required>
             <option value="">Select Developer</option>
             <?php foreach ($developers as $developer): ?>
-                <option value="<?php echo $developer['aid']; ?>" <?php echo ($user_id == $developer['aid']) ? 'selected' : ''; ?>>
+                <option value="<?php echo $developer['aid']; ?>" <?php echo (gw_eq($user_id , $developer['aid'])) ? 'selected' : ''; ?>>
                     <?php echo $developer['name'] . ' (' . $developer['email'] . ')'; ?>
                 </option>
             <?php endforeach; ?>
         </select>
 
         <?php foreach ($developers as $developer): ?>
-            <?php if ($user_id == $developer['aid']): ?>
+            <?php if (gw_eq($user_id , $developer['aid'])): ?>
                 <input type="hidden" name="developer_id" value="<?php echo $developer['aid']; ?>">
             <?php endif; ?>
         <?php endforeach; ?>
@@ -290,16 +290,16 @@ if (isset($session['login_type']) && $session['login_type'] == 1) {
                                 <div class="form-group mandatory-label">
                                     <label for="complainant_name">Complaint Posted by:<span>*</span></label>
                                     <select name="complainant_name" id="complainant_name" class="form-control" onchange="checkForOwner(this.value)" required>
-                                        <option value="tenant" <?php echo (strcasecmp($complainant_name, 'tenant') == 0) ? 'selected' : ''; ?>>Tenant</option>
-                                        <option value="owner" <?php echo (strcasecmp($complainant_name, 'owner') == 0) ? 'selected' : ''; ?>>Owner</option>
-                                        <option value="dependent" <?php echo (strcasecmp($complainant_name, 'dependent') == 0) ? 'selected' : ''; ?>>Dependent</option>
-                                        <option value="staff" <?php echo (strcasecmp($complainant_name, 'staff') == 0) ? 'selected' : ''; ?>>Staff</option>
+                                        <option value="tenant" <?php echo (gw_num(strcasecmp($complainant_name, 'tenant')) == 0) ? 'selected' : ''; ?>>Tenant</option>
+                                        <option value="owner" <?php echo (gw_num(strcasecmp($complainant_name, 'owner')) == 0) ? 'selected' : ''; ?>>Owner</option>
+                                        <option value="dependent" <?php echo (gw_num(strcasecmp($complainant_name, 'dependent')) == 0) ? 'selected' : ''; ?>>Dependent</option>
+                                        <option value="staff" <?php echo (gw_num(strcasecmp($complainant_name, 'staff')) == 0) ? 'selected' : ''; ?>>Staff</option>
 
                                     </select>
                                 </div>
                             </div>
                             <div class="col-lg-4 mtop">
-                                <div class="form-group mandatory-label" id="contract_section" style="display: <?php echo (strcasecmp($complainant_name, 'owner') == 0) ? 'block' : 'none'; ?>;">
+                                <div class="form-group mandatory-label" id="contract_section" style="display: <?php echo (gw_num(strcasecmp($complainant_name, 'owner')) == 0) ? 'block' : 'none'; ?>;">
                                     <label for="contract_id">Select Contract:<span>*</span></label>
                                     <select name="contract_id" id="contract_id" class="form-control" onchange="loadContractDetails(this.value)">
                                         <option value="">Select Contract</option>
@@ -309,7 +309,7 @@ if (isset($session['login_type']) && $session['login_type'] == 1) {
                             <div class="col-lg-4 mtop">
                                 <div class="form-group mandatory-label">
                                     <label for="date">Date:<span>*</span></label>
-                                    <input type="date" name="date" id="date" class="form-control" value="<?php echo $complaint_id > 0 ? $date_posted : date('Y-m-d'); ?>">
+                                    <input type="date" name="date" id="date" class="form-control" value="<?php echo gw_num($complaint_id) > 0 ? $date_posted : gw_date('Y-m-d'); ?>">
                                 </div>
                             </div>
                             <div class="col-lg-4 mtop">
@@ -414,7 +414,7 @@ if (isset($session['login_type']) && $session['login_type'] == 1) {
                             </div>
                         </div>
                         <div class="box-footer mtop" style="display:flex; justify-content:center; align-items:center;">
-                            <input type="submit" style="margin-left:0 !important;" class="table-form-save-btn mtop" value="<?php echo $complaint_id > 0 ? 'Update Complaint' : 'Submit'; ?>">
+                            <input type="submit" style="margin-left:0 !important;" class="table-form-save-btn mtop" value="<?php echo gw_num($complaint_id) > 0 ? 'Update Complaint' : 'Submit'; ?>">
                         </div>
                     </div>
                 </form>

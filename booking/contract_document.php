@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /*
  * House Rental Agreement / Tenancy Agreement, pre-filled from a booking.
  *   booking/contract_document.php?doc=house_rental&checklist_id=123
@@ -16,12 +16,12 @@ $docs = array(
 );
 $doc_key = isset($_GET['doc']) && isset($docs[$_GET['doc']]) ? $_GET['doc'] : '';
 $checklist_id = isset($_GET['checklist_id']) ? (int)$_GET['checklist_id'] : 0;
-if ($doc_key === '' || $checklist_id <= 0) { header('Location: ' . WEB_URL . 'unit/biller_profiles.php?profile_type=owner'); die(); }
+if ($doc_key === '' || gw_num($checklist_id) <= 0) { header('Location: ' . WEB_URL . 'unit/biller_profiles.php?profile_type=owner'); die(); }
 $doc = $docs[$doc_key];
 
-function cd_e($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-function cd_money($v) { return ($v === '' || $v === null || (float)$v == 0) ? '' : 'USD ' . number_format((float)$v, 2); }
-function cd_date($v) { return (!$v || strpos($v, '0000') === 0) ? '' : date('d F Y', strtotime($v)); }
+function cd_e($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+function cd_money($v) { return ($v === '' || $v === null || (float)$v == 0) ? '' : 'USD ' . gw_number_format((float)$v, 2); }
+function cd_date($v) { return (!$v || gw_strpos($v, '0000') === 0) ? '' : gw_date('d F Y', gw_strtotime($v)); }
 // An editable value: shows a dotted blank when empty.
 function cd_f($v, $hint = '') { return '<span class="gw-doc-field' . ($v === '' ? ' is-empty' : '') . '" contenteditable="true" data-hint="' . cd_e($hint) . '">' . cd_e($v) . '</span>'; }
 
@@ -51,16 +51,16 @@ if ($unit) {
         }
     }
 }
-$g = function ($arr, $key) { return isset($arr[$key]) && $arr[$key] !== null ? trim((string)$arr[$key]) : ''; };
+$g = function ($arr, $key) { return isset($arr[$key]) && $arr[$key] !== null ? gw_trim((string)$arr[$key]) : ''; };
 
-$no = $doc['prefix'] . '-' . date('Y') . '-' . str_pad($checklist_id, 5, '0', STR_PAD_LEFT);
+$no = $doc['prefix'] . '-' . gw_date('Y') . '-' . str_pad($checklist_id, 5, '0', STR_PAD_LEFT);
 $landlord = array(
     'name' => $g($biller, 'company_name') ?: 'PREMIER FACILITY MANAGEMENT CO., LTD',
     'rep' => $g($biller, 'full_name'),
     'reg' => $g($biller, 'reg_no'),
     'vat' => $g($biller, 'vat_tin_no'),
-    'address' => trim(implode(', ', array_unique(array_filter(array($g($biller, 'address'), $g($biller, 'street'), $g($biller, 'city')))))),
-    'phone' => trim($g($biller, 'mob_code') . ' ' . $g($biller, 'contact_no')),
+    'address' => gw_trim(gw_implode(', ', gw_array_unique(gw_array_filter(array($g($biller, 'address'), $g($biller, 'street'), $g($biller, 'city')))))),
+    'phone' => gw_trim($g($biller, 'mob_code') . ' ' . $g($biller, 'contact_no')),
     'email' => $g($biller, 'email'),
 );
 $tenant = array(
@@ -163,7 +163,7 @@ $is_house = $doc_key === 'house_rental';
             </div>
             <div class="gw-doc-meta">
                 <div>Agreement No: <b><?php echo cd_f($no, 'Agreement no.'); ?></b></div>
-                <div>Date: <b><?php echo cd_f(date('d F Y'), 'Date'); ?></b></div>
+                <div>Date: <b><?php echo cd_f(gw_date('d F Y'), 'Date'); ?></b></div>
             </div>
         </div>
 

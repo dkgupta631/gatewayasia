@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -16,7 +16,7 @@ include('../qr_code/qrlib.php');
 $form_url = WEB_URL . "concierge/add_parking.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $t_sts = array('1' => 'Open','2' => 'Closed');
 
@@ -33,7 +33,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 
 $park_id='';
 $park_code='';
-$park_from_date_time=date("Y-m-d\TH:i:s");
+$park_from_date_time=gw_date("Y-m-d\TH:i:s");
 $park_to_date_time='';
 $park_type='';
 $park_spot='';
@@ -46,7 +46,7 @@ $park_car_photo='';
 $park_total_time='';
 $park_amount_pay='';
 $park_status=1;
-$updated_at=date("Y-m-d H:i:s");
+$updated_at=gw_date("Y-m-d H:i:s");
 
 if(isset($_POST['park_type'])){
     // echo "doing";die();
@@ -55,15 +55,15 @@ if(isset($_POST['park_type'])){
     // die();
 
     if(isset($_POST['park_from_date_time']) && $_POST['park_from_date_time']) {
-      $_POST['park_from_date_time'] = date('Y-m-d H:i:s', strtotime($_POST['park_from_date_time']));
+      $_POST['park_from_date_time'] = gw_date('Y-m-d H:i:s', gw_strtotime($_POST['park_from_date_time']));
     } else {
-      $_POST['park_from_date_time'] = date('Y-m-d H:i:s');
+      $_POST['park_from_date_time'] = gw_date('Y-m-d H:i:s');
     }
 
     if(isset($_POST['park_to_date_time']) && $_POST['park_to_date_time']) {
-      $_POST['park_to_date_time'] = date('Y-m-d H:i:s', strtotime($_POST['park_to_date_time']));
+      $_POST['park_to_date_time'] = gw_date('Y-m-d H:i:s', gw_strtotime($_POST['park_to_date_time']));
     } else {
-      $_POST['park_to_date_time'] = date('Y-m-d H:i:s');
+      $_POST['park_to_date_time'] = gw_date('Y-m-d H:i:s');
     }
 
     if(isset($_POST['park_type']) && $_POST['park_type']) { } else {
@@ -106,10 +106,10 @@ if(isset($_POST['park_type'])){
     $res_n_coplx = mysql_query("SELECT * FROM tbl_add_building_info WHERE bldid=".$_POST['park_complex'],$link);
     if($n_coplx = mysql_fetch_array($res_n_coplx)) {
       // $copx = str_replace(" ","",$n_coplx['name']);
-      $copx = trim(str_replace(' ','',$n_coplx['name']));
+      $copx = gw_trim(str_replace(' ','',$n_coplx['name']));
     }
     
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = "000001";
     $m_no = 1;
     $max_st = "PK_".$copx.'/';
@@ -118,7 +118,7 @@ if(isset($_POST['park_type'])){
         $max = $n_code['park_code'];
         // echo $max;
         // $max_no = substr($max, 9);
-        $max_no = explode('-', $max);
+        $max_no = gw_explode('-', $max);
         if(isset($max_no[1]) && $max_no[1]) {
           $m_no = $max_no[1];
         } else {
@@ -126,9 +126,9 @@ if(isset($_POST['park_type'])){
         }
 
         if(isset($max_no['0']) && $max_no['0']) {
-          $max_yr = explode('/', $max_no['0']);
+          $max_yr = gw_explode('/', $max_no['0']);
 
-          if(isset($max_yr[1]) && $year == $max_yr[1]) {
+          if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
             $increment = (int)$m_no + 1;
             $park_code = $max_st.sprintf("%06d", $increment);
           } else {
@@ -153,7 +153,7 @@ if(isset($_POST['park_type'])){
             $max = $n_code['park_code'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = explode('-', $max);
+                $max_no = gw_explode('-', $max);
                 if(isset($max_no[1]) && $max_no[1]) {
                   $m_no = $max_no[1];
                 } else {
@@ -161,9 +161,9 @@ if(isset($_POST['park_type'])){
                 }
 
                 if(isset($max_no['0']) && $max_no['0']) {
-                  $max_yr = explode('/', $max_no['0']);
+                  $max_yr = gw_explode('/', $max_no['0']);
 
-                  if(isset($max_yr[1]) && $year == $max_yr[1]) {
+                  if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
                     $increment = (int)$max_rid + 1;
                     $park_code = $max_st.sprintf("%06d", $increment);
                   } else {
@@ -206,10 +206,10 @@ if(isset($_POST['park_type'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parkings'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
             }
@@ -257,7 +257,7 @@ if(isset($_POST['park_type'])){
     '$_POST[vehicle_no]', 
     '$_POST[phone_no]', 
     '$_POST[purpose_of_visit]', 
-    '".implode(",", $_POST['vehicle_type'])."',  /* This handles the array of vehicle types */
+    '".gw_implode(",", $_POST['vehicle_type'])."',  /* This handles the array of vehicle types */
     '$_POST[visitor_remarks]', 
     '$_POST[park_access_card_no]', 
     '$_POST[park_total_time]', 
@@ -273,22 +273,22 @@ if(isset($_POST['park_type'])){
         if($query) {
             $last_id = mysql_insert_id();  
 
-            $park_img_item=count($_FILES['park_image']['name']);
+            $park_img_item=gw_count($_FILES['park_image']['name']);
             $park_image=$_FILES['park_image'];
             // print_r($_FILES);
             // print_r($_POST['invoice_item_type'][0]);
             // die();
                   
-            for($i=0;$i<$park_img_item;$i++) {
+            for($i=0;gw_rel($i, '<', $park_img_item);$i++) {
                 if($_FILES['park_image']['name'][$i]!='') {  
                     $t_img = '';
-                    if((!empty($_FILES["park_image"])) && ($_FILES['park_image']['error'][$i] == 0)) {
+                    if((!empty($_FILES["park_image"])) && (gw_num($_FILES['park_image']['error'][$i]) == 0)) {
                       // print_r($_FILES['park_image']['name'][$i]);die();
                       $filename = basename($_FILES['park_image']['name'][$i]);
-                      $ext = substr($filename, strrpos($filename, '.') + 1);
+                      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
                       if(($ext == "jpg" && $_FILES["park_image"]["type"][$i] == 'image/jpeg') || ($ext == "png" && $_FILES["park_image"]["type"][$i] == 'image/png') || ($ext == "gif" && $_FILES["park_image"]["type"][$i] == 'image/gif')){   
-                        $temp = explode(".",$_FILES["park_image"]["name"][$i]);
-                        $newfilename = NewGuid() . '.' .end($temp);
+                        $temp = gw_explode(".",$_FILES["park_image"]["name"][$i]);
+                        $newfilename = NewGuid() . '.' .gw_end($temp);
                         move_uploaded_file($_FILES["park_image"]["tmp_name"][$i], ROOT_PATH . '/img/upload/park_img/' . $newfilename);
                         $t_img = $newfilename;
                       }
@@ -349,10 +349,10 @@ if(isset($_POST['park_type'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parkings'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -380,7 +380,7 @@ if(isset($_POST['park_type'])){
         vehicle_no = '$_POST[vehicle_no]', 
         phone_no = '$_POST[phone_no]', 
         purpose_of_visit = '$_POST[purpose_of_visit]', 
-        vehicle_type = '".implode(",", $_POST['vehicle_type'])."', /* Assuming vehicle_type is an array */
+        vehicle_type = '".gw_implode(",", $_POST['vehicle_type'])."', /* Assuming vehicle_type is an array */
         visitor_remarks = '$_POST[visitor_remarks]', 
         extended_return_time = '$_POST[extended_return_time]', 
         updated_at = '$updated_at' 
@@ -401,8 +401,8 @@ if(isset($_POST['park_type'])){
         // echo $sqlupdate;die();
         $query= mysql_query($sqlupdate,$link);
         if($query) {
-            $park_img_item=count($_FILES['park_image']['name']);
-            $park_img_hdn_item=count($_POST['park_image_hdn']);
+            $park_img_item=gw_count($_FILES['park_image']['name']);
+            $park_img_hdn_item=gw_count($_POST['park_image_hdn']);
             $park_image=$_FILES['park_image'];
             $park_image_hdn=$_POST['park_image_hdn'];
             // print_r($_FILES);
@@ -413,16 +413,16 @@ if(isset($_POST['park_type'])){
             mysql_query($sqlx,$link);
               
             if($park_img_item) {  
-              for($i=0;$i<$park_img_item;$i++) {
+              for($i=0;gw_rel($i, '<', $park_img_item);$i++) {
                   if($_FILES['park_image']['name'][$i]!='') {  
                       $t_img = '';
-                      if((!empty($_FILES["park_image"])) && ($_FILES['park_image']['error'][$i] == 0)) {
+                      if((!empty($_FILES["park_image"])) && (gw_num($_FILES['park_image']['error'][$i]) == 0)) {
                         // print_r($_FILES['park_image']['name'][$i]);die();
                         $filename = basename($_FILES['park_image']['name'][$i]);
-                        $ext = substr($filename, strrpos($filename, '.') + 1);
+                        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
                         if(($ext == "jpg" && $_FILES["park_image"]["type"][$i] == 'image/jpeg') || ($ext == "png" && $_FILES["park_image"]["type"][$i] == 'image/png') || ($ext == "gif" && $_FILES["park_image"]["type"][$i] == 'image/gif')){   
-                          $temp = explode(".",$_FILES["park_image"]["name"][$i]);
-                          $newfilename = NewGuid() . '.' .end($temp);
+                          $temp = gw_explode(".",$_FILES["park_image"]["name"][$i]);
+                          $newfilename = NewGuid() . '.' .gw_end($temp);
                           move_uploaded_file($_FILES["park_image"]["tmp_name"][$i], ROOT_PATH . '/img/upload/park_img/' . $newfilename);
                           $t_img = $newfilename;
                         }
@@ -438,7 +438,7 @@ if(isset($_POST['park_type'])){
             }
 
             if($park_img_hdn_item) {
-              for($i=0;$i<$park_img_hdn_item;$i++) {
+              for($i=0;gw_rel($i, '<', $park_img_hdn_item);$i++) {
                   if($_POST['park_image_hdn'][$i]!='') {  
                       $t_img = $_POST['park_image_hdn'][$i];
                       
@@ -503,11 +503,11 @@ if(isset($_POST['park_type'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -518,8 +518,8 @@ if(isset($_GET['id']) && $_GET['id']){
 
   $park_id=$rowcheck['park_id'];
   $park_code=$rowcheck['park_code'];
-  $park_from_date_time=date("Y-m-d\TH:i:s", strtotime($rowcheck['park_from_date_time']));
-  $park_to_date_time=date("Y-m-d\TH:i:s", strtotime($rowcheck['park_to_date_time']));
+  $park_from_date_time=gw_date("Y-m-d\TH:i:s", gw_strtotime($rowcheck['park_from_date_time']));
+  $park_to_date_time=gw_date("Y-m-d\TH:i:s", gw_strtotime($rowcheck['park_to_date_time']));
   $park_type=$rowcheck['park_type'];
   $park_spot=$rowcheck['park_spot'];
   $park_complex=$rowcheck['park_complex'];
@@ -538,9 +538,9 @@ if(isset($_GET['id']) && $_GET['id']){
   $vehicle_no = $rowcheck['vehicle_no'];
   $phone_no = $rowcheck['phone_no'];
   $purpose_of_visit = $rowcheck['purpose_of_visit'];
-  $vehicle_type = explode(',', $rowcheck['vehicle_type']);
+  $vehicle_type = gw_explode(',', $rowcheck['vehicle_type']);
   $visitor_remarks = $rowcheck['visitor_remarks'];
-  $extended_return_time = !empty($rowcheck['extended_return_time']) ? date("Y-m-d", strtotime($rowcheck['extended_return_time'])) : '';
+  $extended_return_time = !empty($rowcheck['extended_return_time']) ? gw_date("Y-m-d", gw_strtotime($rowcheck['extended_return_time'])) : '';
   
 
     $form_url = WEB_URL . "concierge/add_parking.php?id=".$_GET['id'];
@@ -592,7 +592,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label for="park_from_date_time">Check In Time :</label>
-                                            <input type="datetime-local" name="park_from_date_time" id="park_from_date_time" min="<?php echo date("Y-m-d\TH:i:s"); ?>" value="<?php echo $park_from_date_time; ?>">
+                                            <input type="datetime-local" name="park_from_date_time" id="park_from_date_time" min="<?php echo gw_date("Y-m-d\TH:i:s"); ?>" value="<?php echo $park_from_date_time; ?>">
                                         </div>
                                     </div>
 
@@ -610,7 +610,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                                 <option value="0"> Select Complex</option>
                                                 <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
                                                 while($row_cpomplex = mysql_fetch_array($result_complex)) { ?>
-                                                    <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if($park_complex == $row_cpomplex['bldid']){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
+                                                    <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if(gw_eq($park_complex , $row_cpomplex['bldid'])){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
                                                 <?php } ?>
                                             </select>
                                         </div>
@@ -648,7 +648,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                                     FROM tbl_call_checklist WHERE direct_deal=2 order by call_checklist_id DESC", 
                                                     $link);
                                                 while ($lead_row = mysql_fetch_array($lead_result)) {
-                                                    $year = date('Y', strtotime($lead_row['added_date']));
+                                                    $year = gw_date('Y', gw_strtotime($lead_row['added_date']));
                                                     $formatted_lead_id = 'LD'.$year.'/'.$lead_row['call_checklist_id'];
                                                     echo '<option value="'.$lead_row['call_checklist_id'].'">'.$lead_row['checklist_name'].' ('.$formatted_lead_id.')</option>';
                                                 }
@@ -683,7 +683,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                                 <option value="0"> Select Type</option>
                                                 <?php $res_stype = mysql_query("SELECT * FROM parking_types ORDER BY pt_id DESC",$link);
                                                 while($stype = mysql_fetch_array($res_stype)) { ?>
-                                                    <option value="<?php echo $stype['pt_id'] ?>" <?php if($park_type == $stype['pt_id']){echo 'selected';}?> > <?php echo $stype['pt_type']; ?> </option>
+                                                    <option value="<?php echo $stype['pt_id'] ?>" <?php if(gw_eq($park_type , $stype['pt_id'])){echo 'selected';}?> > <?php echo $stype['pt_type']; ?> </option>
                                                 <?php } ?>
                                             </select>
                                         </div>
@@ -749,7 +749,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                             <select name="park_status" id="park_status">
                                                 <option value="0"> Select Status</option>
                                                 <?php foreach ($t_sts as $tsts_key => $tsts_value) {
-                                                    if($tsts_key == $park_status) {
+                                                    if(gw_eq($tsts_key , $park_status)) {
                                                         echo '<option selected value="'.$tsts_key.'">'.$tsts_value.'</option>';
                                                     } else {
                                                         echo '<option value="'.$tsts_key.'">'.$tsts_value.'</option>';

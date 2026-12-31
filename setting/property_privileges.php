@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Property Privileges'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -325,12 +325,12 @@ border: 2px solid #fff;
         $delinfo = 'none';
         $addinfo = 'none';
         $msg = "";
-         if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-            if($_SESSION['login_type'] != 5) {
+         if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+            if(gw_num($_SESSION['login_type']) != 5) {
               $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Property Privileges'",$link);
               if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['delete'] == 1) {      
+                if(gw_num($accs_row['delete']) == 1) {      
                 } else {
                   header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -384,7 +384,7 @@ border: 2px solid #fff;
                   $ust = mysql_query("SELECT * FROM roles Where role_id != '5' order by role_id ASC ",$link);
                   if($ust) {
                     while($roles = mysql_fetch_array($ust)) {
-                      if($_GET['srh_user_type'] == $roles['role_id']) {
+                      if(gw_eq($_GET['srh_user_type'] , $roles['role_id'])) {
                         echo '<option selected value="'.$roles['role_id'].'">'.$roles['role_name'].'</option>';
                       } else {
                         echo '<option value="'.$roles['role_id'].'">'.$roles['role_name'].'</option>';
@@ -434,13 +434,13 @@ border: 2px solid #fff;
                 }
 
                 $user_name = "-----";
-                if($row['role'] == 1) {
+                if(gw_num($row['role']) == 1) {
                   $qry = mysql_query("SELECT *,tbl_add_admin.aid as u_id,tbl_add_admin.name as u_name FROM tbl_add_admin Where tbl_add_admin.aid=".$row['user_id'],$link);
-                } else if($row['role'] == 2) {
+                } else if(gw_num($row['role']) == 2) {
                   $qry = mysql_query("SELECT *,tbl_add_owner.ownid as u_id,tbl_add_owner.o_name as u_name FROM tbl_add_owner Where tbl_add_owner.ownid=".$row['user_id'],$link);
-                } else if($row['role'] == 3) {
+                } else if(gw_num($row['role']) == 3) {
                   $qry = mysql_query("SELECT *,tbl_add_employee.eid as u_id,tbl_add_employee.e_name as u_name FROM tbl_add_employee Where tbl_add_employee.eid=".$row['user_id'],$link);
-                } else if($row['role'] == 4) {
+                } else if(gw_num($row['role']) == 4) {
                   $qry = mysql_query("SELECT *,tbl_add_rent.rid as u_id,tbl_add_rent.r_full_name as u_name FROM tbl_add_rent Where tbl_add_rent.rid=".$row['user_id'],$link);
                 }
 

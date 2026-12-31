@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 /* RCON / SCON sidebar menus (counts + markup). Shared by the developer sidebar
    and the staff sidebar (2026-12-21). Set $gw_contract_menu_types = array('RCON','SCON')
    before including to limit which menus render; unset = both. */
@@ -21,12 +21,12 @@ function gateway_contract_menu_count($sql, $link) {
     return (int)$row['record_count'];
 }
 }
-$gw_contract_menu_only = isset($gw_contract_menu_types) && is_array($gw_contract_menu_types) ? $gw_contract_menu_types : array_keys($types);
-foreach ($types as $gw_t => $gw_p) { if (!in_array($gw_t, $gw_contract_menu_only, true)) unset($types[$gw_t]); }
+$gw_contract_menu_only = isset($gw_contract_menu_types) && is_array($gw_contract_menu_types) ? $gw_contract_menu_types : gw_array_keys($types);
+foreach ($types as $gw_t => $gw_p) { if (!gw_in_array($gw_t, $gw_contract_menu_only, true)) unset($types[$gw_t]); }
 
 $contract_menu_scope = get_complex_query('b');
-$invoice_menu_filter = $_SESSION['login_type'] != 5 ? ' AND a.is_delete<>1' : '';
-if (isset($role_qu['role_id']) && $role_qu['role_id'] == 15 || isset($role_qu['asigned_role_id']) && $role_qu['asigned_role_id'] == 15) {
+$invoice_menu_filter = gw_num($_SESSION['login_type']) != 5 ? ' AND a.is_delete<>1' : '';
+if (isset($role_qu['role_id']) && gw_num($role_qu['role_id']) == 15 || isset($role_qu['asigned_role_id']) && gw_num($role_qu['asigned_role_id']) == 15) {
     $invoice_menu_filter .= ' AND a.user_id=' . (int)(isset($user_id) ? $user_id : $_SESSION['objLogin']['user_id']);
 }
 if (!empty($_SESSION['login_type']) && ((int)$_SESSION['login_type'] > 5 || (int)$_SESSION['login_type'] == 1) && !empty($_SESSION['building_id'])) {
@@ -48,7 +48,7 @@ $rcon_scon_count_badge = function ($count) {
     return ' <small class="label pull-right bg-blue">' . (int)$count . '</small>';
 };
 
-$current_contract_type = isset($_GET['type']) ? strtolower(trim($_GET['type'])) : '';
+$current_contract_type = isset($_GET['type']) ? strtolower(gw_trim($_GET['type'])) : '';
 
 /*
  * Listing pages carry type in the URL. Contract detail/edit pages do not, so
@@ -57,20 +57,20 @@ $current_contract_type = isset($_GET['type']) ? strtolower(trim($_GET['type'])) 
  */
 if ($current_contract_type === '' && isset($_GET['contractid'])) {
     $current_contract_id = (int) $_GET['contractid'];
-    if ($current_contract_id > 0) {
+    if (gw_num($current_contract_id) > 0) {
         $current_contract_query = mysql_query(
             "SELECT contract_type FROM tbl_contract WHERE contract_id = " . $current_contract_id,
             $link
         );
         if ($current_contract_row = mysql_fetch_array($current_contract_query)) {
-            $current_contract_type = strtolower(trim($current_contract_row['contract_type']));
+            $current_contract_type = strtolower(gw_trim($current_contract_row['contract_type']));
         }
     }
 }
 
 // Invoice and receipt list links carry the contract type as ?dealtype=.
 if ($current_contract_type === '' && isset($_GET['dealtype']) && is_string($_GET['dealtype'])) {
-    $current_contract_type = strtolower(trim($_GET['dealtype']));
+    $current_contract_type = strtolower(gw_trim($_GET['dealtype']));
 }
 
 /*
@@ -80,9 +80,9 @@ if ($current_contract_type === '' && isset($_GET['dealtype']) && is_string($_GET
  */
 $current_document_param = $page_name === 'invoice_receipts' ? 'inv_id' : 'id';
 if ($current_contract_type === '' && isset($_GET[$current_document_param]) && (int)$_GET[$current_document_param] > 0
-    && in_array($page_name, array('view_invoice', 'view_receipt', 'add_receipt', 'invoice_receipts'), true)) {
+    && gw_in_array($page_name, array('view_invoice', 'view_receipt', 'add_receipt', 'invoice_receipts'), true)) {
     $current_document_id = (int)$_GET[$current_document_param];
-    $current_document_sql = in_array($page_name, array('view_invoice', 'invoice_receipts'), true)
+    $current_document_sql = gw_in_array($page_name, array('view_invoice', 'invoice_receipts'), true)
         ? "SELECT che.history_type FROM invoice a
             LEFT JOIN tbl_checklist_history cur ON cur.checlist_his_id=a.lead_id
                 AND (a.deal_id=cur.checklist_forin_id OR a.deal_id=cur.checlist_his_id OR COALESCE(a.deal_id,0)=0)
@@ -95,7 +95,7 @@ if ($current_contract_type === '' && isset($_GET[$current_document_param]) && (i
             WHERE a.receipt_id=$current_document_id LIMIT 1";
     $current_document_query = mysql_query($current_document_sql, $link);
     if ($current_document_query && ($current_document_row = mysql_fetch_array($current_document_query))) {
-        $current_contract_type = strtolower(trim((string)$current_document_row['history_type']));
+        $current_contract_type = strtolower(gw_trim((string)$current_document_row['history_type']));
     }
 }
 if ($current_contract_type === 'rent') $current_contract_type = 'rental';
@@ -111,7 +111,7 @@ $rcon_menu_page_map = array(
 foreach ($types as $type => $param) {
     $active_menu_item = '';
     foreach ($rcon_menu_page_map as $menu_label => $menu_pages) {
-        if (in_array($page_name, $menu_pages)) {
+        if (gw_in_array($page_name, $menu_pages)) {
             $active_menu_item = $menu_label;
             break;
         }

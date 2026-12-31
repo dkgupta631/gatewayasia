@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /*
  * Keep invoices on the unit's current biller profile.
  *
@@ -22,7 +22,7 @@ function gateway_biller_sync_type($row, $link) {
     $type = gateway_invoice_transaction_type(isset($row['invoice_sale_type']) ? $row['invoice_sale_type'] : '');
     if ($type !== '') return $type;
     $booking = (int)$row['lead_id'];
-    if ($booking <= 0) return '';
+    if (gw_num($booking) <= 0) return '';
     $result = mysql_query('SELECT contract_type FROM tbl_contract WHERE contract_booking_id='.$booking
         .' ORDER BY contract_id DESC LIMIT 1', $link);
     $contract = $result ? mysql_fetch_assoc($result) : false;
@@ -39,25 +39,25 @@ function gateway_biller_sync_plan($row, $target, $item_sum, $paid, $link) {
     $old = gateway_biller_with_invoice_template(gateway_saved_invoice_biller((int)$row['invoice_developer'], 0, '', $link), $template);
     $old_inclusive = $old && gateway_biller_invoice_layout($old) === 'pfm_ot_tax';
     $layout = gateway_biller_invoice_layout($target);
-    $base = $item_sum > 0 ? round((float)$item_sum, 2) : round((float)$row['invoice_sub_total'], 2);
+    $base = gw_num($item_sum) > 0 ? gw_round((float)$item_sum, 2) : gw_round((float)$row['invoice_sub_total'], 2);
 
     $new = array('invoice_developer' => (int)$target['biller_profile_id']);
     if ($kept !== $template) $new['invoice_template'] = $kept;
     if ($layout === 'pfm_ot_tax') {
         $vat = gateway_invoice_pfm_vat($target, $link);
-        if (!$vat) throw new RuntimeException('Configure the 10% VAT master tax for '.trim($target['company_name']).'.');
-        $new += gateway_invoice_tax_totals($base, $vat['tax_rate'], true);
+        if (!$vat) throw new RuntimeException('Configure the 10% VAT master tax for '.gw_trim($target['company_name']).'.');
+        $new = gw_num($new) + gw_num( gateway_invoice_tax_totals($base, $vat['tax_rate'], true));
         $new['tax_id'] = (int)$vat['id'];
         $new['invoice_vat'] = $vat['tax_name'];
         $new['invoice_tax_percentage'] = (float)$vat['tax_rate'];
     } elseif ($layout === 'pfm_scsf_rta' || $layout === 'pfm_ot_non_tax' || $old_inclusive) {
-        $new += array('tax_id' => 0, 'invoice_vat' => 'No', 'invoice_tax' => 0, 'invoice_tax_percentage' => 0,
-            'invoice_sub_total' => $base, 'invoice_net_total' => $base);
+        $new = gw_num($new) + gw_num( array('tax_id' => 0, 'invoice_vat' => 'No', 'invoice_tax' => 0, 'invoice_tax_percentage' => 0,
+            'invoice_sub_total' => $base, 'invoice_net_total' => $base));
     }
     if (isset($new['invoice_net_total'])) {
-        $new['balance_amount'] = max(0, round($new['invoice_net_total'] - $paid, 2));
+        $new['balance_amount'] = gw_max(0, gw_round(gw_num($new['invoice_net_total']) - gw_num($paid), 2));
         foreach (array('invoice_sub_total', 'invoice_tax', 'invoice_net_total', 'balance_amount', 'invoice_tax_percentage') as $f) {
-            $new[$f] = number_format((float)$new[$f], 2, '.', '');
+            $new[$f] = gw_number_format((float)$new[$f], 2, '.', '');
         }
     }
     return $new;
@@ -67,7 +67,7 @@ function gateway_biller_sync_plan($row, $target, $item_sum, $paid, $link) {
 function gateway_sync_unit_invoice_billers($unit_id, $link) {
     $unit_id = (int)$unit_id;
     $report = array('changed' => 0, 'skipped_paid' => array());
-    if ($unit_id <= 0) return $report;
+    if (gw_num($unit_id) <= 0) return $report;
 
     $tables = array(
         'invoice' => "SELECT * FROM invoice WHERE invoice_unit=$unit_id AND COALESCE(is_delete,0)<>1",
@@ -86,7 +86,7 @@ function gateway_sync_unit_invoice_billers($unit_id, $link) {
             $paid = 0;
             if ($table === 'invoice') {
                 $paid = gateway_invoice_payment_total((int)$row['invoice_id'], $link);
-                if ($paid > 0 || (float)$row['receipt_amount'] > 0) { $report['skipped_paid'][] = $row['invoice_no']; continue; }
+                if (gw_num($paid) > 0 || (float)$row['receipt_amount'] > 0) { $report['skipped_paid'][] = $row['invoice_no']; continue; }
             }
             $details = $table === 'invoice' ? 'invoice_details' : 'cron_invoice_details';
             $sum_result = mysql_query("SELECT COALESCE(SUM(invoice_item_total),0) AS s FROM $details WHERE invoice_id=".(int)$row['invoice_id'], $link);
@@ -103,11 +103,11 @@ function gateway_sync_unit_invoice_billers($unit_id, $link) {
             list($table, $row, $new, $target) = $u;
             $set = array();
             foreach ($new as $field => $value) $set[] = "`$field`='".mysql_real_escape_string((string)$value, $link)."'";
-            gateway_invoice_save_query("UPDATE `$table` SET ".implode(',', $set)
+            gateway_invoice_save_query("UPDATE `$table` SET ".gw_implode(',', $set)
                 .' WHERE invoice_id='.(int)$row['invoice_id'].' AND invoice_developer='.(int)$row['invoice_developer'], $link, true);
             if ($table === 'invoice' && function_exists('gateway_auto_invoice_log')) {
                 gateway_auto_invoice_log((int)$row['invoice_id'], 'Updated',
-                    'Biller changed to '.trim($target['company_name']).' to match the unit biller profile', $link);
+                    'Biller changed to '.gw_trim($target['company_name']).' to match the unit biller profile', $link);
             }
             $report['changed']++;
         }
@@ -123,13 +123,13 @@ function gateway_sync_unit_invoice_billers($unit_id, $link) {
 function gateway_sync_booking_invoice_billers($booking_id, $link) {
     $booking_id = (int)$booking_id;
     $report = array('changed' => 0, 'skipped_paid' => array());
-    if ($booking_id <= 0) return $report;
+    if (gw_num($booking_id) <= 0) return $report;
     $result = mysql_query("SELECT invoice_unit FROM invoice WHERE lead_id=$booking_id
         UNION SELECT invoice_unit FROM cron_invoice WHERE lead_id=$booking_id", $link);
     while ($result && ($row = mysql_fetch_assoc($result))) {
         $one = gateway_sync_unit_invoice_billers((int)$row['invoice_unit'], $link);
-        $report['changed'] += $one['changed'];
-        $report['skipped_paid'] = array_merge($report['skipped_paid'], $one['skipped_paid']);
+        $report['changed'] = gw_num($report['changed']) + gw_num( $one['changed']);
+        $report['skipped_paid'] = gw_array_merge($report['skipped_paid'], $one['skipped_paid']);
     }
     return $report;
 }

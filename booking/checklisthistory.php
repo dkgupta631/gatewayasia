@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -43,7 +43,7 @@ $checkcomplex='0';
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
     $sqlx= "DELETE FROM `tbl_checklist_history` WHERE checlist_his_id = ".$_GET['delid'];
     mysql_query($sqlx,$link); 
     $delinfo = 'block';
@@ -287,7 +287,7 @@ $msg = "";
               <?php 
             $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
           while($row_cpomplex = mysql_fetch_array($result_complex)){?>
-              <option <?php if($row['histor_building'] == $row_cpomplex['bldid']){echo 'selected';}?> value="<?php echo $row_cpomplex['bldid'];?>"><?php echo $row_cpomplex['name'];?></option>
+              <option <?php if(gw_eq($row['histor_building'] , $row_cpomplex['bldid'])){echo 'selected';}?> value="<?php echo $row_cpomplex['bldid'];?>"><?php echo $row_cpomplex['name'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -301,7 +301,7 @@ $msg = "";
               if($row['histor_building']!=''){
             $result_floor = mysql_query("SELECT tbl_building_floor.*,tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id WHERE tbl_building_floor.building_id='".$row['histor_building']."'  order by tbl_building_floor.building_floor_id ASC",$link);
           while($row_floor = mysql_fetch_array($result_floor)){?>
-              <option <?php if($row['history_floor'] == $row_floor['building_floor_id']){echo 'selected';}?> value="<?php echo $row_floor['building_floor_id'];?>"><?php echo $row_floor['floor_no'];?></option>
+              <option <?php if(gw_eq($row['history_floor'] , $row_floor['building_floor_id'])){echo 'selected';}?> value="<?php echo $row_floor['building_floor_id'];?>"><?php echo $row_floor['floor_no'];?></option>
               <?php } } ?>
             </select>
           </div>
@@ -316,7 +316,7 @@ $msg = "";
               if($row['history_unit']!=''){
             $result_unit = mysql_query("SELECT * FROM tbl_add_unit WHERE building_floor_id='".$row['history_floor']."' order by uid ASC",$link);
           while($row_unit = mysql_fetch_array($result_unit)){?>
-              <option <?php if($row['history_unit'] == $row_unit['uid']){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>
+              <option <?php if(gw_eq($row['history_unit'] , $row_unit['uid'])){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>
               <?php } } ?>
             </select>
           </div>

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 include('access.php');
 
@@ -56,14 +56,14 @@ foreach ($daterange as $date) {
 echo '</tr></thead><tbody>';
 
 foreach ($units as $unit_type2 => $unit_rows) {
-    echo '<tr><td colspan="' . ($dateColumns + 1) . '" class="text-start bg-gray text-white ps-4">' . htmlspecialchars($unit_type2) . '</td></tr>';
+    echo '<tr><td colspan="' . (gw_num($dateColumns) + 1) . '" class="text-start bg-gray text-white ps-4">' . gw_htmlspecialchars($unit_type2) . '</td></tr>';
 
     foreach ($unit_rows as $unit_row) {
-        echo '<tr><th style="padding:4px !important;"><div class="cal-tbody-tr-td-room">' . htmlspecialchars($unit_row['unit_no']) . '</div></th>';
+        echo '<tr><th style="padding:4px !important;"><div class="cal-tbody-tr-td-room">' . gw_htmlspecialchars($unit_row['unit_no']) . '</div></th>';
 
         $timeline = [];
         $current_date = clone $begin;
-        while ($current_date < $end) {
+        while (gw_rel($current_date , '<',  $end)) {
             $date_str = $current_date->format('Y-m-d');
             $timeline[$date_str] = [
                 'event' => null,
@@ -94,16 +94,16 @@ foreach ($units as $unit_type2 => $unit_rows) {
             $contract_start = new DateTime($contract['contract_checkin']);
             $contract_end = new DateTime($contract['contract_check_out']);
 
-            if ($contract_start < $begin) {
+            if (gw_rel($contract_start , '<',  $begin)) {
                 $contract_start = clone $begin;
             }
-            if ($contract_end > $end) {
+            if (gw_rel($contract_end , '>',  $end)) {
                 $contract_end = clone $end;
                 $contract_end->modify('-1 day');
             }
 
             $current = clone $contract_start;
-            while ($current <= $contract_end) {
+            while (gw_rel($current , '<=',  $contract_end)) {
                 $date_str = $current->format('Y-m-d');
                 $timeline[$date_str]['event'] = 'contract';
                 $timeline[$date_str]['details'] = $contract;
@@ -130,16 +130,16 @@ foreach ($units as $unit_type2 => $unit_rows) {
             $reservation_start = new DateTime($reservation['historydate']);
             $reservation_end = new DateTime($reservation['history_to_date']);
 
-            if ($reservation_start < $begin) {
+            if (gw_rel($reservation_start , '<',  $begin)) {
                 $reservation_start = clone $begin;
             }
-            if ($reservation_end > $end) {
+            if (gw_rel($reservation_end , '>',  $end)) {
                 $reservation_end = clone $end;
                 $reservation_end->modify('-1 day');
             }
 
             $current = clone $reservation_start;
-            while ($current <= $reservation_end) {
+            while (gw_rel($current , '<=',  $reservation_end)) {
                 $date_str = $current->format('Y-m-d');
                 if ($timeline[$date_str]['event'] === null) {
                     $timeline[$date_str]['event'] = 'reservation';
@@ -151,7 +151,7 @@ foreach ($units as $unit_type2 => $unit_rows) {
 
         $spans = [];
         $current_span = null;
-        $dates = array_keys($timeline);
+        $dates = gw_array_keys($timeline);
         sort($dates);
         $previous_date_str = null;
         foreach ($dates as $date_str) {
@@ -232,7 +232,7 @@ foreach ($units as $unit_type2 => $unit_rows) {
                 }
                 echo '<td class="p-0 data-cell">';
                 if ($status == '1') {
-                    echo '<a href="' . htmlspecialchars(WEB_URL . 'booking/add_deal.php?unit=' . (int)$unit_row['uid']) . '" class="d-flex justify-content-center align-items-center ' . $class . ' td-div hover-effect">';
+                    echo '<a href="' . gw_htmlspecialchars(WEB_URL . 'booking/add_deal.php?unit=' . (int)$unit_row['uid']) . '" class="d-flex justify-content-center align-items-center ' . $class . ' td-div hover-effect">';
                     echo '</a>';
                 } else {
                     echo '<div class="d-flex justify-content-center align-items-center ' . $class . ' td-div"></div>';
@@ -244,7 +244,7 @@ foreach ($units as $unit_type2 => $unit_rows) {
             foreach ($spans as $span) {
                 $start_date = new DateTime($span['start_date']);
                 $end_date = new DateTime($span['end_date']);
-                $colspan = $end_date->diff($start_date)->days + 1;
+                $colspan = gw_num($end_date->diff($start_date)->days) + 1;
 
                 $class = '';
                 $content = '';
@@ -260,7 +260,7 @@ foreach ($units as $unit_type2 => $unit_rows) {
 
                     $url = WEB_URL . 'contract/view_contract.php?eid=' . urlencode($details['contract_id']);
 
-                    $content = '<div class="event-content text-center">Ref : ' . htmlspecialchars($details['contreact_ref_no']) . '<br>Period: ' . (new DateTime($details['contract_checkin']))->format('jS F Y') . ' - ' . (new DateTime($details['contract_check_out']))->format('jS F Y') . '</div>';
+                    $content = '<div class="event-content text-center">Ref : ' . gw_htmlspecialchars($details['contreact_ref_no']) . '<br>Period: ' . (new DateTime($details['contract_checkin']))->format('jS F Y') . ' - ' . (new DateTime($details['contract_check_out']))->format('jS F Y') . '</div>';
 
                     $hover_class = 'hover-effect';
                 } elseif ($span['event'] === 'reservation') {
@@ -270,12 +270,12 @@ foreach ($units as $unit_type2 => $unit_rows) {
 
                     $url = WEB_URL . 'booking/add_reservation.php?reserve_no=' . urlencode($details['reserve_id']) . '&lead_id=' . urlencode($details['lead_id']);
 
-                    $content = '<div class="event-content text-center">Reservation ID : ' . htmlspecialchars($details['reservation_no']) . '<br>Period: ' . (new DateTime($details['historydate']))->format('jS F Y') . ' - ' . (new DateTime($details['history_to_date']))->format('jS F Y') . '</div>';
+                    $content = '<div class="event-content text-center">Reservation ID : ' . gw_htmlspecialchars($details['reservation_no']) . '<br>Period: ' . (new DateTime($details['historydate']))->format('jS F Y') . ' - ' . (new DateTime($details['history_to_date']))->format('jS F Y') . '</div>';
 
 
                     $hover_class = 'hover-effect';
-                } elseif (strpos($span['event'], 'status_') === 0) {
-                    $status = substr($span['event'], 7);
+                } elseif (gw_strpos($span['event'], 'status_') === 0) {
+                    $status = gw_substr($span['event'], 7);
                     if ($status == '1') {
                         $class = 'bg-green';
                         $is_available_span = true;
@@ -289,10 +289,10 @@ foreach ($units as $unit_type2 => $unit_rows) {
                 echo '<td class="p-0 ' . $cell_class . '" colspan="' . $colspan . '">';
 
                 if (!empty($url)) {
-                    echo '<a href="' . htmlspecialchars($url) . '" class="d-flex justify-content-center align-items-center ' . $class . ' td-div ' . $hover_class . '">';
+                    echo '<a href="' . gw_htmlspecialchars($url) . '" class="d-flex justify-content-center align-items-center ' . $class . ' td-div ' . $hover_class . '">';
                 } else {
                     if ($is_available_span) {
-                        echo '<a href="' . htmlspecialchars(WEB_URL . 'booking/add_deal.php?unit=' . (int)$unit_row['uid']) . '" class="d-flex justify-content-center align-items-center ' . $class . ' td-div hover-effect">';
+                        echo '<a href="' . gw_htmlspecialchars(WEB_URL . 'booking/add_deal.php?unit=' . (int)$unit_row['uid']) . '" class="d-flex justify-content-center align-items-center ' . $class . ' td-div hover-effect">';
                     } else {
                         echo '<div class="d-flex justify-content-center align-items-center ' . $class . ' td-div">';
                     }

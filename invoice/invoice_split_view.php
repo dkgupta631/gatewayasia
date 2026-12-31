@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 if (empty($rowcheck['invoice_split_items'])) {
     return;
 }
@@ -28,18 +28,18 @@ $splitTotalCents = 0;
         <thead><tr><th>Unit No.</th><th>Item</th><th>Quantity</th><th>Monthly Rate (USD)</th><th>Total (USD)</th></tr></thead>
         <tbody>
         <?php foreach ($splitItems as $splitItem) {
-            $splitTotalCents += (int)$splitItem['total_cents'];
+            $splitTotalCents = gw_num($splitTotalCents) + gw_num( (int)$splitItem['total_cents']);
         ?>
         <tr>
             <td><?php echo invoice_view_escape($splitItem['unit']); ?></td>
             <td><?php echo invoice_view_escape($splitItem['item']); ?></td>
             <td><?php echo (int)$splitItem['quantity']; ?></td>
-            <td><?php echo invoice_view_money($splitItem['rate_cents'] / 100); ?></td>
-            <td><?php echo invoice_view_money($splitItem['total_cents'] / 100); ?></td>
+            <td><?php echo invoice_view_money(gw_num($splitItem['rate_cents']) / 100); ?></td>
+            <td><?php echo invoice_view_money(gw_num($splitItem['total_cents']) / 100); ?></td>
         </tr>
         <?php } ?>
         </tbody>
-        <tfoot><tr><th colspan="4">Breakdown total</th><td><?php echo invoice_view_money($splitTotalCents / 100); ?></td></tr></tfoot>
+        <tfoot><tr><th colspan="4">Breakdown total</th><td><?php echo invoice_view_money(gw_num($splitTotalCents) / 100); ?></td></tr></tfoot>
     </table>
 </section>
 <script>

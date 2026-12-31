@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -20,10 +20,10 @@ if(!isset($_SESSION['objLogin'])){
 if(isset($_POST['emptarget'])){
     if($_POST['hdnSpid'] == '0'){
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Employee Management'",$link);
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -37,13 +37,13 @@ if(isset($_POST['emptarget'])){
       //die();
       mysql_query($sql, $link);
       mysql_close($link);
-        redirectTo(WEB_URL . 'employee/add_employee_target.php?m=add&id='.$_POST[txtempid]);
+        redirectTo(WEB_URL . 'employee/add_employee_target.php?m=add&id='.$_POST['txtempid']);
     }else{
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Employee Management'",$link);
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -52,7 +52,7 @@ if(isset($_POST['emptarget'])){
         }
       }
 
-  $empid=$_POST[txtempid];
+  $empid=$_POST['txtempid'];
   $sql_update="UPDATE `tbl_employee_target` set employee_id = '$_POST[txtempid]',target = '$_POST[emptarget]',fromdate = '$_POST[fdate]',todate = '$_POST[tdate]',empleadtype = '$_POST[empl_lead_types]' where emp_target_id= '" . (int)$_POST['hdnSpid'] . "'";  
       mysql_query($sql_update, $link);
       mysql_close($link);
@@ -218,7 +218,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                            -- Select Lead type --
                           </option>
                        <?php while($lead = mysql_fetch_array($leadtype)){ ?>
-    <option value="<?php echo $lead['lead_type_id']; ?>"<?php if($lead['lead_type_id']==$leadtypeid){echo "selected=selected";} ?>>
+    <option value="<?php echo $lead['lead_type_id']; ?>"<?php if(gw_eq($lead['lead_type_id'],$leadtypeid)){echo "selected=selected";} ?>>
                             <?php echo $lead['lead_name']; ?>
                           </option>
                         <?php } ?>
@@ -253,7 +253,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
     $sqlx= "DELETE FROM `tbl_employee_target` WHERE emp_target_id = ".$_GET['delid'];
     mysql_query($sqlx,$link); 
     $delinfo = 'block';

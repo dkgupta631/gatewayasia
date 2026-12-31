@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 if (!isset($_SESSION['objLogin'])) {
     header("Location: " . WEB_URL . "logout.php");
     die();
@@ -6,10 +6,10 @@ if (!isset($_SESSION['objLogin'])) {
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Agency'", $link);
 $agency_permissions = $accs_qry ? mysql_fetch_array($accs_qry) : false;
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = $agency_permissions) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -24,11 +24,11 @@ include(ROOT_PATH . 'language/' . $lang_code_global . '/lang_rented_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if (isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0) {
-    if ($_SESSION['login_type'] != 5) {
+if (isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0) {
+    if (gw_num($_SESSION['login_type']) != 5) {
         if ($accs_row = $agency_permissions) {
             // print_r($accs_row);die();
-            if ($accs_row['delete'] == 1) {
+            if (gw_num($accs_row['delete']) == 1) {
             } else {
                 redirectTo(WEB_URL . "dashboard.php?ad=acd");
             }
@@ -60,7 +60,7 @@ if (isset($_GET['m']) && $_GET['m'] == 'up') {
 <?php
 
 function agency_commission_date_sql($value) {
-    $value = trim($value);
+    $value = gw_trim($value);
     if ($value === '') return 'NULL';
     $date = DateTime::createFromFormat('d/m/Y', $value);
     if (!$date) $date = DateTime::createFromFormat('Y-m-d', $value);
@@ -70,10 +70,10 @@ function agency_commission_date_sql($value) {
 if (isset($_POST['submitformnew'])) {
     $paid_date_sql = agency_commission_date_sql(isset($_POST['paiddate']) ? $_POST['paiddate'] : '');
     if ($_POST['commissionidn'] == '') {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             if ($accs_row = $agency_permissions) {
                 // print_r($accs_row);die();
-                if ($accs_row['add'] == 1) {
+                if (gw_num($accs_row['add']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -89,10 +89,10 @@ if (isset($_POST['submitformnew'])) {
         }
         redirectTo(WEB_URL . 'agency/agency_commission.php?cid='.(int)$_GET['cid'].'&m=add');
     } else {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             if ($accs_row = $agency_permissions) {
                 // print_r($accs_row);die();
-                if ($accs_row['edit'] == 1) {
+                if (gw_num($accs_row['edit']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -260,15 +260,15 @@ if (isset($_GET['aid'])) {
                                 $result5 = mysql_query("SELECT tbl_contract.* FROM tbl_contract WHERE tbl_contract.contract_agency='" . $_GET['cid'] . "'");
                                 while ($contractrow = mysql_fetch_array($result5)) { ?>
                                     <?php
-                                    $commission_contract_ref = trim((string)$contractrow['contreact_ref_no']);
+                                    $commission_contract_ref = gw_trim((string)$contractrow['contreact_ref_no']);
                                     if ($commission_contract_ref === '') {
-                                        $commission_contract_ref = 'CON/' . date('Y') . '/' . str_pad((int)$contractrow['contract_id'], 3, '0', STR_PAD_LEFT);
+                                        $commission_contract_ref = 'CON/' . gw_date('Y') . '/' . str_pad((int)$contractrow['contract_id'], 3, '0', STR_PAD_LEFT);
                                     }
                                     ?>
-                                    <option value="<?php echo $contractrow['contract_id']; ?>" <?php if ($contractrow['contract_id'] == $contractid) {
+                                    <option value="<?php echo $contractrow['contract_id']; ?>" <?php if (gw_eq($contractrow['contract_id'] , $contractid)) {
                                         echo 'selected';
                                     } ?> >
-                                        <?php echo htmlspecialchars($commission_contract_ref, ENT_QUOTES, 'UTF-8'); ?>
+                                        <?php echo gw_htmlspecialchars($commission_contract_ref, ENT_QUOTES, 'UTF-8'); ?>
                                     </option>
                                 <?php } ?>
                             </select>
@@ -346,11 +346,11 @@ if (isset($_GET['aid'])) {
                             ?>
                             <tr>
                                 <td><?php
-                                    $commission_row_ref = trim((string)$row['contreact_ref_no']);
+                                    $commission_row_ref = gw_trim((string)$row['contreact_ref_no']);
                                     if ($commission_row_ref === '') {
-                                        $commission_row_ref = 'CON/' . date('Y') . '/' . str_pad((int)$row['contract_id'], 3, '0', STR_PAD_LEFT);
+                                        $commission_row_ref = 'CON/' . gw_date('Y') . '/' . str_pad((int)$row['contract_id'], 3, '0', STR_PAD_LEFT);
                                     }
-                                    echo htmlspecialchars($commission_row_ref, ENT_QUOTES, 'UTF-8');
+                                    echo gw_htmlspecialchars($commission_row_ref, ENT_QUOTES, 'UTF-8');
                                 ?></td>
                                 <td><?php echo $row['unit_no']; ?></td>
                                 <td><?php echo $row['commission_amount']; ?></td>

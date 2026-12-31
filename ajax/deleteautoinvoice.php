@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 //echo "<pre>POST==";print_r($_POST);
 //die('@@@');
@@ -21,7 +21,7 @@ if( $_POST['contractid'] !="")
             
             /*echo "<pre>result=";print_r($row['TotalInvoice']);
             echo "<pre>result=";print_r($row['total']);die;*/
-            if($row['TotalInvoice'] >0 )
+            if(gw_num($row['TotalInvoice']) >0 )
             {
                 $sql_upd = "UPDATE 
                     `contract_invoice_total` 

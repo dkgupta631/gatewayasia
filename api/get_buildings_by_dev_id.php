@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("../config.php");
 include("middleware.php");
 
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         ];
     }
 
-    if (count($buildings) > 0) {
+    if (gw_count($buildings) > 0) {
         echo json_encode($buildings);
     } else {
         echo json_encode(["message" => "No buildings found for this developer."]);

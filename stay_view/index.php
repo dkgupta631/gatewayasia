@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
  
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_floor.php');
@@ -85,7 +85,7 @@ if(!isset($_SESSION['objLogin'])){
                                 if ($firstComplexId == "") {
                                     $firstComplexId = $row['bldid'];
                                 }
-                                echo "<option value='" . $row['bldid'] . "'>" . htmlspecialchars($row['name']) . "</option>";
+                                echo "<option value='" . $row['bldid'] . "'>" . gw_htmlspecialchars($row['name']) . "</option>";
                             }
                             ?>
                         </select>

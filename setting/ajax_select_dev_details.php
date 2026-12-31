@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $_g_cmplx_qry="1=1";
@@ -39,14 +39,14 @@ $result = mysql_query("SELECT DISTINCT b.*, b.name AS complexname
                                  WHERE (b.ownername = " . $developer_id . " OR dp.developer_id IS NOT NULL)", $link);
 
 while($res = mysql_fetch_array($result)){
-	if(isset($_POST['complex']) && $_POST['complex'] == $res['bldid']) {
+	if(isset($_POST['complex']) && gw_eq($_POST['complex'] , $res['bldid'])) {
 		$all_complex.= '<option selected value="'.$res['bldid'].'"> '.$res['complexname'].' </option>';
 	} else {
 		$all_complex.= '<option value="'.$res['bldid'].'"> '.$res['complexname'].' </option>';
 	}
 }
 
-$row->{'complex'} = $all_complex;
+if (!$row) { $row = new stdClass; } $row->{'complex'} = $all_complex;
 
 echo json_encode($row);
 ?>

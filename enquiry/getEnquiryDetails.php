@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 if(isset($_POST['enquiry_id']) && $_POST['enquiry_id'] != '') {

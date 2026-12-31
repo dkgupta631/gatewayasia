@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 if (session_id() === '') {
     session_start();
 }
@@ -22,16 +22,16 @@ function stay_view_allowed_building_ids($link) {
                 }
             }
         }
-        $_SESSION['building_ids'] = array_values(array_unique($building_ids));
+        $_SESSION['building_ids'] = gw_array_values(gw_array_unique($building_ids));
     }
 
-    return array_values(array_unique(array_filter(array_map('intval', $building_ids))));
+    return gw_array_values(gw_array_unique(gw_array_filter(gw_array_map('intval', $building_ids))));
 }
 
 function stay_view_building_condition($alias, $link) {
     $building_ids = stay_view_allowed_building_ids($link);
     if ((int)$_SESSION['login_type'] === 1) {
-        return empty($building_ids) ? ' AND 1=0' : ' AND ' . $alias . ' IN (' . implode(',', $building_ids) . ')';
+        return empty($building_ids) ? ' AND 1=0' : ' AND ' . $alias . ' IN (' . gw_implode(',', $building_ids) . ')';
     }
     return '';
 }
@@ -39,7 +39,7 @@ function stay_view_building_condition($alias, $link) {
 function stay_view_requested_complex($complex_id, $link) {
     $complex_id = (int)$complex_id;
     $building_ids = stay_view_allowed_building_ids($link);
-    if ((int)$_SESSION['login_type'] === 1 && ($complex_id <= 0 || !in_array($complex_id, $building_ids))) {
+    if ((int)$_SESSION['login_type'] === 1 && (gw_num($complex_id) <= 0 || !gw_in_array($complex_id, $building_ids))) {
         return 0;
     }
     return $complex_id;

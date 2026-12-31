@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 include("../config.php");
 include(__DIR__ . "/config_secret.php"); 
@@ -19,7 +19,7 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 $issuer = "https://gatewayasia.epenhasia.com"; 
 
 function make_safe($variable) {
-   $variable = strip_tags(mysql_real_escape_string(trim($variable)));
+   $variable = strip_tags(mysql_real_escape_string(gw_trim($variable)));
    return $variable; 
 }
 
@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             $constructed_property_code = "PMS_DEV" . $user_id . "_" . $complex;
 
-                            if($constructed_property_code != $property_code){
+                            if(!gw_eq($constructed_property_code , $property_code)){
                                 login_failed();
                             }
 

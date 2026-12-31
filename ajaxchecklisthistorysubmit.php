@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 
 
 include('config.php');
@@ -13,9 +13,9 @@ $date = '';
     $checkout_date = '';
 
   if(isset($_POST['historydate']) && $_POST['historydate']) {
-    $_POST['historydate'] = date('Y-m-d', strtotime($_POST['historydate']));
+    $_POST['historydate'] = gw_date('Y-m-d', gw_strtotime($_POST['historydate']));
   } else {
-    $_POST['historydate'] = date('Y-m-d');
+    $_POST['historydate'] = gw_date('Y-m-d');
   }
 
   if(isset($_POST['ddlUnitNo']) && $_POST['ddlUnitNo']) {} else {
@@ -53,7 +53,7 @@ if($_POST['leadhisid']!="")
     $last_chk_list = $last_chk_list_row['checklist_lead_id'];
   }
 
-  $year = date('Y');
+  $year = gw_date('Y');
   $max_id = "000001";
   $max_st = "LEAD/";
   $max_st = $max_st.$year.'-';
@@ -62,11 +62,11 @@ if($_POST['leadhisid']!="")
     $max = $last_chk_list;
     // echo $max;
     if(($max)) {
-        $max_no = substr($max, 10);
-        $max_y = substr($max, 5);
-        $max_yr = explode('-', $max_y);
+        $max_no = gw_substr($max, 10);
+        $max_y = gw_substr($max, 5);
+        $max_yr = gw_explode('-', $max_y);
 
-        if(isset($max_yr[0]) && $year == $max_yr[0]) {
+        if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
           $increment = (int)$max_no + 1;
           $new_checklist_lead_id = $max_st.sprintf("%06d", $increment);
         }

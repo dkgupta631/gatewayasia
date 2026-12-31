@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 
 include('../header.php');
 ?>
@@ -300,13 +300,13 @@ include('../header.php');
                     <td><?php echo $rowsfds['price']; ?></td>
                     <td><?php echo $rowsfds['unit_sale_price']; ?></td>
                     <?php
-                    if ($rowsfds['net_amount_for_sale'] >= $rowsfds['unit_sale_price']) {
+                    if (gw_rel($rowsfds['net_amount_for_sale'] , '>=',  $rowsfds['unit_sale_price'])) {
                         $salecolor = "greenlargenew";
                     } else {
                         $salecolor = "redlargenew";
                     }
 
-                    if ($rowsfds['net_amount_for_rent'] >= $rowsfds['price']) {
+                    if (gw_rel($rowsfds['net_amount_for_rent'] , '>=',  $rowsfds['price'])) {
                         $rencolor = "greenlargenew";
                     } else {
                         $rencolor = "redlargenew";

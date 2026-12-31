@@ -1,21 +1,21 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('header.php');
 
 error_reporting(0);
 
-if ($_SESSION['login_type'] == 15) {
+if (gw_num($_SESSION['login_type']) == 15) {
     include('footer.php');
 } else {
 
 require_once __DIR__ . '/gw_staff_access.php';
 
 if (!function_exists('gwsam_h')) {
-    function gwsam_h($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+    function gwsam_h($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 }
 
 $staff_id = isset($_GET['spid']) ? (int)$_GET['spid'] : 0;
 $staff = null;
-if ($staff_id > 0) {
+if (gw_num($staff_id) > 0) {
     $staff_res = mysql_query("SELECT s.*, r.role_name FROM staff s LEFT JOIN roles r ON r.role_id = s.role_id WHERE s.staff_id = " . $staff_id . " LIMIT 1", $link);
     $staff = $staff_res ? mysql_fetch_assoc($staff_res) : null;
 }
@@ -26,9 +26,9 @@ if ($staff_id > 0) {
 $is_super_admin = ((int)$_SESSION['login_type'] === 5);
 $session_developer = gw_session_developer_id($link);
 $staff_developer = $staff ? gw_staff_owner_developer($link, $staff_id) : 0;
-$can_manage = $staff && ($is_super_admin || $session_developer <= 0 || $staff_developer <= 0 || $session_developer === $staff_developer);
+$can_manage = $staff && ($is_super_admin || gw_num($session_developer) <= 0 || gw_num($staff_developer) <= 0 || $session_developer === $staff_developer);
 
-$module_developer = $staff_developer > 0 ? $staff_developer : $session_developer;
+$module_developer = gw_num($staff_developer) > 0 ? $staff_developer : $session_developer;
 $available_modules = gw_staff_available_modules($link, $module_developer);
 $catalog = gw_staff_module_catalog();
 
@@ -39,10 +39,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $staff && $can_manage) {
 
     $clean_modules = array();
     foreach ($assign_modules as $assign_module) {
-        $assign_module = trim((string)$assign_module);
-        if ($assign_module !== '' && strlen($assign_module) <= 100) $clean_modules[$assign_module] = true;
+        $assign_module = gw_trim((string)$assign_module);
+        if ($assign_module !== '' && gw_strlen($assign_module) <= 100) $clean_modules[$assign_module] = true;
     }
-    $assign_modules = array_keys($clean_modules);
+    $assign_modules = gw_array_keys($clean_modules);
 
     /* Replace the complete selection. */
     mysql_query("DELETE FROM `staff_assign_modules` WHERE user_id = " . $staff_id, $link);
@@ -61,12 +61,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $staff && $can_manage) {
     if ($permission_role_result && ($permission_role = mysql_fetch_assoc($permission_role_result))) {
         $permission_role_id = (int)$permission_role['role_id'];
     }
-    if ($permission_role_id <= 0) {
+    if (gw_num($permission_role_id) <= 0) {
         mysql_query("INSERT INTO roles (role_name, is_active) VALUES ('" . $permission_role_name . "', 1)", $link);
         $permission_role_id = (int)mysql_insert_id($link);
     }
 
-    if ($permission_role_id > 0) {
+    if (gw_num($permission_role_id) > 0) {
         mysql_query("DELETE FROM privileges WHERE user_type = " . $permission_role_id, $link);
 
         $module_groups = array(
@@ -93,11 +93,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $staff && $can_manage) {
                     $permission_module_names[] = $report_module['module_name'];
                 }
             } elseif (isset($module_groups[$assign_module])) {
-                $permission_module_names = array_merge($permission_module_names, $module_groups[$assign_module]);
+                $permission_module_names = gw_array_merge($permission_module_names, $module_groups[$assign_module]);
             }
         }
 
-        foreach (array_unique($permission_module_names) as $permission_module_name) {
+        foreach (gw_array_unique($permission_module_names) as $permission_module_name) {
             $permission_module_name = mysql_real_escape_string($permission_module_name, $link);
             $permission_module_result = mysql_query("SELECT module_id FROM modules WHERE module_name = '" . $permission_module_name . "' LIMIT 1", $link);
             if ($permission_module_result && ($permission_module = mysql_fetch_assoc($permission_module_result))) {
@@ -106,7 +106,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $staff && $can_manage) {
         }
     }
 
-    $_SESSION['gw_staff_flash'] = count($assign_modules) . ' module(s) saved for ' . $staff['s_name']
+    $_SESSION['gw_staff_flash'] = gw_count($assign_modules) . ' module(s) saved for ' . $staff['s_name']
         . '. The new menu shows the next time ' . $staff['s_name'] . ' logs in.';
     $rurl = WEB_URL . "setting/staff_users.php?m=modules";
     header('Location: ' . $rurl);
@@ -121,7 +121,7 @@ foreach ($assigned as $name) {
 }
 $assigned_visible = 0;
 foreach ($available_modules as $key => $meta) {
-    if (in_array($key, $assigned, true)) $assigned_visible++;
+    if (gw_in_array($key, $assigned, true)) $assigned_visible++;
 }
 
 $created_by = '';
@@ -144,8 +144,8 @@ if ($staff && $staff['s_image'] != '' && file_exists(ROOT_PATH . 'img/upload/' .
 }
 $initials = '';
 if ($staff) {
-    foreach (preg_split('/\s+/', trim($staff['s_name'])) as $part) {
-        if ($part !== '' && strlen($initials) < 2) $initials .= strtoupper(substr($part, 0, 1));
+    foreach (preg_split('/\s+/', gw_trim($staff['s_name'])) as $part) {
+        if ($part !== '' && gw_strlen($initials) < 2) $initials .= strtoupper(gw_substr($part, 0, 1));
     }
 }
 $staff_list_url = WEB_URL . 'setting/staff_users.php';
@@ -250,15 +250,15 @@ $staff_list_url = WEB_URL . 'setting/staff_users.php';
     <div class="gwsam-alert err"><i class="fa fa-lock"></i>
         <div><b>Access denied.</b> <?php echo gwsam_h($staff['s_name']); ?> belongs to another developer account.</div></div>
 <?php } else {
-    $total_available = count($available_modules);
-    $pct = $total_available ? round($assigned_visible * 100 / $total_available) : 0;
+    $total_available = gw_count($available_modules);
+    $pct = $total_available ? gw_round(gw_div(gw_num($assigned_visible) * 100 , $total_available)) : 0;
 ?>
     <div class="gwsam-card gwsam-profile">
         <div class="gwsam-avatar"><?php if ($avatar) { ?><img src="<?php echo gwsam_h($avatar); ?>" alt=""><?php } else { echo gwsam_h($initials ? $initials : '?'); } ?></div>
         <div class="gwsam-who">
             <div class="gwsam-name"><?php echo gwsam_h($staff['s_name']); ?></div>
             <div class="gwsam-badges">
-                <span class="gwsam-badge"><i class="fa fa-user"></i> <?php echo gwsam_h(trim($staff['role_name']) !== '' ? trim($staff['role_name']) : 'No role'); ?></span>
+                <span class="gwsam-badge"><i class="fa fa-user"></i> <?php echo gwsam_h(gw_trim($staff['role_name']) !== '' ? gw_trim($staff['role_name']) : 'No role'); ?></span>
                 <?php if ((int)$staff['s_status'] === 1) { ?>
                     <span class="gwsam-badge ok"><i class="fa fa-check-circle"></i> Active</span>
                 <?php } else { ?>
@@ -268,7 +268,7 @@ $staff_list_url = WEB_URL . 'setting/staff_users.php';
             </div>
             <div class="gwsam-meta">
                 <span><i class="fa fa-envelope-o"></i> <?php echo gwsam_h($staff['s_email']); ?></span>
-                <?php if (trim($staff['s_contact']) !== '') { ?><span><i class="fa fa-phone"></i> <?php echo gwsam_h($staff['s_contact']); ?></span><?php } ?>
+                <?php if (gw_trim($staff['s_contact']) !== '') { ?><span><i class="fa fa-phone"></i> <?php echo gwsam_h($staff['s_contact']); ?></span><?php } ?>
                 <?php if ($created_by !== '') { ?><span><i class="fa fa-user"></i> Created by <?php echo gwsam_h($created_by); ?></span><?php } ?>
             </div>
         </div>
@@ -306,7 +306,7 @@ $staff_list_url = WEB_URL . 'setting/staff_users.php';
         </div>
 
             <div class="gwsam-grid" id="gwsamGrid">
-                <?php $n = 0; foreach ($available_modules as $key => $meta) { $n++; $on = in_array($key, $assigned, true); ?>
+                <?php $n = 0; foreach ($available_modules as $key => $meta) { $n++; $on = gw_in_array($key, $assigned, true); ?>
                 <label class="gwsam-mod<?php echo $on ? ' on' : ''; ?>" data-search="<?php echo gwsam_h(strtolower($meta['label'] . ' ' . $key . ' ' . $meta['items'])); ?>">
                     <input type="checkbox" name="assign_modules[]" value="<?php echo gwsam_h($key); ?>"<?php echo $on ? ' checked' : ''; ?>>
                     <span class="gwsam-ico"><i class="fa <?php echo gwsam_h($meta['icon']); ?>"></i></span>

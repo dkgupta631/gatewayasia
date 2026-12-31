@@ -86,7 +86,7 @@
 
    // AJAX request
    $.ajax({
-     url: '<?php echo WEB_URL."booking/book.php"; ?>',
+     url: '<?php require_once __DIR__ . '/php_compat.php'; echo WEB_URL."booking/book.php"; ?>',
     type: 'post',
     data: {userid: userid,status:complexstatus,types:types},
     success: function(response){ 
@@ -193,7 +193,7 @@
 
 
   });
-  var currentdate = '<?= date('Y-m-d') ?>';
+  var currentdate = '<?= gw_date('Y-m-d') ?>';
     
    
    var picker = new Pikaday(

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
     include('../config.php');
     $sqlupdate="UPDATE project_quotations_table SET quotation_status = 2";
     $query= mysql_query($sqlupdate,$link);

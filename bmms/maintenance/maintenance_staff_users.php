@@ -1,7 +1,7 @@
-<?php 
+<?php require_once __DIR__ . '/../../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
-  header("Location: " . WEB_URL . "logout.php");
+  header("Location: " . gw_const('WEB_URL') . "logout.php");
   die();
 }
 
@@ -29,8 +29,8 @@ if(!isset($_SESSION['objLogin'])){
   $s_image = '';
   $assign_complex = '';
   $button_text = "Save Information";
-  $form_url = WEB_URL . "ticket/maintenance_staff_users.php";
-  $image_emp = WEB_URL . 'img/no_image.jpg';
+  $form_url = gw_const('WEB_URL') . "ticket/maintenance_staff_users.php";
+  $image_emp = gw_const('WEB_URL') . 'img/no_image.jpg';
   $hval = 0;
   if(isset($_POST['s_name'])){
     if(isset($_POST['assign_complex']) && $_POST['assign_complex']) {
@@ -40,16 +40,16 @@ if(!isset($_SESSION['objLogin'])){
     }
 
     if($_POST['hdnSpid'] == '0'){   
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Maintenance Staff Users'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
-            redirectTo(WEB_URL . "dashboard.php?ad=acd");
+            redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
           }
         } else {
-            redirectTo(WEB_URL . "dashboard.php?ad=acd");
+            redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
         }
       }
 
@@ -60,18 +60,18 @@ if(!isset($_SESSION['objLogin'])){
       // echo $sql;die();
       mysql_query($sql, $link);
       mysql_close($link);
-        redirectTo(WEB_URL . 'ticket/maintenance_staff_users.php?m=add');
+        redirectTo(gw_const('WEB_URL') . 'ticket/maintenance_staff_users.php?m=add');
     } else{  
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Maintenance Staff Users'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
-              redirectTo(WEB_URL . "dashboard.php?ad=acd");
+              redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
           }
         } else {
-            redirectTo(WEB_URL . "dashboard.php?ad=acd");
+            redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
         }
       } 
         $image_url = uploadImage();
@@ -86,7 +86,7 @@ if(!isset($_SESSION['objLogin'])){
       }
         
       mysql_close($link);
-        redirectTo(WEB_URL . 'ticket/maintenance_staff_users.php?m=up');
+        redirectTo(gw_const('WEB_URL') . 'ticket/maintenance_staff_users.php?m=up');
         // echo "<script>alert('Update Successfully');</script>";
     }
   }
@@ -108,7 +108,7 @@ if(!isset($_SESSION['objLogin'])){
       }
       
       if($row['s_image'] != ''){
-        $image_emp = WEB_URL . 'img/upload/' . $row['s_image'];
+        $image_emp = gw_const('WEB_URL') . 'img/upload/' . $row['s_image'];
         $img_track = $row['s_image'];
       }
       //$exbranch = explode(',',$row['bid']);
@@ -117,7 +117,7 @@ if(!isset($_SESSION['objLogin'])){
       
       //$bname = $row['branch_name'];
       $button_text = "Update Information";
-      $form_url = WEB_URL . "ticket/maintenance_staff_users.php?id=".$_GET['spid'];
+      $form_url = gw_const('WEB_URL') . "ticket/maintenance_staff_users.php?id=".$_GET['spid'];
       $hval = $row['staff_id'];
     }
       
@@ -125,22 +125,22 @@ if(!isset($_SESSION['objLogin'])){
   function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
-    move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
+    move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], gw_const('ROOT_PATH') . '/img/upload/' . $newfilename);
     return $newfilename;
     }
     else{
@@ -155,13 +155,13 @@ function uploadImage(){
 <section class="content-header">
   <h1> Maintenance Staff Users </h1>
   <ol class="breadcrumb">
-    <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i> Home</a></li>
-    <li class="active"><a href="<?php echo WEB_URL?>setting/setting.php">Settings</a></li>
+    <li><a href="<?php echo gw_const('WEB_URL')?>dashboard.php"><i class="fa fa-dashboard"></i> Home</a></li>
+    <li class="active"><a href="<?php echo gw_const('WEB_URL')?>setting/setting.php">Settings</a></li>
     <li class="active">Maintenance Staff Users</li>
   </ol>
 </section>
 <!-- Main content -->
-<?php if($_SESSION['login_type'] != 5) { ?>
+<?php if(gw_num($_SESSION['login_type']) != 5) { ?>
 <section class="content" style="display: none;">
 <?php } else { ?>
 <section class="content">
@@ -207,10 +207,10 @@ function uploadImage(){
               <select class="form-control" name="role_id" id="role_id">
                 <option value="0">Select Roles</option>
                 <?php $only_this_roles = [12];
-                $only_this_roles = implode("','", $only_this_roles);
+                $only_this_roles = gw_implode("','", $only_this_roles);
                 $rol_result = mysql_query("SELECT * FROM roles WHERE role_id IN ('".$only_this_roles."')",$link);
                 while($rol_row = mysql_fetch_array($rol_result)){ 
-                  if($rol_row['role_id'] == $role_id) { ?>
+                  if(gw_eq($rol_row['role_id'] , $role_id)) { ?>
                     <option selected value='<?php echo $rol_row['role_id']; ?>'><?php echo $rol_row['role_name']; ?></option>
                   <?php } else { ?>
                     <option value='<?php echo $rol_row['role_id']; ?>'><?php echo $rol_row['role_name']; ?></option>              
@@ -225,7 +225,7 @@ function uploadImage(){
                 <?php  $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
                 while($row_cpomplex = mysql_fetch_array($result_complex)){
                   if($assign_complex) {
-                    if(in_array($row_cpomplex['bldid'], $assign_complex)) {
+                    if(gw_in_array($row_cpomplex['bldid'], $assign_complex)) {
                       echo '<option selected value="'.$row_cpomplex['bldid'].'">'.$row_cpomplex['name'].'</option>';
                     } else {
                       echo '<option value="'.$row_cpomplex['bldid'].'">'.$row_cpomplex['name'].'</option>';
@@ -242,8 +242,8 @@ function uploadImage(){
             <div class="form-group">
               <label for="s_status">Status :</label>
               <select class="form-control"name="s_status" id="s_status">
-                <option <?php if($s_status == 1) { echo "selected"; } ?> value='1'>Active</option>
-                <option <?php if($s_status == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
+                <option <?php if(gw_num($s_status) == 1) { echo "selected"; } ?> value='1'>Active</option>
+                <option <?php if(gw_num($s_status) == 2) { echo "selected"; } ?> value='2'>Deactive</option>              
               </select>          
             </div>
 
@@ -257,7 +257,7 @@ function uploadImage(){
             <div class="form-group buttonrightclass">
               <input type="submit" name="submit" class="btn btn-primary  ouis ppp" value="<?php echo $button_text; ?>"/>
               &nbsp;
-              <input type="reset" onClick="javascript:window.location.href='<?php echo WEB_URL; ?>ticket/maintenance_staff_users.php';" name="btnReset" id="btnReset" value="Reset" class="btn btn-primary ggis ouis ppp"/>
+              <input type="reset" onClick="javascript:window.location.href='<?php echo gw_const('WEB_URL'); ?>ticket/maintenance_staff_users.php';" name="btnReset" id="btnReset" value="Reset" class="btn btn-primary ggis ouis ppp"/>
             </div>
           </div>
           <input type="hidden" name="hdnSpid" value="<?php echo $hval; ?>"/>
@@ -280,17 +280,17 @@ function uploadImage(){
           $delinfo = 'none';
           $addinfo = 'none';
           $msg = "";
-          if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-            if($_SESSION['login_type'] != 5) {
+          if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+            if(gw_num($_SESSION['login_type']) != 5) {
               $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Maintenance Staff Users'",$link);
               if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['delete'] == 1) {      
+                if(gw_num($accs_row['delete']) == 1) {      
                 } else {
-                  header("Location: " . WEB_URL . "dashboard.php?ad=acd");
+                  header("Location: " . gw_const('WEB_URL') . "dashboard.php?ad=acd");
                 }
               } else {
-                header("Location: " . WEB_URL . "dashboard.php?ad=acd");
+                header("Location: " . gw_const('WEB_URL') . "dashboard.php?ad=acd");
               }
             }
 
@@ -340,7 +340,7 @@ function uploadImage(){
                 <tbody>
                   <?php
                   $msf_qry = '';
-                  if($_SESSION['login_type'] == 12) {
+                  if(gw_num($_SESSION['login_type']) == 12) {
                     if(isset($_SESSION['objLogin']['user_id']) && $_SESSION['objLogin']['user_id']) {
                       $msf_qry=" AND a.staff_id=".$_SESSION['objLogin']['user_id'];
                     }
@@ -348,8 +348,8 @@ function uploadImage(){
 
                   $result = mysql_query("SELECT * from staff a Where a.role_id=12".$msf_qry." order by a.staff_id DESC",$link);
                   while($row = mysql_fetch_array($result)){
-                    $phpdate = strtotime( $row['created_at'] );
-                    $date = date( 'd/m/Y H:i:s', $phpdate );
+                    $phpdate = gw_strtotime( $row['created_at'] );
+                    $date = gw_date( 'd/m/Y H:i:s', $phpdate );
 
                     $role_name = '------';
 
@@ -364,7 +364,7 @@ function uploadImage(){
                     <td><?php echo $row['s_contact']; ?></td>
                     <td><?php echo $role_name; ?></td>
                     <td> 
-                      <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>ticket/maintenance_staff_users.php?spid=<?php echo $row['staff_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
+                      <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo gw_const('WEB_URL');?>ticket/maintenance_staff_users.php?spid=<?php echo $row['staff_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteAdmin(<?php echo $row['staff_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
                     </td>
                   </tr>
@@ -392,7 +392,7 @@ function uploadImage(){
   function deleteAdmin(Id){
     var iAnswer = confirm("Are you sure you want to delete this Developer it will affect all related entities ?");
     if(iAnswer){
-      window.location = '<?php echo WEB_URL;?>ticket/maintenance_staff_users.php?delid=' + Id;
+      window.location = '<?php echo gw_const('WEB_URL');?>ticket/maintenance_staff_users.php?delid=' + Id;
     }
   }
 

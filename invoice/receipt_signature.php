@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 // The Biller Profiles form validates permissions and its CSRF token before calling this.
 function gateway_receipt_signature_change($file, $remove, $editing) {
@@ -19,15 +19,15 @@ function gateway_receipt_signature_change($file, $remove, $editing) {
     }
 
     $size = filesize($file['tmp_name']);
-    if ($size === false || $size < 1 || $size > 1024 * 1024) {
+    if ($size === false || gw_num($size) < 1 || gw_num($size) > 1024 * 1024) {
         throw new DomainException('The signature image must be 1 MB or smaller.');
     }
 
     $info = @getimagesize($file['tmp_name']);
-    if (!$info || !in_array($info[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), true)) {
+    if (!$info || !gw_in_array($info[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), true)) {
         throw new DomainException('Upload a valid PNG or JPEG signature image.');
     }
-    if ($info[0] > 2048 || $info[1] > 1024) {
+    if (gw_num($info[0]) > 2048 || gw_num($info[1]) > 1024) {
         throw new DomainException('The signature image must be 2048 pixels wide and 1024 pixels tall or smaller.');
     }
 
@@ -57,7 +57,7 @@ function gateway_receipt_signature_src($signature) {
     if (empty($signature)) return '';
 
     $info = @getimagesizefromstring($signature);
-    if (!$info || !in_array($info[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), true)) return '';
+    if (!$info || !gw_in_array($info[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), true)) return '';
 
     return 'data:'.$info['mime'].';base64,'.base64_encode($signature);
 }

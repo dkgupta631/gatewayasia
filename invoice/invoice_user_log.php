@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -23,10 +23,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Invoice'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -173,19 +173,19 @@ $form_url = WEB_URL . "invoice/invoice_user_log.php";
 
               $user_role='-----';
               $role_user_name='-----';
-              if($role_id == 1) {
+              if(gw_num($role_id) == 1) {
                 $qry = mysql_query("SELECT *,tbl_add_admin.aid as u_id,tbl_add_admin.name as u_name,tbl_add_admin.email as u_email FROM tbl_add_admin WHERE aid=".$role_user,$link);
                 $user_role = "Developer";
-              } else if($role_id == 2) {
+              } else if(gw_num($role_id) == 2) {
                 $qry = mysql_query("SELECT *,tbl_add_owner.ownid as u_id,tbl_add_owner.o_name as u_name,tbl_add_owner.o_email as u_email FROM tbl_add_owner WHERE ownid=".$role_user,$link);
                 $user_role = "Owner";
-              } else if($role_id == 3) {
+              } else if(gw_num($role_id) == 3) {
                 $qry = mysql_query("SELECT *,tbl_add_employee.eid as u_id,tbl_add_employee.e_name as u_name,tbl_add_employee.e_email as u_email FROM tbl_add_employee WHERE eid=".$role_user,$link);
                 $user_role = "Employee";
-              } else if($role_id == 4) {
+              } else if(gw_num($role_id) == 4) {
                 $qry = mysql_query("SELECT *,tbl_add_rent.rid as u_id,tbl_add_rent.r_full_name as u_name,tbl_add_rent.r_email as u_email FROM tbl_add_rent WHERE rid=".$role_user,$link);
                 $user_role = "Renter";
-              } else if($role_id == 5) {
+              } else if(gw_num($role_id) == 5) {
                 $qry = mysql_query("SELECT *,tblsuper_admin.user_id as u_id,tblsuper_admin.name as u_name,tblsuper_admin.email as u_email FROM tblsuper_admin WHERE user_id=".$role_user,$link);
                 $user_role = "Super Admin";
               }
@@ -201,7 +201,7 @@ $form_url = WEB_URL . "invoice/invoice_user_log.php";
                     if($row['invoice_unit']) {
                       $unitutilityv = mysql_query("SELECT tbl_utility_master.*,tbl_unit_utility.* FROM tbl_unit_utility LEFT JOIN tbl_utility_master ON tbl_utility_master.utility_master_id = tbl_unit_utility.utility_mastr_id WHERE tbl_unit_utility.utility_unit_primary_id='".$row['invoice_unit']."' AND tbl_unit_utility.unit_u_fixed_flag='0'",$link);
                       while($ut_rows = mysql_fetch_array($unitutilityv)){
-                        if($ut_rows['unit_utility_id'] == $row['invoice_item']) {
+                        if(gw_eq($ut_rows['unit_utility_id'] , $row['invoice_item'])) {
                           echo $ut_rows['utility_master_name'];
                         }
                       }
@@ -209,7 +209,7 @@ $form_url = WEB_URL . "invoice/invoice_user_log.php";
                   } else if($row['invoice_item_type'] == "Payment") {
                       $payment = mysql_query("SELECT tbl_payment_types.* FROM tbl_payment_types",$link);
                       while($rows_pay = mysql_fetch_array($payment)){
-                        if($rows_pay['payment_type_id'] == $row['invoice_item']) {
+                        if(gw_eq($rows_pay['payment_type_id'] , $row['invoice_item'])) {
                           echo $rows_pay['type_name'];
                         }
                       }
@@ -223,7 +223,7 @@ $form_url = WEB_URL . "invoice/invoice_user_log.php";
                 
               <td>
                 <?php if($row['invoice_date']) {
-                  echo date('d-m-Y h:i a', strtotime($row['ius_date']));
+                  echo gw_date('d-m-Y h:i a', gw_strtotime($row['ius_date']));
                 } else {
                   echo "-----";
                 } ?>

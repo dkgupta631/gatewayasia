@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -65,16 +65,16 @@ if(mysql_query($sqlnew,$link)){
 function daytodbformat($var){
  
       $date1 = str_replace('/', '-', $var);
-      $date2 = date('Y-m-d', strtotime($date1));
+      $date2 = gw_date('Y-m-d', gw_strtotime($date1));
       return $date2;
 }
 function uploadpdf(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "pdf" && $_FILES["uploaded_file"]["type"] == 'application/pdf') ){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/uploads/paymentdoc/' . $newfilename);
     return $newfilename;
     }
@@ -88,11 +88,11 @@ function uploadpdf(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 } 
 
@@ -133,7 +133,7 @@ if(isset($_POST['submitmainbill']))
 
 
       $date1 = str_replace('/', '-', $_POST['billdate']);
-      $billdate= date('Y-m-d', strtotime($date1));
+      $billdate= gw_date('Y-m-d', gw_strtotime($date1));
       $billtitle= $_POST['title'];
      
      $billyear=$_POST['yearm'];
@@ -233,7 +233,7 @@ if(isset($_POST['submitmainbill']))
                             <?php
                             $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                               while($buildrow = mysql_fetch_array($buildings)){ ?>
-                              <option value="<?= $buildrow['bldid'] ?>" <?php if($buildrow['bldid']==$billcomplex){echo 'selected';} ?> ><?= $buildrow['name'] ?></option>
+                              <option value="<?= $buildrow['bldid'] ?>" <?php if(gw_eq($buildrow['bldid'],$billcomplex)){echo 'selected';} ?> ><?= $buildrow['name'] ?></option>
                             <?php
                               }
                               ?>
@@ -252,7 +252,7 @@ if(isset($_POST['submitmainbill']))
                         ?>
                          <div class="col-lg-4 col-xs-7">
                           <div class="headdev">
-                            <input type="radio" data-usertype="1" value="<?php echo $rowdev->aid; ?>" name="om_user_id" <?php if($rowdev->aid==$billuserid && $billusrtype=='1'){echo 'checked';} ?>>
+                            <input type="radio" data-usertype="1" value="<?php echo $rowdev->aid; ?>" name="om_user_id" <?php if(gw_eq($rowdev->aid,$billuserid) && $billusrtype=='1'){echo 'checked';} ?>>
 
                             Developer
                           </div>
@@ -277,7 +277,7 @@ if(isset($_POST['submitmainbill']))
                         $rowow=mysql_fetch_object($owner); ?>
                           <div class="col-lg-4 col-xs-7">
                           <div class="headdev">
-                            <input type="radio" data-usertype="2" name="om_user_id" value="<?php echo $rowow->ownid; ?>" <?php if($rowow->ownid==$billuserid && $billusrtype=='2'){echo 'checked';} ?>>
+                            <input type="radio" data-usertype="2" name="om_user_id" value="<?php echo $rowow->ownid; ?>" <?php if(gw_eq($rowow->ownid,$billuserid) && $billusrtype=='2'){echo 'checked';} ?>>
                             Owner
                           </div>
                           <div class="detaildev">
@@ -304,9 +304,9 @@ if(isset($_POST['submitmainbill']))
                  <select id="yearm" name="yearm" class="form-control" required="required">
                           <option value="">-- Select Year--</option>
                             <?php
-                              $years =date('Y');
-                              for($i=$years-20; $i<$years+20; $i++){ ?>
-                                  <option value="<?php echo $i; ?>" <?php if($i==$billyear){echo 'selected';} ?>>
+                              $years =gw_date('Y');
+                              for($i=gw_num($years)-20; gw_num($i)<gw_num($years)+20; $i++){ ?>
+                                  <option value="<?php echo $i; ?>" <?php if(gw_eq($i,$billyear)){echo 'selected';} ?>>
                                     <?php echo $i; ?>
                                   </option>
                            <?php   }
@@ -573,7 +573,7 @@ if(isset($_POST['submitmainbill']))
 
                                   $activeowner = mysql_query("SELECT tbl_add_owner.* FROM tbl_add_owner");
                                    while($ownern= mysql_fetch_array($activeowner)){
-                                      if($ownern["ownid"]==$mpaiduser_id)
+                                      if(gw_eq($ownern["ownid"],$mpaiduser_id))
                                       {
                                         $select1='selected';
                                       }else{
@@ -585,7 +585,7 @@ if(isset($_POST['submitmainbill']))
                                 }elseif($mpaidbytype=='4') {
                                      $activedeveloper = mysql_query("SELECT tbl_add_rent.* FROM tbl_add_rent");
                                     while($rentern= mysql_fetch_array($activedeveloper)){
-                                      if($ownern["ownid"]==$mpaiduser_id)
+                                      if(gw_eq($ownern["ownid"],$mpaiduser_id))
                                       {
                                         $select2='selected';
                                       }else{

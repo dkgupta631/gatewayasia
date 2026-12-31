@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_branch.php');
 if(!isset($_SESSION['objLogin']) && $_SESSION['login_type'] == "5"){

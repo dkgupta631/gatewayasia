@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 require_once __DIR__.'/../invoice/biller_document_fields.php'; 
 include('../header.php');
 require_once __DIR__.'/../invoice/invoice_layouts.php';
@@ -14,7 +14,7 @@ $profile_type_options = array(
   'owner' => 'Owner',
   'tenant' => 'Tenant'
 );
-$profile_type_key = isset($_GET['profile_type']) && is_string($_GET['profile_type']) ? strtolower(trim($_GET['profile_type'])) : 'owner';
+$profile_type_key = isset($_GET['profile_type']) && is_string($_GET['profile_type']) ? strtolower(gw_trim($_GET['profile_type'])) : 'owner';
 if (!isset($profile_type_options[$profile_type_key])) {
   header("Location: " . WEB_URL . "unit/biller_profiles.php?profile_type=owner");
   die();
@@ -29,7 +29,7 @@ $profile_privileges = gateway_document_module_privileges('Biller Profiles', $lin
 $can_add_profile = gateway_document_has_permission($profile_privileges, 'add');
 $can_edit_profile = gateway_document_has_permission($profile_privileges, 'edit');
 $can_delete_profile = gateway_document_has_permission($profile_privileges, 'delete');
-if (!gateway_document_has_permission($profile_privileges, 'list') || (!$is_super_admin && $logged_developer_id <= 0)) {
+if (!gateway_document_has_permission($profile_privileges, 'list') || (!$is_super_admin && gw_num($logged_developer_id) <= 0)) {
   http_response_code(403);
   exit('Biller profile access denied.');
 }
@@ -55,7 +55,7 @@ if ($is_profile_post) {
   }
 
   $profile_action = isset($_POST['profile_action']) ? $_POST['profile_action'] : 'save';
-  if (!in_array($profile_action, array('save', 'delete'), true)) {
+  if (!gw_in_array($profile_action, array('save', 'delete'), true)) {
     http_response_code(400);
     exit('Invalid biller profile action.');
   }
@@ -85,7 +85,7 @@ if ($is_profile_post) {
 } elseif ($biller_profile_csrf === '') {
   $strong_random = false;
   $random = openssl_random_pseudo_bytes(32, $strong_random);
-  if (!$strong_random || !is_string($random) || strlen($random) !== 32) {
+  if (!$strong_random || !is_string($random) || gw_strlen($random) !== 32) {
     http_response_code(500);
     exit('The biller profile form could not be opened.');
   }
@@ -99,13 +99,13 @@ if ($profile_id === false) {
   http_response_code(400);
   exit('Invalid biller profile.');
 }
-if (($profile_id > 0 && !$can_edit_profile) || ($is_profile_post && $profile_id === 0 && !$can_add_profile)) {
+if ((gw_num($profile_id) > 0 && !$can_edit_profile) || ($is_profile_post && $profile_id === 0 && !$can_add_profile)) {
   http_response_code(403);
   exit('Biller profile access denied.');
 }
 
 $previous_profile = array();
-if ($profile_id > 0) {
+if (gw_num($profile_id) > 0) {
   $previous_result = mysql_query("SELECT * FROM biller_profiles
     WHERE biller_profile_id=$profile_id AND $profile_scope LIMIT 1", $link);
   $previous_profile = $previous_result ? mysql_fetch_assoc($previous_result) : false;
@@ -158,8 +158,8 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
   $save_error = '';
   if ($is_profile_post) {
 
-    $profile_category = isset($_POST['profile_category']) && is_string($_POST['profile_category']) ? trim($_POST['profile_category']) : '';
-    if (!in_array($profile_category, $profile_category_options, true)) {
+    $profile_category = isset($_POST['profile_category']) && is_string($_POST['profile_category']) ? gw_trim($_POST['profile_category']) : '';
+    if (!gw_in_array($profile_category, $profile_category_options, true)) {
       $profile_category = 'Retail';
     }
 
@@ -175,7 +175,7 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
         'mob_code', 'contact_no', 'phone_no', 'company_reg_no', 'vat_tin_no', 'email', 'web') as $field) {
       if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
         $value = (string)$_POST[$field];
-      } elseif (in_array($field, array('address', 'street', 'city'), true) && isset($previous_profile[$field])) {
+      } elseif (gw_in_array($field, array('address', 'street', 'city'), true) && isset($previous_profile[$field])) {
         // Address inputs live in the Invoice Template panel, which owner profiles no longer show.
         $value = (string)$previous_profile[$field];
       } else {
@@ -185,7 +185,7 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
     }
     $template_sql_values = array();
     foreach ($template_values as $template_field => $template_default) {
-      if (substr($template_field, -5) === '_logo') {
+      if (gw_substr($template_field, -5) === '_logo') {
         $template_sql_values[$template_field] = isset($previous_profile[$template_field]) ? $previous_profile[$template_field] : '';
       } else {
         if (isset($_POST[$template_field]) && is_string($_POST[$template_field])) {
@@ -202,15 +202,15 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
         http_response_code(422);
         exit('Enter a valid Khmer company name.');
       }
-      $khmer_name = trim($_POST['invoice_header_khmer']);
-      $english_name = trim($template_sql_values['invoice_header']);
+      $khmer_name = gw_trim($_POST['invoice_header_khmer']);
+      $english_name = gw_trim($template_sql_values['invoice_header']);
       $previous_header = isset($previous_profile['invoice_header']) ? $previous_profile['invoice_header'] : '';
       $previous_names = gateway_biller_invoice_header_names($previous_header);
-      if ($khmer_name === implode(' ', $previous_names['khmer']) && $english_name === implode(' ', $previous_names['english'])) {
+      if ($khmer_name === gw_implode(' ', $previous_names['khmer']) && $english_name === gw_implode(' ', $previous_names['english'])) {
         $template_sql_values['invoice_header'] = $previous_header;
       } else {
-        $header = implode("\n", array_filter(array($khmer_name, $english_name), 'strlen'));
-        if (strlen($header) > 65535 || !preg_match('//u', $header)) {
+        $header = gw_implode("\n", gw_array_filter(array($khmer_name, $english_name), 'strlen'));
+        if (gw_strlen($header) > 65535 || !preg_match('//u', $header)) {
           http_response_code(422);
           exit('Enter valid company names that fit in the invoice header.');
         }
@@ -227,8 +227,8 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
       foreach (gateway_biller_document_field_groups() as $group) {
         foreach ($group as $key => $label) {
           if (!isset($posted_document_fields[$key]) || !is_string($posted_document_fields[$key])) continue;
-          $value = trim($posted_document_fields[$key]);
-          if ($value !== $existing_fields[$key] && preg_match_all('/./us', $value) > 255) {
+          $value = gw_trim($posted_document_fields[$key]);
+          if ($value !== $existing_fields[$key] && gw_num(preg_match_all('/./us', $value)) > 255) {
             http_response_code(422);
             exit($label.' must contain 255 characters or fewer.');
           }
@@ -239,7 +239,7 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
         http_response_code(422);
         exit('The biller document fields contain invalid text.');
       }
-      if (strlen($encoded_fields) > 65535) {
+      if (gw_strlen($encoded_fields) > 65535) {
         http_response_code(422);
         exit('The biller document details are too long to save.');
       }
@@ -262,7 +262,7 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
         $details_source = is_array($previous_profile) ? $previous_profile : array();
         $details_source['invoice_payment_details'] = (string)$template_sql_values['invoice_payment_details'];
         $converted_details = gateway_biller_encode_document_fields(array(), $details_source);
-        if ($converted_details !== false && strlen($converted_details) <= 65535) {
+        if ($converted_details !== false && gw_strlen($converted_details) <= 65535) {
           $template_sql_values['invoice_payment_details'] = $converted_details;
         }
       }
@@ -277,14 +277,14 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
       $signature = gateway_receipt_signature_change(
         isset($_FILES['receipt_issuer_signature']) ? $_FILES['receipt_issuer_signature'] : null,
         isset($_POST['remove_receipt_issuer_signature']),
-        $profile_id > 0
+        gw_num($profile_id) > 0
       );
     } catch (DomainException $exception) {
       $save_error = $exception->getMessage();
     }
     if ($save_error === '') {
       foreach ($template_sql_values as $template_field => $template_value) {
-        if (substr($template_field, -5) === '_logo' && !empty($_FILES[$template_field])
+        if (gw_substr($template_field, -5) === '_logo' && !empty($_FILES[$template_field])
           && $_FILES[$template_field]['error'] === UPLOAD_ERR_OK) {
           $uploaded_logo = uploadBillerTemplateImage($template_field);
           if ($uploaded_logo !== '') $template_sql_values[$template_field] = $uploaded_logo;
@@ -318,9 +318,9 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
         $template_insert_values[] = "'" . mysql_real_escape_string($profile_category, $link) . "'";
         $template_update_values[] = "`profile_category`='" . mysql_real_escape_string($profile_category, $link) . "'";
       }
-      $template_insert_columns_sql = $template_insert_cols ? ',' . implode(',', $template_insert_cols) : '';
-      $template_insert_values_sql = $template_insert_values ? ',' . implode(',', $template_insert_values) : '';
-      $template_update_sql = $template_update_values ? ',' . implode(',', $template_update_values) : '';
+      $template_insert_columns_sql = $template_insert_cols ? ',' . gw_implode(',', $template_insert_cols) : '';
+      $template_insert_values_sql = $template_insert_values ? ',' . gw_implode(',', $template_insert_values) : '';
+      $template_update_sql = $template_update_values ? ',' . gw_implode(',', $template_update_values) : '';
       if ($profile_id === 0) {
         $image_url = mysql_real_escape_string(uploadImage(), $link);
         $user_id = (int)$_SESSION['objLogin']['user_id'];
@@ -365,7 +365,7 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
       $web=$row['web'];
       $logo=$row['logo'];
       $tax_id=$row['tax_id'];
-      $profile_category = isset($row['profile_category']) && in_array($row['profile_category'], $profile_category_options, true) ? $row['profile_category'] : 'Retail';
+      $profile_category = isset($row['profile_category']) && gw_in_array($row['profile_category'], $profile_category_options, true) ? $row['profile_category'] : 'Retail';
       $party_type = $profile_type; $reg_no = $row['reg_no']; $full_name = $row['full_name']; $nationality = $row['nationality']; $phone_no = $row['phone_no']; $company_reg_no = $row['company_reg_no']; $vat_tin_no = $row['vat_tin_no'];
       foreach ($template_values as $template_field => $template_default) {
         $template_values[$template_field] = isset($row[$template_field]) ? $row[$template_field] : '';
@@ -402,14 +402,14 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
     if ($error_code === 1054) {
       $schema_error = mysql_error($link);
       $required_columns = array('profile_category', 'invoice_layout', 'invoice_payment_details');
-      if (strpos($schema_error, 'receipt_issuer_signature') !== false) $required_columns[] = 'receipt_issuer_signature';
+      if (gw_strpos($schema_error, 'receipt_issuer_signature') !== false) $required_columns[] = 'receipt_issuer_signature';
       $result = mysql_query("SHOW COLUMNS FROM biller_profiles", $link);
       if ($result) {
         $present_columns = array();
         while ($column = mysql_fetch_assoc($result)) $present_columns[] = $column['Field'];
-        $missing_columns = array_diff($required_columns, $present_columns);
+        $missing_columns = gw_array_diff($required_columns, $present_columns);
         if ($missing_columns) {
-          $missing = implode(', ', $missing_columns);
+          $missing = gw_implode(', ', $missing_columns);
           error_log('Biller profile save failed. Missing database columns: '.$missing);
           return 'The biller profile could not be saved. Missing database columns: '.$missing
             .'. Run the biller profile migration on this installation’s database.';
@@ -425,21 +425,21 @@ if (!$is_profile_post && isset($_SESSION['biller_profile_deleted']) && $_SESSION
   function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -451,7 +451,7 @@ function uploadImage(){
 }
 
 function uploadBillerTemplateImage($field_name){
-  if((!empty($_FILES[$field_name])) && ($_FILES[$field_name]['error'] == 0)) {
+  if((!empty($_FILES[$field_name])) && (gw_num($_FILES[$field_name]['error']) == 0)) {
     $filename = basename($_FILES[$field_name]['name']);
     $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
     $allowed_types = array('jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif');
@@ -465,7 +465,7 @@ function uploadBillerTemplateImage($field_name){
   return '';
 }
 function gateway_biller_profile_escape($value) {
-  return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+  return gw_htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 function gateway_biller_profile_logo_preview($url, $message) {
   if ($url !== '') { ?>
@@ -479,7 +479,7 @@ function gateway_biller_profile_logo_preview($url, $message) {
     <p class="help-block"><?php echo gateway_biller_profile_escape($message); ?></p>
   <?php }
 }
-$profile_form_open = $profile_id > 0 || $is_profile_post;
+$profile_form_open = gw_num($profile_id) > 0 || $is_profile_post;
 ?>
 <style>
   #biller-profile-form .biller-template-panel .panel-body {
@@ -571,8 +571,8 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
 <!-- Content Header (Page header) -->
 
 <section class="content-header">
-  <?php if ($profile_id > 0 && trim((string)$company_name) !== '') { ?>
-  <h1> Edit <?php echo gateway_biller_profile_escape($profile_type); ?> Profile: <?php echo gateway_biller_profile_escape(trim($company_name)); ?> </h1>
+  <?php if (gw_num($profile_id) > 0 && gw_trim((string)$company_name) !== '') { ?>
+  <h1> Edit <?php echo gateway_biller_profile_escape($profile_type); ?> Profile: <?php echo gateway_biller_profile_escape(gw_trim($company_name)); ?> </h1>
   <?php } else { ?>
   <h1> Biller Profiles Settings </h1>
   <?php } ?>
@@ -740,7 +740,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
   <div class="col-md-12">
     
     <div class="box box-info">
-      <?php if ($can_add_profile || $profile_id > 0) { ?>
+      <?php if ($can_add_profile || gw_num($profile_id) > 0) { ?>
       <div class="box-header">
         <button type="button" class="btn btn-primary" data-toggle="collapse" data-target="#biller-profile-form" aria-expanded="<?php echo $profile_form_open ? 'true' : 'false'; ?>" aria-controls="biller-profile-form">
           <i class="fa fa-plus"></i> <?php echo $hval ? 'Edit ' : 'Add '; ?><?php echo $profile_type; ?> Profile
@@ -752,7 +752,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
         <input type="hidden" name="biller_profile_csrf" value="<?php echo gateway_biller_profile_escape($biller_profile_csrf); ?>">
         <div class="box-body input-main margin-top-50">
             <?php if ($save_error !== '') { ?>
-                <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($save_error, ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="alert alert-danger" role="alert"><?php echo gw_htmlspecialchars($save_error, ENT_QUOTES, 'UTF-8'); ?></div>
             <?php } ?>
             <?php $gw_req = '<span class="bp-req" aria-hidden="true">*</span>'; ?>
             <div class="bp-layout">
@@ -771,7 +771,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                         $logged_developer = mysql_fetch_array(mysql_query("SELECT aid, name FROM tbl_add_admin WHERE aid=" . (int)$logged_developer_id . " LIMIT 1", $link));
                         $logged_developer_name = $logged_developer ? $logged_developer['name'] : ('Developer #' . (int)$logged_developer_id);
                       ?>
-                        <input class="form-control" value="<?php echo htmlspecialchars($logged_developer_name, ENT_QUOTES, 'UTF-8'); ?>" readonly>
+                        <input class="form-control" value="<?php echo gw_htmlspecialchars($logged_developer_name, ENT_QUOTES, 'UTF-8'); ?>" readonly>
                         <input type="hidden" name="developer_id" id="developer_id" value="<?php echo (int)$logged_developer_id; ?>">
                       <?php } else { ?>
                         <select class="form-control" name="developer_id" id="developer_id" required>
@@ -780,7 +780,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                             // Super Admin can create a biller profile for any developer.
                             $dev_result_page = mysql_query("SELECT * FROM tbl_add_admin WHERE (dev_code IS NOT NULL AND dev_code <> '') OR (assign_complex IS NOT NULL AND assign_complex <> '') ORDER BY aid ASC", $link);
                             while ($row_dev = mysql_fetch_array($dev_result_page)) {
-                              echo '<option '.($row_dev['aid'] == $developer_id ? 'selected ' : '').'value="'.$row_dev['aid'].'">'.$row_dev['name'].'</option>';
+                              echo '<option '.(gw_eq($row_dev['aid'] , $developer_id) ? 'selected ' : '').'value="'.$row_dev['aid'].'">'.$row_dev['name'].'</option>';
                             }
                           ?>
                         </select>
@@ -837,12 +837,12 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
           );
           $gw_default_layout = gateway_invoice_layout_key($template_values['invoice_layout']);
           // A new biller starts on the first template (the old Standard layout is no longer offered).
-          if ($gw_default_layout === 'standard' && !$hval) $gw_default_layout = key($gw_catalog['invoice']);
+          if ($gw_default_layout === 'standard' && !$hval) $gw_default_layout = gw_key($gw_catalog['invoice']);
           $gw_non_tax = gateway_invoice_non_tax_layouts();
           $gw_contract_docs = gateway_template_contract_documents();
           $gw_sub = function ($type, $key) use ($gw_non_tax, $gw_contract_docs) {
             if ($type === 'contract') return isset($gw_contract_docs[$key]) ? $gw_contract_docs[$key]['pages'] . ' pages' : '';
-            if ($type === 'invoice') return $key === 'pfm_ot_tax' ? 'Tax' : (in_array($key, $gw_non_tax, true) ? 'Non-tax · Debit Note' : '');
+            if ($type === 'invoice') return $key === 'pfm_ot_tax' ? 'Tax' : (gw_in_array($key, $gw_non_tax, true) ? 'Non-tax · Debit Note' : '');
             if ($type === 'receipt') return $key === 'voucher' ? 'Tax Invoices only' : ($key === 'tax' ? 'Tax' : 'Non-tax');
             return 'Default';
           };
@@ -861,10 +861,10 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
               <?php $gw_first = true; foreach ($gw_types as $type => $type_label) { ?>
                 <button type="button" class="gw-bt-sum<?php echo $gw_first ? ' is-on' : ''; ?>" data-type="<?php echo $type; ?>" role="tab" aria-selected="<?php echo $gw_first ? 'true' : 'false'; ?>">
                   <span class="gw-bt-sum-top"><i class="fa <?php echo $gw_icons[$type]; ?>"></i> <?php echo $type_label; ?>
-                    <b><span class="gw-bt-count"><?php echo count($biller_templates[$type]); ?></span> / <?php echo count($gw_catalog[$type]); ?></b></span>
+                    <b><span class="gw-bt-count"><?php echo gw_count($biller_templates[$type]); ?></span> / <?php echo gw_count($gw_catalog[$type]); ?></b></span>
                   <span class="gw-bt-chips">
                     <?php foreach ($gw_catalog[$type] as $key => $label) { ?>
-                      <em data-key="<?php echo gateway_biller_profile_escape($key); ?>"<?php echo in_array($key, $biller_templates[$type], true) ? '' : ' hidden'; ?>><?php echo gateway_biller_profile_escape($label); ?></em>
+                      <em data-key="<?php echo gateway_biller_profile_escape($key); ?>"<?php echo gw_in_array($key, $biller_templates[$type], true) ? '' : ' hidden'; ?>><?php echo gateway_biller_profile_escape($label); ?></em>
                     <?php } ?>
                     <i class="gw-bt-chip-none"<?php echo $biller_templates[$type] ? ' hidden' : ''; ?>>None selected</i>
                   </span>
@@ -876,7 +876,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
               <div class="gw-bt-pane<?php echo $gw_first ? ' is-on' : ''; ?>" data-type="<?php echo $type; ?>" role="tabpanel">
                 <div class="gw-bt-bar">
                   <p><?php echo $gw_type_help[$type]; ?></p>
-                  <?php if (count($gw_catalog[$type]) > 1) { ?>
+                  <?php if (gw_count($gw_catalog[$type]) > 1) { ?>
                     <span class="gw-bt-bulk"><button type="button" data-bulk="1">Select all</button><button type="button" data-bulk="0">Clear</button></span>
                   <?php } ?>
                 </div>
@@ -889,7 +889,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                 <div class="gw-bt-grid">
                   <?php foreach ($gw_catalog[$type] as $key => $label) {
                     $url = gateway_template_preview_url($type, $key, $hval, $gw_samples);
-                    $on = in_array($key, $biller_templates[$type], true);
+                    $on = gw_in_array($key, $biller_templates[$type], true);
                     $kind = $type === 'contract' ? 'doc' : 'page'; ?>
                     <div class="gw-bt-card<?php echo $on ? ' is-on' : ''; ?>" data-key="<?php echo gateway_biller_profile_escape($key); ?>">
                       <label class="gw-bt-pick">
@@ -1103,8 +1103,8 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                               $input_name = isset($address_inputs[$field]) ? $input_id : 'document_fields['.$field.']';
                             ?>
                               <div class="form-group">
-                                <label for="<?php echo $input_id; ?>"><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></label>
-                                <input type="text" id="<?php echo $input_id; ?>" class="form-control" name="<?php echo $input_name; ?>" value="<?php echo htmlspecialchars($document_fields[$field], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
+                                <label for="<?php echo $input_id; ?>"><?php echo gw_htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></label>
+                                <input type="text" id="<?php echo $input_id; ?>" class="form-control" name="<?php echo $input_name; ?>" value="<?php echo gw_htmlspecialchars($document_fields[$field], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
                               </div>
                             <?php } ?>
                           </div>
@@ -1123,22 +1123,22 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                     <div class="form-group biller-template-company-fields">
                       <div>
                         <label for="invoice_header_khmer">Company Name (Khmer)</label>
-                        <input type="text" class="form-control" id="invoice_header_khmer" name="invoice_header_khmer" lang="km" value="<?php echo gateway_biller_profile_escape(implode(' ', $header_names['khmer'])); ?>">
+                        <input type="text" class="form-control" id="invoice_header_khmer" name="invoice_header_khmer" lang="km" value="<?php echo gateway_biller_profile_escape(gw_implode(' ', $header_names['khmer'])); ?>">
                       </div>
                       <div>
                         <label for="invoice_header">Company Name (English)</label>
-                        <input type="text" class="form-control" id="invoice_header" name="invoice_header" value="<?php echo gateway_biller_profile_escape(implode(' ', $header_names['english'])); ?>">
+                        <input type="text" class="form-control" id="invoice_header" name="invoice_header" value="<?php echo gateway_biller_profile_escape(gw_implode(' ', $header_names['english'])); ?>">
                       </div>
                     </div>
                   <?php } else { ?>
                     <div class="form-group">
                       <label for="<?php echo $template_key; ?>_header">Header :</label>
-                      <input type="text" class="form-control" id="<?php echo $template_key; ?>_header" name="<?php echo $template_key; ?>_header" value="<?php echo htmlspecialchars($template_values[$template_key . '_header'], ENT_QUOTES, 'UTF-8'); ?>">
+                      <input type="text" class="form-control" id="<?php echo $template_key; ?>_header" name="<?php echo $template_key; ?>_header" value="<?php echo gw_htmlspecialchars($template_values[$template_key . '_header'], ENT_QUOTES, 'UTF-8'); ?>">
                     </div>
                   <?php } ?>
                   <div class="form-group">
                       <label for="<?php echo $template_key; ?>_header_logo">Header Logo :</label>
-                      <input type="hidden" name="<?php echo $template_key; ?>_header_logo_existing" value="<?php echo htmlspecialchars($template_values[$template_key . '_header_logo'], ENT_QUOTES, 'UTF-8'); ?>">
+                      <input type="hidden" name="<?php echo $template_key; ?>_header_logo_existing" value="<?php echo gw_htmlspecialchars($template_values[$template_key . '_header_logo'], ENT_QUOTES, 'UTF-8'); ?>">
                       <input type="file" class="form-control" id="<?php echo $template_key; ?>_header_logo" name="<?php echo $template_key; ?>_header_logo" accept="image/png,image/jpeg,image/gif">
                       <?php
                       $saved_header_logo = $template_values[$template_key . '_header_logo'];
@@ -1162,11 +1162,11 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                   </div>
                   <div class="form-group">
                       <label for="<?php echo $template_key; ?>_footer">Footer :</label>
-                      <input type="text" class="form-control" id="<?php echo $template_key; ?>_footer" name="<?php echo $template_key; ?>_footer" value="<?php echo htmlspecialchars($template_values[$template_key . '_footer'], ENT_QUOTES, 'UTF-8'); ?>">
+                      <input type="text" class="form-control" id="<?php echo $template_key; ?>_footer" name="<?php echo $template_key; ?>_footer" value="<?php echo gw_htmlspecialchars($template_values[$template_key . '_footer'], ENT_QUOTES, 'UTF-8'); ?>">
                   </div>
                   <div class="form-group">
                       <label for="<?php echo $template_key; ?>_footer_logo">Footer Logo :</label>
-                      <input type="hidden" name="<?php echo $template_key; ?>_footer_logo_existing" value="<?php echo htmlspecialchars($template_values[$template_key . '_footer_logo'], ENT_QUOTES, 'UTF-8'); ?>">
+                      <input type="hidden" name="<?php echo $template_key; ?>_footer_logo_existing" value="<?php echo gw_htmlspecialchars($template_values[$template_key . '_footer_logo'], ENT_QUOTES, 'UTF-8'); ?>">
                       <input type="file" class="form-control" id="<?php echo $template_key; ?>_footer_logo" name="<?php echo $template_key; ?>_footer_logo" accept="image/png,image/jpeg,image/gif">
                       <?php if ($template_values[$template_key . '_footer_logo'] !== '') {
                         $footer_logo = gateway_biller_document_logo($template_values[$template_key . '_footer_logo']);
@@ -1193,7 +1193,7 @@ $profile_form_open = $profile_id > 0 || $is_profile_post;
                   <?php } ?>
                   <div class="form-group biller-template-wide">
                       <label for="<?php echo $template_key; ?>_terms">Terms and Conditions :</label>
-                      <textarea class="form-control" rows="5" id="<?php echo $template_key; ?>_terms" name="<?php echo $template_key; ?>_terms"><?php echo htmlspecialchars($template_values[$template_key . '_terms'], ENT_QUOTES, 'UTF-8'); ?></textarea>
+                      <textarea class="form-control" rows="5" id="<?php echo $template_key; ?>_terms" name="<?php echo $template_key; ?>_terms"><?php echo gw_htmlspecialchars($template_values[$template_key . '_terms'], ENT_QUOTES, 'UTF-8'); ?></textarea>
                   </div>
               </div>
             </div>
@@ -1576,8 +1576,8 @@ background: transparent !important;
                         $developer = mysql_query("SELECT * from tbl_add_admin a WHERE a.aid=".$row['developer_id'],$link);
                         $developer =  mysql_fetch_array($developer);
 
-                          $phpdate = strtotime( $row['p_addted_date'] );
-                          $date = date( 'd/m/Y H:i:s', $phpdate ); 
+                          $phpdate = gw_strtotime( $row['p_addted_date'] );
+                          $date = gw_date( 'd/m/Y H:i:s', $phpdate ); 
                         ?>
                   <tr>
                     <td><?php echo gateway_biller_profile_escape($row['company_name']); ?></td>
@@ -1596,7 +1596,7 @@ background: transparent !important;
                           $gw_names[] = '<span class="gw-bl-chip' . ($gw_is_def ? ' is-def' : '') . '"' . ($gw_is_def ? ' title="Default invoice (used when printing)"' : '') . '>' . gateway_biller_profile_escape($gw_list_catalog[$gw_t][$gw_k]) . ($gw_is_def ? ' (Default)' : '') . '</span>';
                         }
                         if ($gw_t === 'invoice' && $gw_row_layout === 'standard') $gw_names[] = '<span class="gw-bl-chip is-old">Standard (old layout) (Default)</span>';
-                        echo '<div class="gw-bl-row"><b>' . $gw_t_label . ':</b> ' . ($gw_names ? implode(' ', $gw_names) : '<span class="gw-bl-none">None</span>') . '</div>';
+                        echo '<div class="gw-bl-row"><b>' . $gw_t_label . ':</b> ' . ($gw_names ? gw_implode(' ', $gw_names) : '<span class="gw-bl-none">None</span>') . '</div>';
                       } ?></td>
                     <td>
                       <?php if ($can_edit_profile) { ?>
@@ -1610,7 +1610,7 @@ background: transparent !important;
         $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id = roles.role_id where staff_id='$user_id' ",$link);
         $role_qu = mysql_fetch_array($role_query);
         
-        if(!$can_delete_profile || $role_qu['role_id'] == 15){
+        if(!$can_delete_profile || gw_num($role_qu['role_id']) == 15){
         }else{
             ?>
                       <form action="<?php echo gateway_biller_profile_escape($profile_list_url); ?>" method="post" style="display:inline"

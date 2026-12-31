@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -16,7 +16,7 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "concierge/add_quest_request.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $t_sts = array('1' => 'Active','2' => 'Inactive');
 
@@ -33,20 +33,20 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 
 $quest_req_id='';
 $quest_req_code='';
-$quest_req_date=date("Y-m-d");
-$quest_req_time=date("Y-m-d H:i:s");
+$quest_req_date=gw_date("Y-m-d");
+$quest_req_time=gw_date("Y-m-d H:i:s");
 $quest_req_type='';
 $quest_req_complex='';
 $quest_req_subdivision='';
 $quest_req_unit='';
 $quest_req_desc='';
-$quest_req_valid_from=date("Y-m-d");
+$quest_req_valid_from=gw_date("Y-m-d");
 $quest_req_valid_to='';
 $quest_req_notification=1;
 $quest_req_notes='';
 $quest_req_information='';
 $quest_req_status=1;
-$updated_at=date("Y-m-d H:i:s");
+$updated_at=gw_date("Y-m-d H:i:s");
 
 if(isset($_POST['quest_req_type'])){
     // echo "doing";die();
@@ -55,29 +55,29 @@ if(isset($_POST['quest_req_type'])){
     // die();
 
     if(isset($_POST['quest_req_date']) && $_POST['quest_req_date']) {
-      $_POST['quest_req_date'] = date('Y-m-d', strtotime($_POST['quest_req_date']));
+      $_POST['quest_req_date'] = gw_date('Y-m-d', gw_strtotime($_POST['quest_req_date']));
     } else {
-      $_POST['quest_req_date'] = date('Y-m-d');
+      $_POST['quest_req_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['quest_req_valid_to']) && $_POST['quest_req_valid_to']) {
-      $_POST['quest_req_valid_to'] = date('Y-m-d', strtotime($_POST['quest_req_valid_to']));
+      $_POST['quest_req_valid_to'] = gw_date('Y-m-d', gw_strtotime($_POST['quest_req_valid_to']));
     } else {
-      $_POST['quest_req_valid_to'] = date('Y-m-d');
+      $_POST['quest_req_valid_to'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['quest_req_valid_from']) && $_POST['quest_req_valid_from']) {
-      $_POST['quest_req_valid_from'] = date('Y-m-d', strtotime($_POST['quest_req_valid_from']));
+      $_POST['quest_req_valid_from'] = gw_date('Y-m-d', gw_strtotime($_POST['quest_req_valid_from']));
     } else {
-      $_POST['quest_req_valid_from'] = date('Y-m-d');
+      $_POST['quest_req_valid_from'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['quest_req_time']) && $_POST['quest_req_time']) {
       $_POST['quest_req_time'] = $_POST['quest_req_date'] .' '.$_POST['quest_req_time'];
 
-      $_POST['quest_req_time'] = date('Y-m-d H:i:s', strtotime($_POST['quest_req_time']));
+      $_POST['quest_req_time'] = gw_date('Y-m-d H:i:s', gw_strtotime($_POST['quest_req_time']));
     } else {
-      $_POST['quest_req_time'] = date('Y-m-d H:i:s');
+      $_POST['quest_req_time'] = gw_date('Y-m-d H:i:s');
     }
 
     if(isset($_POST['quest_req_type']) && $_POST['quest_req_type']) { } else {
@@ -114,10 +114,10 @@ if(isset($_POST['quest_req_type'])){
     $res_n_coplx = mysql_query("SELECT * FROM tbl_add_building_info WHERE bldid=".$_POST['quest_req_complex'],$link);
     if($n_coplx = mysql_fetch_array($res_n_coplx)) {
       // $copx = str_replace(" ","",$n_coplx['name']);
-      $copx = trim(str_replace(' ','',$n_coplx['name']));
+      $copx = gw_trim(str_replace(' ','',$n_coplx['name']));
     }
     
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = "000001";
     $m_no = 1;
     $max_st = "GR_".$copx.'/';
@@ -126,7 +126,7 @@ if(isset($_POST['quest_req_type'])){
         $max = $n_code['quest_req_code'];
         // echo $max;
         // $max_no = substr($max, 9);
-        $max_no = explode('-', $max);
+        $max_no = gw_explode('-', $max);
         if(isset($max_no[1]) && $max_no[1]) {
           $m_no = $max_no[1];
         } else {
@@ -134,9 +134,9 @@ if(isset($_POST['quest_req_type'])){
         }
 
         if(isset($max_no['0']) && $max_no['0']) {
-          $max_yr = explode('/', $max_no['0']);
+          $max_yr = gw_explode('/', $max_no['0']);
 
-          if(isset($max_yr[1]) && $year == $max_yr[1]) {
+          if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
             $increment = (int)$m_no + 1;
             $quest_req_code = $max_st.sprintf("%06d", $increment);
           } else {
@@ -161,7 +161,7 @@ if(isset($_POST['quest_req_type'])){
             $max = $n_code['quest_req_code'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = explode('-', $max);
+                $max_no = gw_explode('-', $max);
                 if(isset($max_no[1]) && $max_no[1]) {
                   $m_no = $max_no[1];
                 } else {
@@ -169,9 +169,9 @@ if(isset($_POST['quest_req_type'])){
                 }
 
                 if(isset($max_no['0']) && $max_no['0']) {
-                  $max_yr = explode('/', $max_no['0']);
+                  $max_yr = gw_explode('/', $max_no['0']);
 
-                  if(isset($max_yr[1]) && $year == $max_yr[1]) {
+                  if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
                     $increment = (int)$max_rid + 1;
                     $quest_req_code = $max_st.sprintf("%06d", $increment);
                   } else {
@@ -198,10 +198,10 @@ if(isset($_POST['quest_req_type'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Guest Request'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -226,10 +226,10 @@ if(isset($_POST['quest_req_type'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Guest Request'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -254,11 +254,11 @@ if(isset($_POST['quest_req_type'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -343,7 +343,7 @@ if(isset($_GET['id']) && $_GET['id']){
                               <div class="form-group">
                                 <label for="quest_req_time">Guest Request Time :</label>
 
-                                <input type="time" name="quest_req_time" id="quest_req_time" value="<?php echo date('H:i:s', strtotime($quest_req_time)); ?>">                      
+                                <input type="time" name="quest_req_time" id="quest_req_time" value="<?php echo gw_date('H:i:s', gw_strtotime($quest_req_time)); ?>">                      
                               </div>
                             </div>
 
@@ -355,7 +355,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Type</option>
                                     <?php $res_stype = mysql_query("SELECT * FROM request_types ORDER BY req_type_id DESC",$link);
                                     while($stype = mysql_fetch_array($res_stype)) { ?>
-                                        <option value="<?php echo $stype['req_type_id'] ?>" <?php if($quest_req_type == $stype['req_type_id']){echo 'selected';}?> > <?php echo $stype['req_type']; ?> </option>
+                                        <option value="<?php echo $stype['req_type_id'] ?>" <?php if(gw_eq($quest_req_type , $stype['req_type_id'])){echo 'selected';}?> > <?php echo $stype['req_type']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -369,7 +369,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Complex</option>
                                     <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
                                     while($row_cpomplex = mysql_fetch_array($result_complex)) { ?>
-                                        <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if($quest_req_complex == $row_cpomplex['bldid']){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
+                                        <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if(gw_eq($quest_req_complex , $row_cpomplex['bldid'])){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -422,7 +422,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <div class="gj_swt_notf">
                                   <span class="gj_off_span">Off</span>
                                   <label class="switch">
-                                    <input type="checkbox" <?php if($quest_req_notification == 1) { echo "checked";} ?> name="quest_req_notification" id="quest_req_notification">
+                                    <input type="checkbox" <?php if(gw_num($quest_req_notification) == 1) { echo "checked";} ?> name="quest_req_notification" id="quest_req_notification">
                                     <span class="slider round"></span>
                                   </label>
                                   <span class="gj_on_span">On</span>
@@ -438,7 +438,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Status</option>
 
                                     <?php foreach ($t_sts as $tsts_key => $tsts_value) {
-                                      if($tsts_key == $quest_req_status) {
+                                      if(gw_eq($tsts_key , $quest_req_status)) {
                                         echo '<option selected value="'.$tsts_key.'">'.$tsts_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tsts_key.'">'.$tsts_value.'</option>';

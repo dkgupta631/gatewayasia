@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -65,7 +65,7 @@ $times = array(
 
 if(isset($_POST['hkrs_tsm_day'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         // $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'HKRS Timeslot'",$link);
 
         // if($accs_row = mysql_fetch_array($accs_qry)){
@@ -85,12 +85,12 @@ if(isset($_POST['hkrs_tsm_day'])){
       if(mysql_query($sql, $link)) {
         $last_id = mysql_insert_id();
 
-        $hts_item=count($_POST['hkrs_ts_from']);
+        $hts_item=gw_count($_POST['hkrs_ts_from']);
         $hkrs_ts_from=$_POST['hkrs_ts_from'];
         $hkrs_ts_to=$_POST['hkrs_ts_to'];
 
         if($hts_item) {              
-          for($i=0;$i<$hts_item;$i++) {
+          for($i=0;gw_rel($i, '<', $hts_item);$i++) {
               if($hkrs_ts_from[$i]!='') {  
                   $item_sql = "INSERT INTO `hkrs_timeslot_table`(hkrs_tsm_id,hkrs_ts_day,hkrs_ts_from,hkrs_ts_to,hkrs_ts_remarks) VALUES ('".$last_id."','".$_POST['hkrs_tsm_day']."','".$hkrs_ts_from[$i]."','".$hkrs_ts_to[$i]."','".$_POST['hkrs_tsm_remarks']."')";
                   // echo $item_sql;
@@ -104,12 +104,12 @@ if(isset($_POST['hkrs_tsm_day'])){
       mysql_close($link);
         redirectTo(WEB_URL . 'house_keeping/hkrs_timeslot_list.php?m=add');
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'HKRS Timeslot'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -126,12 +126,12 @@ if(isset($_POST['hkrs_tsm_day'])){
         $sqlx= "DELETE FROM `hkrs_timeslot_table` WHERE hkrs_tsm_id = ".$_POST['hdnSpid'];
         mysql_query($sqlx,$link);
 
-        $hts_item=count($_POST['hkrs_ts_from']);
+        $hts_item=gw_count($_POST['hkrs_ts_from']);
         $hkrs_ts_from=$_POST['hkrs_ts_from'];
         $hkrs_ts_to=$_POST['hkrs_ts_to'];
 
         if($hts_item) {              
-          for($i=0;$i<$hts_item;$i++) {
+          for($i=0;gw_rel($i, '<', $hts_item);$i++) {
               if($hkrs_ts_from[$i]!='') {  
                   $item_sql = "INSERT INTO `hkrs_timeslot_table`(hkrs_tsm_id,hkrs_ts_day,hkrs_ts_from,hkrs_ts_to,hkrs_ts_remarks) VALUES ('".$last_id."','".$_POST['hkrs_tsm_day']."','".$hkrs_ts_from[$i]."','".$hkrs_ts_to[$i]."','".$_POST['hkrs_tsm_remarks']."')";
                   // echo $item_sql;
@@ -240,7 +240,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                                   <td class="gj_hkrs_tsf_td">
                                     <select name="hkrs_ts_from[]" class="gj_hkrs_ts_from">
                                       <?php foreach ($times as $tfkey => $tfvalue) {
-                                        if($tfkey == $res_ts['hkrs_ts_from']) {
+                                        if(gw_eq($tfkey , $res_ts['hkrs_ts_from'])) {
                                           echo '<option selected value="'.$tfkey.'">'.$tfvalue.'</option>';
                                         } else {
                                           echo '<option value="'.$tfkey.'">'.$tfvalue.'</option>';
@@ -252,7 +252,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                                   <td class="gj_hkrs_tst_td">
                                     <select name="hkrs_ts_to[]" class="gj_hkrs_ts_to">
                                       <?php foreach ($times as $ttkey => $ttvalue) {
-                                        if($ttkey == $res_ts['hkrs_ts_to']) {
+                                        if(gw_eq($ttkey , $res_ts['hkrs_ts_to'])) {
                                           echo '<option selected value="'.$ttkey.'">'.$ttvalue.'</option>';
                                         } else {
                                           echo '<option value="'.$ttkey.'">'.$ttvalue.'</option>';
@@ -288,13 +288,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'HKRS Timeslot'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }

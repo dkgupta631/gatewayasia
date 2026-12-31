@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Generated contracts (2026-12-28).
  * Every time a contract PDF is generated (contract_template_view.php or contract_document.php), the server keeps
  * a copy of the document exactly as it was at that moment. "View Generated Contract" on contract_list.php opens
@@ -61,7 +61,7 @@ function gateway_generated_contract_handle_post($contract_id, $kind, $title, $fi
     }
     $user_id = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
     $user_type = isset($_SESSION['login_type']) ? (int)$_SESSION['login_type'] : 0;
-    $name = isset($_SESSION['objLogin']['name']) ? trim((string)$_SESSION['objLogin']['name']) : '';
+    $name = isset($_SESSION['objLogin']['name']) ? gw_trim((string)$_SESSION['objLogin']['name']) : '';
     if ($name === '') $name = isset($_SESSION['objLogin']['email']) ? (string)$_SESSION['objLogin']['email'] : 'User #' . $user_id;
     $q = function ($value) use ($link) { return "'" . mysql_real_escape_string((string)$value, $link) . "'"; };
     $cut = function ($value) { return mb_substr((string)$value, 0, 191, 'UTF-8'); };
@@ -109,10 +109,10 @@ window.gwContractGenerated = function () {
 
 /* contract_id => who/when of the latest copy, for the contracts of a list. */
 function gateway_generated_contract_map($contract_ids, $link) {
-    $ids = array_filter(array_map('intval', $contract_ids));
+    $ids = gw_array_filter(gw_array_map('intval', $contract_ids));
     if (!$ids) return array();
     $r = @mysql_query('SELECT g.contract_id, g.generated_by_name, g.generated_at FROM tbl_contract_generated g
-        INNER JOIN (SELECT MAX(generated_id) AS id FROM tbl_contract_generated WHERE contract_id IN (' . implode(',', $ids) . ') GROUP BY contract_id) latest ON latest.id=g.generated_id', $link);
+        INNER JOIN (SELECT MAX(generated_id) AS id FROM tbl_contract_generated WHERE contract_id IN (' . gw_implode(',', $ids) . ') GROUP BY contract_id) latest ON latest.id=g.generated_id', $link);
     $map = array();
     while ($r && ($row = mysql_fetch_assoc($r))) $map[(int)$row['contract_id']] = $row;
     return $map; // empty when the table does not exist yet

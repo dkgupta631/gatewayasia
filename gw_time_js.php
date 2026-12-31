@@ -1,12 +1,12 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 // Prints the JS helpers gwNow() / gwTodayYmd() into a page <head>.
 // They return "now" in the app time zone (config.php: Asia/Phnom_Penh, UTC+7),
 // synced to the server clock, so every role sees Cambodia time whatever the
 // browser's own time zone or clock is. Included once by every header_*.php.
 if (!defined('GW_TIME_JS_PRINTED')) {
     define('GW_TIME_JS_PRINTED', 1);
-    $gwTzOffsetSec = (int) date('Z');
-    $gwServerMs = sprintf('%.0f', microtime(true) * 1000);
+    $gwTzOffsetSec = (int) gw_date('Z');
+    $gwServerMs = sprintf('%.0f', gw_num(microtime(true)) * 1000);
     ?>
 <script>
 (function (w) {

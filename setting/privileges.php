@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Privileges'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -333,12 +333,12 @@ border: 2px solid #fff;
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Privileges'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -387,7 +387,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     $ust = mysql_query("SELECT * FROM roles Where role_id != '5' order by role_id ASC ",$link);
                     if($ust) {
                       while($roles = mysql_fetch_array($ust)) {
-                        if($_GET['srh_user_type'] == $roles['role_id']) {
+                        if(gw_eq($_GET['srh_user_type'] , $roles['role_id'])) {
                           echo '<option selected value="'.$roles['role_id'].'">'.$roles['role_name'].'</option>';
                         } else {
                           echo '<option value="'.$roles['role_id'].'">'.$roles['role_name'].'</option>';
@@ -441,13 +441,13 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                      <td><?php echo $role_name; ?></td>
 
                      <!-- <td>
-                      <?php if($row['user_type'] == 1) {  
+                      <?php if(gw_num($row['user_type']) == 1) {  
                         echo "Developer";
-                      } else if($row['user_type'] == 2) {
+                      } else if(gw_num($row['user_type']) == 2) {
                         echo "Owner";
-                      } else if($row['user_type'] == 3) {
+                      } else if(gw_num($row['user_type']) == 3) {
                         echo "Employee";
-                      } else if($row['user_type'] == 4) {
+                      } else if(gw_num($row['user_type']) == 4) {
                         echo "Renter";                        
                       } else {
                         echo "-----";                        
@@ -457,7 +457,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                      <td>
                       <?php 
-                        if($row['list'] == 1) {
+                        if(gw_num($row['list']) == 1) {
                           echo "Enable";
                         } else {
                           echo "Disable";
@@ -467,7 +467,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                       <td>
                       <?php 
-                        if($row['add'] == 1) {
+                        if(gw_num($row['add']) == 1) {
                           echo "Enable";
                         } else {
                           echo "Disable";
@@ -477,7 +477,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                       <td>
                       <?php 
-                        if($row['edit'] == 1) {
+                        if(gw_num($row['edit']) == 1) {
                           echo "Enable";
                         } else {
                           echo "Disable";
@@ -487,7 +487,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                       <td>
                       <?php 
-                        if($row['view'] == 1) {
+                        if(gw_num($row['view']) == 1) {
                           echo "Enable";
                         } else {
                           echo "Disable";
@@ -497,7 +497,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                       <td>
                       <?php 
-                        if($row['delete'] == 1) {
+                        if(gw_num($row['delete']) == 1) {
                           echo "Enable";
                         } else {
                           echo "Disable";
@@ -507,7 +507,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                       <td>
                       <?php 
-                        if($row['status'] == 1) {
+                        if(gw_num($row['status']) == 1) {
                           echo "Enable";
                         } else {
                           echo "Disable";

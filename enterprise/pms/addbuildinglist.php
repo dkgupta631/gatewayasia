@@ -1,10 +1,10 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 require('../header.php');
 include_once get_lang_path('lang_add_building_list.php');
 $user_id = $_SESSION['user_id'];
 
 
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
 
     $sqlx= "DELETE FROM `tbl_add_building_info` WHERE bldid = ".$_GET['id'];
     mysql_query($sqlx,$link);
@@ -44,17 +44,17 @@ if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
                         <tbody>
                         <?php
                         $result = '';
-                        if($_SESSION['login_type'] != 5) {
+                        if(gw_num($_SESSION['login_type']) != 5) {
                             $clx_ids = [];
                             if(isset($_SESSION['objLogin']['user_id']) && $_SESSION['objLogin']['user_id']) {
                                 $result_ppc = mysql_query("SELECT * FROM user_property_privileges WHERE role=".$_SESSION['login_type']." AND user_id=".$_SESSION['objLogin']['user_id']);
                                 while($row_ppc = mysql_fetch_array($result_ppc)){
-                                    array_push($clx_ids, $row_ppc['complex_id']);
+                                    gw_array_push($clx_ids, $row_ppc['complex_id']);
                                 }
                             }
 
-                            if(sizeof($clx_ids) != 0) {
-                                $result = mysql_query("SELECT b.*,b.name as complexname,b.address as b_address,o.name as develpername,o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid WHERE b.bldid IN (" . implode(',', $clx_ids) . ")");
+                            if(gw_count($clx_ids) != 0) {
+                                $result = mysql_query("SELECT b.*,b.name as complexname,b.address as b_address,o.name as develpername,o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid WHERE b.bldid IN (" . gw_implode(',', $clx_ids) . ")");
                             }
 
                         } else {

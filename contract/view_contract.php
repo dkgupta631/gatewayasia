@@ -1,4 +1,4 @@
-<?php //include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; //include('../header.php');
 include( "../config.php");
 require_once __DIR__.'/../laundry/time_slot_helpers.php';
 session_start();
@@ -18,7 +18,7 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
   if (!$readonly_contract_id && $contract_document_requested && isset($_GET['eid'])) {
     $readonly_contract_id = (int)$_GET['eid'];
   }
-  if($readonly_contract_id <= 0) {
+  if(gw_num($readonly_contract_id) <= 0) {
     header('Location: ' . WEB_URL . 'booking/booking_list_final.php');
     exit;
   }
@@ -62,26 +62,26 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
     return $rows;
   }
   function readonly_contract_value($value) {
-    return htmlspecialchars($value === null || $value === '' ? '---' : (string)$value, ENT_QUOTES, 'UTF-8');
+    return gw_htmlspecialchars($value === null || $value === '' ? '---' : (string)$value, ENT_QUOTES, 'UTF-8');
   }
   function readonly_contract_choice($value, $choices) {
     return isset($choices[(string)$value]) ? $choices[(string)$value] : $value;
   }
   function readonly_contract_notes($value) {
     $text=preg_replace('~<(br\s*/?|/p|/div|/li|/tr)>~i', "\n", (string)$value);
-    $text=html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
-    return nl2br(readonly_contract_value(trim($text)));
+    $text=gw_html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
+    return nl2br(readonly_contract_value(gw_trim($text)));
   }
   function readonly_contract_table($rows) {
     if(!$rows) { echo '<p class="text-muted">No records.</p>'; return; }
     echo '<div class="table-responsive"><table class="table table-bordered table-striped"><thead><tr>';
-    foreach(array_keys($rows[0]) as $field) { echo '<th>' . readonly_contract_value($field) . '</th>'; }
+    foreach(gw_array_keys($rows[0]) as $field) { echo '<th>' . readonly_contract_value($field) . '</th>'; }
     echo '</tr></thead><tbody>';
     foreach($rows as $row) { echo '<tr>'; foreach($row as $value) { echo '<td>' . readonly_contract_value($value) . '</td>'; } echo '</tr>'; }
     echo '</tbody></table></div>';
   }
   function readonly_contract_file_link($file) {
-    $file = trim((string)$file);
+    $file = gw_trim((string)$file);
     if($file === '') { return '---'; }
     return '<a target="_blank" rel="noopener" href="' . readonly_contract_value(WEB_URL . 'uploads/contract/' . rawurlencode(basename($file))) . '">View attachment</a>';
   }
@@ -100,9 +100,9 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
         foreach($readonly_matches[1] as $readonly_building_id) { $readonly_building_ids[] = (int)$readonly_building_id; }
       }
     }
-    $readonly_building_ids = array_values(array_unique(array_filter($readonly_building_ids)));
-    $readonly_complex_scope = $readonly_building_ids ? 'bc.bldid IN (' . implode(',', $readonly_building_ids) . ')' : '1=0';
-  } elseif($readonly_login_type > 5) {
+    $readonly_building_ids = gw_array_values(gw_array_unique(gw_array_filter($readonly_building_ids)));
+    $readonly_complex_scope = $readonly_building_ids ? 'bc.bldid IN (' . gw_implode(',', $readonly_building_ids) . ')' : '1=0';
+  } elseif(gw_num($readonly_login_type) > 5) {
     require_once __DIR__ . '/../gw_staff_access.php';
     $readonly_complex_scope = gw_staff_building_scope('bc.bldid');
   }
@@ -154,7 +154,7 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
   if((int)$readonly_contract['contract_extension']===2) $readonly_operational_status='Terminated';
   elseif((int)$readonly_contract['c_status']===3) $readonly_operational_status='Closed';
   elseif((int)$readonly_contract['c_status']===2) $readonly_operational_status='Ended';
-  elseif((int)$readonly_contract['c_status']===1) $readonly_operational_status=!empty($readonly_contract['contract_check_out']) && substr($readonly_contract['contract_check_out'],0,10)!=='0000-00-00' && substr($readonly_contract['contract_check_out'],0,10)<date('Y-m-d') ? 'Expired' : 'Active';
+  elseif((int)$readonly_contract['c_status']===1) $readonly_operational_status=!empty($readonly_contract['contract_check_out']) && gw_substr($readonly_contract['contract_check_out'],0,10)!=='0000-00-00' && gw_rel(gw_substr($readonly_contract['contract_check_out'],0,10), '<', gw_date('Y-m-d')) ? 'Expired' : 'Active';
 
   $readonly_deposits = readonly_contract_rows("SELECT deposit_date AS `Date`, deposit_desc AS `Description`, deposit_pay_method AS `Payment Mode`, depodit_amount AS `Amount`, CASE WHEN deposit_action=1 THEN 'Received' ELSE 'Returned/Adjusted' END AS `Action` FROM deposit_history WHERE contract_id='" . $readonly_contract_id . "' ORDER BY deposit_date ASC, deposit_id ASC", 'deposit history');
   $readonly_occupants = readonly_contract_rows("SELECT depen_name AS `Name`, occ_type AS `Type`, depen_relation AS `Relation`, depen_gender AS `Gender`, depen_ph_no AS `Contact`, depen_nationality AS `Nationality`, depen_parking AS `Parking`, depen_from_date AS `From Date`, depen_to_date AS `To Date`, CASE WHEN status=1 THEN 'Active' ELSE 'Inactive' END AS `Status` FROM contract_dependencies WHERE contract_id='" . $readonly_contract_id . "' ORDER BY depen_id ASC", 'contract occupants');
@@ -342,7 +342,7 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
       <div class="col-md-4"><b>Email:</b> <?php echo readonly_contract_value($readonly_contract['checklist__email']); ?></div>
       <div class="col-md-4"><b>Company:</b> <?php echo readonly_contract_value($readonly_contract['lead_company_name']); ?></div>
       <div class="col-md-4"><b>Alternate Contact:</b> <?php echo readonly_contract_value($readonly_contract['checklist_alter_mobile']); ?></div>
-      <div class="col-md-4"><b>Address:</b> <?php echo readonly_contract_value(trim($readonly_contract['lead_address'] . ', ' . $readonly_contract['lead_city'] . ', ' . $readonly_contract['lead_state'] . ', ' . $readonly_contract['lead_country'], ', ')); ?></div>
+      <div class="col-md-4"><b>Address:</b> <?php echo readonly_contract_value(gw_trim($readonly_contract['lead_address'] . ', ' . $readonly_contract['lead_city'] . ', ' . $readonly_contract['lead_state'] . ', ' . $readonly_contract['lead_country'], ', ')); ?></div>
     </div></div>
     <div class="box box-primary"><div class="box-header with-border"><h3 class="box-title">Unit Details</h3></div><div class="box-body row">
       <div class="col-md-4"><b>Complex:</b> <?php echo readonly_contract_value($readonly_contract['complex_name']); ?></div>
@@ -365,7 +365,7 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
       <div class="col-md-4"><b>Guests:</b> <?php echo readonly_contract_value($readonly_contract['no_guest']); ?> (Adults: <?php echo readonly_contract_value($readonly_contract['no_adult']); ?>, Children: <?php echo readonly_contract_value($readonly_contract['no_child']); ?>, Pets: <?php echo readonly_contract_value($readonly_contract['no_pets']); ?>)</div>
       <div class="col-md-4"><b>Housekeeping:</b> <?php echo readonly_contract_value(readonly_contract_choice($readonly_contract['house_keep_status'],array('1'=>'Yes','2'=>'No'))); ?> / <?php echo readonly_contract_value($readonly_contract['house_keep_days']); ?></div>
       <div class="col-md-4"><b>Laundry:</b> <?php echo readonly_contract_value(readonly_contract_choice($readonly_contract['laundry_status'],array('1'=>'Yes','2'=>'No'))); ?> / <?php echo readonly_contract_value($readonly_contract['laundry_days']); ?></div>
-      <div class="col-md-12"><b>Laundry Time Slots:</b> <?php echo htmlspecialchars(gateway_laundry_summary(isset($readonly_contract['laundry_time_slots']) ? $readonly_contract['laundry_time_slots'] : '',$link),ENT_QUOTES,'UTF-8'); ?></div>
+      <div class="col-md-12"><b>Laundry Time Slots:</b> <?php echo gw_htmlspecialchars(gateway_laundry_summary(isset($readonly_contract['laundry_time_slots']) ? $readonly_contract['laundry_time_slots'] : '',$link),ENT_QUOTES,'UTF-8'); ?></div>
     </div></div>
     <div class="box box-primary"><div class="box-header with-border"><h3 class="box-title">Additional Contract Details</h3></div><div class="box-body row">
       <?php
@@ -375,7 +375,7 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
         'invoice_desc'=>'Invoice Description','contract_message'=>'Contract Message','contract_memo'=>'Contract Memo',
         'remarks'=>'General Remarks','contract_ext_remarks'=>'Extension Remarks','contract_rate_plan_offer_code'=>'Rate Plan Offer Code',
         'available_credit_limit'=>'Available Credit Limit');
-      foreach($readonly_extra_fields as $field=>$label) { if(array_key_exists($field,$readonly_contract)) { ?>
+      foreach($readonly_extra_fields as $field=>$label) { if(gw_array_key_exists($field,$readonly_contract)) { ?>
       <div class="col-md-4"><b><?php echo readonly_contract_value($label); ?>:</b><br><?php echo readonly_contract_notes($readonly_contract[$field]); ?></div>
       <?php } } ?>
       <?php foreach(array('daily_rate'=>'Use Daily Rate','contract_status'=>'Contract Enabled','inhouse_status'=>'In House','reserved'=>'Reserved','tax_applicable'=>'Tax Applicable') as $field=>$label) { ?>
@@ -401,7 +401,7 @@ if ((isset($_GET['readonly']) && $_GET['readonly'] == '1') || $contract_document
       <div class="col-md-6"><b>Contract Document:</b> <?php echo readonly_contract_file_link($readonly_contract['contract_doc']); ?></div>
     </div></div>
     <div class="box box-primary"><div class="box-header with-border"><h3 class="box-title">Invoice Schedule</h3></div><div class="box-body"><?php readonly_contract_table($readonly_invoices); ?></div></div>
-    <div class="box box-primary"><div class="box-header with-border"><h3 class="box-title">Scheduled Invoices (<?php echo count($readonly_pending_invoices); ?>)</h3></div><div class="box-body"><?php readonly_contract_table($readonly_pending_invoices); ?></div></div>
+    <div class="box box-primary"><div class="box-header with-border"><h3 class="box-title">Scheduled Invoices (<?php echo gw_count($readonly_pending_invoices); ?>)</h3></div><div class="box-body"><?php readonly_contract_table($readonly_pending_invoices); ?></div></div>
     <div class="box box-primary"><div class="box-header with-border"><h3 class="box-title">Issued Auto Invoices</h3></div><div class="box-body"><?php readonly_contract_table($readonly_issued_invoices); ?></div></div>
   </section>
   <?php include('../footer.php');

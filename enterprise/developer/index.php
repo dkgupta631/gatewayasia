@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 require('../header.php');
 require '../Mail.php';
 
@@ -92,23 +92,23 @@ function NewGuid()
 {
     $s = strtoupper(md5(uniqid(rand(), true)));
     $guidText =
-        substr($s, 0, 8) . '-' .
-        substr($s, 8, 4) . '-' .
-        substr($s, 12, 4) . '-' .
-        substr($s, 16, 4) . '-' .
-        substr($s, 20);
+        gw_substr($s, 0, 8) . '-' .
+        gw_substr($s, 8, 4) . '-' .
+        gw_substr($s, 12, 4) . '-' .
+        gw_substr($s, 16, 4) . '-' .
+        gw_substr($s, 20);
     return $guidText;
 }
 
 //for image upload
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -191,7 +191,7 @@ function uploadImage()
         $delinfo = 'none';
         $addinfo = 'none';
         $msg = "";
-        if (isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0) {
+        if (isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0) {
 
             $sqlx = "DELETE 
 FROM tbl_add_admin 
@@ -228,9 +228,9 @@ WHERE aid=" . $_GET['delid'];
                             <?php
                             $result = mysql_query("SELECT * from tbl_add_admin order by aid DESC", $link);
                             while ($row = mysql_fetch_array($result)) {
-                                $phpdate = strtotime($row['added_date']);
-                                $date = date('d/m/Y H:i:s', $phpdate);
-                                $vbranch = explode(',', $row['branch_id']);
+                                $phpdate = gw_strtotime($row['added_date']);
+                                $date = gw_date('d/m/Y H:i:s', $phpdate);
+                                $vbranch = gw_explode(',', $row['branch_id']);
                                 // $row['branch_name'];
                                 ?>
                                 <tr>

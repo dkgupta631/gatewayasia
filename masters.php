@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('header.php');
 if(!isset($_SESSION['objLogin'])){
   header('Location: ' . WEB_URL . 'logout.php');
@@ -23,7 +23,7 @@ if(!isset($_SESSION['objLogin'])){
       <a href="<?php echo WEB_URL; ?>unit_types/unittypelist.php">Unit Types List</a>
       <a href="<?php echo WEB_URL; ?>unit/unit_profiles.php">Unit Profile Settings</a>
       <a href="<?php echo WEB_URL; ?>tax/index.php">Tax Settings</a>
-      <?php if (in_array((int)$_SESSION['login_type'], array(1,5), true) && empty($_SESSION['objLogin']['subadmin'])) { ?>
+      <?php if (gw_in_array((int)$_SESSION['login_type'], array(1,5), true) && empty($_SESSION['objLogin']['subadmin'])) { ?>
       <a href="<?php echo WEB_URL; ?>setting/exchange_rate.php">Exchange Rate (USD / KHR)</a>
       <?php } ?>
       <a href="<?php echo WEB_URL; ?>contractpayments/payment_modes.php">Payment Mode Settings</a>

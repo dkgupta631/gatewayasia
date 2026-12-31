@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 
 include('../header.php');
 
@@ -63,9 +63,9 @@ while ($build = mysql_fetch_object($getallBuilding)) {
                 <ul id="sidebar-left" class="ulclassforcostomize">
                     <li>
                         <?php
-                        $checkcomplex = explode(',', trim($row['complex_details']));
-                        $checksubdivision = explode(',', trim($row['subdivision_details']));
-                        $checkunit = explode(',', trim($row['floor_details']));
+                        $checkcomplex = gw_explode(',', gw_trim($row['complex_details']));
+                        $checksubdivision = gw_explode(',', gw_trim($row['subdivision_details']));
+                        $checkunit = gw_explode(',', gw_trim($row['floor_details']));
                         // print_r($checkcomplex);
 
                         $i = 1;
@@ -82,7 +82,7 @@ while ($build = mysql_fetch_object($getallBuilding)) {
                                 <input id="complex_c<?= $i ?>" class="entity" name="complex" type="checkbox"
                                        style="margin-left: 10px;"
                                        value="<?php echo $buildinga->bldid ?>" onchange="CopyAdd();"
-                                    <?php if (in_array($buildinga->bldid, $checkcomplex)) {
+                                    <?php if (gw_in_array($buildinga->bldid, $checkcomplex)) {
                                         echo "checked='checked'";
                                     } ?> /></li>
                             <li>
@@ -96,7 +96,7 @@ while ($build = mysql_fetch_object($getallBuilding)) {
                                                     id="subdivision_f<?= $j ?>" name="subdivision" type="checkbox"
                                                     class="entity" value="<?php echo $build->building_floor_id ?>"
                                                     onchange="CopyAdd();"
-                                                    style="margin-top: -25px;margin-left: 80px;" <?php if (in_array($build->building_floor_id, $checksubdivision)) {
+                                                    style="margin-top: -25px;margin-left: 80px;" <?php if (gw_in_array($build->building_floor_id, $checksubdivision)) {
                                                 echo "checked='checked'";
                                             } ?>/></li>
                                         <li>
@@ -112,7 +112,7 @@ while ($build = mysql_fetch_object($getallBuilding)) {
                                                                 id="unit_u<?= $i ?>" name="unit" class="entity"
                                                                 type="checkbox" value="<?php echo $unit->uid ?>"
                                                                 onchange="CopyAdd();"
-                                                                style="margin-top: -25px;margin-left: 70px;" <?php if (in_array($unit->uid, $checkunit)) {
+                                                                style="margin-top: -25px;margin-left: 70px;" <?php if (gw_in_array($unit->uid, $checkunit)) {
                                                             echo "checked='checked'";
                                                         } ?>/></li>
 

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
   // Financial generation is a CLI-only scheduler operation.
   if (PHP_SAPI !== 'cli') { http_response_code(403); exit('Run this invoice scheduler from PHP CLI.'); }
   require __DIR__.'/../config.php';
@@ -47,12 +47,12 @@
             $detailsCount=mysql_fetch_assoc($detailsCheck);
             if(!(int)$detailsCount['total']) throw new RuntimeException('Scheduled invoice has no items; retained for correction.');
                             $his_ststs = ['confirmed', 'reserved'];
-                            $his_ststs = implode("','", $his_ststs);
+                            $his_ststs = gw_implode("','", $his_ststs);
                             $res_n_code = gateway_cron_query("SELECT * FROM invoice ORDER BY invoice_id DESC LIMIT 1",$link);
                             
                             $n_code = mysql_fetch_array($res_n_code);
                             
-                            $year = substr($current_date,0,4);
+                            $year = gw_substr($current_date,0,4);
                             $max_id = "000001";
                             $max_st = "INV/";
                             $max_st = $max_st.$year.'-';
@@ -60,11 +60,11 @@
                             $max = $n_code['invoice_no'];
                             // echo $max;
                             if(($max)) {
-                                $max_no = substr($max, 9);
-                                $max_y = substr($max, 4);
-                                $max_yr = explode('-', $max_y);
+                                $max_no = gw_substr($max, 9);
+                                $max_y = gw_substr($max, 4);
+                                $max_yr = gw_explode('-', $max_y);
                             
-                                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                   $increment = (int)$max_no + 1;
                                   $invoice_no = $max_st.sprintf("%06d", $increment);
                                 } else {
@@ -85,11 +85,11 @@
                                 $max = $n_code['invoice_no'];
                             
                                 if(($max_rid) && $max) {
-                                    $max_no = substr($max, 9);
-                                    $max_y = substr($max, 4);
-                                    $max_yr = explode('-', $max_y);
+                                    $max_no = gw_substr($max, 9);
+                                    $max_y = gw_substr($max, 4);
+                                    $max_yr = gw_explode('-', $max_y);
                             
-                                    if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                    if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                       $increment = (int)$max_rid + 1;
                                       $invoice_no = $max_st.sprintf("%06d", $increment);
                                     } else {
@@ -154,7 +154,7 @@
                             
                             // Preserve optional invoice snapshots when present in both schemas.
                             foreach($cron_invoice_row as $key=>$value) {
-                                if(strpos($key,'invoice_')===0 && !in_array($key,array('invoice_id','invoice_no'),true) && isset($invoiceColumns[$key]) && !array_key_exists($key,$data)) $data[$key]=$value;
+                                if(gw_strpos($key,'invoice_')===0 && !gw_in_array($key,array('invoice_id','invoice_no'),true) && isset($invoiceColumns[$key]) && !gw_array_key_exists($key,$data)) $data[$key]=$value;
                             }
                             $stored_biller = gateway_biller_with_invoice_template(
                                 gateway_saved_invoice_biller($data['invoice_developer'], 0, '', $link), $plan_template);
@@ -176,11 +176,11 @@
                             $insertColumns=array(); $insertValues=array();
                             foreach($data as $key=>$value) {
                                 if(!isset($invoiceColumns[$key])) continue;
-                                if(in_array($key,$numericFields,true) && ($value===null || $value==='')) $value=0;
+                                if(gw_in_array($key,$numericFields,true) && ($value===null || $value==='')) $value=0;
                                 $insertColumns[]='`'.$key.'`';
                                 $insertValues[]=$value===null ? 'NULL' : "'".mysql_real_escape_string((string)$value,$link)."'";
                             }
-                            $sqlquery='INSERT INTO invoice ('.implode(',',$insertColumns).') VALUES ('.implode(',',$insertValues).')';
+                            $sqlquery='INSERT INTO invoice ('.gw_implode(',',$insertColumns).') VALUES ('.gw_implode(',',$insertValues).')';
                             $query= gateway_cron_query($sqlquery,$link);
                             if($query) {
                             

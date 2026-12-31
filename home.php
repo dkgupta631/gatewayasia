@@ -1,4 +1,4 @@
-<?php require_once __DIR__ . '/utility/gateway_site_keys.php'; ?><?php
+<?php require_once __DIR__ . '/php_compat.php'; require_once __DIR__ . '/utility/gateway_site_keys.php'; ?><?php
     include('config.php');
 
     session_start();
@@ -76,12 +76,12 @@
                                     <?php $resulthm = mysql_query("SELECT * from header_menus",$link);
                                     $iii = 1;
                                     while($row_hm = mysql_fetch_array($resulthm)){
-                                        if($iii == 1) {
+                                        if(gw_num($iii) == 1) {
                                             echo '<li class="active"><a href="'.$row_hm['link_url'].'" target="_blank">'.$row_hm['link_name'].'</a></li>';
                                         } else {
                                             echo '<li><a href="'.$row_hm['link_url'].'" target="_blank">'.$row_hm['link_name'].'</a></li>';
                                         }
-                                        $iii = $iii + 1;
+                                        $iii = gw_num($iii) + 1;
                                     } ?>
 
                                    <!-- <li class="active"><a href="#home">Home</a></li>
@@ -114,8 +114,8 @@
                         <?php $result_baz = mysql_query("SELECT * from banners",$link);
                         $oiiii = 0;
                         while($row_baz = mysql_fetch_array($result_baz)){ ?>
-                            <li data-target="#carouselExampleCaptions" data-slide-to="<?php echo $oiiii; ?>" class="<?php if($oiiii == 0) { echo 'active'; } ?>"></li>
-                            <?php $oiiii = $oiiii + 1;
+                            <li data-target="#carouselExampleCaptions" data-slide-to="<?php echo $oiiii; ?>" class="<?php if(gw_num($oiiii) == 0) { echo 'active'; } ?>"></li>
+                            <?php $oiiii = gw_num($oiiii) + 1;
                         } ?>
                      <li data-target="#carouselExampleCaptions" data-slide-to="0" class="active"></li>
                       <li data-target="#carouselExampleCaptions" data-slide-to="1"></li>
@@ -126,14 +126,14 @@
                         <?php $result_ban = mysql_query("SELECT * from banners",$link);
                         $jjjj = 1;
                         while($row_ban = mysql_fetch_array($result_ban)){ ?>
-                            <div class="carousel-item <?php if($jjjj == 1) { echo 'active'; } ?>">
+                            <div class="carousel-item <?php if(gw_num($jjjj) == 1) { echo 'active'; } ?>">
                                 <img src="<?php echo WEB_URL . 'img/upload/' . $row_ban['banner_image']; ?>" class="d-block w-100" alt="...">
                                 <div class="carousel-caption d-none d-md-block">
                                   <h5><?php echo $row_ban['banner_caption']; ?></h5> 
                                 </div>
                                
                             </div>
-                            <?php $jjjj = $jjjj + 1;
+                            <?php $jjjj = gw_num($jjjj) + 1;
                         }   ?>
                     
                        <div class="carousel-item">
@@ -492,7 +492,7 @@
 
                                 <div class="gj_capcha_main_div">
                                     <div class="gj_capcha_div">
-                                        <div class="g-recaptcha" data-sitekey="<?php echo htmlspecialchars(gatewayAsiaSiteKey('recaptcha'), ENT_QUOTES, 'UTF-8'); ?>"></div>
+                                        <div class="g-recaptcha" data-sitekey="<?php echo gw_htmlspecialchars(gatewayAsiaSiteKey('recaptcha'), ENT_QUOTES, 'UTF-8'); ?>"></div>
                                     </div>
                                 </div>
 
@@ -545,7 +545,7 @@
             </div>
         </div>
         <div class="footer-bottom  text-center">
-            <p><?php echo date('Y'); ?> @Copyright | <a href="home.php"> PMS </a> | All Right Reserved</p>
+            <p><?php echo gw_date('Y'); ?> @Copyright | <a href="home.php"> PMS </a> | All Right Reserved</p>
         </div>
     </footer>
   

@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -9,10 +9,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Unit'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -29,12 +29,12 @@ $srh_complex = '';
 $srh_section = '';
 $srh_unit_status = '';
 $msg = "";
-if(isset($_GET['duid']) && $_GET['duid'] != '' && $_GET['duid'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['duid']) && $_GET['duid'] != '' && gw_num($_GET['duid']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Unit'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -85,7 +85,7 @@ if(isset($_GET['srh_section']) && $_GET['srh_section']){
   $srh_section = (int)$_GET['srh_section'];
 }
 
-if(isset($_GET['srh_unit_status']) && in_array((string)$_GET['srh_unit_status'], array('1','2','Ina'), true)){
+if(isset($_GET['srh_unit_status']) && gw_in_array((string)$_GET['srh_unit_status'], array('1','2','Ina'), true)){
   $srh_unit_status = (string)$_GET['srh_unit_status'];
 }
 
@@ -434,7 +434,7 @@ background: transparent !important;
                     
                        $complex_filter_ids = extract_building_ids_from_property_codes(extract_property_codes_from_session());
                        if (!empty($complex_filter_ids) && (int)$_SESSION['login_type'] === 1) {
-                         $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where bldid IN (" . implode(',', $complex_filter_ids) . ") order by name asc");
+                         $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where bldid IN (" . gw_implode(',', $complex_filter_ids) . ") order by name asc");
                        } else {
                          $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                        }
@@ -456,14 +456,14 @@ background: transparent !important;
                 <option value="Ina"<?php echo $srh_unit_status === 'Ina' ? ' selected' : ''; ?>>Inactive</option>
                 <option value="2"<?php echo $srh_unit_status === '2' ? ' selected' : ''; ?>>OOO</option>
               </select>
-              <?php $unit_booking_type = isset($_GET['unit_booking_type']) && in_array($_GET['unit_booking_type'], array('rent', 'sale'), true) ? $_GET['unit_booking_type'] : ''; ?>
+              <?php $unit_booking_type = isset($_GET['unit_booking_type']) && gw_in_array($_GET['unit_booking_type'], array('rent', 'sale'), true) ? $_GET['unit_booking_type'] : ''; ?>
               <select id="unit_booking_type" name="unit_booking_type" class="unit_booking_type" style="width:20%;">
                 <option value="">Select Booking Type</option>
                 <option value="rent" <?php echo $unit_booking_type === 'rent' ? 'selected' : ''; ?>>Rent</option>
                 <option value="sale" <?php echo $unit_booking_type === 'sale' ? 'selected' : ''; ?>>Sale</option>
               </select>
               <?php
-              $biller_type_filter = isset($_GET['biller_type']) && in_array($_GET['biller_type'], array('rent', 'owner'), true) ? $_GET['biller_type'] : '';
+              $biller_type_filter = isset($_GET['biller_type']) && gw_in_array($_GET['biller_type'], array('rent', 'owner'), true) ? $_GET['biller_type'] : '';
               $biller_profile_filter = isset($_GET['biller_profile_id']) ? (int)$_GET['biller_profile_id'] : 0;
               $biller_profile_user_condition = ((int)$_SESSION['login_type'] === 5) ? '' : " AND user_id = " . (int)$user_id;
               $renter_profiles = mysql_query("SELECT biller_profile_id, company_name FROM biller_profiles WHERE party_type = 'Tenant'" . $biller_profile_user_condition . " ORDER BY company_name ASC, biller_profile_id ASC", $link);
@@ -552,7 +552,7 @@ background: transparent !important;
 
                 $usercondition = " AND tbl_building_floor.branch_id IN ( ".$branchids." )";
               } 
-                if($branchids==0)
+                if(gw_num($branchids)==0)
                 {
                   $usercondition='';
                  }
@@ -572,7 +572,7 @@ background: transparent !important;
                $srh_qryNew='';
                   $complex_filter_ids = extract_building_ids_from_property_codes(extract_property_codes_from_session());
                   if (!empty($complex_filter_ids) && (int)$_SESSION['login_type'] === 1) {
-                      $srh_qryNew = " AND u.building_id IN (" . implode(',', $complex_filter_ids) . ")";
+                      $srh_qryNew = " AND u.building_id IN (" . gw_implode(',', $complex_filter_ids) . ")";
                   }
 
                if($srh_section) {
@@ -605,7 +605,7 @@ if ($biller_type_filter === 'rent') {
     // Owner billers live in u.owner_biller_profile_id (2026-12-25); bp joins the rental biller.
     $biller_type_condition = " AND EXISTS (SELECT 1 FROM biller_profiles owner_bp WHERE owner_bp.biller_profile_id = u.owner_biller_profile_id AND owner_bp.party_type = 'Owner')";
 }
-if ($biller_type_filter !== '' && $biller_profile_filter > 0) {
+if ($biller_type_filter !== '' && gw_num($biller_profile_filter) > 0) {
     $biller_profile_condition = $biller_type_filter === 'owner'
         ? " AND u.owner_biller_profile_id = " . (int)$biller_profile_filter
         : " AND u.biller_profile_id = " . (int)$biller_profile_filter;
@@ -736,7 +736,7 @@ $result = mysql_query("
     ORDER BY 
         u.uid ASC", $link);
 
-if ($role_qu['role_id'] == 15) {
+if (gw_num($role_qu['role_id']) == 15) {
     $us = " AND u.user_id='$user_id'";
     $result = mysql_query("
         SELECT 
@@ -867,16 +867,16 @@ if ($role_qu['role_id'] == 15) {
                 
               while($row = mysql_fetch_array($result)){
               $booking_types_raw = isset($row['booking_types']) ? strtolower((string)$row['booking_types']) : '';
-              $bookingTypes = preg_split('/\s*,\s*/', trim($booking_types_raw), -1, PREG_SPLIT_NO_EMPTY);
-              $is_rent = in_array('rent', $bookingTypes, true) || in_array('rental', $bookingTypes, true);
-              $is_sale = in_array('sale', $bookingTypes, true);
+              $bookingTypes = preg_split('/\s*,\s*/', gw_trim($booking_types_raw), -1, PREG_SPLIT_NO_EMPTY);
+              $is_rent = gw_in_array('rent', $bookingTypes, true) || gw_in_array('rental', $bookingTypes, true);
+              $is_sale = gw_in_array('sale', $bookingTypes, true);
               $has_deal_contract = (int)$row['deal_contract_count'] > 0;
               $has_rental_contract = (int)$row['rental_contract_count'] > 0;
               $has_owner = (int)$row['unit_owner_id'] > 0;
               $has_active_rental_contract = (int)$row['active_rental_contract_count'] > 0;
               $latest_unit_contracts=array();
               $latest_result=mysql_query("SELECT c.contract_id,c.contract_booking_id,c.contreact_ref_no,c.contract_type FROM tbl_contract c WHERE c.contract_entity_id=".(int)$row['uid']." AND c.contract_type IN ('deal','sale','rental','rent') ORDER BY c.contract_date DESC,c.contract_id DESC",$link);
-              while($latest_result && ($latest=mysql_fetch_assoc($latest_result))){$kind=in_array($latest['contract_type'],array('deal','sale'),true) ? 'Sale' : 'Rental';if(!isset($latest_unit_contracts[$kind]))$latest_unit_contracts[$kind]=$latest;if(count($latest_unit_contracts)===2)break;}
+              while($latest_result && ($latest=mysql_fetch_assoc($latest_result))){$kind=gw_in_array($latest['contract_type'],array('deal','sale'),true) ? 'Sale' : 'Rental';if(!isset($latest_unit_contracts[$kind]))$latest_unit_contracts[$kind]=$latest;if(gw_count($latest_unit_contracts)===2)break;}
               $active_contract_result = mysql_query(
                 "SELECT c.contract_id, c.contract_booking_id, c.contreact_ref_no, c.contract_type, c.contract_check_out, h.history_type " .
                 "FROM tbl_contract c LEFT JOIN tbl_checklist_history h ON h.checlist_his_id=c.contract_booking_id " .
@@ -889,21 +889,21 @@ if ($role_qu['role_id'] == 15) {
               $active_contract_type = $active_contract ? strtolower((string)$active_contract['contract_type']) : '';
               $active_contract_is_rental = $active_contract && ($active_contract_type === 'rental' || $active_contract_type === 'rent');
               $active_contract_is_sale = $active_contract && ($active_contract_type === 'deal' || $active_contract_type === 'sale');
-              $active_contract_days_remaining = $active_contract ? max(0, (int)((strtotime($active_contract['contract_check_out']) - strtotime(date('Y-m-d'))) / 86400)) : 0;
+              $active_contract_days_remaining = $active_contract ? gw_max(0, (int)((gw_strtotime($active_contract['contract_check_out']) - gw_strtotime(gw_date('Y-m-d'))) / 86400)) : 0;
               // A reservation is a temporary availability hold only until its
               // To Date. Expired/cancelled rows are excluded by the SQL above,
               // so the unit becomes available automatically without a cron.
-              $active_reservation_no = trim((string)$row['active_reservation_no']);
-              $active_reservation_type = strtolower(trim((string)$row['active_reservation_type']));
-              $active_reservation_is_rental = $active_reservation_no !== '' && in_array($active_reservation_type, array('rental', 'rent'), true);
-              $active_reservation_is_sale = $active_reservation_no !== '' && in_array($active_reservation_type, array('deal', 'sale'), true);
+              $active_reservation_no = gw_trim((string)$row['active_reservation_no']);
+              $active_reservation_type = strtolower(gw_trim((string)$row['active_reservation_type']));
+              $active_reservation_is_rental = $active_reservation_no !== '' && gw_in_array($active_reservation_type, array('rental', 'rent'), true);
+              $active_reservation_is_sale = $active_reservation_no !== '' && gw_in_array($active_reservation_type, array('deal', 'sale'), true);
               $active_reservation_days_remaining = !empty($row['active_reservation_to_date'])
-                ? max(0, (int)((strtotime($row['active_reservation_to_date']) - strtotime(date('Y-m-d'))) / 86400))
+                ? gw_max(0, (int)((gw_strtotime($row['active_reservation_to_date']) - gw_strtotime(gw_date('Y-m-d'))) / 86400))
                 : 0;
               $active_contract_prefix = $active_contract_is_sale ? 'SCON' : 'RCON';
-              $active_contract_number = $active_contract ? trim((string)$active_contract['contreact_ref_no']) : '';
+              $active_contract_number = $active_contract ? gw_trim((string)$active_contract['contreact_ref_no']) : '';
               if ($active_contract && $active_contract_number === '') {
-                $active_contract_number = $active_contract_prefix . '/' . date('Y') . '/' . str_pad((int)$active_contract['contract_id'], 3, '0', STR_PAD_LEFT);
+                $active_contract_number = $active_contract_prefix . '/' . gw_date('Y') . '/' . str_pad((int)$active_contract['contract_id'], 3, '0', STR_PAD_LEFT);
               } elseif ($active_contract) {
                 $active_contract_number = preg_replace('/^((R|S|H)-?)?CON\//i', $active_contract_prefix . '/', $active_contract_number);
               }
@@ -925,8 +925,8 @@ if ($is_rent && $is_sale) {
               ?>
                 <tr>
                   <td>
-                    <?php echo htmlspecialchars($row['name'] . '#' . $row['floor_no'] . '#' . $row['unit_no'], ENT_QUOTES, 'UTF-8'); ?>
-                    <?php foreach($latest_unit_contracts as $kind=>$latest){ ?><br><small>Latest <?php echo $kind; ?> Contract: <a href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&amp;contractid=<?php echo (int)$latest['contract_id']; ?>"><?php echo htmlspecialchars($latest['contreact_ref_no'],ENT_QUOTES,'UTF-8'); ?></a></small><?php } ?>
+                    <?php echo gw_htmlspecialchars($row['name'] . '#' . $row['floor_no'] . '#' . $row['unit_no'], ENT_QUOTES, 'UTF-8'); ?>
+                    <?php foreach($latest_unit_contracts as $kind=>$latest){ ?><br><small>Latest <?php echo $kind; ?> Contract: <a href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&amp;contractid=<?php echo (int)$latest['contract_id']; ?>"><?php echo gw_htmlspecialchars($latest['contreact_ref_no'],ENT_QUOTES,'UTF-8'); ?></a></small><?php } ?>
                     <span class="<?php echo $bookingTypeClass; ?>">
                       <?php echo $bookingTypeLabel; ?>
                     </span>
@@ -938,17 +938,17 @@ if ($is_rent && $is_sale) {
                       $rentStatusLabels = array(1 => 'Available', 2 => 'Tenanted', 3 => 'Under Maintenance');
                       $rentStatus = isset($rentStatusLabels[(int)$row['rent_status']]) ? $rentStatusLabels[(int)$row['rent_status']] : 'Available';
                       if ($active_contract_is_rental) {
-                        echo '<a href="' . WEB_URL . 'contract/edit_contract.php?id=' . (int)$active_contract['contract_booking_id'] . '&amp;contractid=' . (int)$active_contract['contract_id'] . '">' . htmlspecialchars($active_contract_number, ENT_QUOTES, 'UTF-8') . '</a>';
+                        echo '<a href="' . WEB_URL . 'contract/edit_contract.php?id=' . (int)$active_contract['contract_booking_id'] . '&amp;contractid=' . (int)$active_contract['contract_id'] . '">' . gw_htmlspecialchars($active_contract_number, ENT_QUOTES, 'UTF-8') . '</a>';
                         echo '<br><small>Days to expire: ' . $active_contract_days_remaining . '</small>';
                       } elseif ($active_reservation_is_rental) {
-                        echo 'Reserved: ' . htmlspecialchars($active_reservation_no, ENT_QUOTES, 'UTF-8');
+                        echo 'Reserved: ' . gw_htmlspecialchars($active_reservation_no, ENT_QUOTES, 'UTF-8');
                         echo '<br><small>Days to expire: ' . $active_reservation_days_remaining . '</small>';
                       } else {
                         echo 'Available';
                       }
                       $rentalPrice = ($row['rental_price'] !== null && $row['rental_price'] !== '') ? $row['rental_price'] : $row['rra'];
                       if (!$active_contract_is_rental && $rentalPrice !== null && $rentalPrice !== '') {
-                        echo '<br><small>Rent: $' . number_format((float)$rentalPrice, 2) . '</small>';
+                        echo '<br><small>Rent: $' . gw_number_format((float)$rentalPrice, 2) . '</small>';
                       }
                       ?>
                     </td>
@@ -956,10 +956,10 @@ if ($is_rent && $is_sale) {
                       <?php
                       if ($active_contract_is_sale) {
                         echo '<a href="' . WEB_URL . 'contract/edit_contract.php?id=' . (int)$active_contract['contract_booking_id'] . '&amp;contractid=' . (int)$active_contract['contract_id'] . '">'
-                          . htmlspecialchars($active_contract_number, ENT_QUOTES, 'UTF-8') . '</a>';
+                          . gw_htmlspecialchars($active_contract_number, ENT_QUOTES, 'UTF-8') . '</a>';
                         echo '<br><small>Days to expire: ' . $active_contract_days_remaining . '</small>';
                       } else if ($active_reservation_is_sale) {
-                        echo 'Reserved: ' . htmlspecialchars($active_reservation_no, ENT_QUOTES, 'UTF-8');
+                        echo 'Reserved: ' . gw_htmlspecialchars($active_reservation_no, ENT_QUOTES, 'UTF-8');
                         echo '<br><small>Days to expire: ' . $active_reservation_days_remaining . '</small>';
                       } else if ($has_owner) {
                         echo 'Not Available';
@@ -968,7 +968,7 @@ if ($is_rent && $is_sale) {
                       }
                       $salePrice = ($row['sales_price'] !== null && $row['sales_price'] !== '') ? $row['sales_price'] : $row['unit_sale_price'];
                       if ($row['sale_status'] === 'Available for Sale' && $salePrice !== null && $salePrice !== '') {
-                        echo '<br><small>Sale: ' . number_format((float)$salePrice, 2) . '</small>';
+                        echo '<br><small>Sale: ' . gw_number_format((float)$salePrice, 2) . '</small>';
                       }
                       ?>
                     </td>

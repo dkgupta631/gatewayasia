@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -13,7 +13,7 @@ $contract_id = 0;
 $receipt_ref_no = 0;
 $deal_id = 0;
 
-if(isset($_GET['eid']) && $_GET['eid'] != '' && $_GET['eid'] > 0){
+if(isset($_GET['eid']) && $_GET['eid'] != '' && gw_num($_GET['eid']) > 0){
     $contract_id = $_GET['eid'];
 }
 
@@ -57,7 +57,7 @@ if((isset($_GET['c_id']) && $_GET['c_id'])){
   $unit_name=$orows['unit_no'];
   $receipt_no=$rowcheck['contract_id'];
 
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = "000001";
     $max_st = "DEP/";
     $max_st = $max_st.$year.'-';
@@ -183,7 +183,7 @@ if((isset($_GET['c_id']) && $_GET['c_id'])){
                                 <div class="gj_vwinv_cus_dets3">
                                     <p class="gj_vwinv_no">Deposit Receipt No : <?php echo $receipt_no; ?></p>
 
-                                    <p class="gj_vwinv_vat_isdate">Deposit Date : <?php echo date('d-m-Y', strtotime($receipt_date)); ?></p>
+                                    <p class="gj_vwinv_vat_isdate">Deposit Date : <?php echo gw_date('d-m-Y', gw_strtotime($receipt_date)); ?></p>
 
                                     <p class="gj_vwinv_no">Deposit Amount : $ <span class="gj_dep_net_amt_rec">0.00</span></p>
                                 </div>
@@ -212,11 +212,11 @@ if((isset($_GET['c_id']) && $_GET['c_id'])){
 
                                 $dh_i = 0;
                                 while($dep_his = mysql_fetch_array($selectdep)){ 
-                                    $dh_i = $dh_i + 1; ?>
+                                    $dh_i = gw_num($dh_i) + 1; ?>
                                     <tr>
                                         <td><?php echo $dh_i; ?></td>
 
-                                        <td><?php echo date('d-m-Y', strtotime($dep_his['deposit_date'])); ?></td>
+                                        <td><?php echo gw_date('d-m-Y', gw_strtotime($dep_his['deposit_date'])); ?></td>
 
                                         <td><?php echo $dep_his['deposit_desc']; ?></td>
 

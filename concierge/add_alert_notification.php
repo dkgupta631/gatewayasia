@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,7 +12,7 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "concierge/add_alert_notification.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $an_mtps = array('1' => 'Alerts','2' => 'Notification');
 $an_pty = array('1' => 'Low','2' => 'Medium','3' => 'High');
@@ -37,7 +37,7 @@ $an_msg_type=1;
 $an_subject='';
 $an_message='';
 $an_priority=1;
-$updated_at=date("Y-m-d H:i:s");
+$updated_at=gw_date("Y-m-d H:i:s");
 $owner_email='';
 $unit_owner_type='';
 
@@ -87,10 +87,10 @@ if(isset($_POST['an_complex'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Alerts and Notification'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -140,10 +140,10 @@ if(isset($_POST['an_complex'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Alerts and Notification'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -191,11 +191,11 @@ if(isset($_POST['an_complex'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -271,7 +271,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                       <option value="0"> Select Complex</option>
                                       <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
                                       while($row_cpomplex = mysql_fetch_array($result_complex)) { ?>
-                                          <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if($an_complex == $row_cpomplex['bldid']){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
+                                          <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if(gw_eq($an_complex , $row_cpomplex['bldid'])){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
                                       <?php } ?>
                                   </select>                  
                                 </div>
@@ -326,7 +326,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                       <option value="0"> Select Type</option>
 
                                       <?php foreach ($an_mtps as $pmt_key => $pmt_value) {
-                                        if($pmt_key == $an_msg_type) {
+                                        if(gw_eq($pmt_key , $an_msg_type)) {
                                           echo '<option selected value="'.$pmt_key.'">'.$pmt_value.'</option>';
                                         } else {
                                           echo '<option value="'.$pmt_key.'">'.$pmt_value.'</option>';
@@ -349,7 +349,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                   <label for="an_priority">Priority :</label>
 
                                   <?php foreach ($an_pty as $pty_key => $pty_value) {
-                                    if($pty_key == $an_priority) {
+                                    if(gw_eq($pty_key , $an_priority)) {
                                       echo '<span class="gj_prio_spn gj_prio_'.$pty_key.'">
                                         <input type="radio" checked name="an_priority" value="'.$pty_key.'" id="gj_prio_'.$pty_key.'" class="gj_an_priority">
                                         <span class="gj_prio_val_spn" for="gj_prio_'.$pty_key.'">'.$pty_value.'</span>

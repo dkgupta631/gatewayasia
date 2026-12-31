@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* House Rental Agreement (កិច្ចសន្យាជួលផ្ទះ / 租赁合同) – template text with the biller's values.
  * Uses the shared document styles and value spans from booking/tenancy_form_document.php
  * (tf_v, tf_document_css) and the PDF/fit tools in dist/js/gw-contract-pdf.js.
@@ -22,7 +22,7 @@ function hr_required_fields() {
 
 function hr_defaults($ctx) {
     $lead = $ctx['lead']; $unit = $ctx['unit'];
-    $g = function ($a, $k) { return isset($a[$k]) ? trim($a[$k]) : ''; };
+    $g = function ($a, $k) { return isset($a[$k]) ? gw_trim($a[$k]) : ''; };
     $nat = $g($lead, 'lead_nationality');
     $nat_cn = array('chinese' => '中国', 'china' => '中国', 'cambodian' => '柬埔寨', 'cambodia' => '柬埔寨', 'korean' => '韩国',
         'japanese' => '日本', 'vietnamese' => '越南', 'thai' => '泰国', 'singaporean' => '新加坡', 'singapore' => '新加坡',
@@ -122,7 +122,7 @@ function hr_render_document($data, $final = false) {
         if ($km[$key] === '') return '';
         // {field} or {field|format|placeholder} -> live value span
         $html = preg_replace_callback('/\{([a-z0-9_]+)(?:\|([a-z]+))?(?:\|([^}]*))?\}/u', function ($m) use ($v) {
-            return $v($m[1], isset($m[2]) && $m[2] !== '' ? $m[2] : 'text', isset($m[3]) && $m[3] !== '' ? html_entity_decode($m[3], ENT_QUOTES, 'UTF-8') : 'XXXX');
+            return $v($m[1], isset($m[2]) && $m[2] !== '' ? $m[2] : 'text', isset($m[3]) && $m[3] !== '' ? gw_html_entity_decode($m[3], ENT_QUOTES, 'UTF-8') : 'XXXX');
         }, tf_e($km[$key]));
         return '<' . $tag . ' class="hr-km' . ($cls ? ' ' . $cls : '') . '">' . $html . '</' . $tag . '>';
     };
@@ -141,7 +141,7 @@ function hr_render_document($data, $final = false) {
     $total = 6;
     $foot = function ($n) use ($total) { return '<div class="tf-foot">Page ' . $n . ' of ' . $total . '</div>'; };
     // Chinese name, or the English name when no Chinese name is given
-    $cn_src = isset($data['tenant_name_cn']) && trim($data['tenant_name_cn']) !== '' ? $data['tenant_name_cn'] : (isset($data['tenant_name']) ? $data['tenant_name'] : '');
+    $cn_src = isset($data['tenant_name_cn']) && gw_trim($data['tenant_name_cn']) !== '' ? $data['tenant_name_cn'] : (isset($data['tenant_name']) ? $data['tenant_name'] : '');
     $tenant_cn_html = str_replace('data-f="tenant_name_cn"', 'data-f="tenant_name_cn" data-fallback="tenant_name"', tf_v(array('tenant_name_cn' => $cn_src), 'tenant_name_cn'));
     ob_start();
 ?>
@@ -283,10 +283,10 @@ function hr_render_document($data, $final = false) {
  * The same agreement without any Chinese: Khmer lines from hr_khmer(), English text word for word
  * as in hr_render_document(). Packed into 4 A4 pages (3 of text + the attachments page). */
 function hr_ke_text_fields() {
-    return array_values(array_diff(hr_text_fields(), array('tenant_name_cn', 'tenant_nationality_cn', 'deposit_words_cn')));
+    return gw_array_values(gw_array_diff(hr_text_fields(), array('tenant_name_cn', 'tenant_nationality_cn', 'deposit_words_cn')));
 }
 function hr_ke_required_fields() {
-    return array_values(array_diff(hr_required_fields(), array('tenant_name_cn', 'tenant_nationality_cn', 'deposit_words_cn')));
+    return gw_array_values(gw_array_diff(hr_required_fields(), array('tenant_name_cn', 'tenant_nationality_cn', 'deposit_words_cn')));
 }
 
 function hr_ke_document_css() {

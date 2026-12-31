@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 include("status.php");
 include("../config.php");
@@ -21,7 +21,7 @@ $result = mysql_query("SELECT * FROM tbl_visitor  where owner_id = '$lead_id' or
             $data[] = $row;
           
         
-            for ($x = 0; $x <= count($data); $x++) {
+            for ($x = 0; gw_num($x) <= gw_count($data); $x++) {
                  
                   
                 if($data[$x]['unit_id']!='' && $data[$x]['unit_id']!='0'){

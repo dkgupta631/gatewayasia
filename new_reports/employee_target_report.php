@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,10 +12,10 @@ if(!isset($_SESSION['objLogin'])){
       $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Employee Target Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -163,14 +163,14 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
 
         <div class="gj_filter_brd_crmb">
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/employee_target_report.php">Employee Target Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
@@ -195,9 +195,9 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
               }
 
               if(isset($_GET['srh_date']) && $_GET['srh_date']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['srh_date'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['srh_date'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
               }
             ?>
           </ol>
@@ -214,7 +214,7 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
               <?php 
               $e_rs = mysql_query("SELECT * FROM tbl_add_employee order by e_name ASC",$link);
               while($e_rows = mysql_fetch_array($e_rs)){?>
-                <option <?php if(isset($_GET['srh_employee']) && $_GET['srh_employee']==$e_rows['eid']){ echo "selected"; } ?> value="<?php echo $e_rows['eid'];?>"><?php echo $e_rows['e_name'];?></option>
+                <option <?php if(isset($_GET['srh_employee']) && gw_eq($_GET['srh_employee'],$e_rows['eid'])){ echo "selected"; } ?> value="<?php echo $e_rows['eid'];?>"><?php echo $e_rows['e_name'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -227,7 +227,7 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
               <?php 
               $rs = mysql_query("SELECT * FROM tbl_add_agency order by fid ASC",$link);
               while($rows = mysql_fetch_array($rs)){?>
-                <option <?php if(isset($_GET['srh_agent']) && $_GET['srh_agent']==$rows['fid']){ echo "selected"; } ?> value="<?php echo $rows['fid'];?>"><?php echo $rows['floor_no'];?></option>
+                <option <?php if(isset($_GET['srh_agent']) && gw_eq($_GET['srh_agent'],$rows['fid'])){ echo "selected"; } ?> value="<?php echo $rows['fid'];?>"><?php echo $rows['floor_no'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -253,7 +253,7 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -306,11 +306,11 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
         
         $user = '';
         
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
         $user = " AND tbl_checklist_history.user_id= '".$user_id."'";
         }
         
-        if($role_qu['asigned_role_id'] == 15){
+        if(gw_num($role_qu['asigned_role_id']) == 15){
         $user = " AND tbl_checklist_history.user_id= '".$role_qu['user_id']."'";    
         } 
         $result = mysql_query("SELECT tbl_call_checklist.*,tbl_checklist_history.checlist_his_id, tbl_checklist_history.checklist_lead_id as checklist_lead_id, tbl_checklist_history.history_date as history_date, tbl_checklist_history.history_status as history_status, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no as unit_no FROM tbl_checklist_history LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id LEFT JOIN tbl_add_agency ON tbl_add_agency.fid=tbl_call_checklist.agency LEFT JOIN tbl_add_employee ON tbl_add_employee.eid=tbl_call_checklist.employee LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_checklist_history.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id WHERE tbl_checklist_history.checlist_his_id IS NOT NULL".$user.$hs_emp_qry.$hs_agn_qry.$hs_sts_qry.$hs_unt_pfl_qry);
@@ -349,17 +349,17 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
                     $selectpayment=mysql_query("SELECT a.*,b.* FROM tbl_bill_details a LEFT JOIN tbl_bills b ON b.bill_id=a.bill_id where b.conract_id='".$row_con['contract_id']."' AND a.bill_detail_type='payments'",$link); 
 
                     while($paymentlist = mysql_fetch_array($selectpayment)){
-                      $amount = $amount + $paymentlist['total_amount'];
+                      $amount = gw_num($amount) + gw_num($paymentlist['total_amount']);
                     }
 
-                    $amount = number_format((float)$amount, 2, '.', '');
+                    $amount = gw_number_format((float)$amount, 2, '.', '');
                   }
                 }
                 ?>
                   <tr>
                       <td><?php echo $i; ?></td>
                       <td><?php echo $row['checklist_lead_id']; ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($row['history_date'])); ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($row['history_date'])); ?></td>
                       <td><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
                       <td><?php echo $row['checklist_contact_no']; ?></td>
                       <td><?php echo $row['complex']; ?></td>
@@ -370,7 +370,7 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
                       <td align="right"><?php echo $amount; ?></td>
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
               <?php } ?>
           </tbody>
       </table>
@@ -446,7 +446,7 @@ $form_url = WEB_URL . "new_reports/employee_target_report.php";
   });
 
   var ttttt = "";
-  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
 
   $(".gj_filter_brd_crmb li").each(function(){
     ttttt+=$(this).text()+' / ';

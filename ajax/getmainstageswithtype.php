@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $result_all_members_array = mysql_query("SELECT tbl_main_category_lead_history.* FROM tbl_main_category_lead_history WHERE tbl_main_category_lead_history.type = '".$_POST['valuemaintype']."'",$link);

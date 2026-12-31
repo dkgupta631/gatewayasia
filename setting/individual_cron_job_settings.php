@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -6,10 +6,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Individual Cron Job Settings'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -33,16 +33,16 @@ if($_SESSION['login_type'] != 5) {
   $image_emp = WEB_URL . 'img/no_image.jpg';
   $hval = 0;
   if(isset($_POST['role_user'])){
-    if(isset($_POST['reports']) && sizeof($_POST['reports']) != 0){ 
+    if(isset($_POST['reports']) && gw_count($_POST['reports']) != 0){ 
       $_POST['reports'] = json_encode($_POST['reports']);
     }
     
     if($_POST['hdnSpid'] == '0'){   
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Individual Cron Job Settings'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -57,11 +57,11 @@ if($_SESSION['login_type'] != 5) {
       $url = WEB_URL . 'setting/individual_cron_job_settings.php?m=add';
       header("Location: $url");
     } else{  
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Individual Cron Job Settings'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -112,21 +112,21 @@ if($_SESSION['login_type'] != 5) {
   function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -435,7 +435,7 @@ border: 2px solid #fff;
                 <?php 
                   $role_result_page = mysql_query("SELECT * FROM roles WHERE role_id<>5 order by role_id ASC" );
                     while($row_role = mysql_fetch_array($role_result_page)){
-                      if($row_role['role_id'] == $role_id) {
+                      if(gw_eq($row_role['role_id'] , $role_id)) {
                         echo '<option selected value="'.$row_role['role_id'].'">'.$row_role['role_name'].'</option>';
                       } else {
                         echo '<option value="'.$row_role['role_id'].'">'.$row_role['role_name'].'</option>';
@@ -461,8 +461,8 @@ border: 2px solid #fff;
             <label for="is_active"><span style="color: red;">*</span>Status :</label>
             
             <select class="form-control gj_is_active" name="is_active" id="is_active" required style="box-shadow:none !important; border-radius:2px !important ;">
-                <option <?php if($is_active == 1) { echo "selected"; } ?> value="1">Active</option>
-                <option <?php if($is_active == 2) { echo "selected"; } ?> value="2">Deactive</option>
+                <option <?php if(gw_num($is_active) == 1) { echo "selected"; } ?> value="1">Active</option>
+                <option <?php if(gw_num($is_active) == 2) { echo "selected"; } ?> value="2">Deactive</option>
             </select>      
           </div>
 
@@ -471,11 +471,11 @@ border: 2px solid #fff;
             
             <div class="anemayanz"> 
             <?php  
-              if(isset($all_reports) && sizeof($all_reports) != 0) {
+              if(isset($all_reports) && gw_count($all_reports) != 0) {
                 foreach ($all_reports as $key => $value) { 
                   if ($reports) { 
                     $reps = json_decode($reports, true);
-                    if(in_array($value, $reps)) { ?>
+                    if(gw_in_array($value, $reps)) { ?>
                       <span class="gj_sel_reps_span">
                         <input type="checkbox" checked name="reports[]" class="gj_reports" value="<?php echo $value; ?>"> <?php echo $value; ?>
                       </span>
@@ -509,12 +509,12 @@ border: 2px solid #fff;
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-  if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Individual Cron Job Settings'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -592,13 +592,13 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                           $role_name = $roles_qry['role_name'];
                         }
 
-                        if($row['role_id'] == 1) {
+                        if(gw_num($row['role_id']) == 1) {
                           $qry = mysql_query("SELECT *,tbl_add_admin.aid as u_id,tbl_add_admin.name as u_name FROM tbl_add_admin WHERE aid=".$row['role_user'],$link);
-                        } else if($row['role_id'] == 2) {
+                        } else if(gw_num($row['role_id']) == 2) {
                           $qry = mysql_query("SELECT *,tbl_add_owner.ownid as u_id,tbl_add_owner.o_name as u_name FROM tbl_add_owner WHERE ownid=".$row['role_user'],$link);
-                        } else if($row['role_id'] == 3) {
+                        } else if(gw_num($row['role_id']) == 3) {
                           $qry = mysql_query("SELECT *,tbl_add_employee.eid as u_id,tbl_add_employee.e_name as u_name FROM tbl_add_employee WHERE eid=".$row['role_user'],$link);
-                        } else if($row['role_id'] == 4) {
+                        } else if(gw_num($row['role_id']) == 4) {
                           $qry = mysql_query("SELECT *,tbl_add_rent.rid as u_id,tbl_add_rent.r_full_name as u_name FROM tbl_add_rent WHERE rid=".$row['role_user'],$link);
                         }
 
@@ -612,7 +612,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <td><?php echo $employee; ?></td>
                     <td>
                       <?php  
-                        if($row['is_active'] == 1) {
+                        if(gw_num($row['is_active']) == 1) {
                           echo "Active";
                         } else {
                           echo "Deactive";
@@ -626,7 +626,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     </td>
                   </tr>
                   <?php 
-                  $ii = $ii + 1;
+                  $ii = gw_num($ii) + 1;
                 } mysql_close($link); ?>
                 </tbody>
               </table>

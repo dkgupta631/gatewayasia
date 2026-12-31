@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../../php_compat.php';
 include('../../../config.php');
 
 if(isset($_POST['unit_id'])) {
@@ -16,14 +16,14 @@ if(isset($_POST['unit_id'])) {
 
   if($result && mysql_num_rows($result) > 0) {
     while($row = mysql_fetch_array($result)) {
-      $contract_ref = trim((string)$row['contreact_ref_no']);
+      $contract_ref = gw_trim((string)$row['contreact_ref_no']);
       $label = $contract_ref !== '' ? $contract_ref : ('CON/' . str_pad((int)$row['contract_id'], 4, '0', STR_PAD_LEFT));
 
-      if(trim((string)$row['contract_type']) !== '') {
+      if(gw_trim((string)$row['contract_type']) !== '') {
         $label .= ' (' . $row['contract_type'] . ')';
       }
 
-      echo '<option value="' . (int)$row['contract_id'] . '">' . htmlspecialchars($label) . '</option>';
+      echo '<option value="' . (int)$row['contract_id'] . '">' . gw_htmlspecialchars($label) . '</option>';
     }
   }
 }

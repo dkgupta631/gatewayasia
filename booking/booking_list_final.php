@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 /*
 if($_SESSION['login_type']=="2")
 {
@@ -22,15 +22,15 @@ if(!isset($_SESSION['objLogin'])){
   die();
 }
 function gateway_legacy_contract_destination($get,$link) {
-    $type=isset($get['his_type']) ? strtolower(trim((string)$get['his_type'])) : (isset($get['type']) ? strtolower(trim((string)$get['type'])) : '');
-    $status=isset($get['con_sts']) ? strtolower(trim((string)$get['con_sts'])) : 'active';
-    $filters=array('type'=>in_array($type,array('rental','deal'),true) ? $type : '','status'=>in_array($status,array('active','expired','terminated','closed','ended','draft'),true) ? $status : '');
+    $type=isset($get['his_type']) ? strtolower(gw_trim((string)$get['his_type'])) : (isset($get['type']) ? strtolower(gw_trim((string)$get['type'])) : '');
+    $status=isset($get['con_sts']) ? strtolower(gw_trim((string)$get['con_sts'])) : 'active';
+    $filters=array('type'=>gw_in_array($type,array('rental','deal'),true) ? $type : '','status'=>gw_in_array($status,array('active','expired','terminated','closed','ended','draft'),true) ? $status : '');
     $mutation=false;
-    foreach(array('del_id','deal_del_id') as $key) { if(!empty($get[$key])) { $filters['contract_id']=max(0,(int)$get[$key]);$mutation=true; } }
-    if(!empty($get['chk_his'])) { $filters['deal_id']=max(0,(int)$get['chk_his']);$mutation=true; }
+    foreach(array('del_id','deal_del_id') as $key) { if(!empty($get[$key])) { $filters['contract_id']=gw_max(0,(int)$get[$key]);$mutation=true; } }
+    if(!empty($get['chk_his'])) { $filters['deal_id']=gw_max(0,(int)$get['chk_his']);$mutation=true; }
     if($mutation) { $filters['status']='';$filters['legacy_action']=1;return WEB_URL.'contract/contract_list.php?'.http_build_query($filters); }
     if($type==='hotel') { return false; }
-    $booking=isset($get['check_his_id']) ? max(0,(int)$get['check_his_id']) : 0;
+    $booking=isset($get['check_his_id']) ? gw_max(0,(int)$get['check_his_id']) : 0;
     if($booking) {
         $result=mysql_query('SELECT t.contract_type,h.history_type,h.checklist_forin_id FROM tbl_checklist_history h LEFT JOIN tbl_contract t ON t.contract_booking_id=h.checlist_his_id WHERE h.checlist_his_id='.$booking,$link);
         if(!$result) { throw new RuntimeException('Unable to open the selected booking.'); }
@@ -41,7 +41,7 @@ function gateway_legacy_contract_destination($get,$link) {
             return WEB_URL.'booking/checklist.php?'.http_build_query(array('srh_show_type'=>'Deal','con_sts'=>'Generate','type'=>strtolower($bookingRow['history_type'])==='rental'?'rental':'deal','dlid'=>(int)$bookingRow['checklist_forin_id']));
         }
         $filters['booking_id']=$booking;
-        $filters['type']=count($types)===1 ? (string)key($types) : '';
+        $filters['type']=gw_count($types)===1 ? (string)gw_key($types) : '';
         if(!isset($get['con_sts']))$filters['status']='';
     }
     foreach(array('lead_id'=>'lead_id','checklist_id'=>'lead_id','dlid'=>'deal_id','srh_complex'=>'building_id','srh_floor'=>'sub_division_id','srh_unit'=>'unit_id') as $old=>$new) { if(isset($get[$old]) && ctype_digit((string)$get[$old]) && (int)$get[$old]>0)$filters[$new]=(int)$get[$old]; }
@@ -50,7 +50,7 @@ function gateway_legacy_contract_destination($get,$link) {
         $leadTypes=mysql_query('SELECT DISTINCT t.contract_type FROM tbl_contract t INNER JOIN tbl_checklist_history h ON h.checlist_his_id=t.contract_booking_id INNER JOIN tbl_call_checklist l ON l.call_checklist_id=h.checklist_forin_id WHERE (l.call_checklist_id='.(int)$filters['lead_id'].' OR l.lead_id='.(int)$filters['lead_id'].") AND t.contract_type IN ('rental','deal')",$link);
         if($leadTypes && mysql_num_rows($leadTypes)===1) { $leadType=mysql_fetch_assoc($leadTypes);$filters['type']=$leadType['contract_type']; }
     }
-    if(in_array($status,array('generate','reserved','adjustment'),true)) {
+    if(gw_in_array($status,array('generate','reserved','adjustment'),true)) {
         $bookingFilters=array('srh_show_type'=>'Deal','con_sts'=>ucfirst($status),'type'=>$filters['type']==='rental'?'rental':'deal');
         foreach(array('lead_id'=>'lead_id','deal_id'=>'dlid','building_id'=>'srh_complex','sub_division_id'=>'srh_floor','unit_id'=>'srh_unit') as $old=>$new) { if(isset($filters[$old]))$bookingFilters[$new]=$filters[$old]; }
         return WEB_URL.'booking/checklist.php?'.http_build_query($bookingFilters);
@@ -67,10 +67,10 @@ if($gateway_legacy_destination!==false) { header('Location: '.$gateway_legacy_de
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -97,12 +97,12 @@ function contract_relationship_badge($contract_row) {
 }
 
 function contract_days_to_expire($contract_row) {
-  $contract_end = isset($contract_row['contract_check_out']) ? trim((string)$contract_row['contract_check_out']) : '';
-  if($contract_end === '' || strtotime($contract_end) === false) {
+  $contract_end = isset($contract_row['contract_check_out']) ? gw_trim((string)$contract_row['contract_check_out']) : '';
+  if($contract_end === '' || gw_strtotime($contract_end) === false) {
     return '---';
   }
 
-  return (string)max(0, (int)((strtotime($contract_end) - strtotime(date('Y-m-d'))) / 86400));
+  return (string)gw_max(0, (int)((gw_strtotime($contract_end) - gw_strtotime(gw_date('Y-m-d'))) / 86400));
 }
 
 function contract_relationship_actions($contract_row) {
@@ -119,7 +119,7 @@ function contract_relationship_actions($contract_row) {
   }
   if(empty($contract_row['master_contract_id'])) {
     $modal_id = 'sub_contract_modal_' . $contract_id;
-    $escape = function($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
+    $escape = function($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
     echo '<a class="btn btn-info" data-toggle="modal" href="#' . $modal_id . '">Generate Sub Contract</a>';
     echo '<div class="modal fade" id="' . $modal_id . '" tabindex="-1" role="dialog"><div class="modal-dialog"><div class="modal-content">';
     echo '<form method="post" action="' . WEB_URL . 'contract/generate_sub_contract.php">';
@@ -135,7 +135,7 @@ function contract_relationship_actions($contract_row) {
 }
 
 $his_ststs = ['confirmed', 'reserved',''];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 ?>
 <?php
@@ -144,12 +144,12 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_booking_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['del_id']) && $_GET['del_id'] != '' && $_GET['del_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['del_id']) && $_GET['del_id'] != '' && gw_num($_GET['del_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -160,7 +160,7 @@ if(isset($_GET['del_id']) && $_GET['del_id'] != '' && $_GET['del_id'] > 0){
 
   $c_delete_qry = mysql_query("SELECT tbl_checklist_history.*,tbl_contract.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_checklist_history.checlist_his_id = tbl_contract.contract_booking_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id LEFT JOIN tbl_add_employee ON tbl_add_employee.eid = tbl_call_checklist.employee LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_checklist_history.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_checklist_history.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_checklist_history.histor_building LEFT JOIN tbl_add_owner ON tbl_add_unit.unit_owner_id = tbl_add_owner.ownid WHERE tbl_checklist_history.history_status IN ('".$his_ststs."') AND tbl_contract.contract_id=".$_GET['del_id']);
   if($c_del_qryy = mysql_fetch_array($c_delete_qry)) {
-    if(isset($c_del_qryy['contract_deposit']) && $c_del_qryy['contract_deposit'] == 0) {
+    if(isset($c_del_qryy['contract_deposit']) && gw_num($c_del_qryy['contract_deposit']) == 0) {
       $sqlx= "DELETE FROM `tbl_contract` WHERE contract_id = ".$_GET['del_id'];
       mysql_query($sqlx,$link); 
 
@@ -176,11 +176,11 @@ if(isset($_GET['del_id']) && $_GET['del_id'] != '' && $_GET['del_id'] > 0){
       $d_i_ids = [];
       $d_inv_all_qry = mysql_query("SELECT a.* FROM invoice as a WHERE a.lead_id=".$c_del_qryy['checklist_forin_id']);
       while ($d_iall_row = mysql_fetch_array($d_inv_all_qry)) {
-        array_push($d_i_ids, $d_iall_row['invoice_id']);
+        gw_array_push($d_i_ids, $d_iall_row['invoice_id']);
       } 
 
-      if(isset($d_i_ids) && sizeof($d_i_ids) != 0) {
-        $i_ids = implode("','", $d_i_ids);
+      if(isset($d_i_ids) && gw_count($d_i_ids) != 0) {
+        $i_ids = gw_implode("','", $d_i_ids);
         $d_i_sqlx= "DELETE FROM `invoice` WHERE invoice_id IN ('".$i_ids."')";
         mysql_query($d_r_sqlx,$link);
 
@@ -190,11 +190,11 @@ if(isset($_GET['del_id']) && $_GET['del_id'] != '' && $_GET['del_id'] > 0){
         $d_r_ids = [];
         $d_rec_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id IN ('".$i_ids."')");
         while ($d_rall_row = mysql_fetch_array($d_rec_all_qry)) {
-          array_push($d_r_ids, $d_rall_row['receipt_id']);
+          gw_array_push($d_r_ids, $d_rall_row['receipt_id']);
         }
 
-        if(isset($d_r_ids) && sizeof($d_r_ids) != 0) {
-          $ids = implode("','", $d_r_ids);
+        if(isset($d_r_ids) && gw_count($d_r_ids) != 0) {
+          $ids = gw_implode("','", $d_r_ids);
           $d_r_sqlx= "DELETE FROM `receipt` WHERE receipt_id IN ('".$ids."')";
           mysql_query($d_r_sqlx,$link);
 
@@ -222,12 +222,12 @@ if(isset($_GET['del_id']) && $_GET['del_id'] != '' && $_GET['del_id'] > 0){
   // $delinfo = 'block';
 }
 
-if(isset($_GET['deal_del_id']) && $_GET['deal_del_id'] != '' && $_GET['deal_del_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['deal_del_id']) && $_GET['deal_del_id'] != '' && gw_num($_GET['deal_del_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -238,7 +238,7 @@ if(isset($_GET['deal_del_id']) && $_GET['deal_del_id'] != '' && $_GET['deal_del_
 
   $delete_qry = mysql_query("SELECT tbl_checklist_history.*,tbl_contract.* FROM tbl_checklist_history LEFT JOIN tbl_contract ON tbl_checklist_history.checlist_his_id = tbl_contract.contract_booking_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id LEFT JOIN tbl_add_employee ON tbl_add_employee.eid = tbl_call_checklist.employee LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_checklist_history.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_checklist_history.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_checklist_history.histor_building LEFT JOIN tbl_add_owner ON tbl_add_unit.unit_owner_id = tbl_add_owner.ownid WHERE tbl_checklist_history.history_status IN ('".$his_ststs."') AND tbl_contract.contract_id=".$_GET['deal_del_id']);
   if($del_qryy = mysql_fetch_array($delete_qry)) {
-    if(isset($del_qryy['contract_deposit']) && $del_qryy['contract_deposit'] == 0) {
+    if(isset($del_qryy['contract_deposit']) && gw_num($del_qryy['contract_deposit']) == 0) {
       $sqlx= "DELETE FROM `tbl_contract` WHERE contract_id = ".$_GET['deal_del_id'];
       mysql_query($sqlx,$link); 
 
@@ -254,11 +254,11 @@ if(isset($_GET['deal_del_id']) && $_GET['deal_del_id'] != '' && $_GET['deal_del_
       $d_i_ids = [];
       $d_inv_all_qry = mysql_query("SELECT a.* FROM invoice as a WHERE a.lead_id=".$del_qryy['checklist_forin_id']);
       while ($d_iall_row = mysql_fetch_array($d_inv_all_qry)) {
-        array_push($d_i_ids, $d_iall_row['invoice_id']);
+        gw_array_push($d_i_ids, $d_iall_row['invoice_id']);
       } 
 
-      if(isset($d_i_ids) && sizeof($d_i_ids) != 0) {
-        $i_ids = implode("','", $d_i_ids);
+      if(isset($d_i_ids) && gw_count($d_i_ids) != 0) {
+        $i_ids = gw_implode("','", $d_i_ids);
         $d_i_sqlx= "DELETE FROM `invoice` WHERE invoice_id IN ('".$i_ids."')";
         mysql_query($d_r_sqlx,$link);
 
@@ -268,11 +268,11 @@ if(isset($_GET['deal_del_id']) && $_GET['deal_del_id'] != '' && $_GET['deal_del_
         $d_r_ids = [];
         $d_rec_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id IN ('".$i_ids."')");
         while ($d_rall_row = mysql_fetch_array($d_rec_all_qry)) {
-          array_push($d_r_ids, $d_rall_row['receipt_id']);
+          gw_array_push($d_r_ids, $d_rall_row['receipt_id']);
         }
 
-        if(isset($d_r_ids) && sizeof($d_r_ids) != 0) {
-          $ids = implode("','", $d_r_ids);
+        if(isset($d_r_ids) && gw_count($d_r_ids) != 0) {
+          $ids = gw_implode("','", $d_r_ids);
           $d_r_sqlx= "DELETE FROM `receipt` WHERE receipt_id IN ('".$ids."')";
           mysql_query($d_r_sqlx,$link);
 
@@ -344,7 +344,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
         }
 
         if(isset($_GET['srh_history_type']) && $_GET['srh_history_type']){
-          $requested_history_type = strtolower(trim($_GET['srh_history_type']));
+          $requested_history_type = strtolower(gw_trim($_GET['srh_history_type']));
           /*
            * Keep the Type filter tied to the checklist-history record.  The
            * contract table has had different schemas between installations,
@@ -378,7 +378,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
         }
 
         if(isset($_GET['srh_contract_status']) && $_GET['srh_contract_status']){
-          if($_GET['srh_contract_status'] == 2) {
+          if(gw_num($_GET['srh_contract_status']) == 2) {
             $_GET['srh_contract_status'] = 0;
           }
 
@@ -542,7 +542,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               if($build_id) {
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if($build_id==$buildrow_se['bldid']){
+                  if(gw_eq($build_id,$buildrow_se['bldid'])){
                     echo '<li class="active"><a href="javascript:void(0);">'.$buildrow_se['name'].'</a></li>';
                   }
                 }
@@ -602,7 +602,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ ?>
-                    <option <?php if(isset($_GET['srh_complex']) && $_GET['srh_complex'] == $buildrow['bldid']) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
+                    <option <?php if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'] , $buildrow['bldid'])) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                   <?php
                     }
                     ?>
@@ -628,7 +628,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
             <input type="hidden" name="his_type" value="<?php if(isset($_GET['his_type']) && $_GET['his_type']) { echo $_GET['his_type']; } ?>" class="gj_hdn_his_type" style="width:15%; height:42px;">
 
-            <input type="text" name="srh_guest" value="<?php echo isset($_GET['srh_guest']) ? htmlspecialchars($_GET['srh_guest'], ENT_QUOTES, 'UTF-8') : ''; ?>" class="gj_srh_guest" placeholder="Guest Name" style="width:15%; height:42px;">
+            <input type="text" name="srh_guest" value="<?php echo isset($_GET['srh_guest']) ? gw_htmlspecialchars($_GET['srh_guest'], ENT_QUOTES, 'UTF-8') : ''; ?>" class="gj_srh_guest" placeholder="Guest Name" style="width:15%; height:42px;">
 
             <input type="hidden" name="con_sts" value="<?php if(isset($_GET['con_sts']) && $_GET['con_sts']) { echo $_GET['con_sts']; } ?>" class="gj_srh_con_sts" style="width:15%; height:42px;">
 
@@ -653,7 +653,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           <tbody>
             <?php
             
-            if($role_qu['role_id'] == 15 OR $role_qu['asigned_role_id'] == 15){
+            if(gw_num($role_qu['role_id']) == 15 OR gw_num($role_qu['asigned_role_id']) == 15){
                 
             $where_user="";    
             //echo     $user_id;
@@ -710,18 +710,18 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           //$renterdetail = mysql_fetch_array($renter);
           $blockdetail = mysql_fetch_array($blokandowner);
 
-          $now = date('Y-m-d');
-          $now_7 = date('Y-m-d',strtotime('-7 days',strtotime($row['contract_check_out'])));
+          $now = gw_date('Y-m-d');
+          $now_7 = gw_date('Y-m-d',gw_strtotime('-7 days',gw_strtotime($row['contract_check_out'])));
           
           $swch_url = $switch_url.'&chk_his='.$row['checklist_forin_id'].'&type='.$row['history_type'];
 
           $contract_row_type = '';
           if (!empty($row['history_type'])) {
-            $contract_row_type = strtolower(trim((string)$row['history_type']));
+            $contract_row_type = strtolower(gw_trim((string)$row['history_type']));
           } else if (!empty($row['contract_type'])) {
-            $contract_row_type = strtolower(trim((string)$row['contract_type']));
+            $contract_row_type = strtolower(gw_trim((string)$row['contract_type']));
           } else if (isset($_GET['his_type'])) {
-            $contract_row_type = strtolower(trim((string)$_GET['his_type']));
+            $contract_row_type = strtolower(gw_trim((string)$_GET['his_type']));
           }
 
           $contractPrefix = 'CON';
@@ -733,23 +733,23 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
             $contractPrefix = 'HCON';
           }
 
-          $formatted_contract_ref_no = trim((string)$row['contreact_ref_no']);
+          $formatted_contract_ref_no = gw_trim((string)$row['contreact_ref_no']);
           if ($formatted_contract_ref_no === '') {
-            $formatted_contract_ref_no = $contractPrefix . '/' . date('Y') . '/' . str_pad((int)$row['contract_id'], 3, '0', STR_PAD_LEFT);
+            $formatted_contract_ref_no = $contractPrefix . '/' . gw_date('Y') . '/' . str_pad((int)$row['contract_id'], 3, '0', STR_PAD_LEFT);
           } else {
             $formatted_contract_ref_no = preg_replace('/^CON\//i', $contractPrefix . '/', $formatted_contract_ref_no);
             $formatted_contract_ref_no = preg_replace('/^((R|S|H)-?)?CON\//i', $contractPrefix . '/', $formatted_contract_ref_no);
           }
 
           if(isset($_GET['con_sts']) && $_GET['con_sts']=="Active" && !empty($row['contreact_ref_no'])){
-            if(($row['contract_extension'] != 2) && ($row['c_status'] != 3) && !empty($row['contract_id'])){
-              if(isset($row['contract_check_out']) && $now > date('Y-m-d', strtotime($row['contract_check_out']))) {} else { ?>
+            if((gw_num($row['contract_extension']) != 2) && (gw_num($row['c_status']) != 3) && !empty($row['contract_id'])){
+              if(isset($row['contract_check_out']) && gw_rel($now , '>',  gw_date('Y-m-d', gw_strtotime($row['contract_check_out'])))) {} else { ?>
                 <tr>
                   <!---<td><img class="photo_img_round" style="width:50px;height:50px;" src="<?php echo $image;  ?>" /></td>-->
                   <td>
                    
                     <?php
-                      if(isset($row['contract_check_out']) && $row['contract_check_out'] && $now >= $row['contract_check_out']) {
+                      if(isset($row['contract_check_out']) && $row['contract_check_out'] && gw_rel($now , '>=',  $row['contract_check_out'])) {
                         echo '<span class="gj_exp_date" style="color:red;">'.$formatted_contract_ref_no.'</span>';
 
                         // echo '<span class="badge badge-pill badge-warning label-warning">Expired</span>';
@@ -768,9 +768,9 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                       <?php  
                       if(isset($row['contract_check_out']) && $row['contract_check_out']) {
                         $now_time = time(); // or your date as well
-                        $con_exp = strtotime($row['contract_check_out']);
-                        $exp_con = $con_exp - $now_time;
-                        $exp_con = round($exp_con / (60 * 60 * 24));
+                        $con_exp = gw_strtotime($row['contract_check_out']);
+                        $exp_con = gw_num($con_exp) - gw_num($now_time);
+                        $exp_con = gw_round(gw_div($exp_con , (60 * 60 * 24)));
                         echo '<span class="badge badge-pill badge-warning gj_labl_warning">'.$exp_con.' Days(s)</span>';
                         /*if($exp_con > 0) {
                         } else {
@@ -784,11 +784,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                       <p>
                         <?php  
                         if(isset($row['contract_checkin']) && $row['contract_checkin']) {
-                          echo date('d-m-Y', strtotime($row['contract_checkin'])).' / ';
+                          echo gw_date('d-m-Y', gw_strtotime($row['contract_checkin'])).' / ';
                         }
 
                         if(isset($row['contract_check_out']) && $row['contract_check_out']) {
-                          echo date('d-m-Y', strtotime($row['contract_check_out']));                  
+                          echo gw_date('d-m-Y', gw_strtotime($row['contract_check_out']));                  
                         }
                         ?>
                       </p>
@@ -806,7 +806,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                   <td><a href="<?php echo WEB_URL.$itemurl.$blockdetail[$idcolumn]; ?>" ><?php echo $blockdetail['name']; ?></a></td>
                   
-                  <td data-contact="<?php echo htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
+                  <td data-contact="<?php echo gw_htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
 
                   <!-- <td ><?php echo $row['o_name']; ?></td> -->
 
@@ -849,13 +849,13 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   </td>
                   <td>
                     <?php if($row['contract_generated_status']=='0'){  ?>
-                        <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                        <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                           <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Generate Contract">Generate Contract</a>
                         <?php } else { ?>
                           <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/generate_contract.php?id=<?php echo $row['checlist_his_id']; ?>" data-original-title="Generate Contract">Generate Contract</a>
                         <?php } ?>
                    <?php }else if($row['contract_generated_status']=='1'){ ?>
-                        <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                        <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                           <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/edit_contract.php?id=<?php echo $row['checlist_his_id']; ?>&contractid=<?php echo $row['contract_id']; ?>" data-original-title="Edit Contract">Edit Contract</a>
 
                           <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Delete Contract">Delete Contract</a>
@@ -873,7 +873,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                      <a class="btn btn-success" target="_blank" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&contractid=<?php echo (int)$row['contract_id']; ?>">View Details</a>
                   <?php } ?>
                    <?php if($row['contract_id']!=null && $row['contract_generated_status']=='1'){  ?>
-                        <?php if(isset($row['contract_template_lang']) && $row['contract_template_lang']==2){  ?>
+                        <?php if(isset($row['contract_template_lang']) && gw_num($row['contract_template_lang'])==2){  ?>
                           <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id'].'#googtrans(zh-CN)'; ?>" data-original-title="View">View</a>
 
                           <!-- <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id']; ?>&pdf=1#googtrans(zh-CN)" data-original-title="Generate PDF">Generate PDF</a> -->
@@ -932,7 +932,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
 
                    <?php } ?>
-                      <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                      <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                         <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type">Switch Type</a>
                       <?php } else { ?>
                         <a class="btn btn-primary" data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type" onclick="SwitchType('<?php echo $swch_url;?>');">Switch Type</a>
@@ -941,7 +941,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/add_deal.php?edit=1&cc_id='.$row['checklist_forin_id']; ?>" data-original-title="Edit Deal"><i class="fa fa-pencil"></i></a>
 
-                      <?php if($_SESSION['login_type'] == 5) { ?>
+                      <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                         <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteDeal(<?php echo $row['contract_id']; ?>);" href="javascript:;" data-original-title="Delete Deal"><i class="fa fa-trash-o"></i></a>
                       <?php } ?>
 
@@ -954,13 +954,13 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               <?php }
             }
           } else if(isset($_GET['con_sts']) && $_GET['con_sts']=="Expired"&& !empty($row['contreact_ref_no'])){
-            if(($row['contract_extension'] != 2) && ($row['c_status'] != 3)){
-              if(isset($row['contract_check_out']) && $now > date('Y-m-d', strtotime($row['contract_check_out']))) { ?>
+            if((gw_num($row['contract_extension']) != 2) && (gw_num($row['c_status']) != 3)){
+              if(isset($row['contract_check_out']) && gw_rel($now , '>',  gw_date('Y-m-d', gw_strtotime($row['contract_check_out'])))) { ?>
                 <tr>
                   <!---<td><img class="photo_img_round" style="width:50px;height:50px;" src="<?php echo $image;  ?>" /></td>-->
                   <td>
                     <?php  
-                      if(isset($row['contract_check_out']) && $row['contract_check_out'] && $now >= $row['contract_check_out']) {
+                      if(isset($row['contract_check_out']) && $row['contract_check_out'] && gw_rel($now , '>=',  $row['contract_check_out'])) {
                         echo '<span class="gj_exp_date" style="color:red;">'.$formatted_contract_ref_no.'</span>';
 
                         echo '<span class="badge badge-pill badge-warning label-warning">Expired</span>';
@@ -979,9 +979,9 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                       <?php  
                       if(isset($row['contract_check_out']) && $row['contract_check_out']) {
                         $now_time = time(); // or your date as well
-                        $con_exp = strtotime($row['contract_check_out']);
-                        $exp_con = $con_exp - $now_time;
-                        $exp_con = round($exp_con / (60 * 60 * 24));
+                        $con_exp = gw_strtotime($row['contract_check_out']);
+                        $exp_con = gw_num($con_exp) - gw_num($now_time);
+                        $exp_con = gw_round(gw_div($exp_con , (60 * 60 * 24)));
                         echo '<span class="badge badge-pill badge-warning gj_labl_warning">'.$exp_con.' Days(s)</span>';
                         /*if($exp_con > 0) {
                         } else {
@@ -995,11 +995,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                       <p>
                         <?php  
                         if(isset($row['contract_checkin']) && $row['contract_checkin']) {
-                          echo date('d-m-Y', strtotime($row['contract_checkin'])).' / ';
+                          echo gw_date('d-m-Y', gw_strtotime($row['contract_checkin'])).' / ';
                         }
 
                         if(isset($row['contract_check_out']) && $row['contract_check_out']) {
-                          echo date('d-m-Y', strtotime($row['contract_check_out']));                  
+                          echo gw_date('d-m-Y', gw_strtotime($row['contract_check_out']));                  
                         }
                         ?>
                       </p>
@@ -1017,7 +1017,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                   <td><a href="<?php echo WEB_URL.$itemurl.$blockdetail[$idcolumn]; ?>" ><?php echo $blockdetail['name']; ?></a></td>
                   
-                  <td data-contact="<?php echo htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
+                  <td data-contact="<?php echo gw_htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
 
                   <!-- <td ><?php echo $row['o_name']; ?></td> -->
 
@@ -1060,13 +1060,13 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   </td>
                   <td>
                     <?php if($row['contract_generated_status']=='0'){  ?>
-                        <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                        <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                           <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Generate Contract">Generate Contract</a>
                         <?php } else { ?>
                           <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/generate_contract.php?id=<?php echo $row['checlist_his_id']; ?>" data-original-title="Generate Contract">Generate Contract</a>
                         <?php } ?>
                    <?php }else if($row['contract_generated_status']=='1'){ ?>
-                        <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                        <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                           <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/edit_contract.php?id=<?php echo $row['checlist_his_id']; ?>&contractid=<?php echo $row['contract_id']; ?>" data-original-title="Edit Contract">Edit Contract</a>
 
                           <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Delete Contract">Delete Contract</a>
@@ -1084,7 +1084,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                      <a class="btn btn-success" target="_blank" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&contractid=<?php echo (int)$row['contract_id']; ?>">View Details</a>
                   <?php } ?>
                    <?php if($row['contract_id']!=null && $row['contract_generated_status']=='1'){  ?>
-                        <?php if(isset($row['contract_template_lang']) && $row['contract_template_lang']==2){  ?>
+                        <?php if(isset($row['contract_template_lang']) && gw_num($row['contract_template_lang'])==2){  ?>
                           <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id'].'#googtrans(zh-CN)'; ?>" data-original-title="View">View</a>
 
                           <!-- <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id']; ?>&pdf=1#googtrans(zh-CN)" data-original-title="Generate PDF">Generate PDF</a> -->
@@ -1143,7 +1143,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
 
                    <?php } ?>
-                      <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                      <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                         <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type">Switch Type</a>
                       <?php } else { ?>
                         <a class="btn btn-primary" data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type" onclick="SwitchType('<?php echo $swch_url;?>');">Switch Type</a>
@@ -1152,7 +1152,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/add_deal.php?edit=1&cc_id='.$row['checklist_forin_id']; ?>" data-original-title="Edit Deal"><i class="fa fa-pencil"></i></a>
 
-                      <?php if($_SESSION['login_type'] == 5) { ?>
+                      <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                         <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteDeal(<?php echo $row['contract_id']; ?>);" href="javascript:;" data-original-title="Delete Deal"><i class="fa fa-trash-o"></i></a>
                       <?php } ?>
 
@@ -1165,12 +1165,12 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               <?php }
             }
           } else if(isset($_GET['con_sts']) && $_GET['con_sts']=="Terminated"&& !empty($row['contreact_ref_no'])){
-            if($row['contract_extension'] == 2){ ?>
+            if(gw_num($row['contract_extension']) == 2){ ?>
               <tr>
                 <!---<td><img class="photo_img_round" style="width:50px;height:50px;" src="<?php echo $image;  ?>" /></td>-->
                 <td>
                   <?php  
-                    if(isset($row['contract_check_out']) && $row['contract_check_out'] && $now >= $row['contract_check_out']) {
+                    if(isset($row['contract_check_out']) && $row['contract_check_out'] && gw_rel($now , '>=',  $row['contract_check_out'])) {
                       echo '<span class="gj_exp_date" style="color:red;">'.$formatted_contract_ref_no.'</span>';
 
                       // echo '<span class="badge badge-pill badge-warning label-warning">Expired</span>';
@@ -1181,7 +1181,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     echo '<span class="contract-days" style="display:none">' . contract_days_to_expire($row) . '</span>';
                   ?>
 
-                  <?php if($row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger label-danger gj_terminate_badge">Contract Terminated</span>';} ?>
+                  <?php if(gw_num($row['contract_extension']) == 2){echo '<span class="badge badge-pill badge-danger label-danger gj_terminate_badge">Contract Terminated</span>';} ?>
                 </td>
 
                 <?php if(isset($_GET['his_type']) && $_GET['his_type'] == "rental") { ?>
@@ -1189,9 +1189,9 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <?php  
                     if(isset($row['contract_check_out']) && $row['contract_check_out']) {
                       $now_time = time(); // or your date as well
-                      $con_exp = strtotime($row['contract_check_out']);
-                      $exp_con = $con_exp - $now_time;
-                      $exp_con = round($exp_con / (60 * 60 * 24));
+                      $con_exp = gw_strtotime($row['contract_check_out']);
+                      $exp_con = gw_num($con_exp) - gw_num($now_time);
+                      $exp_con = gw_round(gw_div($exp_con , (60 * 60 * 24)));
                       echo '<span class="badge badge-pill badge-warning gj_labl_warning">'.$exp_con.' Days(s)</span>';
                       /*if($exp_con > 0) {
                       } else {
@@ -1205,11 +1205,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <p>
                       <?php  
                       if(isset($row['contract_checkin']) && $row['contract_checkin']) {
-                        echo date('d-m-Y', strtotime($row['contract_checkin'])).' / ';
+                        echo gw_date('d-m-Y', gw_strtotime($row['contract_checkin'])).' / ';
                       }
 
                       if(isset($row['contract_check_out']) && $row['contract_check_out']) {
-                        echo date('d-m-Y', strtotime($row['contract_check_out']));                  
+                        echo gw_date('d-m-Y', gw_strtotime($row['contract_check_out']));                  
                       }
                       ?>
                     </p>
@@ -1227,7 +1227,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                 <td><a href="<?php echo WEB_URL.$itemurl.$blockdetail[$idcolumn]; ?>" ><?php echo $blockdetail['name']; ?></a></td>
                 
-                <td data-contact="<?php echo htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
+                <td data-contact="<?php echo gw_htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
 
                 <!-- <td ><?php echo $row['o_name']; ?></td> -->
 
@@ -1270,13 +1270,13 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </td>
                 <td>
                   <?php if($row['contract_generated_status']=='0'){  ?>
-                      <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                      <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                         <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Generate Contract">Generate Contract</a>
                       <?php } else { ?>
                         <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/generate_contract.php?id=<?php echo $row['checlist_his_id']; ?>" data-original-title="Generate Contract">Generate Contract</a>
                       <?php } ?>
                  <?php }else if($row['contract_generated_status']=='1'){ ?>
-                      <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                      <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                         <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/edit_contract.php?id=<?php echo $row['checlist_his_id']; ?>&contractid=<?php echo $row['contract_id']; ?>" data-original-title="Edit Contract">Edit Contract</a>
 
                         <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Delete Contract">Delete Contract</a>
@@ -1294,7 +1294,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <a class="btn btn-success" target="_blank" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&contractid=<?php echo (int)$row['contract_id']; ?>">View Details</a>
                   <?php } ?>
                  <?php if($row['contract_id']!=null && $row['contract_generated_status']=='1'){  ?>
-                      <?php if(isset($row['contract_template_lang']) && $row['contract_template_lang']==2){  ?>
+                      <?php if(isset($row['contract_template_lang']) && gw_num($row['contract_template_lang'])==2){  ?>
                           <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id'].'#googtrans(zh-CN)'; ?>" data-original-title="View">View</a>
 
                           <!-- <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id']; ?>&pdf=1#googtrans(zh-CN)" data-original-title="Generate PDF">Generate PDF</a> -->
@@ -1353,7 +1353,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
 
                  <?php } ?>
-                    <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                    <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                       <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type">Switch Type</a>
                     <?php } else { ?>
                       <a class="btn btn-primary" data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type" onclick="SwitchType('<?php echo $swch_url;?>');">Switch Type</a>
@@ -1362,7 +1362,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                     <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/add_deal.php?edit=1&cc_id='.$row['checklist_forin_id']; ?>" data-original-title="Edit Deal"><i class="fa fa-pencil"></i></a>
 
-                    <?php if($_SESSION['login_type'] == 5) { ?>
+                    <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteDeal(<?php echo $row['contract_id']; ?>);" href="javascript:;" data-original-title="Delete Deal"><i class="fa fa-trash-o"></i></a>
                     <?php } ?>
 
@@ -1374,12 +1374,12 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               </tr>
             <?php }
           } else if(isset($_GET['con_sts']) && $_GET['con_sts']=="Closed"&& !empty($row['contreact_ref_no'])){
-            if($row['c_status'] == 3){ ?>
+            if(gw_num($row['c_status']) == 3){ ?>
               <tr>
                 <!---<td><img class="photo_img_round" style="width:50px;height:50px;" src="<?php echo $image;  ?>" /></td>-->
                 <td>
                   <?php  
-                    if(isset($row['contract_check_out']) && $row['contract_check_out'] && $now >= $row['contract_check_out']) {
+                    if(isset($row['contract_check_out']) && $row['contract_check_out'] && gw_rel($now , '>=',  $row['contract_check_out'])) {
                       echo '<span class="gj_exp_date" style="color:red;">'.$formatted_contract_ref_no.'</span>';
 
                       // echo '<span class="badge badge-pill badge-warning label-warning">Expired</span>';
@@ -1398,9 +1398,9 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <?php  
                     if(isset($row['contract_check_out']) && $row['contract_check_out']) {
                       $now_time = time(); // or your date as well
-                      $con_exp = strtotime($row['contract_check_out']);
-                      $exp_con = $con_exp - $now_time;
-                      $exp_con = round($exp_con / (60 * 60 * 24));
+                      $con_exp = gw_strtotime($row['contract_check_out']);
+                      $exp_con = gw_num($con_exp) - gw_num($now_time);
+                      $exp_con = gw_round(gw_div($exp_con , (60 * 60 * 24)));
                       echo '<span class="badge badge-pill badge-warning gj_labl_warning">'.$exp_con.' Days(s)</span>';
                       /*if($exp_con > 0) {
                       } else {
@@ -1414,11 +1414,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <p>
                       <?php  
                       if(isset($row['contract_checkin']) && $row['contract_checkin']) {
-                        echo date('d-m-Y', strtotime($row['contract_checkin'])).' / ';
+                        echo gw_date('d-m-Y', gw_strtotime($row['contract_checkin'])).' / ';
                       }
 
                       if(isset($row['contract_check_out']) && $row['contract_check_out']) {
-                        echo date('d-m-Y', strtotime($row['contract_check_out']));                  
+                        echo gw_date('d-m-Y', gw_strtotime($row['contract_check_out']));                  
                       }
                       ?>
                     </p>
@@ -1436,7 +1436,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                 <td><a href="<?php echo WEB_URL.$itemurl.$blockdetail[$idcolumn]; ?>" ><?php echo $blockdetail['name']; ?></a></td>
                 
-                <td data-contact="<?php echo htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
+                <td data-contact="<?php echo gw_htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
 
                 <!-- <td ><?php echo $row['o_name']; ?></td> -->
 
@@ -1479,13 +1479,13 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </td>
                 <td>
                   <?php if($row['contract_generated_status']=='0'){  ?>
-                      <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                      <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                         <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Generate Contract">Generate Contract</a>
                       <?php } else { ?>
                         <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/generate_contract.php?id=<?php echo $row['checlist_his_id']; ?>" data-original-title="Generate Contract">Generate Contract</a>
                       <?php } ?>
                  <?php }else if($row['contract_generated_status']=='1'){ ?>
-                      <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                      <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                         <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/edit_contract.php?id=<?php echo $row['checlist_his_id']; ?>&contractid=<?php echo $row['contract_id']; ?>" data-original-title="Edit Contract">Edit Contract</a>
 
                         <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Delete Contract">Delete Contract</a>
@@ -1503,7 +1503,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <a class="btn btn-success" target="_blank" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&contractid=<?php echo (int)$row['contract_id']; ?>">View Details</a>
                   <?php } ?>
                  <?php if($row['contract_id']!=null && $row['contract_generated_status']=='1'){  ?>
-                      <?php if(isset($row['contract_template_lang']) && $row['contract_template_lang']==2){  ?>
+                      <?php if(isset($row['contract_template_lang']) && gw_num($row['contract_template_lang'])==2){  ?>
                           <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id'].'#googtrans(zh-CN)'; ?>" data-original-title="View">View</a>
 
                           <!-- <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id']; ?>&pdf=1#googtrans(zh-CN)" data-original-title="Generate PDF">Generate PDF</a> -->
@@ -1562,7 +1562,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
 
                  <?php } ?>
-                    <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                    <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                       <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type">Switch Type</a>
                     <?php } else { ?>
                       <a class="btn btn-primary" data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type" onclick="SwitchType('<?php echo $swch_url;?>');">Switch Type</a>
@@ -1571,7 +1571,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                     <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/add_deal.php?edit=1&cc_id='.$row['checklist_forin_id']; ?>" data-original-title="Edit Deal"><i class="fa fa-pencil"></i></a>
 
-                    <?php if($_SESSION['login_type'] == 5) { ?>
+                    <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteDeal(<?php echo $row['contract_id']; ?>);" href="javascript:;" data-original-title="Delete Deal"><i class="fa fa-trash-o"></i></a>
                     <?php } ?>
 
@@ -1587,7 +1587,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               <!---<td><img class="photo_img_round" style="width:50px;height:50px;" src="<?php echo $image;  ?>" /></td>-->
               <td>
                 <?php  
-                  if(isset($row['contract_check_out']) && $row['contract_check_out'] && $now >= $row['contract_check_out']) {
+                  if(isset($row['contract_check_out']) && $row['contract_check_out'] && gw_rel($now , '>=',  $row['contract_check_out'])) {
                     echo '<span class="gj_exp_date" style="color:red;">'.$formatted_contract_ref_no.'</span>';
 
                     echo '<span class="badge badge-pill badge-warning label-warning">Expired</span>';
@@ -1598,7 +1598,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   echo '<span class="contract-days" style="display:none">' . contract_days_to_expire($row) . '</span>';
                 ?>
 
-                <?php if($row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger label-danger gj_terminate_badge">Contract Terminated</span>';} ?>
+                <?php if(gw_num($row['contract_extension']) == 2){echo '<span class="badge badge-pill badge-danger label-danger gj_terminate_badge">Contract Terminated</span>';} ?>
               </td>
 
               <?php if(isset($_GET['his_type']) && $_GET['his_type'] == "rental") { ?>
@@ -1606,9 +1606,9 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <?php  
                   if(isset($row['contract_check_out']) && $row['contract_check_out']) {
                     $now_time = time(); // or your date as well
-                    $con_exp = strtotime($row['contract_check_out']);
-                    $exp_con = $con_exp - $now_time;
-                    $exp_con = round($exp_con / (60 * 60 * 24));
+                    $con_exp = gw_strtotime($row['contract_check_out']);
+                    $exp_con = gw_num($con_exp) - gw_num($now_time);
+                    $exp_con = gw_round(gw_div($exp_con , (60 * 60 * 24)));
                     echo '<span class="badge badge-pill badge-warning gj_labl_warning">'.$exp_con.' Days(s)</span>';
                     /*if($exp_con > 0) {
                     } else {
@@ -1622,11 +1622,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <p>
                     <?php  
                     if(isset($row['contract_checkin']) && $row['contract_checkin']) {
-                      echo date('d-m-Y', strtotime($row['contract_checkin'])).' / ';
+                      echo gw_date('d-m-Y', gw_strtotime($row['contract_checkin'])).' / ';
                     }
 
                     if(isset($row['contract_check_out']) && $row['contract_check_out']) {
-                      echo date('d-m-Y', strtotime($row['contract_check_out']));                  
+                      echo gw_date('d-m-Y', gw_strtotime($row['contract_check_out']));                  
                     }
                     ?>
                   </p>
@@ -1644,7 +1644,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
               <td><a href="<?php echo WEB_URL.$itemurl.$blockdetail[$idcolumn]; ?>" ><?php echo $blockdetail['name']; ?></a></td>
               
-              <td data-contact="<?php echo htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
+              <td data-contact="<?php echo gw_htmlspecialchars($row['checklist_contact_no'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo $row['checklist_salutation'].' '.$row['checklist_name']; ?></td>
 
               <!-- <td ><?php echo $row['o_name']; ?></td> -->
 
@@ -1687,13 +1687,13 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
               </td>
               <td>
                 <?php if($row['contract_generated_status']=='0'){  ?>
-                    <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                    <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                       <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);" data-original-title="Generate Contract">Generate Contract</a>
                     <?php } else { ?>
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/generate_contract.php?id=<?php echo $row['checlist_his_id']; ?>" data-original-title="Generate Contract">Generate Contract</a>
                     <?php } ?>
                <?php }else if($row['contract_generated_status']=='1'){ ?>
-                    <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                    <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>contract/edit_contract.php?id=<?php echo $row['checlist_his_id']; ?>&contractid=<?php echo $row['contract_id']; ?>" data-original-title="Edit Contract">Edit Contract</a>
 
                       <a class="btn btn-danger" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Delete Contract">Delete Contract</a>
@@ -1711,7 +1711,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 <a class="btn btn-success" target="_blank" href="<?php echo WEB_URL; ?>contract/view_contract.php?readonly=1&contractid=<?php echo (int)$row['contract_id']; ?>">View Details</a>
               <?php } ?>
                <?php if($row['contract_id']!=null && $row['contract_generated_status']=='1'){  ?>
-                    <?php if(isset($row['contract_template_lang']) && $row['contract_template_lang']==2){  ?>
+                    <?php if(isset($row['contract_template_lang']) && gw_num($row['contract_template_lang'])==2){  ?>
                         <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id'].'#googtrans(zh-CN)'; ?>" data-original-title="View">View</a>
 
                         <!-- <a class="btn btn-success" data-toggle="tooltip" target="_blank" href="<?php echo WEB_URL;?>contract/view_contract.php?eid=<?php echo $row['contract_id']; ?>&pdf=1#googtrans(zh-CN)" data-original-title="Generate PDF">Generate PDF</a> -->
@@ -1770,7 +1770,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
 
                <?php } ?>
-                  <?php if(($row['contract_extension'] == 2) || ($row['c_status'] == 3)){ ?>
+                  <?php if((gw_num($row['contract_extension']) == 2) || (gw_num($row['c_status']) == 3)){ ?>
                     <a class="btn btn-primary" disabled data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type">Switch Type</a>
                   <?php } else { ?>
                     <a class="btn btn-primary" data-toggle="tooltip" href="javascript:void(0);"  data-original-title="Switch Type" onclick="SwitchType('<?php echo $swch_url;?>');">Switch Type</a>
@@ -1779,7 +1779,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
                   <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL.'booking/add_deal.php?edit=1&cc_id='.$row['checklist_forin_id']; ?>" data-original-title="Edit Deal"><i class="fa fa-pencil"></i></a>
 
-                  <?php if($_SESSION['login_type'] == 5) { ?>
+                  <?php if(gw_num($_SESSION['login_type']) == 5) { ?>
                     <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteDeal(<?php echo $row['contract_id']; ?>);" href="javascript:;" data-original-title="Delete Deal"><i class="fa fa-trash-o"></i></a>
                   <?php } ?>
 

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 require_once __DIR__.'/../invoice/exchange_rate_helpers.php';
 include('../config.php');
 
@@ -13,7 +13,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 }
 
    $his_ststs = ['confirmed', 'reserved'];
-                            $his_ststs = implode("','", $his_ststs);
+                            $his_ststs = gw_implode("','", $his_ststs);
 // echo "<pre>POST==";print_r($_POST);
 // die('@@@');
 
@@ -23,14 +23,14 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
                         $invoice_date =  $_POST['invoice_date'];
                             
                             
-                        if(strtotime($invoice_date) > strtotime(date('Y-m-d'))) 
+                        if(gw_strtotime($invoice_date) > gw_strtotime(gw_date('Y-m-d'))) 
                         {
                             
                     
                             $res_n_code = mysql_query("SELECT * FROM cron_invoice ORDER BY invoice_id DESC LIMIT 1",$link);
                             $n_code = mysql_fetch_array($res_n_code);
                             
-                            $year = date('Y');
+                            $year = gw_date('Y');
                             $max_id = "000001";
                             $max_st = "INV/";
                             $max_st = $max_st.$year.'-';
@@ -38,11 +38,11 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
                             $max = $n_code['invoice_no'];
                             // echo $max;
                             if(($max)) {
-                                $max_no = substr($max, 9);
-                                $max_y = substr($max, 4);
-                                $max_yr = explode('-', $max_y);
+                                $max_no = gw_substr($max, 9);
+                                $max_y = gw_substr($max, 4);
+                                $max_yr = gw_explode('-', $max_y);
                             
-                                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                   $increment = (int)$max_no + 1;
                                   $invoice_no = $max_st.sprintf("%06d", $increment);
                                 } else {
@@ -64,11 +64,11 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
                                 $max = $n_code['invoice_no'];
                             
                                 if(($max_rid) && $max) {
-                                    $max_no = substr($max, 9);
-                                    $max_y = substr($max, 4);
-                                    $max_yr = explode('-', $max_y);
+                                    $max_no = gw_substr($max, 9);
+                                    $max_y = gw_substr($max, 4);
+                                    $max_yr = gw_explode('-', $max_y);
                             
-                                    if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                    if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                       $increment = (int)$max_rid + 1;
                                       $invoice_no = $max_st.sprintf("%06d", $increment);
                                     } else {
@@ -127,7 +127,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
                             $data['invoice_billing_period_start'] = $invoice_date;
                             $data['invoice_billing_period_end'] = $invoice_date;
                             
-                            $total = $_POST['units'] * $_POST['rate'];
+                            $total = gw_num($_POST['units']) * gw_num($_POST['rate']);
                             $data['invoice_sub_total'] = $total;
                             $data['invoice_net_total'] = $total;
                             $data['balance_amount'] =  $total;
@@ -167,13 +167,13 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
                           
                         }else{
                             
-                             if(strtotime($invoice_date)==strtotime(date('Y-m-d')))
+                             if(gw_strtotime($invoice_date)==gw_strtotime(gw_date('Y-m-d')))
                              {
                                  
                                          $res_n_code = mysql_query("SELECT * FROM  invoice ORDER BY invoice_id DESC LIMIT 1",$link);
                                             $n_code = mysql_fetch_array($res_n_code);
                                             
-                                            $year = date('Y');
+                                            $year = gw_date('Y');
                                             $max_id = "000001";
                                             $max_st = "INV/";
                                             $max_st = $max_st.$year.'-';
@@ -181,11 +181,11 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
                                             $max = $n_code['invoice_no'];
                                             // echo $max;
                                             if(($max)) {
-                                                $max_no = substr($max, 9);
-                                                $max_y = substr($max, 4);
-                                                $max_yr = explode('-', $max_y);
+                                                $max_no = gw_substr($max, 9);
+                                                $max_y = gw_substr($max, 4);
+                                                $max_yr = gw_explode('-', $max_y);
                                             
-                                                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                                   $increment = (int)$max_no + 1;
                                                   $invoice_no = $max_st.sprintf("%06d", $increment);
                                                 } else {
@@ -207,11 +207,11 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
                                                 $max = $n_code['invoice_no'];
                                             
                                                 if(($max_rid) && $max) {
-                                                    $max_no = substr($max, 9);
-                                                    $max_y = substr($max, 4);
-                                                    $max_yr = explode('-', $max_y);
+                                                    $max_no = gw_substr($max, 9);
+                                                    $max_y = gw_substr($max, 4);
+                                                    $max_yr = gw_explode('-', $max_y);
                                             
-                                                    if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                                                    if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                                                       $increment = (int)$max_rid + 1;
                                                       $invoice_no = $max_st.sprintf("%06d", $increment);
                                                     } else {
@@ -270,7 +270,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
                                             $data['invoice_billing_period_start'] = $invoice_date;
                                             $data['invoice_billing_period_end'] = $invoice_date;
                                             
-                                            $total = $_POST['units'] * $_POST['rate'];
+                                            $total = gw_num($_POST['units']) * gw_num($_POST['rate']);
                                             $data['invoice_sub_total'] = $total;
                                             $data['invoice_net_total'] = $total;
                                             $data['balance_amount'] =  $total;
@@ -321,18 +321,18 @@ if( $_POST['contractid'] !="")
     $result11 = mysql_query($recordExist11,$link);
     $row11 = mysql_fetch_array($result11);
     //echo "<pre>result11=";print_r($row11['TotalInvoiceCount']);die;
-    if($row11['TotalInvoiceCount'] >0 )
+    if(gw_num($row11['TotalInvoiceCount']) >0 )
     { // //for after 1st record
-        $zz= ($row11['TotalInvoiceCount'] + 1);
-        $invoice_no_st11 = explode("-",$row11['invoice_no']);
+        $zz= (gw_num($row11['TotalInvoiceCount']) + 1);
+        $invoice_no_st11 = gw_explode("-",$row11['invoice_no']);
         if($invoice_no_st11){
             $rand11 = $invoice_no_st11[1];
-            $rand_invoice_no = "INV/".date("Y")."-".$rand11."-".$zz;
+            $rand_invoice_no = "INV/".gw_date("Y")."-".$rand11."-".$zz;
         }
     } else { //for 1st record
         $z=1;
         $rand = rand(100000,999999);
-        $rand_invoice_no = "INV/".date("Y")."-".$rand."-".$z;
+        $rand_invoice_no = "INV/".gw_date("Y")."-".$rand."-".$z;
     }
     //echo $rand_invoice_no;die;
     
@@ -392,7 +392,7 @@ if( $_POST['contractid'] !="")
     $result = mysql_query($recordExist,$link);
     $row = mysql_fetch_array($result);
     //echo "<pre>result=";print_r($row['TotalContractCount']);die;
-    if($row['TotalContractCount'] >0 )
+    if(gw_num($row['TotalContractCount']) >0 )
     {
         $sql_upd = "UPDATE 
             `contract_invoice_total` 

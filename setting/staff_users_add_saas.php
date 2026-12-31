@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header_saas.php');
 if (!isset($_SESSION['objLogin'])) {
     header("Location: " . WEB_URL . "logout.php");
@@ -16,10 +16,10 @@ $report_menus = ['Asset Report', 'Collection Report', 'Collection Summary Report
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Staff Users'", $link);
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -57,11 +57,11 @@ if (isset($_POST['s_name'])) {
     }
 
     if ($_POST['hdnSpid'] == '0') {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Staff Users'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['add'] == 1) {
+                if (gw_num($accs_row['add']) == 1) {
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -80,11 +80,11 @@ if (isset($_POST['s_name'])) {
         $url = WEB_URL . 'setting/staff_users_saas.php?m=add';
         header("Location: $url");
     } else {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Staff Users'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['edit'] == 1) {
+                if (gw_num($accs_row['edit']) == 1) {
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -145,23 +145,23 @@ function NewGuid()
 {
     $s = strtoupper(md5(uniqid(rand(), true)));
     $guidText =
-        substr($s, 0, 8) . '-' .
-        substr($s, 8, 4) . '-' .
-        substr($s, 12, 4) . '-' .
-        substr($s, 16, 4) . '-' .
-        substr($s, 20);
+        gw_substr($s, 0, 8) . '-' .
+        gw_substr($s, 8, 4) . '-' .
+        gw_substr($s, 12, 4) . '-' .
+        gw_substr($s, 16, 4) . '-' .
+        gw_substr($s, 20);
     return $guidText;
 }
 
 //for image upload
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -226,14 +226,14 @@ function uploadImage()
                                 <option value="0">Select Roles</option>
                                 <?php $not_roles = [1, 2, 3, 4, 5];
 
-                                if ($role_qu['role_id'] == 15) {
+                                if (gw_num($role_qu['role_id']) == 15) {
                                     $not_roles = [1, 2, 3, 4, 5, 15];
                                 }
 
-                                $not_roles = implode("','", $not_roles);
+                                $not_roles = gw_implode("','", $not_roles);
                                 $rol_result = mysql_query("SELECT * FROM roles WHERE role_id NOT IN ('" . $not_roles . "')", $link);
                                 while ($rol_row = mysql_fetch_array($rol_result)) {
-                                    if ($rol_row['role_id'] == $role_id) { ?>
+                                    if (gw_eq($rol_row['role_id'] , $role_id)) { ?>
 
                                         <option selected
                                                 value='<?php echo $rol_row['role_id']; ?>'><?php echo $rol_row['role_name']; ?></option>
@@ -251,7 +251,7 @@ function uploadImage()
                                 <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info order by bldid ASC", $link);
                                 while ($row_cpomplex = mysql_fetch_array($result_complex)) {
                                     if ($assign_complex) {
-                                        if (in_array($row_cpomplex['bldid'], $assign_complex)) {
+                                        if (gw_in_array($row_cpomplex['bldid'], $assign_complex)) {
                                             echo '<option selected value="' . $row_cpomplex['bldid'] . '">' . $row_cpomplex['name'] . '</option>';
                                         } else {
                                             echo '<option value="' . $row_cpomplex['bldid'] . '">' . $row_cpomplex['name'] . '</option>';
@@ -268,11 +268,11 @@ function uploadImage()
                         <div class="form-group">
                             <label for="s_status">Status :</label>
                             <select class="form-control" name="s_status" id="s_status">
-                                <option <?php if ($s_status == 1) {
+                                <option <?php if (gw_num($s_status) == 1) {
                                     echo "selected";
                                 } ?> value='1'>Active
                                 </option>
-                                <option <?php if ($s_status == 2) {
+                                <option <?php if (gw_num($s_status) == 2) {
                                     echo "selected";
                                 } ?> value='2'>Deactive
                                 </option>
@@ -289,7 +289,7 @@ function uploadImage()
             <input type="file" name="uploaded_file" onchange="loadFile(event)"/>
             </span></div>
 
-                        <?php if ($role_qu['role_id'] == 15) { ?>
+                        <?php if (gw_num($role_qu['role_id']) == 15) { ?>
                             <section class="content contractnewclass gj_sys_set_mnu_sec">
                                 <div class="row">
                                     <div class="col-md-12 insidecolstyle">
@@ -307,11 +307,11 @@ function uploadImage()
 
                                                             <div class="anemayanz">
                                                                 <?php
-                                                                if (isset($all_menus) && sizeof($all_menus) != 0) {
+                                                                if (isset($all_menus) && gw_count($all_menus) != 0) {
                                                                     foreach ($all_menus as $key => $value) {
                                                                         if ($sys_set_menus) {
                                                                             $reps = json_decode($sys_set_menus, true);
-                                                                            if (in_array($value, $reps)) { ?>
+                                                                            if (gw_in_array($value, $reps)) { ?>
                                                                                 <span class="gj_sel_reps_span">
                                             <input type="checkbox" checked name="sys_set_menus[]"
                                                    class="gj_sys_set_menus"
@@ -346,7 +346,7 @@ function uploadImage()
                             <?php
                             $reps = json_decode($sys_set_menus, true);
                             //die(json_encode($reps));
-                            if (in_array("Report", $reps)) {
+                            if (gw_in_array("Report", $reps)) {
                                 ?>
                                 <section class="content contractnewclass gj_sys_set_mnu_sec">
                                     <div class="row">
@@ -366,11 +366,11 @@ function uploadImage()
 
                                                                 <div class="anemayanz">
                                                                     <?php
-                                                                    if (isset($report_menus) && sizeof($report_menus) != 0) {
+                                                                    if (isset($report_menus) && gw_count($report_menus) != 0) {
                                                                         foreach ($report_menus as $key => $value) {
                                                                             if ($sys_set_menus) {
                                                                                 $reps = json_decode($sys_set_menus, true);
-                                                                                if (in_array($value, $reps)) { ?>
+                                                                                if (gw_in_array($value, $reps)) { ?>
                                                                                     <span class="gj_sel_reps_span">
                                             <input type="checkbox" checked name="sys_set_menus[]"
                                                    class="gj_sys_set_menus"
@@ -404,7 +404,7 @@ function uploadImage()
                             <?php } ?>
 
 
-                        <? } ?>
+                        <?php } ?>
 
 
                         <div class="form-group buttonrightclass">

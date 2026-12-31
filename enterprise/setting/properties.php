@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 require('../header.php');
 
 $common = Common::getInstance();
@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     if (empty($id)) {
         $id = (int)$_POST['sb_id'];
     }
-    $assign_complex = implode(',', $_POST['bldid']);
+    $assign_complex = gw_implode(',', $_POST['bldid']);
     $common->update('staff', ['assign_complex' => $assign_complex], "where staff_id='$id'");
     setFlashMessage("add");
     header("Location: " . EPMS_URL . 'setting/staff_users.php');
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $temp = str_replace("[","",$record['assign_complex']);
         $temp = str_replace("]","",$temp);
         $temp = str_replace('"',"",$temp);
-        $assign_complex = explode(',', $temp);
+        $assign_complex = gw_explode(',', $temp);
     }
     $buildings = $common->getQuery("select * from tbl_add_building_info");
 }
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                         <div class="form-group" style="text-align: -webkit-center;margin-left: 10px">
                             <label style="display: flex;align-items: center;text-align: center"> <input type="checkbox" name="bldid[]"
                                     <?php
-                                    if (in_array($prop['bldid'], $assign_complex)) {
+                                    if (gw_in_array($prop['bldid'], $assign_complex)) {
                                         echo "checked";
                                     } ?>  value="<?php echo $prop['bldid']; ?>">
                                 <?php echo $prop["name"]; ?><br>

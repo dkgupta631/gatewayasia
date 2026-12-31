@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_rented.php');
@@ -11,7 +11,7 @@ $user_id = (int)$_SESSION['objLogin']['user_id'];
 $template_list_url = WEB_URL . 'contract_template/contract_temp_list.php';
 $form_url = WEB_URL . 'contract_template/contract_temp_add.php';
 $template_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-$is_edit = $template_id > 0;
+$is_edit = gw_num($template_id) > 0;
 if ($is_edit) $form_url .= '?id='.$template_id;
 
 if ((int)$_SESSION['login_type'] !== 5) {
@@ -49,20 +49,20 @@ if ($is_edit) {
     $rl_name = $row['template_body'];
     $r_email = $row['template_footer'];
     $template_type = $row['template_type'];
-    if (in_array($template_type, array('rental','lease','leasing'), true)) $template_type = 'rent';
-    if (in_array($template_type, array('deal','scon'), true)) $template_type = 'sale';
+    if (gw_in_array($template_type, array('rental','lease','leasing'), true)) $template_type = 'rent';
+    if (gw_in_array($template_type, array('deal','scon'), true)) $template_type = 'sale';
     if (!isset($template_types[$template_type])) $template_types[$template_type] = $template_type;
 }
 $button_text = $is_edit ? $_data['update_button_text'] : $_data['save_button_text'];
 
 if (isset($_POST['submit'])) {
-    $tempname = isset($_POST['txttemplatename']) ? trim((string)$_POST['txttemplatename']) : '';
+    $tempname = isset($_POST['txttemplatename']) ? gw_trim((string)$_POST['txttemplatename']) : '';
     $rm_name = isset($_POST['txtRMName']) ? (string)$_POST['txtRMName'] : '';
     $rl_name = isset($_POST['txtRLName']) ? (string)$_POST['txtRLName'] : '';
     $r_email = isset($_POST['txtREmail']) ? (string)$_POST['txtREmail'] : '';
     $template_type = isset($_POST['template_type']) ? (string)$_POST['template_type'] : $template_type;
 
-    if ($tempname === '' || trim($rl_name) === '' || !isset($template_types[$template_type])) {
+    if ($tempname === '' || gw_trim($rl_name) === '' || !isset($template_types[$template_type])) {
         $error = 'Enter a template name and body, then select its template type.';
     } else {
         $image_url = '';
@@ -81,7 +81,7 @@ if (isset($_POST['submit'])) {
                 $assignments[] = $column."='".mysql_real_escape_string((string)$value, $link)."'";
             }
             $sql = ($is_edit ? 'UPDATE tbl_contract_template SET ' : 'INSERT INTO tbl_contract_template SET ')
-                .implode(',', $assignments).($is_edit ? " WHERE template_id=$template_id$scope" : '');
+                .gw_implode(',', $assignments).($is_edit ? " WHERE template_id=$template_id$scope" : '');
             if (!mysql_query($sql, $link)) {
                 error_log('Contract template save failed: '.mysql_error($link));
                 throw new RuntimeException('The contract template could not be saved.');
@@ -111,7 +111,7 @@ function gateway_upload_template_logo() {
 }
 
 function gateway_template_field($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return gw_htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 ?>
 <!-- Content Header (Page header) -->

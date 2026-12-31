@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include("status.php");
 include("../config.php");
 header("Access-Control-Allow-Origin: *");

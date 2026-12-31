@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,7 +12,7 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "house_keeping/add_hkrs_staff_assign.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $t_sts = array('1' => 'Open','2' => 'Closed');
 
@@ -29,7 +29,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 
 $hkrs_sasgn_id='';
 $hkrs_staff='';
-$updated_at=date("Y-m-d H:i:s");
+$updated_at=gw_date("Y-m-d H:i:s");
 
 if(isset($_POST['hkrs_staff'])){
     // echo "doing";die();
@@ -53,10 +53,10 @@ if(isset($_POST['hkrs_staff'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'HKRS Staff Assign'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -74,12 +74,12 @@ if(isset($_POST['hkrs_staff'])){
             $last_id = mysql_insert_id();    
             // $last_id = 1;    
             foreach ($_POST['hkrs_sasgn_complex'] as $key => $value) {
-              $asnstf_item=count($_POST['hkrs_sasgn_complex'][$key]);
+              $asnstf_item=gw_count($_POST['hkrs_sasgn_complex'][$key]);
               $hkrs_sasgn_complex=$_POST['hkrs_sasgn_complex'][$key];
               $hkrs_sasgn_subdivision=$_POST['hkrs_sasgn_subdivision'][$key];
               $hkrs_sasgn_unit=$_POST['hkrs_sasgn_unit'][$key];
 
-              $asnstf_nxt_item=count($_POST['hkrs_sasgn_day'][$key]);
+              $asnstf_nxt_item=gw_count($_POST['hkrs_sasgn_day'][$key]);
               $hkrs_sasgn_day=$_POST['hkrs_sasgn_day'][$key];
               $hkrs_sasgn_from_to=$_POST['hkrs_sasgn_from_to'][$key];
               // print_r($hkrs_sasgn_day);
@@ -90,7 +90,7 @@ if(isset($_POST['hkrs_staff'])){
                 // print_r($_POST['invoice_item_type'][0]);
                 // die();
                       
-                for($i=0;$i<$asnstf_item;$i++) {
+                for($i=0;gw_rel($i, '<', $asnstf_item);$i++) {
                     if($hkrs_sasgn_complex[$i]!='') {  
                         $item_sql = "INSERT INTO `hkrs_sassign_dets_table`(hkrs_sasgn_id,hkrs_sasgn_complex,hkrs_sasgn_subdivision,hkrs_sasgn_unit) VALUES ('".$last_id."','".$hkrs_sasgn_complex[$i]."','".$hkrs_sasgn_subdivision[$i]."','".$hkrs_sasgn_unit[$i]."')";
                         // echo $item_sql;
@@ -99,7 +99,7 @@ if(isset($_POST['hkrs_staff'])){
 
                         $hkrs_sasgn_det_id = mysql_insert_id(); 
 
-                        for($j=0;$j<$asnstf_nxt_item;$j++) {
+                        for($j=0;gw_rel($j, '<', $asnstf_nxt_item);$j++) {
                             if($hkrs_sasgn_day[$j]!='') {
                               if($hkrs_sasgn_from_to[$j]) { } else {
                                 $hkrs_sasgn_from_to[$j] = 0;
@@ -124,10 +124,10 @@ if(isset($_POST['hkrs_staff'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'HKRS Staff Assign'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -152,12 +152,12 @@ if(isset($_POST['hkrs_staff'])){
             $last_id = $_POST['hkrs_sasgn_id'];    
             // $last_id = 1;    
             foreach ($_POST['hkrs_sasgn_complex'] as $key => $value) {
-              $asnstf_item=count($_POST['hkrs_sasgn_complex'][$key]);
+              $asnstf_item=gw_count($_POST['hkrs_sasgn_complex'][$key]);
               $hkrs_sasgn_complex=$_POST['hkrs_sasgn_complex'][$key];
               $hkrs_sasgn_subdivision=$_POST['hkrs_sasgn_subdivision'][$key];
               $hkrs_sasgn_unit=$_POST['hkrs_sasgn_unit'][$key];
 
-              $asnstf_nxt_item=count($_POST['hkrs_sasgn_day'][$key]);
+              $asnstf_nxt_item=gw_count($_POST['hkrs_sasgn_day'][$key]);
               $hkrs_sasgn_day=$_POST['hkrs_sasgn_day'][$key];
               $hkrs_sasgn_from_to=$_POST['hkrs_sasgn_from_to'][$key];
               // print_r($hkrs_sasgn_day);
@@ -168,7 +168,7 @@ if(isset($_POST['hkrs_staff'])){
                 // print_r($_POST['invoice_item_type'][0]);
                 // die();
                       
-                for($i=0;$i<$asnstf_item;$i++) {
+                for($i=0;gw_rel($i, '<', $asnstf_item);$i++) {
                     if($hkrs_sasgn_complex[$i]!='') {  
                         $item_sql = "INSERT INTO `hkrs_sassign_dets_table`(hkrs_sasgn_id,hkrs_sasgn_complex,hkrs_sasgn_subdivision,hkrs_sasgn_unit) VALUES ('".$last_id."','".$hkrs_sasgn_complex[$i]."','".$hkrs_sasgn_subdivision[$i]."','".$hkrs_sasgn_unit[$i]."')";
                         // echo $item_sql;
@@ -177,7 +177,7 @@ if(isset($_POST['hkrs_staff'])){
 
                         $hkrs_sasgn_det_id = mysql_insert_id(); 
 
-                        for($j=0;$j<$asnstf_nxt_item;$j++) {
+                        for($j=0;gw_rel($j, '<', $asnstf_nxt_item);$j++) {
                             if($hkrs_sasgn_day[$j]!='') {
                               if($hkrs_sasgn_from_to[$j]) { } else {
                                 $hkrs_sasgn_from_to[$j] = 0;
@@ -207,11 +207,11 @@ if(isset($_POST['hkrs_staff'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -277,7 +277,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Staff</option>
                                     <?php $res_stype = mysql_query("SELECT * FROM staff Where role_id=10 ORDER BY staff_id DESC",$link);
                                     while($stype = mysql_fetch_array($res_stype)) { ?>
-                                        <option value="<?php echo $stype['staff_id'] ?>" <?php if($hkrs_staff == $stype['staff_id']){echo 'selected';}?> > <?php echo $stype['s_name']; ?> </option>
+                                        <option value="<?php echo $stype['staff_id'] ?>" <?php if(gw_eq($hkrs_staff , $stype['staff_id'])){echo 'selected';}?> > <?php echo $stype['s_name']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -315,7 +315,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     $cii = 0; 
                                     if(isset($hkrs_sasgn_id) && $hkrs_sasgn_id) { 
                                     $result_asn_csu = mysql_query("SELECT a.* FROM hkrs_sassign_dets_table as a WHERE a.hkrs_sasgn_id=".$hkrs_sasgn_id);
-                                    while($res_asn_csu = mysql_fetch_array($result_asn_csu)) { $cii = $cii + 1;
+                                    while($res_asn_csu = mysql_fetch_array($result_asn_csu)) { $cii = gw_num($cii) + 1;
                                        ?>
                                        <script>length = length + 1;</script> 
 
@@ -326,7 +326,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                               <option value="0"> Select Complex</option>
                                               <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
                                               while($row_cpomplex = mysql_fetch_array($result_complex)) { ?>
-                                                  <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if($res_asn_csu['hkrs_sasgn_complex'] == $row_cpomplex['bldid']){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
+                                                  <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if(gw_eq($res_asn_csu['hkrs_sasgn_complex'] , $row_cpomplex['bldid'])){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
                                               <?php } ?>
                                           </select>
                                         </td>
@@ -336,7 +336,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                               <option value="0"> Select Sub Division</option>
                                               <?php $result_sud = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '".$res_asn_csu['hkrs_sasgn_complex']."'",$link);
                                               while($row_sud = mysql_fetch_array($result_sud)) { ?>
-                                                  <option value="<?php echo $row_sud['building_floor_id'] ?>" <?php if($res_asn_csu['hkrs_sasgn_subdivision'] == $row_sud['building_floor_id']){echo 'selected';}?> > <?php echo $row_sud['floor_no']; ?> </option>
+                                                  <option value="<?php echo $row_sud['building_floor_id'] ?>" <?php if(gw_eq($res_asn_csu['hkrs_sasgn_subdivision'] , $row_sud['building_floor_id'])){echo 'selected';}?> > <?php echo $row_sud['floor_no']; ?> </option>
                                               <?php } ?>
                                           </select>
                                         </td>
@@ -346,7 +346,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                               <option value="0"> Select Unit</option>
                                               <?php $result_unt = mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.building_floor_id = ".$res_asn_csu['hkrs_sasgn_subdivision'],$link);
                                               while($row_unt = mysql_fetch_array($result_unt)) { ?>
-                                                  <option value="<?php echo $row_unt['uid'] ?>" <?php if($res_asn_csu['hkrs_sasgn_unit'] == $row_unt['uid']){echo 'selected';}?> > <?php echo $row_unt['unit_no']; ?> </option>
+                                                  <option value="<?php echo $row_unt['uid'] ?>" <?php if(gw_eq($res_asn_csu['hkrs_sasgn_unit'] , $row_unt['uid'])){echo 'selected';}?> > <?php echo $row_unt['unit_no']; ?> </option>
                                               <?php } ?>
                                           </select>
                                         </td>
@@ -394,7 +394,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                                           <?php $rel_ts = mysql_query("SELECT a.* FROM hkrs_timeslot_table as a WHERE a.hkrs_ts_day='".$res_asn_time['hkrs_sasgn_day']."'");
                                                           while($res_ts = mysql_fetch_array($rel_ts)) {
                                                             $rts_val = $res_ts['hkrs_ts_from'].' - '.$res_ts['hkrs_ts_to'];
-                                                            if($res_asn_time['hkrs_sasgn_from_to'] == $rts_val) {
+                                                            if(gw_eq($res_asn_time['hkrs_sasgn_from_to'] , $rts_val)) {
                                                               echo '<option selected value="'.$rts_val.'">'.$rts_val.'</option>';
                                                             } else {
                                                               echo '<option value="'.$rts_val.'">'.$rts_val.'</option>';

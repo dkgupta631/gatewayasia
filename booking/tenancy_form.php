@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Tenancy Form (租赁意向书) – fill-in page.
  * The biller fills the template's XXXX places; Preview shows the finished document,
  * Generate PDF saves and downloads it. Document layout: booking/tenancy_form_document.php. */
@@ -31,7 +31,7 @@ include('../header.php');
 if (!isset($_SESSION['objLogin'])) { header('Location: ' . WEB_URL . 'logout.php'); die(); }
 
 $checklist_id = isset($_GET['checklist_id']) ? (int)$_GET['checklist_id'] : (isset($_POST['checklist_id']) ? (int)$_POST['checklist_id'] : 0);
-if ($checklist_id <= 0) { echo '<script>location.replace(' . json_encode(WEB_URL . 'booking/checklist.php?srh_show_type=Deal&type=rental') . ');</script>'; exit; }
+if (gw_num($checklist_id) <= 0) { echo '<script>location.replace(' . json_encode(WEB_URL . 'booking/checklist.php?srh_show_type=Deal&type=rental') . ');</script>'; exit; }
 $ctx = tf_load_context($checklist_id, $link);
 if (!$ctx) { echo '<section class="content"><div class="alert alert-danger">Booking not found.</div></section>'; include('../footer.php'); exit; }
 
@@ -42,7 +42,7 @@ if (isset($_POST['close_tenancy_editing'])) {
 }
 $form = tf_form_data($ctx);
 $closed = $ctx['closed'];
-$unit_label = trim(($form['floor_no'] !== '' ? $form['floor_no'] . 'F ' : '') . ($form['unit_no'] !== '' ? '#' . $form['unit_no'] : ''));
+$unit_label = gw_trim(($form['floor_no'] !== '' ? $form['floor_no'] . 'F ' : '') . ($form['unit_no'] !== '' ? '#' . $form['unit_no'] : ''));
 
 function tfi($form, $key, $label, $opts = array()) {
     $type = isset($opts['type']) ? $opts['type'] : 'text';

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 require('../header.php');
 
 $common = Common::getInstance();
@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                     <?php
                     foreach ($developers as $dev) {
                         ?>
-                        <option value="<?php echo($dev['aid']); ?>" <?php if ($dev['aid'] == $id) {
+                        <option value="<?php echo($dev['aid']); ?>" <?php if (gw_eq($dev['aid'] , $id)) {
                             echo "selected";
                         } ?>><?php echo($dev['name']); ?></option>
                         <?php
@@ -106,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                         <div class="form-group" style="text-align: -webkit-center;margin-left: 10px">
                             <label style="display: flex;align-items: center;text-align: center"> <input type="checkbox" name="module_id[]"
                                     <?php
-                                    if (in_array($name, $assign_modules)) {
+                                    if (gw_in_array($name, $assign_modules)) {
                                         echo "checked";
                                     } ?>  value="<?php echo $name; ?>"> <?php echo $name; ?>
                             </label>

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 include("status.php");
 include("../config.php");
@@ -19,7 +19,7 @@ if(empty($lead_id)){
 $result = mysql_query("SELECT * FROM tbl_add_complain  where owner_id = '$lead_id' order by complain_id DESC",$link);
         while($row = mysql_fetch_array($result)){
             $data[] = $row;
-            for ($x = 0; $x <= count($data); $x++) {
+            for ($x = 0; gw_num($x) <= gw_count($data); $x++) {
                 if($data[$x]['c_un']!='' && $data[$x]['c_un']!='0'){
                 $result_ut = mysql_query("SELECT * FROM tbl_add_unit WHERE uid='".$data[$x]['c_un']."'",$link);
                    $row_ut = mysql_fetch_array($result_ut);

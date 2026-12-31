@@ -1,11 +1,11 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('header.php');
 
 if (!isset($_SESSION['objLogin'])) {
     header("Location: " . WEB_URL . "logout.php");
     die();
 }
-if (isset($_SESSION['objLogin']['subadmin']) && $_SESSION['objLogin']['subadmin']==1) {
+if (isset($_SESSION['objLogin']['subadmin']) && gw_num($_SESSION['objLogin']['subadmin'])==1) {
     $result = mysql_query("SELECT * FROM tbl_sub_admin WHERE said= '" . (int)$_SESSION['objLogin']['user_id'] . "'", $link);
     if ($row = mysql_fetch_array($result)) {
         $name = $row['name'];
@@ -120,32 +120,32 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         <div class="col-lg-4">
                             <div class="dash-inp-bx">
                                 <label for="name_caption">Name : </label>
-                                <input type="text" name="txtAdminName" id="name_caption" value="<?php echo htmlspecialchars($name); ?>" class="form-control" />
+                                <input type="text" name="txtAdminName" id="name_caption" value="<?php echo gw_htmlspecialchars($name); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-4">
                             <div class="dash-inp-bx">
                                 <label for="email_caption">Email : </label>
-                                <input type="email" name="txtAdminEmail" id="email_caption" value="<?php echo htmlspecialchars($email); ?>" class="form-control" />
+                                <input type="email" name="txtAdminEmail" id="email_caption" value="<?php echo gw_htmlspecialchars($email); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-4">
                             <div class="dash-inp-bx">
                                 <label for="password_caption">Password : <span style="color: red; font-weight:400; font-size:13px;">(Leave empty if you dont want to update the password)</span></label>
-                                <input type="password" name="txtAdminPassword" id="password_caption" value="<?php echo htmlspecialchars($password); ?>" class="form-control" />
+                                <input type="password" name="txtAdminPassword" id="password_caption" value="<?php echo gw_htmlspecialchars($password); ?>" class="form-control" />
                             </div>
                         </div>
                        
                         <div class="col-lg-4">
                             <div class="dash-inp-bx">
                                 <label for="contact_caption">Contact No : </label>
-                                <input type="text" name="txtcontact" id="contact_caption" value="<?php echo htmlspecialchars($contact); ?>" class="form-control" />
+                                <input type="text" name="txtcontact" id="contact_caption" value="<?php echo gw_htmlspecialchars($contact); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-4">
                             <div class="dash-inp-bx">
                                 <label for="address_caption">Address :</label>
-                                <input type="text" name="txtaddress" id="address_caption" value="<?php echo htmlspecialchars($address); ?>" class="form-control" />
+                                <input type="text" name="txtaddress" id="address_caption" value="<?php echo gw_htmlspecialchars($address); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-4">
@@ -156,9 +156,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 $complax_result = mysql_query("SELECT b.*, b.name as complexname, b.address as b_address, o.name as develpername, o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid");
 
 while ($crow = mysql_fetch_array($complax_result)) {
-    $selected = in_array($crow['bldid'], $checkArrayValueAssign) ? 'selected' : '';
+    $selected = gw_in_array($crow['bldid'], $checkArrayValueAssign) ? 'selected' : '';
     if ($selected) {
-        echo '<span>' . htmlspecialchars($crow['complexname']) . ',</span>';
+        echo '<span>' . gw_htmlspecialchars($crow['complexname']) . ',</span>';
     }
 }
 ?>

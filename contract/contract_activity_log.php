@@ -1,12 +1,12 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Contract activity log (contract_user_stamp.details): what changed in each save of edit_contract.php.
  * A snapshot is taken before and after the save and the differences are stored, one per line.
  * Logging must never stop a contract from being saved, so failed queries here are ignored. */
 
 function gateway_activity_text($value) {
-    $value = html_entity_decode(strip_tags((string)$value), ENT_QUOTES, 'UTF-8');
+    $value = gw_html_entity_decode(strip_tags((string)$value), ENT_QUOTES, 'UTF-8');
     $clean = preg_replace('/\s+/u', ' ', $value);
-    return trim($clean === null ? $value : $clean);
+    return gw_trim($clean === null ? $value : $clean);
 }
 
 function gateway_activity_format($value, $type) {
@@ -14,10 +14,10 @@ function gateway_activity_format($value, $type) {
     if (is_array($type)) {
         return isset($type[$value]) ? $type[$value] : $value;
     }
-    if ($type === 'money') return ($value === '' || (float)$value == 0) ? '' : '$' . number_format((float)$value, 2);
-    if ($type === 'number') return ($value === '' || (float)$value == 0) ? '' : rtrim(rtrim(number_format((float)$value, 6, '.', ''), '0'), '.');
+    if ($type === 'money') return ($value === '' || (float)$value == 0) ? '' : '$' . gw_number_format((float)$value, 2);
+    if ($type === 'number') return ($value === '' || (float)$value == 0) ? '' : rtrim(rtrim(gw_number_format((float)$value, 6, '.', ''), '0'), '.');
     if ($type === 'date') {
-        if ($value === '' || strpos($value, '0000-00-00') === 0) return '';
+        if ($value === '' || gw_strpos($value, '0000-00-00') === 0) return '';
         $time = date_create($value); // strtotime() fails after 2038 on 32-bit PHP
         return $time ? $time->format('d M Y') : $value;
     }
@@ -35,7 +35,7 @@ function gateway_activity_rows($sql, $link) {
 function gateway_activity_fields($row, $map) {
     $fields = array();
     foreach ($map as $column => $definition) {
-        if (!array_key_exists($column, $row)) continue;
+        if (!gw_array_key_exists($column, $row)) continue;
         $secret = $definition[1] === '*';
         $fields[$definition[0]] = array(gateway_activity_format($row[$column], $secret ? '' : $definition[1]), $secret);
     }
@@ -98,14 +98,14 @@ function gateway_contract_activity_snapshot($contract_id, $link) {
     // Unit and its biller: same source as the editor (latest unit history row, then the contract itself).
     $history = gateway_activity_rows("SELECT unit FROM contract_unit_history WHERE contract_id=$id AND unit>0 ORDER BY cuh_id DESC LIMIT 1", $link);
     $unit_id = $history ? (int)$history[0]['unit'] : (int)$row['contract_entity_id'];
-    $sale = in_array(strtolower(trim($row['contract_type'])), array('sale', 'sales', 'deal', 'scon', 'owner'), true);
+    $sale = gw_in_array(strtolower(gw_trim($row['contract_type'])), array('sale', 'sales', 'deal', 'scon', 'owner'), true);
     $biller = $sale ? 'owner_biller_profile_id' : 'tenant_biller_profile_id';
     $unit = gateway_activity_rows("SELECT u.unit_no, b.name AS complex, p.company_name FROM tbl_add_unit u
         LEFT JOIN tbl_add_building_info b ON b.bldid=u.building_id
         LEFT JOIN biller_profiles p ON p.biller_profile_id=u.$biller WHERE u.uid=$unit_id", $link);
     $unit = $unit ? $unit[0] : array('unit_no' => '', 'complex' => '', 'company_name' => '');
-    $snapshot['fields'] += gateway_activity_fields($unit, array(
-        'complex' => array('Complex', ''), 'unit_no' => array('Unit', ''), 'company_name' => array('Biller', '')));
+    $snapshot['fields'] = gw_num($snapshot['fields']) + gw_num( gateway_activity_fields($unit, array(
+        'complex' => array('Complex', ''), 'unit_no' => array('Unit', ''), 'company_name' => array('Biller', ''))));
 
     $ref = mysql_real_escape_string($row['contreact_ref_no'], $link);
     $booking = (int)$row['contract_booking_id'];
@@ -162,7 +162,7 @@ function gateway_contract_activity_snapshot($contract_id, $link) {
 
 function gateway_activity_short($value) {
     if ($value === '') return '(empty)';
-    return mb_strlen($value, 'UTF-8') > 80 ? mb_substr($value, 0, 77, 'UTF-8') . '...' : $value;
+    return gw_num(mb_strlen($value, 'UTF-8')) > 80 ? mb_substr($value, 0, 77, 'UTF-8') . '...' : $value;
 }
 
 function gateway_activity_compare($before, $after, $prefix) {
@@ -185,15 +185,15 @@ function gateway_contract_activity_changes($before, $after) {
             foreach ($list as $record) {
                 $parts = array();
                 foreach ($record['fields'] as $label => $field) {
-                    if ($field[1] || $field[0] === '' || count($parts) >= 3) continue;
+                    if ($field[1] || $field[0] === '' || gw_count($parts) >= 3) continue;
                     $parts[] = $field[0] === $record['name'] ? gateway_activity_short($field[0]) : $label . ' ' . gateway_activity_short($field[0]);
                 }
-                $lines[] = $title . ' ' . $verb . ($parts ? ': ' . implode(', ', $parts) : '');
+                $lines[] = $title . ' ' . $verb . ($parts ? ': ' . gw_implode(', ', $parts) : '');
             }
         }
         foreach (array_intersect_key($rows, $previous) as $key => $record) {
             $name = $previous[$key]['name'] !== '' ? ' "' . gateway_activity_short($previous[$key]['name']) . '"' : '';
-            $lines = array_merge($lines, gateway_activity_compare($previous[$key]['fields'], $record['fields'], $title . $name . ' - '));
+            $lines = gw_array_merge($lines, gateway_activity_compare($previous[$key]['fields'], $record['fields'], $title . $name . ' - '));
         }
     }
     return $lines;
@@ -203,7 +203,7 @@ function gateway_contract_activity_changes($before, $after) {
 function gateway_contract_activity_save($stamp_id, $contract_id, $before, $link) {
     if (!(int)$stamp_id || !$before['fields'] || !gateway_contract_activity_ready($link)) return;
     $lines = gateway_contract_activity_changes($before, gateway_contract_activity_snapshot($contract_id, $link));
-    $details = $lines ? implode("\n", $lines) : 'Saved with no changes';
+    $details = $lines ? gw_implode("\n", $lines) : 'Saved with no changes';
     if (!mysql_query("UPDATE contract_user_stamp SET details='" . mysql_real_escape_string($details, $link) . "' WHERE con_user_stamp_id=" . (int)$stamp_id, $link)) {
         error_log('Contract activity log failed: ' . mysql_error($link));
     }
@@ -228,7 +228,7 @@ function gateway_contract_activity_user($type, $user_id, $link) {
         5 => array('Super Admin', 'SELECT name FROM tblsuper_admin WHERE user_id=')
     );
     $source = isset($sources[$type]) ? $sources[$type]
-        : ($type > 5 ? array('Staff', 'SELECT s_name AS name FROM staff WHERE staff_id=') : array('', ''));
+        : (gw_num($type) > 5 ? array('Staff', 'SELECT s_name AS name FROM staff WHERE staff_id=') : array('', ''));
     $found = $source[1] !== '' ? gateway_activity_rows($source[1] . $user_id, $link) : array();
-    return $cache[$key] = array($found && trim($found[0]['name']) !== '' ? $found[0]['name'] : 'Unknown user', $source[0]);
+    return $cache[$key] = array($found && gw_trim($found[0]['name']) !== '' ? $found[0]['name'] : 'Unknown user', $source[0]);
 }

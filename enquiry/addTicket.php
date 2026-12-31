@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
     header("Location: " . WEB_URL . "logout.php");
@@ -25,11 +25,11 @@ $hdnid="0";
 $enquiry_id="";
 
 function generateTicketNo($link) {
-    $year = date('Y');
+    $year = gw_date('Y');
     $result = mysql_query("SELECT MAX(tid) as max_id FROM ticket", $link);
     $next_id = 1;
     if ($row = mysql_fetch_array($result)) {
-        $next_id = $row['max_id'] + 1;
+        $next_id = gw_num($row['max_id']) + 1;
     }
     return "TKT_" . $year . '/' . str_pad($next_id, 4, '0', STR_PAD_LEFT);
 }
@@ -46,7 +46,7 @@ if(isset($_POST['txtFoundBy'])){
         }
     }
 
-    for($i = 0; $i < count($_FILES['attachments']['name']); $i++) {
+    for($i = 0; gw_num($i) < gw_count($_FILES['attachments']['name']); $i++) {
         if(isset($_FILES['attachments']['name'][$i]) && $_FILES['attachments']['name'][$i] != '') {
             $unique_name = uniqid() . '_' . basename($_FILES['attachments']['name'][$i]);
             $target_file = $upload_dir . $unique_name;
@@ -77,7 +77,7 @@ if(isset($_POST['txtFoundBy'])){
         $old_attachments = unserialize($row['attachments']);
         
         foreach ($old_attachments as $old_attachment) {
-            if (!in_array($old_attachment, $attachments)) {
+            if (!gw_in_array($old_attachment, $attachments)) {
                 unlink($old_attachment);
             }
         }
@@ -150,7 +150,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 <?php 
                                 $result_enquiry = mysql_query("SELECT * FROM `enquiry` WHERE `status` = 'Pending' OR `eid` = '" . $enquiry_id . "'", $link);
                                 while($row_enquiry = mysql_fetch_array($result_enquiry)) {
-                                    echo '<option value="'.$row_enquiry['eid'].'" '.($row_enquiry['eid'] == $enquiry_id ? 'selected' : '').'>'.$row_enquiry['enquiry_no'].'</option>';
+                                    echo '<option value="'.$row_enquiry['eid'].'" '.(gw_eq($row_enquiry['eid'] , $enquiry_id) ? 'selected' : '').'>'.$row_enquiry['enquiry_no'].'</option>';
                                 }
                                 ?>
                             </select>
@@ -170,7 +170,7 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                                 <?php 
                                 $result_category = mysql_query("SELECT * FROM `enquiry_category` WHERE `status` = 1", $link);
                                 while($row_category = mysql_fetch_array($result_category)) {
-                                    echo '<option value="'.$row_category['ecid'].'" '.($row_category['ecid'] == $item_category ? 'selected' : '').'>'.$row_category['title'].'</option>';
+                                    echo '<option value="'.$row_category['ecid'].'" '.(gw_eq($row_category['ecid'] , $item_category) ? 'selected' : '').'>'.$row_category['title'].'</option>';
                                 }
                                 ?>
                             </select>
@@ -204,13 +204,13 @@ if(isset($_GET['mode']) && $_GET['mode'] == 'view'){
                 echo '<div class="attachment">';
                 echo '<input type="file" name="attachments[]" class="form-control" />';
                 echo '<input type="hidden" name="existing_attachments[]" value="'.$attachment.'"/>';
-                if ($key > 0) {
+                if (gw_num($key) > 0) {
                     echo '<a href="javascript:;" onclick="removeAttachment(this);" class="btn btn-danger"><i class="fa fa-minus"></i></a>';
                 }
                 echo '<a href="'.$attachment.'" class="btn btn-info" onclick="showImagePopup(event, \''.$attachment.'\');"><i class="fa fa-eye"></i></a>';
                 echo '</div>';
             }
-            if(count($attachments) < 5) {
+            if(gw_count($attachments) < 5) {
                 echo '<div class="attachment">';
                 echo '<input type="file" name="attachments[]" class="form-control" />';
                 echo '<a href="javascript:;" onclick="addAttachment();" class="btn btn-success"><i class="fa fa-plus"></i></a>';

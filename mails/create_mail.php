@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH . 'language/' . $lang_code_global . '/lang_member_type_setup.php');
 if (!isset($_SESSION['objLogin'])) {
@@ -7,10 +7,10 @@ if (!isset($_SESSION['objLogin'])) {
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Messages'", $link);
-if ($_SESSION['login_type'] != 5) {
+if (gw_num($_SESSION['login_type']) != 5) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -21,12 +21,12 @@ if ($_SESSION['login_type'] != 5) {
 $msg = "";
 if (isset($_POST['email'])) {
     if ($_POST['type'] == 'individual') {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Messages'", $link);
 
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['add'] == 1) {
+                if (gw_num($accs_row['add']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -34,7 +34,7 @@ if (isset($_POST['email'])) {
                 redirectTo(WEB_URL . "dashboard.php?ad=acd");
             }
         }
-        $date = date('Y-m-d');
+        $date = gw_date('Y-m-d');
         $sql = "INSERT INTO `emails`(`email`, `type`, `subject`, `message`, `priority`, `status`, `created_at`) VALUES ('$_POST[email]', '$_POST[type]', '$_POST[subject]', '$_POST[message]', '$_POST[priority]', 'active', '$date')";
         //echo $sql;
         //die();
@@ -83,12 +83,12 @@ if (isset($_POST['email'])) {
     redirectTo(WEB_URL . 'mails/manage_mail.php?m=mail');
 } else {
     if ($_POST['type'] == 'group') {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Messages'", $link);
 
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['add'] == 1) {
+                if (gw_num($accs_row['add']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -99,8 +99,8 @@ if (isset($_POST['email'])) {
 
         if (isset($_POST['user_selector'])) {
             $user = $_POST['user_selector'];
-            $date = date('Y-m-d');
-            for ($j = 0; $j < count($user); $j++) {
+            $date = gw_date('Y-m-d');
+            for ($j = 0; gw_num($j) < gw_count($user); $j++) {
 
                 $sql = "INSERT INTO `emails`(`email`, `type`, `subject`, `message`, `priority`, `status`, `created_at`) VALUES ('$user[$j]', '$_POST[type]', '$_POST[subject]', '$_POST[message]', '$_POST[priority]', 'active', '$date')";
 
@@ -138,7 +138,7 @@ if (isset($_POST['email'])) {
             mysql_close($link);
         } else if (($_POST['group_selector']) == 'all' && !isset($_POST['user_selector'])) {
             $data = mysql_query('SELECT * FROM tbl_call_checklist WHERE checklist__email!="" AND checklist__email IS NOT Null', $link);
-            $date = date('Y-m-d');
+            $date = gw_date('Y-m-d');
             while ($result = mysql_fetch_array($data)) {
                 $sql = "INSERT INTO `emails`(`email`, `type`, `subject`, `message`, `priority`, `status`, `created_at`) VALUES ('$result[checklist__email]', '$_POST[type]', '$_POST[subject]', '$_POST[message]', '$_POST[priority]', 'active', '$date')";
 
@@ -176,7 +176,7 @@ if (isset($_POST['email'])) {
             mysql_close($link);
         } else if (($_POST['group_selector']) == 'staff' && !isset($_POST['user_selector'])) {
             $data = mysql_query('SELECT * FROM staff WHERE s_email!="" AND s_email IS NOT Null', $link);
-            $date = date('Y-m-d');
+            $date = gw_date('Y-m-d');
             while ($result = mysql_fetch_array($data)) {
                 $sql = "INSERT INTO `emails`(`email`, `type`, `subject`, `message`, `priority`, `status`, `created_at`) VALUES ('$result[s_email]', '$_POST[type]', '$_POST[subject]', '$_POST[message]', '$_POST[priority]', 'active', '$date')";
 
@@ -213,7 +213,7 @@ if (isset($_POST['email'])) {
             redirectTo(WEB_URL . 'mails/manage_mail.php?m=mail');
             mysql_close($link);
         } else if (($_POST['group_selector']) == 'rental' && !isset($_POST['user_selector'])) {
-            $date = date('Y-m-d');
+            $date = gw_date('Y-m-d');
             $data = mysql_query('SELECT * FROM tbl_call_checklist WHERE checklist__email!="" AND checklist__email IS NOT Null AND group_name IS NOT NULL ', $link);
             while ($result = mysql_fetch_array($data)) {
                 $sql = "INSERT INTO `emails`(`email`, `type`, `subject`, `message`, `priority`, `status`, `created_at`) VALUES ('$result[checklist__email]', '$_POST[type]', '$_POST[subject]', '$_POST[message]', '$_POST[priority]', 'active', '$date')";

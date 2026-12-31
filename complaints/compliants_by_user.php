@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 print_r($GET);die;
 include('../header.php');
 
@@ -12,13 +12,13 @@ $msg = "";
 $login_type = $_SESSION['login_type'];
 $user_id = $_SESSION['objLogin']['user_id'];
 
-if ($login_type == 1) {
+if (gw_num($login_type) == 1) {
     
     if (isset($_GET['developer_id'])) {
        
         $developer_id = intval($_GET['developer_id']);
 
-        if ($developer_id != $user_id) {
+        if (!gw_eq($developer_id , $user_id)) {
 
             header("Location: " . WEB_URL . "logout.php");
             die();
@@ -34,7 +34,7 @@ if ($login_type == 1) {
         $developer_id = intval($_GET['developer_id']);
     }
 }
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0 && isset($_GET['action']) && $_GET['action'] == 'close'){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0 && isset($_GET['action']) && $_GET['action'] == 'close'){
     $sqlx = "UPDATE `complaints` SET `resolved_status` = 'Close', `is_closed` = 1 WHERE complaint_id = ".$_GET['id'];
     mysql_query($sqlx, $link);
     $addinfo = 'block';
@@ -71,13 +71,13 @@ $type_options = '';
 
     $result = mysql_query("SELECT aid, name, email FROM tbl_add_admin", $link);
     while($row = mysql_fetch_assoc($result)){
-        $selected = ($developer_filter == $row['aid']) ? 'selected' : '';
+        $selected = (gw_eq($developer_filter , $row['aid'])) ? 'selected' : '';
         $developer_options .= '<option value="'.$row['aid'].'" '.$selected.'>'.$row['name'].' ('.$row['email'].')</option>';
     }
     
     $result = mysql_query("SELECT bldid, name FROM tbl_add_building_info", $link);
     while($row = mysql_fetch_assoc($result)){
-        $selected = ($property_filter == $row['bldid']) ? 'selected' : '';
+        $selected = (gw_eq($property_filter , $row['bldid'])) ? 'selected' : '';
         $property_options .= '<option value="'.$row['bldid'].'" '.$selected.'>'.$row['name'].'</option>';
     }
     
@@ -118,7 +118,7 @@ $type_options = '';
       <div class="box-body input-main bdr-table dt-none">
         <form method="GET" action="" style="margin-bottom:0;">
           <div class="row">
-            <div class="col-md-4" <?php echo $login_type == 1 ? 'style="display:none;"' : ''; ?>>
+            <div class="col-md-4" <?php echo gw_num($login_type) == 1 ? 'style="display:none;"' : ''; ?>>
               <div class="form-group" style="width:100%;">
                 <label for="developer_id">Developer:</label>
                 <select name="developer_id" id="developer_id" class="form-control" onchange="this.form.submit()">

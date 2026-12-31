@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 if(!isset($_SESSION['objLogin'])){
 	header("Location: " . WEB_URL . "logout.php");
 	die();
@@ -76,7 +76,7 @@ else if($row['block_status']=="unit")
 	$renterid=$row['renter_id'];
 	$result1 = mysql_query("SELECT * FROM tbl_add_rent_dependencies  where rid='".$renterid."'");
 	$rowCount = mysql_num_rows($result1);
-	 if($rowCount > 0){
+	 if(gw_num($rowCount) > 0){
  while($row1 = mysql_fetch_array($result1)){
  ?>
   <tr>

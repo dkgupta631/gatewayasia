@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include("status.php");
 include("../config.php");
 header("Access-Control-Allow-Origin: *");
@@ -27,7 +27,7 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
                               
                               
                               
-                              for ($x = 0; $x <= count($data); $x++) {
+                              for ($x = 0; gw_num($x) <= gw_count($data); $x++) {
                               $result_cons_rs = mysql_query("SELECT * FROM tbl_contract where contract_id= '" . (int)$data[$x]['contract_id'] . "'",$link);
                               if($row_cons_rs = mysql_fetch_array($result_cons_rs)){
                                 $data[$x]['contract_refno'] = $row_cons_rs['contreact_ref_no'];
@@ -44,19 +44,19 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
                                 $role_user_type='-----';
                                 
                                 
-                              if($role_id == 1) {
+                              if(gw_num($role_id) == 1) {
                                 $qry = mysql_query("SELECT *,tbl_add_admin.aid as u_id,tbl_add_admin.name as u_name,tbl_add_admin.email as u_email FROM tbl_add_admin WHERE aid=".$role_user,$link);
                                 $data[$x]['roles'] =  'Developer';
-                                } else if($role_id == 2) {
+                                } else if(gw_num($role_id) == 2) {
                                  $qry = mysql_query("SELECT *,tbl_add_owner.ownid as u_id,tbl_add_owner.o_name as u_name,tbl_add_owner.o_email as u_email FROM tbl_add_owner WHERE ownid=".$role_user,$link);
                                  $data[$x]['roles'] =  'Owner';
-                                }else if($role_id == 3) {
+                                }else if(gw_num($role_id) == 3) {
                                 $qry = mysql_query("SELECT *,tbl_add_employee.eid as u_id,tbl_add_employee.e_name as u_name,tbl_add_employee.e_email as u_email FROM tbl_add_employee WHERE eid=".$role_user,$link);
                                  $data[$x]['roles'] =  'Employee';
-                                }else if($role_id == 4) {
+                                }else if(gw_num($role_id) == 4) {
                                   $qry = mysql_query("SELECT *,tbl_add_rent.rid as u_id,tbl_add_rent.r_full_name as u_name,tbl_add_rent.r_email as u_email FROM tbl_add_rent WHERE rid=".$role_user,$link);
                                  $data[$x]['roles'] =  'Renter';
-                                }else if($role_id == 5) {
+                                }else if(gw_num($role_id) == 5) {
                                  $qry = mysql_query("SELECT *,tblsuper_admin.user_id as u_id,tblsuper_admin.name as u_name,tblsuper_admin.email as u_email FROM tblsuper_admin WHERE user_id=".$role_user,$link);   
                                  $data[$x]['roles'] =  'Super Admin';
                                 }

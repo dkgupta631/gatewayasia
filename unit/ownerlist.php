@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
   die();
@@ -9,10 +9,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Unit'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -24,7 +24,7 @@ if($_SESSION['login_type'] != 5) {
 <?php
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_unit_list.php');
 
-$lead_type = isset($_GET['lead_type']) ? strtolower(trim($_GET['lead_type'])) : '';
+$lead_type = isset($_GET['lead_type']) ? strtolower(gw_trim($_GET['lead_type'])) : '';
 switch($lead_type){
   case 'rental':
   case 'rent':
@@ -41,7 +41,7 @@ switch($lead_type){
 }
 
 $unit_id=isset($_GET['id']) ? (int)$_GET['id'] : 0;
-if($unit_id<=0){http_response_code(400);exit('Choose a unit.');}
+if(gw_num($unit_id)<=0){http_response_code(400);exit('Choose a unit.');}
 redirectTo(WEB_URL.'contract/contract_list.php?type='.($lead_type==='rental' ? 'rental' : 'deal').'&unit_id='.$unit_id);
 exit;
 

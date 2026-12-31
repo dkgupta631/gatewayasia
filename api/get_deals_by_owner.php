@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include("status.php");
 include("../config.php");
 include("middleware.php");
@@ -60,7 +60,7 @@ if (empty($reservation_ids)) {
     die();
 }
 
-$reservation_ids_string = implode(",", $reservation_ids);
+$reservation_ids_string = gw_implode(",", $reservation_ids);
 
 
 
@@ -216,7 +216,7 @@ $reservation_ids_string = implode(",", $reservation_ids);
         }
     }
 
-    $result = array_values($deals);
+    $result = gw_array_values($deals);
 
     if (!empty($result)) {
         $msg = "Records fetched successfully";

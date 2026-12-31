@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 function gateway_document_module_privileges($module, $link) {
     if ((int)$_SESSION['login_type'] === 5) {
@@ -19,22 +19,22 @@ function gateway_document_has_permission($privileges, $permission) {
 function gateway_document_complex_scope($column) {
     $type = (int)$_SESSION['login_type'];
     if ($type === 1) {
-        $ids = !empty($_SESSION['building_ids']) ? array_map('intval', (array)$_SESSION['building_ids']) : array();
-        $ids = array_values(array_unique(array_filter($ids, function($id) { return $id > 0; })));
-        return $ids ? $column.' IN ('.implode(',', $ids).')' : '1=0';
+        $ids = !empty($_SESSION['building_ids']) ? gw_array_map('intval', (array)$_SESSION['building_ids']) : array();
+        $ids = gw_array_values(gw_array_unique(gw_array_filter($ids, function($id) { return gw_num($id) > 0; })));
+        return $ids ? $column.' IN ('.gw_implode(',', $ids).')' : '1=0';
     }
-    if ($type > 5) {
+    if (gw_num($type) > 5) {
         require_once dirname(__DIR__).'/gw_staff_access.php';
         return gw_staff_building_scope($column);
     }
-    return in_array($type, array(2, 3, 4, 5), true) ? '1=1' : '1=0';
+    return gw_in_array($type, array(2, 3, 4, 5), true) ? '1=1' : '1=0';
 }
 
 function gateway_document_requires_creator_scope($staff_role) {
     $type = (int)$_SESSION['login_type'];
     if ($type === 5) return false;
-    return in_array($type, array(2, 3, 4), true)
-        || ($type > 5 && (
+    return gw_in_array($type, array(2, 3, 4), true)
+        || (gw_num($type) > 5 && (
             $type === 15
             || (isset($staff_role['role_id']) && (int)$staff_role['role_id'] === 15)
             || (isset($staff_role['asigned_role_id']) && (int)$staff_role['asigned_role_id'] === 15)
@@ -45,11 +45,11 @@ function gateway_document_creator_scope($alias, $staff_role) {
     if (!gateway_document_requires_creator_scope($staff_role)) return '1=1';
 
     $user_id = (int)$_SESSION['objLogin']['user_id'];
-    if ($user_id <= 0) return '1=0';
+    if (gw_num($user_id) <= 0) return '1=0';
     $type = (int)$_SESSION['login_type'];
 
     // Staff role IDs may change, but every staff role uses the same staff_id namespace.
-    $type_match = $type > 5 ? "$alias.created_user_type>5" : "$alias.created_user_type=$type";
+    $type_match = gw_num($type) > 5 ? "$alias.created_user_type>5" : "$alias.created_user_type=$type";
     // A legacy user_id identifies the actor only when its stored creator type confirms the namespace.
     return "($type_match AND ($alias.created_user=$user_id OR
         (COALESCE($alias.created_user,0)=0 AND $alias.user_id=$user_id)))";
@@ -58,7 +58,7 @@ function gateway_document_creator_scope($alias, $staff_role) {
 function gateway_document_booking($lead_id, $deal_id, $link) {
     $lead = (int)$lead_id;
     $deal = (int)$deal_id;
-    if ($lead <= 0 && $deal <= 0) return false;
+    if (gw_num($lead) <= 0 && gw_num($deal) <= 0) return false;
 
     // Some older invoices store the booking in deal_id, while newer ones use lead_id.
     $scope = gateway_document_complex_scope('h.histor_building');
@@ -89,7 +89,7 @@ function gateway_document_biller($biller_id, $unit_id, $transaction_type, $build
 
     $biller_developer_id = (int)$biller['developer_id'];
     // Preserve shared profiles and profiles owned by the authorized building's developer.
-    if ($biller_developer_id <= 0 || $biller_developer_id === (int)$building_developer_id) return $biller;
+    if (gw_num($biller_developer_id) <= 0 || $biller_developer_id === (int)$building_developer_id) return $biller;
 
     // An authorized unit may still have an intentional, existing biller assignment
     // across developers. Ignore a standalone saved biller ID that has neither relation.
@@ -101,14 +101,14 @@ function gateway_document_biller($biller_id, $unit_id, $transaction_type, $build
 function gateway_biller_profile_developer_id($link) {
     $type = (int)$_SESSION['login_type'];
     if ($type === 1) return (int)$_SESSION['objLogin']['user_id'];
-    if ($type <= 5) return 0;
+    if (gw_num($type) <= 5) return 0;
 
     $building_id = isset($_SESSION['building_id']) ? (int)$_SESSION['building_id'] : 0;
-    if ($building_id <= 0) {
+    if (gw_num($building_id) <= 0) {
         // Staff log in without a complex: use the developer who owns the staff record.
         require_once dirname(__DIR__).'/gw_staff_access.php';
         $user_id = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
-        return $user_id > 0 ? (int)gw_staff_owner_developer($link, $user_id) : 0;
+        return gw_num($user_id) > 0 ? (int)gw_staff_owner_developer($link, $user_id) : 0;
     }
     $result = mysql_query("SELECT ownername FROM tbl_add_building_info WHERE bldid=$building_id LIMIT 1", $link);
     $building = $result ? mysql_fetch_assoc($result) : false;

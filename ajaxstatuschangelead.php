@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 
 
 include('config.php');
@@ -29,7 +29,7 @@ if($_POST['leadid']!=null){
 function generatemultiplebokingrows($leadidss){
 
 
-    $sqlnew = "INSERT INTO tbl_booking(booking_lead_id,status,created_by,created_by_type,created_date) values('".$leadidss."','not_confirmed', '".$_SESSION['objLogin']['user_id']."', '".$_SESSION['login_type']."','".date('Y-m-d')."' )";
+    $sqlnew = "INSERT INTO tbl_booking(booking_lead_id,status,created_by,created_by_type,created_date) values('".$leadidss."','not_confirmed', '".$_SESSION['objLogin']['user_id']."', '".$_SESSION['login_type']."','".gw_date('Y-m-d')."' )";
 
     if(mysql_query($sqlnew,$link)){
     //update unit status

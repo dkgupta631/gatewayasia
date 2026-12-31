@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $html = '<option value="">All</option>';
@@ -10,8 +10,8 @@ if (isset($_POST['type']) && $_POST['type'] == "get_complex_assign_staffs") {
         while ($row = mysql_fetch_object($result_all_unit_array)) {
             if ($row->assign_complex) {
                 $ac = json_decode($row->assign_complex, true);
-                if (in_array($_POST['buildid'], $ac)) {
-                    if (isset($_POST['rep_staff']) && $_POST['rep_staff'] == $row->staff_id) {
+                if (gw_in_array($_POST['buildid'], $ac)) {
+                    if (isset($_POST['rep_staff']) && gw_eq($_POST['rep_staff'] , $row->staff_id)) {
                         $html .= '<option selected value="' . $row->staff_id . '">' . $row->s_name . '</option>';
                     } else {
                         $html .= '<option value="' . $row->staff_id . '">' . $row->s_name . '</option>';
@@ -49,7 +49,7 @@ if (isset($_POST['type']) && $_POST['type'] == "get_complex_assign_staffs") {
       <div class="col-md-4">
         <label>Complaint Date :</label>
 
-        <p>' . date('d-m-Y', strtotime($row->c_date)) . '</p>
+        <p>' . gw_date('d-m-Y', gw_strtotime($row->c_date)) . '</p>
       </div>
 
       <div class="col-md-4">

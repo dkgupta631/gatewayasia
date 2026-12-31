@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,7 +12,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_booking_list.php');
 $form_url = WEB_URL . "rate_plan/view_rate_plan.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $rate_plan_id='';
 $unit_profile_id='';
@@ -21,7 +21,7 @@ $offer_code='';
 $status=1;
 $rate_period=0;
 $rate_plan_type='';
-$start_date=date("Y-m-d");
+$start_date=gw_date("Y-m-d");
 $end_date='';
 $priority=2;
 $base_rate=0.00;
@@ -38,12 +38,12 @@ $extra_child_rate='';
 $public_holiday='';
 $delinfo = 'none';
 
-if(isset($_GET['r_id']) && $_GET['r_id'] != '' && $_GET['r_id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['r_id']) && $_GET['r_id'] != '' && gw_num($_GET['r_id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Rate Plan'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -167,19 +167,19 @@ if(isset($_GET['id']) && $_GET['id']){
 
                                 $user_role='-----';
                                 $role_user_name='-----';
-                                if($role_id == 1) {
+                                if(gw_num($role_id) == 1) {
                                   $qry = mysql_query("SELECT *,tbl_add_admin.aid as u_id,tbl_add_admin.name as u_name,tbl_add_admin.email as u_email FROM tbl_add_admin WHERE aid=".$role_user,$link);
                                   $user_role = "Developer";
-                                } else if($role_id == 2) {
+                                } else if(gw_num($role_id) == 2) {
                                   $qry = mysql_query("SELECT *,tbl_add_owner.ownid as u_id,tbl_add_owner.o_name as u_name,tbl_add_owner.o_email as u_email FROM tbl_add_owner WHERE ownid=".$role_user,$link);
                                   $user_role = "Owner";
-                                } else if($role_id == 3) {
+                                } else if(gw_num($role_id) == 3) {
                                   $qry = mysql_query("SELECT *,tbl_add_employee.eid as u_id,tbl_add_employee.e_name as u_name,tbl_add_employee.e_email as u_email FROM tbl_add_employee WHERE eid=".$role_user,$link);
                                   $user_role = "Employee";
-                                } else if($role_id == 4) {
+                                } else if(gw_num($role_id) == 4) {
                                   $qry = mysql_query("SELECT *,tbl_add_rent.rid as u_id,tbl_add_rent.r_full_name as u_name,tbl_add_rent.r_email as u_email FROM tbl_add_rent WHERE rid=".$role_user,$link);
                                   $user_role = "Renter";
-                                } else if($role_id == 5) {
+                                } else if(gw_num($role_id) == 5) {
                                   $qry = mysql_query("SELECT *,tblsuper_admin.user_id as u_id,tblsuper_admin.name as u_name,tblsuper_admin.email as u_email FROM tblsuper_admin WHERE user_id=".$role_user,$link);
                                   $user_role = "Super Admin";
                                 } else {
@@ -221,13 +221,13 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <div class="row">
                                         <div class="col-md-6">
                                             <p class="gj_vw_rt_p_para">Rate Period :
-                                              <?php if($row['rate_period'] == 1) {
+                                              <?php if(gw_num($row['rate_period']) == 1) {
                                                 echo "Default";
-                                              } else if($row['rate_period'] == 2) {
+                                              } else if(gw_num($row['rate_period']) == 2) {
                                                 echo "Daily";
-                                              } else if($row['rate_period'] == 3) {
+                                              } else if(gw_num($row['rate_period']) == 3) {
                                                 echo "Weekly";
-                                              } else if($row['rate_period'] == 4) {
+                                              } else if(gw_num($row['rate_period']) == 4) {
                                                 echo "Monthly";
                                               } else { 
                                                 echo "-----";
@@ -242,20 +242,20 @@ if(isset($_GET['id']) && $_GET['id']){
 
                                     <div class="row">
                                         <div class="col-md-6">
-                                            <p class="gj_vw_rt_p_para">Start Date :  <?php echo date('d-m-Y', strtotime($row['start_date'])); ?></p>
+                                            <p class="gj_vw_rt_p_para">Start Date :  <?php echo gw_date('d-m-Y', gw_strtotime($row['start_date'])); ?></p>
                                         </div>
 
                                         <div class="col-md-6">
-                                            <p class="gj_vw_rt_p_para">End Date :  <?php echo date('d-m-Y', strtotime($row['end_date'])); ?></p>
+                                            <p class="gj_vw_rt_p_para">End Date :  <?php echo gw_date('d-m-Y', gw_strtotime($row['end_date'])); ?></p>
                                         </div>
                                     </div>
 
                                     <div class="row">
                                         <div class="col-md-6">
                                             <p class="gj_vw_rt_p_para">Priority : 
-                                              <?php if($row['priority'] == 1) {
+                                              <?php if(gw_num($row['priority']) == 1) {
                                                 echo "Yes";
-                                              } else if($row['priority'] == 2) {
+                                              } else if(gw_num($row['priority']) == 2) {
                                                 echo "No";
                                               } else { 
                                                 echo "-----";
@@ -266,7 +266,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                         <div class="col-md-6">
                                             <p class="gj_vw_rt_p_para">Status : 
                                                 <?php  
-                                                  if($row['status'] == 1) {
+                                                  if(gw_num($row['status']) == 1) {
                                                     echo 'Active';
                                                   } else {
                                                     echo 'Inactive';                    
@@ -288,7 +288,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
                                     <div class="row">
                                         <div class="col-md-6">
-                                            <p class="gj_vw_rt_p_para">Created Timestamp :  <?php echo date('d-m-Y h:i:s a', strtotime($row['created_at'])); ?></p>
+                                            <p class="gj_vw_rt_p_para">Created Timestamp :  <?php echo gw_date('d-m-Y h:i:s a', gw_strtotime($row['created_at'])); ?></p>
                                         </div>
 
                                         <div class="col-md-6">
@@ -305,34 +305,34 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <td>
                                     <div class="row">
                                         <div class="col-md-6">
-                                            <p class="gj_vw_rt_p_para">Base Rate : $ <?php echo number_format((float)$row['base_rate'], 2, '.', ','); ?></p>
+                                            <p class="gj_vw_rt_p_para">Base Rate : $ <?php echo gw_number_format((float)$row['base_rate'], 2, '.', ','); ?></p>
                                         </div>
 
                                         <div class="col-md-6">
-                                            <p class="gj_vw_rt_p_para">Adult Rate : $ <?php echo number_format((float)$row['add_adult'], 2, '.', ','); ?></p>
+                                            <p class="gj_vw_rt_p_para">Adult Rate : $ <?php echo gw_number_format((float)$row['add_adult'], 2, '.', ','); ?></p>
                                         </div>
                                     </div>
 
                                     <div class="row">
                                         <div class="col-md-6">
-                                            <p class="gj_vw_rt_p_para">Child Rate : $ <?php echo number_format((float)$row['add_child'], 2, '.', ','); ?></p>
+                                            <p class="gj_vw_rt_p_para">Child Rate : $ <?php echo gw_number_format((float)$row['add_child'], 2, '.', ','); ?></p>
                                         </div>
 
                                         <div class="col-md-6">
-                                            <p class="gj_vw_rt_p_para">Pets Rate : $ <?php echo number_format((float)$row['add_pets'], 2, '.', ','); ?></p>
+                                            <p class="gj_vw_rt_p_para">Pets Rate : $ <?php echo gw_number_format((float)$row['add_pets'], 2, '.', ','); ?></p>
                                         </div>
                                     </div>
 
                                     <div class="row">
                                         <div class="col-md-6">
-                                            <p class="gj_vw_rt_p_para">Extra Rate : $ <?php echo number_format((float)$row['add_extra'], 2, '.', ','); ?></p>
+                                            <p class="gj_vw_rt_p_para">Extra Rate : $ <?php echo gw_number_format((float)$row['add_extra'], 2, '.', ','); ?></p>
                                         </div>
 
                                         <div class="col-md-6">
                                         </div>
                                     </div>
 
-                                    <?php if($row['rate_period'] == 3) { ?>
+                                    <?php if(gw_num($row['rate_period']) == 3) { ?>
                                       <div class="row">
                                         <div class="col-md-12">
                                           <table class="table table-bordered table-striped dt-responsive gj_wk_rt_tbl">

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 require_once __DIR__.'/receipt_document.php';
 require_once __DIR__.'/invoice_payment_summary.php';
@@ -19,7 +19,7 @@ $document_is_admin = (int)$_SESSION['login_type'] === 5;
 $receipt_active_scope = $document_is_admin ? '1=1' : 'COALESCE(r.is_delete,0)<>1';
 $invoice_active_scope = $document_is_admin ? '1=1' : 'COALESCE(i.is_delete,0)<>1';
 $receipt_id = isset($_GET['id']) && is_scalar($_GET['id']) ? (int)$_GET['id'] : 0;
-$receipt_result = $receipt_id > 0 ? mysql_query(
+$receipt_result = gw_num($receipt_id) > 0 ? mysql_query(
     "SELECT r.*, u.unit_no, b.ownername AS gateway_document_developer
      FROM receipt r
      LEFT JOIN tbl_add_unit u ON u.uid=r.receipt_unit
@@ -43,8 +43,8 @@ if ($receipt_id === 0 && isset($_GET['preview_invoice']) && is_scalar($_GET['pre
     $receipt = $draft_result ? mysql_fetch_assoc($draft_result) : false;
     if ($receipt) {
         $is_draft_receipt = true;
-        $receipt += array('receipt_no' => 'PREVIEW', 'receipt_date' => date('Y-m-d'), 'receipt_customer_name' => '',
-            'receipt_payment_method' => '', 'receipt_remarks' => '');
+        $receipt = gw_num($receipt) + gw_num( array('receipt_no' => 'PREVIEW', 'receipt_date' => gw_date('Y-m-d'), 'receipt_customer_name' => '',
+            'receipt_payment_method' => '', 'receipt_remarks' => ''));
         // A saved receipt carries the contract's customer name.
         $draft_booking = gateway_document_booking($receipt['lead_id'], $receipt['deal_id'], $link);
         $draft_name = $draft_booking ? mysql_query("SELECT CONCAT_WS(' ', l.checklist_salutation, l.checklist_name) AS name
@@ -63,8 +63,8 @@ if (!$receipt) {
 // Preview from the form: show the values typed there (display only).
 $is_form_preview = $is_draft_receipt || (isset($_GET['preview_receipt']) && isset($_GET['amount']));
 if ($is_form_preview) {
-    if (isset($_GET['amount']) && is_numeric($_GET['amount'])) $receipt['receipt_net_amount_paid'] = round((float)$_GET['amount'], 2);
-    if (isset($_GET['date']) && is_string($_GET['date']) && strtotime($_GET['date']) !== false) $receipt['receipt_date'] = date('Y-m-d', strtotime($_GET['date']));
+    if (isset($_GET['amount']) && gw_is_numeric($_GET['amount'])) $receipt['receipt_net_amount_paid'] = gw_round((float)$_GET['amount'], 2);
+    if (isset($_GET['date']) && is_string($_GET['date']) && gw_strtotime($_GET['date']) !== false) $receipt['receipt_date'] = gw_date('Y-m-d', gw_strtotime($_GET['date']));
     if (isset($_GET['mode']) && is_string($_GET['mode'])) $receipt['receipt_payment_method'] = $_GET['mode'];
     if (isset($_GET['remarks']) && is_string($_GET['remarks'])) $receipt['receipt_remarks'] = $_GET['remarks'];
 }
@@ -104,7 +104,7 @@ body { background: #f1f5f9 !important; }
     elseif (isset($_GET['m']) && $_GET['m'] === 'add') { ?><p class="alert alert-success no-print">Receipt generated successfully.</p><?php } ?>
     <?php if ($payment_summary) {
         $payment_actions = '';
-        if ($payment_summary['count'] > 0) {
+        if (gw_num($payment_summary['count']) > 0) {
             $payment_actions .= '<a class="gw-pay-btn" href="'.receipt_view_escape(gateway_invoice_receipts_url($invoice['invoice_id'])).'"><i class="fa fa-files-o"></i> All Receipts ('.$payment_summary['count'].')</a>';
         }
         if ($payment_summary['can_receive'] && gateway_document_has_permission(gateway_document_module_privileges('Receipt', $link), 'add')) {

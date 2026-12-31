@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_language.php');
 if(!isset($_SESSION['objLogin'])){
@@ -65,7 +65,7 @@ if(isset($_POST['ddlLanguage'])){
 			$files1 = scandir($dir);
 			foreach($files1 as $folder){
 				if($folder != '' && $folder != '.' && $folder != '..'){
-					if(trim($folder) == $lang_code){
+					if(gw_eq(gw_trim($folder) , $lang_code)){
 						echo '<option selected value="'.$folder.'">'.$folder.'</option>';
 					}
 					else{

@@ -1,5 +1,5 @@
-<?php
-$gaEscape = function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
+<?php require_once __DIR__ . '/../php_compat.php';
+$gaEscape = function ($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); };
 if(empty($_SESSION['auto_invoice_notes_csrf']))$_SESSION['auto_invoice_notes_csrf']=bin2hex(openssl_random_pseudo_bytes(32));
 // Generate Contract includes this before a contract exists: it passes the unit's biller in $gaNewContract.
 $gaIsNew = isset($gaNewContract);
@@ -69,11 +69,11 @@ $gaBooking=(int)$_GET['id'];
 $gaIssued=mysql_query("SELECT i.* FROM invoice i JOIN tbl_checklist_history h ON h.checlist_his_id=".$gaBooking." WHERE i.invoice_type='auto_invoice' AND COALESCE(i.is_delete,0)<>1 AND ((i.lead_id=h.checlist_his_id AND (i.deal_id=h.checklist_forin_id OR i.deal_id=h.checlist_his_id OR COALESCE(i.deal_id,0)=0)) OR (i.deal_id=h.checlist_his_id AND i.lead_id=h.checklist_forin_id)) ORDER BY i.invoice_date DESC,i.invoice_id DESC",$link);
 if(!$gaIssued || !mysql_num_rows($gaIssued)){echo '<tr><td colspan="6">No auto invoices have been issued for this contract.</td></tr>';}
 while($gaIssued && ($gi=mysql_fetch_assoc($gaIssued))){ ?>
-<tr><td><?php echo $gaEscape($gi['invoice_no']); ?></td><td><?php echo $gaEscape(gateway_invoice_format_date($gi['invoice_date'])); ?></td><td><?php echo number_format($gi['invoice_net_total'],2); ?></td><td><?php echo number_format($gi['receipt_amount'],2); ?></td><td><?php echo number_format($gi['balance_amount'],2); ?></td><td><a target="_blank" class="btn btn-success btn-sm" href="<?php echo WEB_URL.'invoice/view_invoice.php?id='.(int)$gi['invoice_id']; ?>">View</a></td></tr>
+<tr><td><?php echo $gaEscape($gi['invoice_no']); ?></td><td><?php echo $gaEscape(gateway_invoice_format_date($gi['invoice_date'])); ?></td><td><?php echo gw_number_format($gi['invoice_net_total'],2); ?></td><td><?php echo gw_number_format($gi['receipt_amount'],2); ?></td><td><?php echo gw_number_format($gi['balance_amount'],2); ?></td><td><a target="_blank" class="btn btn-success btn-sm" href="<?php echo WEB_URL.'invoice/view_invoice.php?id='.(int)$gi['invoice_id']; ?>">View</a></td></tr>
 <?php } ?></tbody></table></div></div>
   <?php } ?>
 </section>
 <script>
-window.gatewayInvoiceEditorData = <?php echo json_encode(array_merge($gaBillerTaxProfile, array('templatesReady'=>gateway_invoice_template_supported($link,'contract_invoice') && gateway_invoice_template_supported($link,'cron_invoice') && gateway_invoice_template_supported($link),'units'=>$gaUnits,'itemStatuses'=>gateway_invoice_item_statuses(),'notesUrl'=>WEB_URL.'ajax/save_auto_invoice_notes.php','notesCsrf'=>$_SESSION['auto_invoice_notes_csrf'],'groups' => $gaGroups, 'billerPreviewUrl' => WEB_URL.'contract/edit_contract.php?biller_preview=1&contractid='.$gaContractId, 'options' => $gaOptions, 'taxes'=>$gaTaxOptions, 'contractRef' => isset($contreact_ref_no) ? $contreact_ref_no : '', 'isNew' => $gaIsNew, 'today' => gateway_invoice_business_date($link), 'contractEnd' => isset($row['contract_check_out']) ? $row['contract_check_out'] : '')), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+window.gatewayInvoiceEditorData = <?php echo json_encode(gw_array_merge($gaBillerTaxProfile, array('templatesReady'=>gateway_invoice_template_supported($link,'contract_invoice') && gateway_invoice_template_supported($link,'cron_invoice') && gateway_invoice_template_supported($link),'units'=>$gaUnits,'itemStatuses'=>gateway_invoice_item_statuses(),'notesUrl'=>WEB_URL.'ajax/save_auto_invoice_notes.php','notesCsrf'=>$_SESSION['auto_invoice_notes_csrf'],'groups' => $gaGroups, 'billerPreviewUrl' => WEB_URL.'contract/edit_contract.php?biller_preview=1&contractid='.$gaContractId, 'options' => $gaOptions, 'taxes'=>$gaTaxOptions, 'contractRef' => isset($contreact_ref_no) ? $contreact_ref_no : '', 'isNew' => $gaIsNew, 'today' => gateway_invoice_business_date($link), 'contractEnd' => isset($row['contract_check_out']) ? $row['contract_check_out'] : '')), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>
 <script src="<?php echo WEB_URL; ?>assets/js/grouped-auto-invoice.js?v=<?php echo (int)filemtime(__DIR__.'/../assets/js/grouped-auto-invoice.js'); ?>"></script>

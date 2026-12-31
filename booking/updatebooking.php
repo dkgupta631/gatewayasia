@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -118,7 +118,7 @@ $booking = mysql_query("SELECT tbl_booking.*, tbl_add_employee.*, tbl_leads.* FR
             <?php 
             $rs = mysql_query("SELECT * FROM tbl_add_rent",$link);
           while($rownew = mysql_fetch_array($rs)){?>
-            <option  value="<?php echo $rownew['rid'];?>" <?php if($rownew['rid']==$rows['renter_id']){ echo 'selected'; } ?>  ><?php echo $rownew['r_full_name'];?></option>
+            <option  value="<?php echo $rownew['rid'];?>" <?php if(gw_eq($rownew['rid'],$rows['renter_id'])){ echo 'selected'; } ?>  ><?php echo $rownew['r_full_name'];?></option>
             <?php }//mysql_close($link); ?>
           </select>
         </div>

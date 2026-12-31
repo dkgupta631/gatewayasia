@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,10 +12,10 @@ $role_qu = mysql_fetch_array($role_query);
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Payment Modes'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -36,11 +36,11 @@ if($_SESSION['login_type'] != 5) {
 
 if(isset($_POST['mode_name'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Payment Modes'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -55,11 +55,11 @@ if(isset($_POST['mode_name'])){
       mysql_close($link);
         redirectTo(WEB_URL . 'contractpayments/payment_modes.php?m=add');
     }else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Payment Modes'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -125,8 +125,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 
             <select class="form-control" name="is_active" id="is_active">
               <option value="2">Select Status</option>
-              <option <?php if($is_active == 1) { echo "selected"; } ?> value="1">Active</option>
-              <option <?php if($is_active == 2) { echo "selected"; } ?> value="2">Deactive</option>
+              <option <?php if(gw_num($is_active) == 1) { echo "selected"; } ?> value="1">Active</option>
+              <option <?php if(gw_num($is_active) == 2) { echo "selected"; } ?> value="2">Deactive</option>
             </select>
           </div>
 
@@ -144,12 +144,12 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Payment Modes'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -200,7 +200,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </thead>
                 <tbody>
                   <?php
-                  if($role_qu['role_id'] == 15){   
+                  if(gw_num($role_qu['role_id']) == 15){   
                   $result = mysql_query("SELECT * FROM payment_modes where user_id='$user_id' order by pay_mode_id ASC ",$link);
                   }else{
                      $result = mysql_query("SELECT * FROM payment_modes order by pay_mode_id ASC ",$link);  
@@ -210,7 +210,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                       <td><?php echo $row['mode_name']; ?></td>
                       <td>
                         <?php 
-                          if($row['is_active'] == 1) {
+                          if(gw_num($row['is_active']) == 1) {
                             echo "Active";
                           } else {
                             echo "Deactive";

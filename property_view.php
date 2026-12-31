@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('header.php');
 //include('customfunctions.php');
 /*echo "<pre>";
@@ -6,7 +6,7 @@ print_r($_SESSION);
 die();*/
 error_reporting(0);
 
-if($_SESSION['login_type'] == 15){
+if(gw_num($_SESSION['login_type']) == 15){
    include('footer.php');
    //die(); 
 }else{
@@ -138,16 +138,16 @@ $form_url='';
       $salemaxamount=$buildings->unitrentprice;
       $rentminamount=$buildings->unitsale_max;
       $rentmaxamount=$buildings->unitrent_max;
-      if($saleminamount<$minprices){
+      if(gw_rel($saleminamount, '<', $minprices)){
           $minprices = $saleminamount;
       }
-      if($rentminamount<$minprices){
+      if(gw_rel($rentminamount, '<', $minprices)){
         $minprices = $rentminamount;
       }
-      if($salemaxamount>$maxprices){
+      if(gw_rel($salemaxamount, '>', $maxprices)){
           $maxprices = $salemaxamount;
       }
-      if($rentmaxamount>$maxprices){
+      if(gw_rel($rentmaxamount, '>', $maxprices)){
         $maxprices = $rentmaxamount;
       }
 
@@ -278,7 +278,7 @@ $form_url='';
             $role_qu = mysql_fetch_array($role_query); ?>
 
       <!-- /.row start -->
-      <?php if($role_qu['role_id'] == 15){   ?>
+      <?php if(gw_num($role_qu['role_id']) == 15){   ?>
       <?php }else{ ?>
       <div class="row home_dash_box" id="printtest">
           <?php } ?>
@@ -434,7 +434,7 @@ $form_url='';
                     <td>
                       <?php
                         if(isset($row_usr['contract_check_out']) && $row_usr['contract_check_out']) {
-                          echo date('d F Y', strtotime($row_usr['contract_check_out']));
+                          echo gw_date('d F Y', gw_strtotime($row_usr['contract_check_out']));
                         }  else {
                           echo "-----";
                         } 
@@ -442,7 +442,7 @@ $form_url='';
                     </td>
                 </tr>
 
-                <?php $i = $i+1; ?>
+                <?php $i = gw_num($i)+1; ?>
             <?php } ?>
         </tbody>
     </table>
@@ -451,7 +451,7 @@ $form_url='';
   <div id="Status_View" class="tab-pane fade">
     <?php 
       $sv_form_url = WEB_URL . "dashboard.php#Status_View";
-      $sv_date = date('Y-m-d'); 
+      $sv_date = gw_date('Y-m-d'); 
       $sv_srh_complex = 1;
       $sv_srh_sub_divis = '';
       $sv_srh_unit = '';
@@ -462,7 +462,7 @@ $form_url='';
       $week_units = [];
 
       if(isset($_GET['sv_date']) && $_GET['sv_date']) {
-        $sv_date = date('Y-m-d', strtotime($_GET['sv_date']));
+        $sv_date = gw_date('Y-m-d', gw_strtotime($_GET['sv_date']));
       }
 
       if(isset($_GET['sv_srh_complex']) && $_GET['sv_srh_complex']) {
@@ -496,15 +496,15 @@ $form_url='';
       }
 
       $his_ststs = ['confirmed', 'reserved'];
-      $his_ststs = implode("','", $his_ststs);
+      $his_ststs = gw_implode("','", $his_ststs);
 
-      $ts = strtotime($sv_date);
-      $start = (date('w', $ts) == 0) ? $ts : strtotime('next sunday', $ts);
+      $ts = gw_strtotime($sv_date);
+      $start = (gw_num(gw_date('w', $ts)) == 0) ? $ts : gw_strtotime('next sunday', $ts);
       // $start = $ts;
-      $sv_srt_date = date('Y-m-d', $start);
-      $sv_end_date = date('Y-m-d', strtotime('next saturday', $start));
+      $sv_srt_date = gw_date('Y-m-d', $start);
+      $sv_end_date = gw_date('Y-m-d', gw_strtotime('next saturday', $start));
       // $week_array = array('Sun' => date('Y-m-d', $start), 'Mon' => date('Y-m-d', strtotime('next monday', $start)), 'Tue' => date('Y-m-d', strtotime('next tuesday', $start)), 'Wed' => date('Y-m-d', strtotime('next wednesday', $start)), 'Thu' => date('Y-m-d', strtotime('next thursday', $start)), 'Fri' => date('Y-m-d', strtotime('next friday', $start)), 'Sat' => date('Y-m-d', strtotime('next saturday', $start)));
-      $sv_last_date = date('Y-m-d');
+      $sv_last_date = gw_date('Y-m-d');
 
       $period = new DatePeriod(
           new DateTime($sv_date),
@@ -535,7 +535,7 @@ $form_url='';
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ ?>
-                    <option <?php if($buildrow['bldid'] == $sv_srh_complex) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
+                    <option <?php if(gw_eq($buildrow['bldid'] , $sv_srh_complex)) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                   <?php
                     }
                     ?>
@@ -564,7 +564,7 @@ $form_url='';
 
           <!-- <div class="form-group">
             <label for="sv_srh_complex">Date :</label>
-            <input type="date" name="sv_date" value="<?php echo $sv_date; ?>" class="gj_sv_date form-control" min="<?php echo date('Y-m-d'); ?>">
+            <input type="date" name="sv_date" value="<?php echo $sv_date; ?>" class="gj_sv_date form-control" min="<?php echo gw_date('Y-m-d'); ?>">
 
           </div> -->
           
@@ -576,7 +576,7 @@ $form_url='';
                 <option value="">Select Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ ?>
-                    <option <?php if($u_p_row['unit_profile_id'] == $sv_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
+                    <option <?php if(gw_eq($u_p_row['unit_profile_id'] , $sv_srh_unit_profie)) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
           </div>
@@ -585,11 +585,11 @@ $form_url='';
             <label for="sv_srh_unit_status">Status :</label>
             <select id="sv_srh_unit_status" name="sv_srh_unit_status" class="gj_sv_srh_unit_status form-control">
                 <option value="">Select Status</option>
-                <option <?php if($sv_srh_unit_status == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
-                <option <?php if($sv_srh_unit_status == 2) { echo "selected"; } ?> value="2">Tenanted</option>
-                <option <?php if($sv_srh_unit_status == 3) { echo "selected"; } ?> value="3">OOO-</option>
-                <option <?php if($sv_srh_unit_status == 4) { echo "selected"; } ?> value="4">Reserved</option>
-                <option <?php if($sv_srh_unit_status == 5) { echo "selected"; } ?> value="5">In House Guest</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 2) { echo "selected"; } ?> value="2">Tenanted</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 3) { echo "selected"; } ?> value="3">OOO-</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 4) { echo "selected"; } ?> value="4">Reserved</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 5) { echo "selected"; } ?> value="5">In House Guest</option>
                 
             </select>
           </div>
@@ -617,8 +617,8 @@ $form_url='';
             <label class="gj_sv_detcolor"><span class="gj_sv_detcol_inh">INH</span> In House Guest</label>
             <!-- <label class="gj_sv_detcolor"><span class="gj_sv_detcol_hkn">HKN</span> House Keeping Status Now</label> -->
 
-            <div class="gj_sv_srt_end_da"><?php echo date('d M Y', strtotime($sv_date)); ?></div>
-            <!-- <div class="gj_sv_srt_end_da"><?php echo date('d M Y', strtotime($sv_date)).' - '.date('d M Y', strtotime($sv_last_date)); ?></div> -->
+            <div class="gj_sv_srt_end_da"><?php echo gw_date('d M Y', gw_strtotime($sv_date)); ?></div>
+            <!-- <div class="gj_sv_srt_end_da"><?php echo gw_date('d M Y', gw_strtotime($sv_date)).' - '.gw_date('d M Y', gw_strtotime($sv_last_date)); ?></div> -->
           </div> 
         </div>
       </form>
@@ -631,8 +631,8 @@ $form_url='';
               <th class="anzreofirromz gj_type_th"> Type </th>
 
               <th class="gj_sv_hdng gj_sv_curdate_th">
-                <span><?php echo date('D', strtotime($sv_date)); ?></span>
-                <p><?php echo date('d', strtotime($sv_date)); ?></p>
+                <span><?php echo gw_date('D', gw_strtotime($sv_date)); ?></span>
+                <p><?php echo gw_date('d', gw_strtotime($sv_date)); ?></p>
               </th>
 
               <th class="anzreofirromz gj_fo_th"> FO </th>
@@ -724,7 +724,7 @@ $form_url='';
                       <?php echo $un_row_qry['unit_booking_type']; ?>
                     </td>
 
-                    <?php $sv_chk_date=date('Y-m-d', strtotime($sv_date)); ?>
+                    <?php $sv_chk_date=gw_date('Y-m-d', gw_strtotime($sv_date)); ?>
 
                     <?php if($un_row_qry['availability_status'] == "1") {
                       $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
@@ -744,16 +744,16 @@ $form_url='';
                           $avl = 0;
                           $nge = 0;
 
-                          if(isset($con_row_qry['contract_generated_status']) && $con_row_qry['contract_generated_status'] == 1) {
-                            $contractDateBegin = date('Y-m-d', strtotime($con_row_qry['contract_checkin']));
-                            $contractDateEnd = date('Y-m-d', strtotime($con_row_qry['contract_check_out']));
+                          if(isset($con_row_qry['contract_generated_status']) && gw_num($con_row_qry['contract_generated_status']) == 1) {
+                            $contractDateBegin = gw_date('Y-m-d', gw_strtotime($con_row_qry['contract_checkin']));
+                            $contractDateEnd = gw_date('Y-m-d', gw_strtotime($con_row_qry['contract_check_out']));
                             // echo $sv_chk_date.'----'.$contractDateEnd;
-                            if($sv_chk_date > $contractDateEnd) {
+                            if(gw_rel($sv_chk_date , '>',  $contractDateEnd)) {
                               $exp = 1;
                               $exp_val= '<a href="'.$add_deal_url.'" target="_blank" class="gj_sv_pce_dl">Place Deal</a>
                                 <p class="gj_not_cont">Contract Expired</p>';
                             } else {
-                              if (($sv_chk_date >= $contractDateBegin) && ($sv_chk_date <= $contractDateEnd)){
+                              if ((gw_rel($sv_chk_date , '>=',  $contractDateBegin)) && (gw_rel($sv_chk_date , '<=',  $contractDateEnd))){
                                 $avl = 1;
                                 if($con_row_qry['contreact_ref_no']) {
                                   $ten_val.= '<a href="'.$con_url.'" target="_blank">'.$con_row_qry['contreact_ref_no'].'</a>';
@@ -824,8 +824,8 @@ $form_url='';
                           $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
                           if(isset($rev_row_qry['history_to_date']) && $rev_row_qry['history_to_date'] ) {
-                            $resv_exp = date('Y-m-d',strtotime($rev_row_qry['history_to_date']));
-                            if($sv_chk_date > $resv_exp) {
+                            $resv_exp = gw_date('Y-m-d',gw_strtotime($rev_row_qry['history_to_date']));
+                            if(gw_rel($sv_chk_date , '>',  $resv_exp)) {
                               echo '<a href="'.$add_deal_url.'" target="_blank" class="gj_sv_pce_dl">Place Deal</a>
                                 <p class="gj_not_rerv">Reserved Expired</p>';
                             } else {
@@ -855,7 +855,7 @@ $form_url='';
                     } ?>
 
                     <td class="gj_sv_fo_clr">
-                      <?php if($un_row_qry['fo_avilable'] == 1) { 
+                      <?php if(gw_num($un_row_qry['fo_avilable']) == 1) { 
                         $fo_stz = mysql_query("SELECT * FROM front_office_status WHERE fo_sts_id =". $un_row_qry['fo_sts_id']);
                         if($fo_stz_row = mysql_fetch_array($fo_stz)){
                         ?>
@@ -865,7 +865,7 @@ $form_url='';
                     </td>
 
                     <td class="gj_sv_hk_clr">
-                      <?php if($un_row_qry['hk_avilable'] == 1) { 
+                      <?php if(gw_num($un_row_qry['hk_avilable']) == 1) { 
                         $hk_stz = mysql_query("SELECT * FROM house_keeping_status WHERE hk_sts_id =". $un_row_qry['hk_sts_id']);
                         if($hk_stz_row = mysql_fetch_array($hk_stz)){
                         ?>
@@ -945,7 +945,7 @@ $form_url='';
      $role_qu = mysql_fetch_array($role_query);
  
       $stv_form_url = WEB_URL . "dashboard.php#Stay_View";
-      $stv_date = date('Y-m-d'); 
+      $stv_date = gw_date('Y-m-d'); 
       $stv_srh_complex = 1;
       $stv_srh_sub_divis = '';
       $stv_srh_unit = '';
@@ -955,7 +955,7 @@ $form_url='';
       $stv_week_units = [];
 
       if(isset($_GET['stv_date']) && $_GET['stv_date']) {
-        $stv_date = date('Y-m-d', strtotime($_GET['stv_date']));
+        $stv_date = gw_date('Y-m-d', gw_strtotime($_GET['stv_date']));
       }
 
       if(isset($_GET['stv_srh_complex']) && $_GET['stv_srh_complex']) {
@@ -985,15 +985,15 @@ $form_url='';
       }
 
       $his_ststs = ['confirmed', 'reserved'];
-      $his_ststs = implode("','", $his_ststs);
+      $his_ststs = gw_implode("','", $his_ststs);
 
-      $ts = strtotime($stv_date);
-      $start = (date('w', $ts) == 0) ? $ts : strtotime('next sunday', $ts);
+      $ts = gw_strtotime($stv_date);
+      $start = (gw_num(gw_date('w', $ts)) == 0) ? $ts : gw_strtotime('next sunday', $ts);
       // $start = $ts;
-      $stv_srt_date = date('Y-m-d', $start);
-      $stv_end_date = date('Y-m-d', strtotime('next saturday', $start));
+      $stv_srt_date = gw_date('Y-m-d', $start);
+      $stv_end_date = gw_date('Y-m-d', gw_strtotime('next saturday', $start));
       // $stv_week_array = array('Sun' => date('Y-m-d', $start), 'Mon' => date('Y-m-d', strtotime('next monday', $start)), 'Tue' => date('Y-m-d', strtotime('next tuesday', $start)), 'Wed' => date('Y-m-d', strtotime('next wednesday', $start)), 'Thu' => date('Y-m-d', strtotime('next thursday', $start)), 'Fri' => date('Y-m-d', strtotime('next friday', $start)), 'Sat' => date('Y-m-d', strtotime('next saturday', $start)));
-      $stv_last_date = date('Y-m-d');
+      $stv_last_date = gw_date('Y-m-d');
 
       $period = new DatePeriod(
           new DateTime($stv_date),
@@ -1026,7 +1026,7 @@ $form_url='';
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                  
                     while($buildrow = mysql_fetch_array($buildings)){ ?>
-                    <option <?php if($buildrow['bldid'] == $stv_srh_complex) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
+                    <option <?php if(gw_eq($buildrow['bldid'] , $stv_srh_complex)) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                   <?php
                     }
                     ?>
@@ -1055,7 +1055,7 @@ $form_url='';
 
           <div class="form-group">
             <label for="stv_srh_complex">Date :</label>
-            <input type="date" name="stv_date" value="<?php echo $stv_date; ?>" class="gj_stv_date form-control" min="<?php echo date('Y-m-d'); ?>">
+            <input type="date" name="stv_date" value="<?php echo $stv_date; ?>" class="gj_stv_date form-control" min="<?php echo gw_date('Y-m-d'); ?>">
 
             <input type="hidden" name="act_tab" value="Stay_View">
           </div>
@@ -1066,7 +1066,7 @@ $form_url='';
                 <option value="">Select Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ ?>
-                    <option <?php if($u_p_row['unit_profile_id'] == $stv_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
+                    <option <?php if(gw_eq($u_p_row['unit_profile_id'] , $stv_srh_unit_profie)) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
           </div>
@@ -1075,11 +1075,11 @@ $form_url='';
             <label for="stv_srh_unit_status">Status :</label>
             <select id="stv_srh_unit_status" name="stv_srh_unit_status" class="gj_stv_srh_unit_status form-control">
                 <option value="">Select Status</option>
-                <option <?php if($stv_srh_unit_status == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
-                <option <?php if($stv_srh_unit_status == 2) { echo "selected"; } ?> value="2">Tenanted</option>
-                <option <?php if($stv_srh_unit_status == 3) { echo "selected"; } ?> value="3">OOO-</option>
-                <option <?php if($stv_srh_unit_status == 4) { echo "selected"; } ?> value="4">Reserved</option>
-                <option <?php if($stv_srh_unit_status == 5) { echo "selected"; } ?> value="5">In House Guest</option>
+                <option <?php if(gw_num($stv_srh_unit_status) == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
+                <option <?php if(gw_num($stv_srh_unit_status) == 2) { echo "selected"; } ?> value="2">Tenanted</option>
+                <option <?php if(gw_num($stv_srh_unit_status) == 3) { echo "selected"; } ?> value="3">OOO-</option>
+                <option <?php if(gw_num($stv_srh_unit_status) == 4) { echo "selected"; } ?> value="4">Reserved</option>
+                <option <?php if(gw_num($stv_srh_unit_status) == 5) { echo "selected"; } ?> value="5">In House Guest</option>
                 
             </select>
           </div>
@@ -1097,7 +1097,7 @@ $form_url='';
             <label class="gj_sv_detcolor"><span class="gj_sv_detcol_inh">INH</span> In House Guest</label>
             <!-- <label class="gj_stv_detcolor"><span class="gj_stv_detcol_hkn">HKN</span> House Keeping Status Now</label> -->
 
-            <div class="gj_sv_srt_end_da"><?php echo date('d M Y', strtotime($stv_date)).' - '.date('d M Y', strtotime($stv_last_date)); ?></div>
+            <div class="gj_sv_srt_end_da"><?php echo gw_date('d M Y', gw_strtotime($stv_date)).' - '.gw_date('d M Y', gw_strtotime($stv_last_date)); ?></div>
           </div>
         </div>
       </form>
@@ -1109,7 +1109,7 @@ $form_url='';
               <th class="anzreofirromz angkorolrlm"> Rooms </th>
               <th class="anzreofirromz gj_fo_th"> FO </th>
               <th class="anzreofirromz gj_hk_th"> HK </th>
-              <?php if(isset($stv_week_array) && sizeof($stv_week_array) != 0) { 
+              <?php if(isset($stv_week_array) && gw_count($stv_week_array) != 0) { 
                 foreach ($stv_week_array as $wakey => $wavalue) { 
                   /*$hs_date_qry=" AND DATE(tbl_add_unit.added_date)='".$wavalue."'";
               
@@ -1119,15 +1119,15 @@ $form_url='';
                   }*/
                   ?>
 
-                  <?php if($stv_date == $wavalue) { ?>
+                  <?php if(gw_eq($stv_date , $wavalue)) { ?>
                     <th class="gj_sv_hdng gj_sv_curdate_th">
                       <span><?php echo $wakey; ?></span>
-                      <p><?php echo date('d', strtotime($wavalue)); ?></p>
+                      <p><?php echo gw_date('d', gw_strtotime($wavalue)); ?></p>
                     </th>
                   <?php } else { ?>
                     <th class="gj_sv_hdng">
                       <span><?php echo $wakey; ?></span>
-                      <p><?php echo date('d', strtotime($wavalue)); ?></p>
+                      <p><?php echo gw_date('d', gw_strtotime($wavalue)); ?></p>
                     </th>
                   <?php } ?>
                 <?php } 
@@ -1182,7 +1182,7 @@ $form_url='';
                     </td>
 
                     <td class="gj_sv_fo_clr">
-                      <?php if($un_row_qry['fo_avilable'] == 1) { 
+                      <?php if(gw_num($un_row_qry['fo_avilable']) == 1) { 
                         $fo_stz = mysql_query("SELECT * FROM front_office_status WHERE fo_sts_id =". $un_row_qry['fo_sts_id']);
                         if($fo_stz_row = mysql_fetch_array($fo_stz)){
                         ?>
@@ -1192,7 +1192,7 @@ $form_url='';
                     </td>
 
                     <td class="gj_sv_hk_clr">
-                      <?php if($un_row_qry['hk_avilable'] == 1) { 
+                      <?php if(gw_num($un_row_qry['hk_avilable']) == 1) { 
                         $hk_stz = mysql_query("SELECT * FROM house_keeping_status WHERE hk_sts_id =". $un_row_qry['hk_sts_id']);
                         if($hk_stz_row = mysql_fetch_array($hk_stz)){
                         ?>
@@ -1201,9 +1201,9 @@ $form_url='';
                       } ?>
                     </td>
 
-                    <?php if(isset($stv_week_array) && sizeof($stv_week_array) != 0) { 
+                    <?php if(isset($stv_week_array) && gw_count($stv_week_array) != 0) { 
                       foreach ($stv_week_array as $wakey => $wavalue) { 
-                        $stv_chk_date=date('Y-m-d', strtotime($wavalue)); ?>
+                        $stv_chk_date=gw_date('Y-m-d', gw_strtotime($wavalue)); ?>
 
                         <?php if($un_row_qry['availability_status'] == "1") {
                           $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
@@ -1223,16 +1223,16 @@ $form_url='';
                               $avl = 0;
                               $nge = 0;
 
-                              if(isset($con_row_qry['contract_generated_status']) && $con_row_qry['contract_generated_status'] == 1) {
-                                $contractDateBegin = date('Y-m-d', strtotime($con_row_qry['contract_checkin']));
-                                $contractDateEnd = date('Y-m-d', strtotime($con_row_qry['contract_check_out']));
+                              if(isset($con_row_qry['contract_generated_status']) && gw_num($con_row_qry['contract_generated_status']) == 1) {
+                                $contractDateBegin = gw_date('Y-m-d', gw_strtotime($con_row_qry['contract_checkin']));
+                                $contractDateEnd = gw_date('Y-m-d', gw_strtotime($con_row_qry['contract_check_out']));
                                 // echo $stv_chk_date.'----'.$contractDateEnd;
-                                if($stv_chk_date > $contractDateEnd) {
+                                if(gw_rel($stv_chk_date , '>',  $contractDateEnd)) {
                                   $exp = 1;
                                   $exp_val= '<a href="'.$add_deal_url.'" target="_blank" class="gj_sv_pce_dl">Place Deal</a>
                                     <p class="gj_not_cont">Contract Expired</p>';
                                 } else {
-                                  if (($stv_chk_date >= $contractDateBegin) && ($stv_chk_date <= $contractDateEnd)){
+                                  if ((gw_rel($stv_chk_date , '>=',  $contractDateBegin)) && (gw_rel($stv_chk_date , '<=',  $contractDateEnd))){
                                     $avl = 1;
                                     if($con_row_qry['contreact_ref_no']) {
                                       $ten_val.= '<a href="'.$con_url.'" target="_blank">'.$con_row_qry['contreact_ref_no'].'</a>';
@@ -1303,8 +1303,8 @@ $form_url='';
                               $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
                               if(isset($rev_row_qry['history_to_date']) && $rev_row_qry['history_to_date'] ) {
-                                $resv_exp = date('Y-m-d',strtotime($rev_row_qry['history_to_date']));
-                                if($stv_chk_date > $resv_exp) {
+                                $resv_exp = gw_date('Y-m-d',gw_strtotime($rev_row_qry['history_to_date']));
+                                if(gw_rel($stv_chk_date , '>',  $resv_exp)) {
                                   echo '<a href="'.$add_deal_url.'" target="_blank" class="gj_sv_pce_dl">Place Deal</a>
                                     <p class="gj_not_rerv">Reserved Expired</p>';
                                 } else {
@@ -1348,7 +1348,7 @@ $form_url='';
   <div id="Occupancy_View" class="tab-pane fade">
     <?php 
       $ov_form_url = WEB_URL . "dashboard.php#Occupancy_View";
-      $ov_date = date('Y-m-d'); 
+      $ov_date = gw_date('Y-m-d'); 
       $ov_srh_complex = '';
       $ov_srh_sub_divis = '';
       $ov_srh_unit = '';
@@ -1362,7 +1362,7 @@ $form_url='';
       $ov_upl_val = "All";
 
       if(isset($_GET['ov_date']) && $_GET['ov_date']) {
-        $ov_date = date('Y-m-d', strtotime($_GET['ov_date']));
+        $ov_date = gw_date('Y-m-d', gw_strtotime($_GET['ov_date']));
       }
 
       if(isset($_GET['ov_srh_complex']) && $_GET['ov_srh_complex']) {
@@ -1401,16 +1401,16 @@ $form_url='';
       }
 
       $his_ststs = ['confirmed', 'reserved'];
-      $his_ststs = implode("','", $his_ststs);
+      $his_ststs = gw_implode("','", $his_ststs);
 
       $avls_ststs = [0,2];
-      $avls_ststs = implode("','", $avls_ststs);
+      $avls_ststs = gw_implode("','", $avls_ststs);
 
-      $ts = strtotime($ov_date);
-      $start = (date('w', $ts) == 0) ? $ts : strtotime('next sunday', $ts);
+      $ts = gw_strtotime($ov_date);
+      $start = (gw_num(gw_date('w', $ts)) == 0) ? $ts : gw_strtotime('next sunday', $ts);
       // $start = $ts;
-      $ov_srt_date = date('Y-m-d', $start);
-      $ov_end_date = date('Y-m-d', strtotime('next saturday', $start));
+      $ov_srt_date = gw_date('Y-m-d', $start);
+      $ov_end_date = gw_date('Y-m-d', gw_strtotime('next saturday', $start));
       // $ov_week_array = array('Sun' => date('Y-m-d', $start), 'Mon' => date('Y-m-d', strtotime('next monday', $start)), 'Tue' => date('Y-m-d', strtotime('next tuesday', $start)), 'Wed' => date('Y-m-d', strtotime('next wednesday', $start)), 'Thu' => date('Y-m-d', strtotime('next thursday', $start)), 'Fri' => date('Y-m-d', strtotime('next friday', $start)), 'Sat' => date('Y-m-d', strtotime('next saturday', $start)));
 
       $period = new DatePeriod(
@@ -1439,7 +1439,7 @@ $form_url='';
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ ?>
-                    <option <?php if($buildrow['bldid'] == $ov_srh_complex) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
+                    <option <?php if(gw_eq($buildrow['bldid'] , $ov_srh_complex)) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                   <?php
                     }
                     ?>
@@ -1472,7 +1472,7 @@ $form_url='';
                 <option value="">Select Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ ?>
-                    <option <?php if($u_p_row['unit_profile_id'] == $ov_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
+                    <option <?php if(gw_eq($u_p_row['unit_profile_id'] , $ov_srh_unit_profie)) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
           </div>
@@ -1481,11 +1481,11 @@ $form_url='';
             <label for="ov_srh_unit_status">Status :</label>
             <select id="ov_srh_unit_status" name="ov_srh_unit_status" class="gj_ov_srh_unit_status form-control">
                 <option value="">Select Status</option>
-                <option <?php if($ov_srh_unit_status == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
-                <option <?php if($ov_srh_unit_status == 2) { echo "selected"; } ?> value="2">Tenanted</option>
-                <option <?php if($ov_srh_unit_status == 3) { echo "selected"; } ?> value="3">OOO-</option>
-                <option <?php if($ov_srh_unit_status == 4) { echo "selected"; } ?> value="4">Reserved</option>
-                <option <?php if($ov_srh_unit_status == 5) { echo "selected"; } ?> value="5">In House Guest</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 2) { echo "selected"; } ?> value="2">Tenanted</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 3) { echo "selected"; } ?> value="3">OOO-</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 4) { echo "selected"; } ?> value="4">Reserved</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 5) { echo "selected"; } ?> value="5">In House Guest</option>
                 
             </select>
           </div> -->
@@ -1507,7 +1507,7 @@ $form_url='';
                 <option value="">Select Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ ?>
-                    <option <?php if($u_p_row['unit_profile_id'] == $ov_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
+                    <option <?php if(gw_eq($u_p_row['unit_profile_id'] , $ov_srh_unit_profie)) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
           </div> -->
@@ -1516,11 +1516,11 @@ $form_url='';
             <label for="ov_srh_unit_status">Status :</label>
             <select id="ov_srh_unit_status" name="ov_srh_unit_status" class="gj_ov_srh_unit_status form-control">
                 <option value="">Select Status</option>
-                <option <?php if($ov_srh_unit_status == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
-                <option <?php if($ov_srh_unit_status == 2) { echo "selected"; } ?> value="2">Tenanted</option>
-                <option <?php if($ov_srh_unit_status == 3) { echo "selected"; } ?> value="3">OOO-</option>
-                <option <?php if($ov_srh_unit_status == 4) { echo "selected"; } ?> value="4">Reserved</option>
-                <option <?php if($ov_srh_unit_status == 5) { echo "selected"; } ?> value="5">In House Guest</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 2) { echo "selected"; } ?> value="2">Tenanted</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 3) { echo "selected"; } ?> value="3">OOO-</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 4) { echo "selected"; } ?> value="4">Reserved</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 5) { echo "selected"; } ?> value="5">In House Guest</option>
                 
             </select>
           </div> -->
@@ -1619,7 +1619,7 @@ $form_url='';
               if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
                 if(isset($net_act_room_zz[$ov_tot_rm_row['unit_id']]) && $net_act_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                   $net_act_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-                  $net_act_room = $net_act_room + 1;
+                  $net_act_room = gw_num($net_act_room) + 1;
                 }
               }
             }
@@ -1635,7 +1635,7 @@ $form_url='';
             while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
               if(isset($net_in_act_room_zz[$ov_tot_rm_row['unit_id']]) && $net_in_act_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                 $net_in_act_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-                $net_in_act_room = $net_in_act_room + 1;
+                $net_in_act_room = gw_num($net_in_act_room) + 1;
               }
             }
 
@@ -1650,11 +1650,11 @@ $form_url='';
             while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
               if(isset($net_ooo_room_zz[$ov_tot_rm_row['unit_id']]) && $net_ooo_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                 $net_ooo_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-                $net_ooo_room = $net_ooo_room + 1;
+                $net_ooo_room = gw_num($net_ooo_room) + 1;
               }
             }
 
-            $net_tt_avl_room = $net_act_room - $net_in_act_room - $net_ooo_room;
+            $net_tt_avl_room = gw_num($net_act_room) - gw_num($net_in_act_room) - gw_num($net_ooo_room);
           ?>
           <div class="gj_net_ooo_rooms gj_net_cmn">Net OOO : <?php echo $net_ooo_room; ?></div>
         </div>
@@ -1663,7 +1663,7 @@ $form_url='';
           <?php  
             $net_ten_room = 0;
             $net_ten_room_zz = [];
-            $now=date('Y-m-d', strtotime($ov_date));
+            $now=gw_date('Y-m-d', gw_strtotime($ov_date));
 
             $tenan_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." and $_g_cmplx_qry order by a.call_checklist_id DESC";
               $tenan_result = mysql_query($tenan_res_qry);
@@ -1677,13 +1677,13 @@ $form_url='';
                   $row_contract = mysql_fetch_array($result_contract);
                 }
 
-                if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                  if(isset($row_contract['contract_check_out']) && $now <= date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
+                if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                  if(isset($row_contract['contract_check_out']) && gw_rel($now , '<=',  gw_date('Y-m-d', gw_strtotime($row_contract['contract_check_out'])))) {
                     $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
                     if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                       $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                       if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                        $net_ten_room = $net_ten_room + 1;
+                        $net_ten_room = gw_num($net_ten_room) + 1;
                       }
                     }
                   }
@@ -1708,7 +1708,7 @@ $form_url='';
             $net_rerv_room = 0;
             $net_rerv_room_zz = [];
 
-            if(date('Y-m-d') <= $ov_chk_date) {
+            if(gw_rel(gw_date('Y-m-d') , '<=',  $ov_chk_date)) {
               $resv_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." and $_g_cmplx_qry order by a.call_checklist_id DESC";
               $rerv_result = mysql_query($resv_res_qry);
               while($resv_row = mysql_fetch_array($rerv_result)){
@@ -1720,7 +1720,7 @@ $form_url='';
                   if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                     $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                     if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                      $net_rerv_room = $net_rerv_room + 1;
+                      $net_rerv_room = gw_num($net_rerv_room) + 1;
                     }
                   }
                 }
@@ -1751,7 +1751,7 @@ $form_url='';
               if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                 $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                 if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                  $net_ooo_room = $net_ooo_room + 1;
+                  $net_ooo_room = gw_num($net_ooo_room) + 1;
                 }
               }
             }
@@ -1775,13 +1775,13 @@ $form_url='';
                 $row_contract = mysql_fetch_array($result_contract);
               }
 
-              if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                if(isset($row_contract['inhouse_status']) && $row_contract['inhouse_status'] == 1) {
+              if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                if(isset($row_contract['inhouse_status']) && gw_num($row_contract['inhouse_status']) == 1) {
                   $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
                   if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                     $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                     if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                      $net_inh_room = $net_inh_room + 1;
+                      $net_inh_room = gw_num($net_inh_room) + 1;
                     }
                   }
                 }
@@ -1850,7 +1850,7 @@ $form_url='';
               }
             }*/
 
-            $net_avl_room = $net_tt_avl_room - ($net_ten_room + $net_rerv_room + $net_inh_room);
+            $net_avl_room = gw_num($net_tt_avl_room) - (gw_num($net_ten_room) + gw_num($net_rerv_room) + gw_num($net_inh_room));
           ?>
           <div class="gj_net_avl_rooms gj_net_cmn">Available : <?php echo $net_avl_room; ?></div>
         </div>
@@ -1860,11 +1860,11 @@ $form_url='';
             <thead>
               <tr>
                 <th class="gj_sv_hdng gj_ov_mon_yr">
-                  <span><?php echo date('M', strtotime($ov_date)); ?></span>
-                  <p><?php echo date('Y', strtotime($ov_date)); ?></p>
+                  <span><?php echo gw_date('M', gw_strtotime($ov_date)); ?></span>
+                  <p><?php echo gw_date('Y', gw_strtotime($ov_date)); ?></p>
                 </th>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $wakey => $wavalue) { 
                     /*$hs_date_qry=" AND DATE(tbl_add_unit.added_date)='".$wavalue."'";
                 
@@ -1874,15 +1874,15 @@ $form_url='';
                     }*/
                     ?>
 
-                    <?php if($ov_date == $wavalue) { ?>
+                    <?php if(gw_eq($ov_date , $wavalue)) { ?>
                       <th class="gj_sv_hdng gj_sv_curdate_th">
                         <span><?php echo $wakey; ?></span>
-                        <p><?php echo date('d', strtotime($wavalue)); ?></p>
+                        <p><?php echo gw_date('d', gw_strtotime($wavalue)); ?></p>
                       </th>
                     <?php } else { ?>
                       <th class="gj_sv_hdng">
                         <span><?php echo $wakey; ?></span>
-                        <p><?php echo date('d', strtotime($wavalue)); ?></p>
+                        <p><?php echo gw_date('d', gw_strtotime($wavalue)); ?></p>
                       </th>
                     <?php } ?>
                   <?php } 
@@ -1904,9 +1904,9 @@ $form_url='';
                   <span>Total Rooms</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_total_rooms = 0;
                     $tot_rms = []; 
 
@@ -1914,12 +1914,12 @@ $form_url='';
                     while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                       if(isset($tot_rms[$ov_tot_rm_row['unit_id']]) && $tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $tot_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_total_rooms = $ov_total_rooms + 1;
+                        $ov_total_rooms = gw_num($ov_total_rooms) + 1;
                       }
                     }
 
                     if(isset($Occupancy_perc[$ov_chk_date]['tots']) && $Occupancy_perc[$ov_chk_date]['tots']) {
-                      $Occupancy_perc[$ov_chk_date]['tots'] = $Occupancy_perc[$ov_chk_date]['tots'] + $ov_total_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['tots'] = gw_num($Occupancy_perc[$ov_chk_date]['tots']) + gw_num($ov_total_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['tots'] = $ov_total_rooms; 
                     }
@@ -1934,9 +1934,9 @@ $form_url='';
                   <span>Active Rooms</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_tt_act_rooms = 0;
                     $tt_tot_rms = []; 
 
@@ -1946,13 +1946,13 @@ $form_url='';
                       if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
                         if(isset($tt_tot_rms[$ov_tot_rm_row['unit_id']]) && $tt_tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           $tt_tot_rms[$ov_tot_rm_row['unit_id']] = 1;
-                          $ov_tt_act_rooms = $ov_tt_act_rooms + 1;
+                          $ov_tt_act_rooms = gw_num($ov_tt_act_rooms) + 1;
                         }
                       }
                     }
 
                     if(isset($Occupancy_perc[$ov_chk_date]['tt_avl']) && $Occupancy_perc[$ov_chk_date]['tt_avl']) {
-                      $Occupancy_perc[$ov_chk_date]['tt_avl'] = $Occupancy_perc[$ov_chk_date]['tt_avl'] + $ov_tt_act_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['tt_avl'] = gw_num($Occupancy_perc[$ov_chk_date]['tt_avl']) + gw_num($ov_tt_act_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['tt_avl'] = $ov_tt_act_rooms; 
                     }
@@ -1967,9 +1967,9 @@ $form_url='';
                   <span>Inactive Rooms</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_ina_tt_rooms = 0;
                     $ina_tlt_rms = []; 
 
@@ -1977,7 +1977,7 @@ $form_url='';
                     while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                       if(isset($ina_tlt_rms[$ov_tot_rm_row['unit_id']]) && $ina_tlt_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ina_tlt_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_ina_tt_rooms = $ov_ina_tt_rooms + 1;
+                        $ov_ina_tt_rooms = gw_num($ov_ina_tt_rooms) + 1;
                       }
                     }
                     ?>
@@ -1991,9 +1991,9 @@ $form_url='';
                   <span>OOO</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_tol_ooo_rooms = 0;
                     $tt_ooo_rms = []; 
 
@@ -2001,7 +2001,7 @@ $form_url='';
                     while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                       if(isset($tt_ooo_rms[$ov_tot_rm_row['unit_id']]) && $tt_ooo_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $tt_ooo_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_tol_ooo_rooms = $ov_tol_ooo_rooms + 1;
+                        $ov_tol_ooo_rooms = gw_num($ov_tol_ooo_rooms) + 1;
                       }
                     }
                     ?>
@@ -2015,9 +2015,9 @@ $form_url='';
                   <span>Net Rooms</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_net_rooms = 0;
                     $ov_ntt_act_rooms = 0;
                     $ntt_tot_rms = []; 
@@ -2028,7 +2028,7 @@ $form_url='';
                       if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
                         if(isset($ntt_tot_rms[$ov_tot_rm_row['unit_id']]) && $ntt_tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           $ntt_tot_rms[$ov_tot_rm_row['unit_id']] = 1;
-                          $ov_ntt_act_rooms = $ov_ntt_act_rooms + 1;
+                          $ov_ntt_act_rooms = gw_num($ov_ntt_act_rooms) + 1;
                         }
                       }
                     }
@@ -2040,7 +2040,7 @@ $form_url='';
                     while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                       if(isset($ina_ntlt_rms[$ov_tot_rm_row['unit_id']]) && $ina_ntlt_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ina_ntlt_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_ina_ntt_rooms = $ov_ina_ntt_rooms + 1;
+                        $ov_ina_ntt_rooms = gw_num($ov_ina_ntt_rooms) + 1;
                       }
                     }
 
@@ -2051,14 +2051,14 @@ $form_url='';
                     while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                       if(isset($ntt_ooo_rms[$ov_tot_rm_row['unit_id']]) && $ntt_ooo_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ntt_ooo_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_ntol_ooo_rooms = $ov_ntol_ooo_rooms + 1;
+                        $ov_ntol_ooo_rooms = gw_num($ov_ntol_ooo_rooms) + 1;
                       }
                     }
 
-                    $ov_net_rooms = $ov_ntt_act_rooms - $ov_ina_ntt_rooms - $ov_ntol_ooo_rooms;
+                    $ov_net_rooms = gw_num($ov_ntt_act_rooms) - gw_num($ov_ina_ntt_rooms) - gw_num($ov_ntol_ooo_rooms);
 
                     if(isset($Occupancy_perc[$ov_chk_date]['net_rms']) && $Occupancy_perc[$ov_chk_date]['net_rms']) {
-                      $Occupancy_perc[$ov_chk_date]['net_rms'] = $Occupancy_perc[$ov_chk_date]['net_rms'] + $ov_net_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['net_rms'] = gw_num($Occupancy_perc[$ov_chk_date]['net_rms']) + gw_num($ov_net_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['net_rms'] = $ov_net_rooms; 
                     }
@@ -2077,12 +2077,12 @@ $form_url='';
                   <span>Reserved</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_resv_rooms = 0;
 
-                    if(date('Y-m-d') <= $ov_chk_date) {
+                    if(gw_rel(gw_date('Y-m-d') , '<=',  $ov_chk_date)) {
                       $resv_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." and $_g_cmplx_qry order by a.call_checklist_id DESC";
                       $rerv_result = mysql_query($resv_res_qry);
                       while($resv_row = mysql_fetch_array($rerv_result)){
@@ -2094,7 +2094,7 @@ $form_url='';
                           if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                             $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                             if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                              $ov_resv_rooms = $ov_resv_rooms + 1;
+                              $ov_resv_rooms = gw_num($ov_resv_rooms) + 1;
                             }
                           }
                         }
@@ -2113,7 +2113,7 @@ $form_url='';
                     }*/
 
                     if(isset($Occupancy_perc[$ov_chk_date]['resv']) && $Occupancy_perc[$ov_chk_date]['resv']) {
-                      $Occupancy_perc[$ov_chk_date]['resv'] = $Occupancy_perc[$ov_chk_date]['resv'] + $ov_resv_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['resv'] = gw_num($Occupancy_perc[$ov_chk_date]['resv']) + gw_num($ov_resv_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['resv'] = $ov_resv_rooms; 
                     }
@@ -2130,10 +2130,10 @@ $form_url='';
                   <span>Tenanted</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
-                    $now=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
+                    $now=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_tenan_rooms = 0;
 
                     $tenan_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." and $_g_cmplx_qry order by a.call_checklist_id DESC";
@@ -2148,13 +2148,13 @@ $form_url='';
                         $row_contract = mysql_fetch_array($result_contract);
                       }
 
-                      if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                        if(isset($row_contract['contract_check_out']) && $now <= date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
+                      if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                        if(isset($row_contract['contract_check_out']) && gw_rel($now , '<=',  gw_date('Y-m-d', gw_strtotime($row_contract['contract_check_out'])))) {
                           $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
                           if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                             $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                             if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                              $ov_tenan_rooms = $ov_tenan_rooms + 1;
+                              $ov_tenan_rooms = gw_num($ov_tenan_rooms) + 1;
                             }
                           }
                         }
@@ -2173,7 +2173,7 @@ $form_url='';
                     }*/
 
                     if(isset($Occupancy_perc[$ov_chk_date]['tenan']) && $Occupancy_perc[$ov_chk_date]['tenan']) {
-                      $Occupancy_perc[$ov_chk_date]['tenan'] = $Occupancy_perc[$ov_chk_date]['tenan'] + $ov_tenan_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['tenan'] = gw_num($Occupancy_perc[$ov_chk_date]['tenan']) + gw_num($ov_tenan_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['tenan'] = $ov_tenan_rooms; 
                     }
@@ -2190,9 +2190,9 @@ $form_url='';
                   <span>Inhouse</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_inh_rooms = 0;
 
                     $inh_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." and $_g_cmplx_qry order by a.call_checklist_id DESC";
@@ -2207,13 +2207,13 @@ $form_url='';
                         $row_contract = mysql_fetch_array($result_contract);
                       }
 
-                      if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                        if(isset($row_contract['inhouse_status']) && $row_contract['inhouse_status'] == 1) {
+                      if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                        if(isset($row_contract['inhouse_status']) && gw_num($row_contract['inhouse_status']) == 1) {
                           $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
                           if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                             $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                             if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                              $ov_inh_rooms = $ov_inh_rooms + 1;
+                              $ov_inh_rooms = gw_num($ov_inh_rooms) + 1;
                             }
                           }
                         }
@@ -2232,7 +2232,7 @@ $form_url='';
                     }*/
 
                     if(isset($Occupancy_perc[$ov_chk_date]['inh']) && $Occupancy_perc[$ov_chk_date]['inh']) {
-                      $Occupancy_perc[$ov_chk_date]['inh'] = $Occupancy_perc[$ov_chk_date]['inh'] + $ov_inh_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['inh'] = gw_num($Occupancy_perc[$ov_chk_date]['inh']) + gw_num($ov_inh_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['inh'] = $ov_inh_rooms; 
                     }
@@ -2249,9 +2249,9 @@ $form_url='';
                   <span>OOO-</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_ooo_rooms = 0;
                     $tot_rms = []; 
 
@@ -2261,13 +2261,13 @@ $form_url='';
                       if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                         $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                         if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                          $ov_ooo_rooms = $ov_ooo_rooms + 1;
+                          $ov_ooo_rooms = gw_num($ov_ooo_rooms) + 1;
                         }
                       }
                     }
 
                     if(isset($Occupancy_perc[$ov_chk_date]['ooo']) && $Occupancy_perc[$ov_chk_date]['ooo']) {
-                      $Occupancy_perc[$ov_chk_date]['ooo'] = $Occupancy_perc[$ov_chk_date]['ooo'] + $ov_ooo_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['ooo'] = gw_num($Occupancy_perc[$ov_chk_date]['ooo']) + gw_num($ov_ooo_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['ooo'] = $ov_ooo_rooms; 
                     }
@@ -2284,10 +2284,10 @@ $form_url='';
                   <span>Available Rooms</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
-                    $now=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
+                    $now=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_avl_rooms = 0;
 
                     /*$avl_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
@@ -2345,10 +2345,10 @@ $form_url='';
                     }*/
 
                     $ov_avl_rooms = 0;
-                    $ov_avl_rooms = $Occupancy_perc[$ov_chk_date]['net_rms'] - ($Occupancy_perc[$ov_chk_date]['resv'] + $Occupancy_perc[$ov_chk_date]['tenan'] + $Occupancy_perc[$ov_chk_date]['inh']);
+                    $ov_avl_rooms = gw_num($Occupancy_perc[$ov_chk_date]['net_rms']) - (gw_num($Occupancy_perc[$ov_chk_date]['resv']) + gw_num($Occupancy_perc[$ov_chk_date]['tenan']) + gw_num($Occupancy_perc[$ov_chk_date]['inh']));
 
                     if(isset($Occupancy_perc[$ov_chk_date]['avl']) && $Occupancy_perc[$ov_chk_date]['avl']) {
-                      $Occupancy_perc[$ov_chk_date]['avl'] = $Occupancy_perc[$ov_chk_date]['avl'] + $ov_avl_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['avl'] = gw_num($Occupancy_perc[$ov_chk_date]['avl']) + gw_num($ov_avl_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['avl'] = $ov_avl_rooms; 
                     }
@@ -2365,9 +2365,9 @@ $form_url='';
                   <span></span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_ob_avl_rooms = 0;
 
                     /*$avl_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
@@ -2451,9 +2451,9 @@ $form_url='';
 
                     <?php 
                       $ob_sts = 0;
-                      $ob_sts = $Occupancy_perc[$ov_chk_date]['net_rms'] - ($Occupancy_perc[$ov_chk_date]['resv'] + $Occupancy_perc[$ov_chk_date]['tenan'] + $Occupancy_perc[$ov_chk_date]['inh']);
+                      $ob_sts = gw_num($Occupancy_perc[$ov_chk_date]['net_rms']) - (gw_num($Occupancy_perc[$ov_chk_date]['resv']) + gw_num($Occupancy_perc[$ov_chk_date]['tenan']) + gw_num($Occupancy_perc[$ov_chk_date]['inh']));
                       // $ob_sts = $ov_ob_avl_rooms - $ov_ob_resv_rooms;
-                      if($ob_sts > 0) {
+                      if(gw_num($ob_sts) > 0) {
                         echo '<td class="gj_not_over_book"> </td>';
                       } else {
                         echo '<td class="gj_over_book">Over Booked ('.$ob_sts.')</td>';
@@ -2471,15 +2471,15 @@ $form_url='';
                 <?php 
                 $chk_weeks = [];
 
-                if(sizeof($ov_week_array) != 0) {
+                if(gw_count($ov_week_array) != 0) {
                   foreach ($ov_week_array as $ovc_wakey => $ovc_wavalue) { 
-                    $ovc_chk_date=date('Y-m-d', strtotime($ovc_wavalue));
-                    array_push($chk_weeks, $ovc_chk_date);
+                    $ovc_chk_date=gw_date('Y-m-d', gw_strtotime($ovc_wavalue));
+                    gw_array_push($chk_weeks, $ovc_chk_date);
                   }
                   // print_r($Occupancy_perc);
-                  if(isset($Occupancy_perc) && sizeof($Occupancy_perc) != 0) {
+                  if(isset($Occupancy_perc) && gw_count($Occupancy_perc) != 0) {
                     foreach ($Occupancy_perc as $opkey => $opvalue) {
-                      if(in_array($opkey, $chk_weeks)) {
+                      if(gw_in_array($opkey, $chk_weeks)) {
                         $resv_val = 0;
                         $tena_val = 0;
                         $inho_val = 0;
@@ -2523,8 +2523,8 @@ $form_url='';
 
                         // $tot_occ = (($tena_val + $inho_val) / ($tota_val - $oooo_val)) * 100;
                         // $tot_occ = (($tena_val) / ($tact_val - $inho_val)) * 100;
-                        $tot_occ = (($tena_val + $inho_val) / ($netr_val)) * 100;
-                        $tot_occ = number_format((float)$tot_occ, 2, '.', '') .'%'; 
+                        $tot_occ = (gw_div((gw_num($tena_val) + gw_num($inho_val)) , ($netr_val))) * 100;
+                        $tot_occ = gw_number_format((float)$tot_occ, 2, '.', '') .'%'; 
 
                         echo '<td><span class="gj_occpan">'.$tot_occ.'</span></td>';
                       }
@@ -2549,15 +2549,15 @@ $form_url='';
                 <?php 
                 $chk_weeks = [];
 
-                if(sizeof($ov_week_array) != 0) {
+                if(gw_count($ov_week_array) != 0) {
                   foreach ($ov_week_array as $ovc_wakey => $ovc_wavalue) { 
-                    $ovc_chk_date=date('Y-m-d', strtotime($ovc_wavalue));
-                    array_push($chk_weeks, $ovc_chk_date);
+                    $ovc_chk_date=gw_date('Y-m-d', gw_strtotime($ovc_wavalue));
+                    gw_array_push($chk_weeks, $ovc_chk_date);
                   }
                   // print_r($Occupancy_perc);
-                  if(isset($Occupancy_perc) && sizeof($Occupancy_perc) != 0) {
+                  if(isset($Occupancy_perc) && gw_count($Occupancy_perc) != 0) {
                     foreach ($Occupancy_perc as $opkey => $opvalue) {
-                      if(in_array($opkey, $chk_weeks)) {
+                      if(gw_in_array($opkey, $chk_weeks)) {
                         $resv_val = 0;
                         $tena_val = 0;
                         $inho_val = 0;
@@ -2602,8 +2602,8 @@ $form_url='';
                         // $tot_occ = (($tena_val + $inho_val) / ($tota_val - $oooo_val)) * 100;
                         // $tot_occ = (($tena_val) / ($tact_val - $inho_val)) * 100;
                         // $net_occ = (($tena_val) / ($netr_val - $inho_val)) * 100;
-                        $net_occ = (($tena_val) / ($netr_val)) * 100;
-                        $net_occ = number_format((float)$net_occ, 2, '.', '') .'%'; 
+                        $net_occ = (gw_div(($tena_val) , ($netr_val))) * 100;
+                        $net_occ = gw_number_format((float)$net_occ, 2, '.', '') .'%'; 
 
                         echo '<td><span class="gj_occpan">'.$net_occ.'</span></td>';
                       }

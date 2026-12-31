@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_floor.php');
 
@@ -92,8 +92,8 @@ a.dropdown-toggle {
                 <div class="top-dtls-bx-2">
                     <ul>
                         <?php
-                        $stay_view_complex_ids = isset($_SESSION['building_ids']) && is_array($_SESSION['building_ids']) ? array_filter(array_map('intval', $_SESSION['building_ids'])) : array();
-                        $stay_view_complex_filter = ((int)$_SESSION['login_type'] === 1) ? (empty($stay_view_complex_ids) ? ' WHERE 1=0' : ' WHERE bldid IN ('.implode(',', $stay_view_complex_ids).')') : '';
+                        $stay_view_complex_ids = isset($_SESSION['building_ids']) && is_array($_SESSION['building_ids']) ? gw_array_filter(gw_array_map('intval', $_SESSION['building_ids'])) : array();
+                        $stay_view_complex_filter = ((int)$_SESSION['login_type'] === 1) ? (empty($stay_view_complex_ids) ? ' WHERE 1=0' : ' WHERE bldid IN ('.gw_implode(',', $stay_view_complex_ids).')') : '';
                         $query = "SELECT bldid, name FROM tbl_add_building_info".$stay_view_complex_filter." ORDER BY name ASC";
                         $result = mysql_query($query, $link);
                         ?>
@@ -104,7 +104,7 @@ a.dropdown-toggle {
                                 if ($firstComplexId == "") {
                                     $firstComplexId = $row['bldid'];
                                 }
-                                echo "<option value='" . $row['bldid'] . "'>" . htmlspecialchars($row['name']) . "</option>";
+                                echo "<option value='" . $row['bldid'] . "'>" . gw_htmlspecialchars($row['name']) . "</option>";
                             }
                             ?>
                         </select>

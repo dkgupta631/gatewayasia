@@ -1,11 +1,11 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 // Referral identity is independent of the agent/employee assigned to a lead.
 function gateway_referral_sources() {
     return array('agent' => array('tbl_add_agency', 'fid', 'floor_no', 'Agent'),
         'developer' => array('tbl_add_admin', 'aid', 'name', 'Developer'),
         'sales_person' => array('tbl_add_employee', 'eid', 'e_name', 'Sales Person'));
 }
-function gateway_referral_escape($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+function gateway_referral_escape($value) { return gw_htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
 function gateway_referral_input($post, $link) {
     $type = isset($post['referred_by_type']) ? $post['referred_by_type'] : '';
     $rawId=isset($post['referred_by_id']) ? (string)$post['referred_by_id'] : '';
@@ -13,7 +13,7 @@ function gateway_referral_input($post, $link) {
     $id = (int)$rawId;
     if ($type === '' && !$id) { return array('', 0); }
     $sources = gateway_referral_sources();
-    if (!isset($sources[$type]) || $id < 1) { throw new InvalidArgumentException('Choose a referral type and a referrer.'); }
+    if (!isset($sources[$type]) || gw_num($id) < 1) { throw new InvalidArgumentException('Choose a referral type and a referrer.'); }
     $source = $sources[$type];
     $result = mysql_query('SELECT '.$source[1].' FROM '.$source[0].' WHERE '.$source[1].'='.$id, $link);
     if (!$result || !mysql_num_rows($result)) { throw new InvalidArgumentException('The selected referrer does not exist.'); }
@@ -58,14 +58,14 @@ function gateway_lead_contract_counts($leadId, $ownerId, $link) {
         if(!isset($cache[$cacheKey][$root])) $cache[$cacheKey][$root]=$empty;
         $cache[$cacheKey][$root][$type]=(int)$row['total'];
         $cache[$cacheKey][$root]['active_'.$type]=(int)$row['active'];
-        $cache[$cacheKey][$root]['active']+=(int)$row['active'];
+        $cache[$cacheKey][$root]['active']= gw_num($cache[$cacheKey][$root]['active']) + gw_num((int)$row['active']);
     }
     return isset($cache[$cacheKey][(int)$leadId]) ? $cache[$cacheKey][(int)$leadId] : $empty;
 }
 // A count cell that opens the matching filtered contract list (0 stays plain text).
 function gateway_lead_count_link($count, $leadId, $type) {
     $count=(int)$count;
-    if($count<1) return '<span class="gw-count gw-count-zero">0</span>';
+    if(gw_num($count)<1) return '<span class="gw-count gw-count-zero">0</span>';
     $url=WEB_URL.'contract/contract_list.php?type='.urlencode($type).'&lead_id='.(int)$leadId.'&status=active';
     return '<a class="gw-count" href="'.gateway_referral_escape($url).'" title="View active '.gateway_referral_escape($type==='deal' ? 'deals' : ($type==='rental' ? 'rentals' : 'hotel stays')).'">'.$count.'</a>';
 }

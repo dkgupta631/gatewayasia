@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -23,7 +23,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 $revenue_id = 0;
 $other_revs = array();
 
-if(isset($_GET['inv_id']) && $_GET['inv_id'] != '' && $_GET['inv_id'] > 0){
+if(isset($_GET['inv_id']) && $_GET['inv_id'] != '' && gw_num($_GET['inv_id']) > 0){
     $revenue_id = $_GET['inv_id'];
     $orr_resulting = mysql_query("SELECT * FROM other_revenues WHERE revenue_id='$_GET[inv_id]'",$link);
     $other_revs = mysql_fetch_array($orr_resulting);
@@ -35,7 +35,7 @@ $receipt_no='';
 $res_n_code = mysql_query("SELECT * FROM other_revenues_receipt ORDER BY revenue_receipt_id DESC LIMIT 1",$link);
 $n_code = mysql_fetch_array($res_n_code);
 
-$year = date('Y');
+$year = gw_date('Y');
 $max_id = "000001";
 $max_st = "RPAY/";
 $max_st = $max_st.$year.'-';
@@ -43,11 +43,11 @@ if($n_code) {
     $max = $n_code['receipt_no'];
     // echo $max;
     if(($max)) {
-        $max_no = substr($max, 10);
-        $max_y = substr($max, 5);
-        $max_yr = explode('-', $max_y);
+        $max_no = gw_substr($max, 10);
+        $max_y = gw_substr($max, 5);
+        $max_yr = gw_explode('-', $max_y);
 
-        if(isset($max_yr[0]) && $year == $max_yr[0]) {
+        if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
           $increment = (int)$max_no + 1;
           $receipt_no = $max_st.sprintf("%06d", $increment);
         } else {
@@ -60,8 +60,8 @@ if($n_code) {
     $receipt_no = $max_st.$max_id;
 }
 
-$receipt_date=date('Y-m-d');
-$receipt_due_date=date('Y-m-d');
+$receipt_date=gw_date('Y-m-d');
+$receipt_due_date=gw_date('Y-m-d');
 $receipt_customer_name='';
 $receipt_customer_address='';
 $receipt_customer_contact='';
@@ -82,12 +82,12 @@ if(isset($_POST['receipt_net_amount_paid'])){
     // die();
 
     if(isset($_POST['receipt_date']) && $_POST['receipt_date']) {
-      $_POST['receipt_date'] = date('Y-m-d', strtotime($_POST['receipt_date']));
+      $_POST['receipt_date'] = gw_date('Y-m-d', gw_strtotime($_POST['receipt_date']));
     } else {
-      $_POST['receipt_date'] = date('Y-m-d');
+      $_POST['receipt_date'] = gw_date('Y-m-d');
     }
     
-    $_POST['receipt_due_date'] = date('Y-m-d', strtotime($_POST['receipt_date']));
+    $_POST['receipt_due_date'] = gw_date('Y-m-d', gw_strtotime($_POST['receipt_date']));
 
     /*if(isset($_POST['receipt_due_date']) && $_POST['receipt_due_date']) {
       $_POST['receipt_due_date'] = date('Y-m-d', strtotime($_POST['receipt_due_date']));
@@ -101,10 +101,10 @@ if(isset($_POST['receipt_net_amount_paid'])){
 
     if($_POST['revenue_receipt_id']==''){
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Other Revenue Receipt'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -120,11 +120,11 @@ if(isset($_POST['receipt_net_amount_paid'])){
         if($query) {
             $last_id = mysql_insert_id();    
             
-            $inv_ids = array_keys($_POST['invoice_dets_id'] ); 
+            $inv_ids = gw_array_keys($_POST['invoice_dets_id'] ); 
             // print_r($inv_ids);
             $tot_rec_amt = 0;
             $rev_id = 0;
-            for($i=0; $i<count($_POST['invoice_dets_id']); $i++){
+            for($i=0; gw_num($i)<gw_count($_POST['invoice_dets_id']); $i++){
                 $iii = $_POST['invoice_dets_id'][$inv_ids[$i]];
                 $iia = $_POST['amount_paid'][$inv_ids[$i]];
                 $iiaiv = $_POST['inv_amount'][$inv_ids[$i]];
@@ -138,16 +138,16 @@ if(isset($_POST['receipt_net_amount_paid'])){
 
                     $status_inv = 1;
                     $status_com = 2;
-                    if($iiaiv == $iia) {
+                    if(gw_eq($iiaiv , $iia)) {
                         $status_inv = 2;
                         $status_com = 1;
-                    } else if($iia == 0) {
+                    } else if(gw_num($iia) == 0) {
                         $status_inv = 1;
-                    } else if(0 < $iia) {
+                    } else if(0 < gw_num($iia)) {
                         $status_inv = 3;
                     }
 
-                    if($status_com == 1) {
+                    if(gw_num($status_com) == 1) {
                         $sqlupdate_inv="UPDATE other_revenues SET status='$status_inv',invoice_complete=1 WHERE revenue_id='$iii'";
                         // echo $sqlupdate_inv;die();
                         $query_inv= mysql_query($sqlupdate_inv,$link);
@@ -167,10 +167,10 @@ if(isset($_POST['receipt_net_amount_paid'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Other Revenue Receipt'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -179,7 +179,7 @@ if(isset($_POST['receipt_net_amount_paid'])){
             }
         }
 
-        if(isset($_POST['receipt_net_amount_paid']) && $_POST['receipt_net_amount_paid'] == 0) { 
+        if(isset($_POST['receipt_net_amount_paid']) && gw_num($_POST['receipt_net_amount_paid']) == 0) { 
             $sqlupdate="UPDATE other_revenues_receipt SET receipt_date='$_POST[receipt_date]',receipt_due_date='$_POST[receipt_due_date]',receipt_customer_name='$_POST[receipt_customer_name]',receipt_customer_address='$_POST[receipt_customer_address]',receipt_customer_contact='$_POST[receipt_customer_contact]',receipt_payment_method='$_POST[receipt_payment_method]',receipt_remarks='$_POST[receipt_remarks]',status='$_POST[status]' WHERE revenue_receipt_id='$_POST[revenue_receipt_id]'";            
         } else {
             $sqlupdate="UPDATE other_revenues_receipt SET receipt_date='$_POST[receipt_date]',receipt_due_date='$_POST[receipt_due_date]',receipt_customer_name='$_POST[receipt_customer_name]',receipt_customer_address='$_POST[receipt_customer_address]',receipt_customer_contact='$_POST[receipt_customer_contact]',receipt_payment_method='$_POST[receipt_payment_method]',receipt_remarks='$_POST[receipt_remarks]',status='$_POST[status]',receipt_net_amount_paid='$_POST[receipt_net_amount_paid]' WHERE revenue_receipt_id='$_POST[revenue_receipt_id]'";
@@ -187,14 +187,14 @@ if(isset($_POST['receipt_net_amount_paid'])){
         // echo $sqlupdate;die();
         $query= mysql_query($sqlupdate,$link);
         if($query) {
-            $inv_ids = array_keys($_POST['invoice_dets_id'] ); 
+            $inv_ids = gw_array_keys($_POST['invoice_dets_id'] ); 
             // print_r($inv_ids);
             
             if($inv_ids) {
                 $sqlx= "DELETE FROM `other_revenues_receipt_details` WHERE revenue_receipt_id = ".$_POST['revenue_receipt_id'];
                 mysql_query($sqlx,$link); 
                 
-                for($i=0; $i<count($_POST['invoice_dets_id']); $i++){
+                for($i=0; gw_num($i)<gw_count($_POST['invoice_dets_id']); $i++){
                     $iii = $_POST['invoice_dets_id'][$inv_ids[$i]];
                     $iia = $_POST['amount_paid'][$inv_ids[$i]];
                     $iiaiv = $_POST['inv_amount'][$inv_ids[$i]];
@@ -208,16 +208,16 @@ if(isset($_POST['receipt_net_amount_paid'])){
 
                         $status_inv = 1;
                         $status_com = 2;
-                        if($iiaiv == $iia) {
+                        if(gw_eq($iiaiv , $iia)) {
                             $status_inv = 2;
                             $status_com = 1;
-                        } else if($iia == 0) {
+                        } else if(gw_num($iia) == 0) {
                             $status_inv = 1;
-                        } else if(0 < $iia) {
+                        } else if(0 < gw_num($iia)) {
                             $status_inv = 3;
                         }
 
-                        if($status_com == 1) {
+                        if(gw_num($status_com) == 1) {
                             $sqlupdate_inv="UPDATE other_revenues SET status='$status_inv',invoice_complete=1 WHERE revenue_id='$iii'";
                             // echo $sqlupdate_inv;die();
                             $query_inv= mysql_query($sqlupdate_inv,$link);
@@ -344,8 +344,8 @@ if($vat_dets) {
 
                                     <select name="status" id="status">
                                         <option value=""> Select Status</option>
-                                        <option <?php if($status==1){echo 'selected';}?> value="1"> Open</option>
-                                        <option <?php if($status==2){echo 'selected';}?> value="2"> Close</option>
+                                        <option <?php if(gw_num($status)==1){echo 'selected';}?> value="1"> Open</option>
+                                        <option <?php if(gw_num($status)==2){echo 'selected';}?> value="2"> Close</option>
                                     </select> 
                                 </div>
                             </div>
@@ -401,9 +401,9 @@ if($vat_dets) {
                                     $sts_arr = [1,3];
                                     // print_r($sts_arr);
                                     if(isset($_GET['id']) && $_GET['id']){
-                                        $result_ids = mysql_query("SELECT a.*,r.revenue_rec_det_id,r.amount_paid,r.revenue_receipt_id FROM other_revenues as a LEFT JOIN other_revenues_receipt_details as r ON r.revenue_id=a.revenue_id WHERE a.status IN (" . implode(',', $sts_arr) . ") AND r.revenue_receipt_id=".$revenue_receipt_id);
+                                        $result_ids = mysql_query("SELECT a.*,r.revenue_rec_det_id,r.amount_paid,r.revenue_receipt_id FROM other_revenues as a LEFT JOIN other_revenues_receipt_details as r ON r.revenue_id=a.revenue_id WHERE a.status IN (" . gw_implode(',', $sts_arr) . ") AND r.revenue_receipt_id=".$revenue_receipt_id);
                                     } else {
-                                        $result_ids = mysql_query("SELECT a.* FROM other_revenues as a WHERE a.revenue_id='$revenue_id' AND a.status IN (" . implode(',', $sts_arr) . ")");
+                                        $result_ids = mysql_query("SELECT a.* FROM other_revenues as a WHERE a.revenue_id='$revenue_id' AND a.status IN (" . gw_implode(',', $sts_arr) . ")");
                                     }
                                     
                                     // echo "SELECT a.*,r.receipt_detail_id,r.amount_paid,r.revenue_receipt_id FROM invoice as a LEFT JOIN other_revenues_receipt_details as r ON r.revenue_id=a.revenue_id WHERE a.lead_id='$lead_id' AND a.status IN (" . implode(',', $sts_arr) . ") AND r.revenue_receipt_id=".$revenue_receipt_id;
@@ -415,7 +415,7 @@ if($vat_dets) {
                                         $inv_net_total  = 0;
                                         $inv_all_qry = mysql_query("SELECT a.* FROM other_revenues_receipt_details as a WHERE a.revenue_id='$value[revenue_id]'");
                                         while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
-                                            $inv_net_total = $inv_net_total + $inv_all_row['amount_paid'];
+                                            $inv_net_total = gw_num($inv_net_total) + gw_num($inv_all_row['amount_paid']);
                                         }
 
                                         if($value['amount_paid']) { ?>
@@ -429,30 +429,30 @@ if($vat_dets) {
                                                 </td>
 
                                                 <td>
-                                                    <?php echo date('d F Y', strtotime($value['revenue_due_date'])); ?>
+                                                    <?php echo gw_date('d F Y', gw_strtotime($value['revenue_due_date'])); ?>
                                                 </td>
 
                                                 <td>
-                                                    <?php if($value['status']==1){
+                                                    <?php if(gw_num($value['status'])==1){
                                                         echo 'Unpaid';
-                                                    } else if($value['status']==2){ 
+                                                    } else if(gw_num($value['status'])==2){ 
                                                         echo "Paid";
-                                                    } else if($value['status']==3){ 
+                                                    } else if(gw_num($value['status'])==3){ 
                                                         echo "Partial";
                                                     } ?>
                                                 </td>
 
                                                 <?php if(isset($_GET['id']) && $_GET['id']){ ?>
                                                     <td>
-                                                        $ <span class="gj_recp_amt"><?php echo round($value['revenue_net_total'], 2); ?></span>
+                                                        $ <span class="gj_recp_amt"><?php echo gw_round($value['revenue_net_total'], 2); ?></span>
 
-                                                        <input type="hidden" value="<?php echo round($value['revenue_net_total'], 2); ?>" class="gj_recp_itm_amtrate" name="inv_amount[<?php echo $value['revenue_id'] ?>]">
+                                                        <input type="hidden" value="<?php echo gw_round($value['revenue_net_total'], 2); ?>" class="gj_recp_itm_amtrate" name="inv_amount[<?php echo $value['revenue_id'] ?>]">
                                                     </td>
                                                 <?php } else { ?>
                                                     <td>
-                                                        $ <span class="gj_recp_amt"><?php echo round($value['revenue_net_total'] - $inv_net_total, 2); ?></span>
+                                                        $ <span class="gj_recp_amt"><?php echo gw_round(gw_num($value['revenue_net_total']) - gw_num($inv_net_total), 2); ?></span>
 
-                                                        <input type="hidden" value="<?php echo round($value['revenue_net_total'] - $inv_net_total, 2); ?>" class="gj_recp_itm_amtrate" name="inv_amount[<?php echo $value['revenue_id'] ?>]">
+                                                        <input type="hidden" value="<?php echo gw_round(gw_num($value['revenue_net_total']) - gw_num($inv_net_total), 2); ?>" class="gj_recp_itm_amtrate" name="inv_amount[<?php echo $value['revenue_id'] ?>]">
                                                     </td>
                                                 <?php } ?>
 
@@ -471,25 +471,25 @@ if($vat_dets) {
                                                 </td>
 
                                                 <td>
-                                                    <?php echo date('d F Y', strtotime($value['revenue_due_date'])); ?>
+                                                    <?php echo gw_date('d F Y', gw_strtotime($value['revenue_due_date'])); ?>
                                                 </td>
 
                                                 <td>
-                                                    <?php if($value['status']==1){
+                                                    <?php if(gw_num($value['status'])==1){
                                                         echo 'Unpaid';
-                                                    } else if($value['status']==2){ 
+                                                    } else if(gw_num($value['status'])==2){ 
                                                         echo "Paid";
-                                                    } else if($value['status']==3){ 
+                                                    } else if(gw_num($value['status'])==3){ 
                                                         echo "Partial";
                                                     } ?>
                                                 </td>
 
-                                                <td>$ <span class="gj_recp_amt"><?php echo round($value['revenue_net_total'] - $inv_net_total, 2); ?></span></td>
+                                                <td>$ <span class="gj_recp_amt"><?php echo gw_round(gw_num($value['revenue_net_total']) - gw_num($inv_net_total), 2); ?></span></td>
 
                                                 <td>
-                                                    <input type="text" value="<?php echo round($value['revenue_net_total'] - $inv_net_total, 2); ?>" class="gj_recp_itm_rate" name="amount_paid[<?php echo $value['revenue_id'] ?>]">
+                                                    <input type="text" value="<?php echo gw_round(gw_num($value['revenue_net_total']) - gw_num($inv_net_total), 2); ?>" class="gj_recp_itm_rate" name="amount_paid[<?php echo $value['revenue_id'] ?>]">
 
-                                                    <input type="hidden" value="<?php echo round($value['revenue_net_total'] - $inv_net_total, 2); ?>" class="gj_recp_itm_amtrate" name="inv_amount[<?php echo $value['revenue_id'] ?>]">
+                                                    <input type="hidden" value="<?php echo gw_round(gw_num($value['revenue_net_total']) - gw_num($inv_net_total), 2); ?>" class="gj_recp_itm_amtrate" name="inv_amount[<?php echo $value['revenue_id'] ?>]">
                                                 </td>
                                             </tr>
                                         <?php }
@@ -520,7 +520,7 @@ if($vat_dets) {
                                 <option value="">Select Payment Mode</option>
                                 <?php $inv_pm_result = mysql_query("SELECT * FROM payment_modes WHERE is_active=1 order by pay_mode_id ASC ",$link);
                                 while($inv_pm_row = mysql_fetch_array($inv_pm_result)){ ?>
-                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if($receipt_payment_method==$inv_pm_row['mode_name']){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
+                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if(gw_eq($receipt_payment_method,$inv_pm_row['mode_name'])){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
                                 <?php } ?>
                             </select>                    
                         </div>
@@ -540,27 +540,27 @@ if($vat_dets) {
 
                             <?php  
                               if($created_user && $created_user_type) {
-                                if($created_user_type == 1) {
+                                if(gw_num($created_user_type) == 1) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_admin WHERE aid =".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['name'].' (Developer)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 2) {
+                                } else if(gw_num($created_user_type) == 2) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_owner WHERE ownid =".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['o_name'].' (Owner)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 3) {
+                                } else if(gw_num($created_user_type) == 3) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_employee WHERE eid = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['e_name'].' (Employee)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 4) {
+                                } else if(gw_num($created_user_type) == 4) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_rent WHERE rid = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['r_full_name'].' (Renter)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 5) {
+                                } else if(gw_num($created_user_type) == 5) {
                                   $sql_usr=mysql_query("SELECT * FROM tblsuper_admin WHERE user_id = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['name'].' (Super Admin)" name="crte_user">';

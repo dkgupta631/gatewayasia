@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $html ='';
@@ -31,10 +31,10 @@ if(isset($_POST['type']) && $_POST['type'] == "get_owner_details") {
 	    $owner_contact = '';
 	    $unit_owner_type = 0;
 
-	    $now = date('Y-m-d');
+	    $now = gw_date('Y-m-d');
 
 	    $his_ststs = ['confirmed', 'reserved'];
-	    $his_ststs = implode("','", $his_ststs);
+	    $his_ststs = gw_implode("','", $his_ststs);
 
 	    $hs_clx_qry='';
 	    $hs_flr_qry='';
@@ -57,8 +57,8 @@ if(isset($_POST['type']) && $_POST['type'] == "get_owner_details") {
 	    $result_qry = mysql_query($con_qry);
 	      
 	    while($row = mysql_fetch_array($result_qry)){
-	      if(($row['contract_extension'] != 2) && ($row['c_status'] != 3) && $row['contract_generated_status']=='1' && $row['contract_id']){
-	        if(isset($row['contract_check_out']) && $now > date('Y-m-d', strtotime($row['contract_check_out']))) {} else {
+	      if((gw_num($row['contract_extension']) != 2) && (gw_num($row['c_status']) != 3) && $row['contract_generated_status']=='1' && $row['contract_id']){
+	        if(isset($row['contract_check_out']) && gw_rel($now , '>',  gw_date('Y-m-d', gw_strtotime($row['contract_check_out'])))) {} else {
 	          $contract_ID = $row['contreact_ref_no'];
 	          $contract_id = $row['contract_id'];
 	          $owner_id = $row['owner_id_con'];
@@ -67,7 +67,7 @@ if(isset($_POST['type']) && $_POST['type'] == "get_owner_details") {
 	          $owner_contact = $row['o_contact'];
 	          $unit_owner_type = $row['unit_owner_type'];
 
-	          if($row['unit_owner_type'] == 0) {
+	          if(gw_num($row['unit_owner_type']) == 0) {
 	            $resultdeveloper = mysql_query("SELECT * FROM tbl_add_admin WHERE aid='".$row['ownername']."'");  
 	            if($rowdev = mysql_fetch_array($resultdeveloper)) {
 	              $owner_id = $rowdev['aid'];

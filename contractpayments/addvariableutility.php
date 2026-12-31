@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_employee.php');
@@ -36,10 +36,10 @@ $img_track = '';
 if(isset($_POST['submit'])){
 	if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Variable Utility Service'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['add'] == 1) {      
+		    if(gw_num($accs_row['add']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -48,13 +48,13 @@ if(isset($_POST['submit'])){
 		  }
 		}
 	    //print_r($_POST);
-	    $count=count($_POST['utility']);
-	    for($i=0;$i<$count;$i++){
+	    $count=gw_count($_POST['utility']);
+	    for($i=0;gw_rel($i, '<', $count);$i++){
             		$readingdate=formatdatefordb($_POST['readingdate'][$i]);
             		$startdate=formatdatefordb($_POST['fromdate'][$i]);
             		$enddate=formatdatefordb($_POST['todate'][$i]);
             
-            	$sql = "INSERT INTO tbl_variable_utility_data(user_id,v_unit_id,v_utility_id, v_meter_no, v_unit_utility_id,v_amount_per_unit,v_start_reading,v_end_reading,v_unit_consumed,v_time_taken,v_from_date,v_to_date,v_amount,v_status,invoice_id) values('".$user_id."','".$_POST[unit]."','".$_POST[utility][$i]."','".$_POST[meterno][$i]."','".$_POST[unit_utility_id][$i]."','".$_POST[amountperutility][$i]."','".$_POST[startreading][$i]."','".$_POST[endreading][$i]."','".$_POST[unitconsumed][$i]."','".$readingdate."','".$startdate."','".$enddate."','".$_POST[amount][$i]."','1','".$_POST[invoiceids]."')";
+            	$sql = "INSERT INTO tbl_variable_utility_data(user_id,v_unit_id,v_utility_id, v_meter_no, v_unit_utility_id,v_amount_per_unit,v_start_reading,v_end_reading,v_unit_consumed,v_time_taken,v_from_date,v_to_date,v_amount,v_status,invoice_id) values('".$user_id."','".$_POST['unit']."','".$_POST['utility'][$i]."','".$_POST['meterno'][$i]."','".$_POST['unit_utility_id'][$i]."','".$_POST['amountperutility'][$i]."','".$_POST['startreading'][$i]."','".$_POST['endreading'][$i]."','".$_POST['unitconsumed'][$i]."','".$readingdate."','".$startdate."','".$enddate."','".$_POST['amount'][$i]."','1','".$_POST['invoiceids']."')";
             	mysql_query($sql,$link);
             	 $last_id = mysql_insert_id();
             	 
@@ -65,10 +65,10 @@ if(isset($_POST['submit'])){
 	
 }else{
 	$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Variable Utility Service'",$link);
-	if($_SESSION['login_type'] != 5) {
+	if(gw_num($_SESSION['login_type']) != 5) {
 	  if($accs_row = mysql_fetch_array($accs_qry)){
 	    // print_r($accs_row);die();
-	    if($accs_row['edit'] == 1) {      
+	    if(gw_num($accs_row['edit']) == 1) {      
 	    } else {
 	      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 	    }
@@ -121,7 +121,7 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 }
 
 function formatdatefordb($datevalue){
-	$datearray=explode("/",$datevalue);
+	$datearray=gw_explode("/",$datevalue);
 
 	return $datearray[2].'-'.$datearray[0].'-'.$datearray[1];
 }
@@ -160,7 +160,7 @@ function formatdatefordb($datevalue){
 				  	$result_type = mysql_query("SELECT * FROM tbl_add_unit order by uid ASC",$link);
 					while($row_type = mysql_fetch_array($result_type)){
 				  ?>
-              <option <?php if($units==$row_type['uid']){ echo 'selected'; } ?> value="<?php echo $row_type['uid'];?>"><?php echo $row_type['unit_no'];?></option>
+              <option <?php if(gw_eq($units,$row_type['uid'])){ echo 'selected'; } ?> value="<?php echo $row_type['uid'];?>"><?php echo $row_type['unit_no'];?></option>
               <?php }?>
             </select>
           </div>

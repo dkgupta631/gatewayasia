@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 
 
 include('config.php');
@@ -16,21 +16,21 @@ if($_POST['leadid']!=null){
   while($rows = mysql_fetch_array($sql)){ 
     print_r($rows);
     if($rows['complex_details']!=''){
-        $cmplx=explode(",",$rows['complex_details']);
+        $cmplx=gw_explode(",",$rows['complex_details']);
         foreach($cmplx as $coplexvar){
           $genresult=generatemultiplebokingrows($rows['lead_id'],'complex',$coplexvar);
         }
         }
 
         if($rows['subdivision_details']!=''){
-        $subdivs=explode(",",$rows['subdivision_details']);
+        $subdivs=gw_explode(",",$rows['subdivision_details']);
         foreach($subdivs as $subdivisions){
           $genresult=generatemultiplebokingrows($rows['lead_id'],'subdivision',$subdivisions);
         }
         }
 
         if($rows['floor_details']!=''){
-        $unitsn=explode(",",$rows['floor_details']);
+        $unitsn=gw_explode(",",$rows['floor_details']);
         foreach($unitsn as $unitvar){
           $genresult=generatemultiplebokingrows($rows['lead_id'],'unit',$unitvar);
         }
@@ -66,8 +66,8 @@ if($_POST['leadid']!=null){
 function generatemultiplebokingrows($leadidss, $entity_type, $entity_id){
 
 
-     $sqlnew = "INSERT INTO tbl_booking(booking_lead_id,status,created_by,created_by_type,created_date,entity_type,entity_id) values('".$leadidss."','2', '".$_SESSION['objLogin']['user_id']."', '".$_SESSION['login_type']."','".date('Y-m-d')."','".$entity_type."','".$entity_id."')";
-echo "INSERT INTO tbl_booking(booking_lead_id,status,created_by,created_by_type,created_date,entity_type,entity_id) values('".$leadidss."','2', '".$_SESSION['objLogin']['user_id']."', '".$_SESSION['login_type']."','".date('Y-m-d')."','".$entity_type."','".$entity_id."')";
+     $sqlnew = "INSERT INTO tbl_booking(booking_lead_id,status,created_by,created_by_type,created_date,entity_type,entity_id) values('".$leadidss."','2', '".$_SESSION['objLogin']['user_id']."', '".$_SESSION['login_type']."','".gw_date('Y-m-d')."','".$entity_type."','".$entity_id."')";
+echo "INSERT INTO tbl_booking(booking_lead_id,status,created_by,created_by_type,created_date,entity_type,entity_id) values('".$leadidss."','2', '".$_SESSION['objLogin']['user_id']."', '".$_SESSION['login_type']."','".gw_date('Y-m-d')."','".$entity_type."','".$entity_id."')";
     if(mysql_query($sqlnew)){
     //update unit status
     ////////////////////////

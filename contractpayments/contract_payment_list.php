@@ -1,4 +1,4 @@
-<?php include('../header.php')?>
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php')?>
 <?php
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -11,10 +11,10 @@ $role_qu = mysql_fetch_array($role_query);
 
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract Payments'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -27,12 +27,12 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_bill_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
   $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract Payments'",$link);
-  if($_SESSION['login_type'] != 5) {
+  if(gw_num($_SESSION['login_type']) != 5) {
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -104,7 +104,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           </div>
             <?php
 
-            if($role_qu['role_id'] == 15){
+            if(gw_num($role_qu['role_id']) == 15){
                 $q = " AND tbl_bills.user_id='".$user_id."' ";
                 $result = mysql_query("SELECT tbl_contract.contreact_ref_no FROM  tbl_bills LEFT JOIN tbl_contract ON tbl_contract.contract_id = tbl_bills.conract_id LEFT JOIN tbl_add_unit ON tbl_contract.contract_entity_id = tbl_add_unit.uid WHERE bill_type='contract' where tbl_bills.user_id='$user_id' and (tbl_contract.contreact_ref_no is not null && tbl_contract.contreact_ref_no!='') ORDER BY tbl_bills.bill_id DESC",$link);
             }else{
@@ -141,7 +141,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           </thead>
           <tbody>
             <?php
-            if($role_qu['role_id'] == 15){
+            if(gw_num($role_qu['role_id']) == 15){
                 $q = " AND tbl_bills.user_id='".$user_id."' ";
                 $result = mysql_query("SELECT tbl_bills.*,tbl_contract.*,tbl_add_unit.* FROM  tbl_bills LEFT JOIN tbl_contract ON tbl_contract.contract_id = tbl_bills.conract_id LEFT JOIN tbl_add_unit ON tbl_contract.contract_entity_id = tbl_add_unit.uid WHERE bill_type='contract' where tbl_bills.user_id='$user_id' ORDER BY tbl_bills.bill_id DESC",$link);
             }else{

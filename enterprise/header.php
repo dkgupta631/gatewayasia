@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 
 ob_start();
 session_start();
@@ -191,16 +191,16 @@ if (!empty($_SESSION['flash'])) {
     ?>
     <div class="container-fluid">
         <?php
-        if ((strpos($page_name, "roles") !== false) ||
-            (strpos($page_name, "property_privileges") !== false) ||
-            (strpos($page_name, "privileges") !== false)) {
+        if ((gw_strpos($page_name, "roles") !== false) ||
+            (gw_strpos($page_name, "property_privileges") !== false) ||
+            (gw_strpos($page_name, "privileges") !== false)) {
             ?>
             <a href="<?php echo EPMS_URL; ?>setting/roles.php" class="btn btn-primary">Roles</a>
             <a href="<?php echo EPMS_URL; ?>setting/property_privileges.php" class="btn btn-primary">Property Privileges</a>
             <a href="<?php echo EPMS_URL; ?>setting/privileges.php" class="btn btn-primary">Privileges</a>
             <?php
         }
-        if (!(strpos($page_name, "dashboard") !== false)) {
+        if (!(gw_strpos($page_name, "dashboard") !== false)) {
             ?>
             <a class="btn btn-primary float-right" title="" data-toggle="tooltip" href="<?php echo EPMS_URL; ?>dashboard.php"
                style="margin-bottom: 5px;margin-left: 5px"

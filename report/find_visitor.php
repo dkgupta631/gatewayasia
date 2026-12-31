@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php'); 
 if(!isset($_SESSION['objLogin'])){
 	header("Location: " . WEB_URL . "logout.php");
@@ -47,7 +47,7 @@ if(isset($_GET['mid'])){
               <?php 
 			  $result_floor = mysql_query("SELECT * FROM tbl_add_floor order by fid ASC",$link);
 					while($row_floor = mysql_fetch_array($result_floor)){?>
-              <option <?php if($floor_id == $row_floor['fid']){echo 'selected';}?> value="<?php echo $row_floor['fid'];?>"><?php echo $row_floor['floor_no'];?></option>
+              <option <?php if(gw_eq($floor_id , $row_floor['fid'])){echo 'selected';}?> value="<?php echo $row_floor['fid'];?>"><?php echo $row_floor['floor_no'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -58,7 +58,7 @@ if(isset($_GET['mid'])){
               <?php 
 			  $result_unit = mysql_query("SELECT * FROM tbl_add_unit order by uid ASC",$link);
 					while($row_unit = mysql_fetch_array($result_unit)){?>
-              <option <?php if($unit_id == $row_unit['uid']){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>
+              <option <?php if(gw_eq($unit_id , $row_unit['uid'])){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -69,7 +69,7 @@ if(isset($_GET['mid'])){
               <?php 
 			  $result_month = mysql_query("SELECT * FROM tbl_add_month_setup order by m_id ASC",$link);
 					while($row_month = mysql_fetch_array($result_month)){?>
-              <option <?php if($month_id == $row_month['m_id']){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
+              <option <?php if(gw_eq($month_id , $row_month['m_id'])){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
               <?php } ?>
             </select>
           </div>

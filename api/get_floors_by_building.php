@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("../config.php");
 include("middleware.php");
 
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         ];
     }
 
-    if (count($floors) > 0) {
+    if (gw_count($floors) > 0) {
         echo json_encode($floors);
     } else {
         echo json_encode(["message" => "No floors found for this building."]);

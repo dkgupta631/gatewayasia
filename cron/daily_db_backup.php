@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /**
  * Daily database backup: <database>_<DDMONYYYY>.sql, at most one file per day.
  *

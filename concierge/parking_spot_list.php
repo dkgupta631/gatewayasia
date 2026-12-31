@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -11,10 +11,10 @@ $session = $_SESSION['objLogin'];
  $role_qu = mysql_fetch_array($role_query);
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Concierge Parking Slots'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -41,12 +41,12 @@ if($_SESSION['login_type'] != 5) {
 
 if(isset($_POST['ps_total_parking'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Concierge Parking Slots'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -58,7 +58,7 @@ if(isset($_POST['ps_total_parking'])){
       $res_n_code = mysql_query("SELECT * FROM parking_spots ORDER BY ps_id DESC LIMIT 1",$link);
       $n_code = mysql_fetch_array($res_n_code);
       
-      $year = date('Y');
+      $year = gw_date('Y');
       $max_id = "000001";
       $m_no = 1;
       $max_st = "STEP-";
@@ -68,7 +68,7 @@ if(isset($_POST['ps_total_parking'])){
           $max = $n_code['ps_code'];
           // echo $max;
           // $max_no = substr($max, 9);
-          $max_no = explode('-', $max);
+          $max_no = gw_explode('-', $max);
           if(isset($max_no[1]) && $max_no[1]) {
             $m_no = $max_no[1];
           } else {
@@ -106,18 +106,18 @@ if(isset($_POST['ps_total_parking'])){
       if (mysql_query($sql, $link)) {
     $last_id = mysql_insert_id();    
 
-    $spt_item = count($_POST['parking_type']);
+    $spt_item = gw_count($_POST['parking_type']);
     $parking_type = $_POST['parking_type'];
     $parking_spot = $_POST['parking_spot'];
     $slots_series = $_POST['slots_series'];
     //echo "<pre>"; print_r($_POST);die;
-    for ($i = 0; $i < $spt_item; $i++) {
+    for ($i = 0; gw_rel($i , '<',  $spt_item); $i++) {
         if (!empty($_POST['parking_type'][$i]) && !empty($_POST['parking_spot'][$i]) && !empty($_POST['slots_series'][$i]) ) {
             $prefix = $_POST['slots_series'][$i];
             $num_spots = $_POST['parking_spot'][$i];
             $slot_series_list = [];
 
-            for ($j = 1; $j <= $num_spots; $j++) {
+            for ($j = 1; gw_rel($j , '<=',  $num_spots); $j++) {
                 $slot_series_list[] = $prefix . $j;
             }
 
@@ -137,12 +137,12 @@ if(isset($_POST['ps_total_parking'])){
 mysql_close($link);
 
 redirectTo(WEB_URL . 'concierge/parking_spot_list.php?m=add');} else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Concierge Parking Slots'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo( WEB_URL . "dashboard.php?ad=acd");
           }
@@ -155,7 +155,7 @@ redirectTo(WEB_URL . 'concierge/parking_spot_list.php?m=add');} else{
       if(mysql_query($sql_update, $link)) {
         $last_id = (int)$_POST['hdnSpid'];    
       
-        $spt_item=count($_POST['parking_type']);
+        $spt_item=gw_count($_POST['parking_type']);
         $parking_type=$_POST['parking_type'];
         $parking_spot=$_POST['parking_spot'];
         $slots_series=$_POST['slots_series'];
@@ -167,7 +167,7 @@ redirectTo(WEB_URL . 'concierge/parking_spot_list.php?m=add');} else{
         $sqlyx= "DELETE FROM `parking_spots_typevise` WHERE ps_id = ".$last_id;
         mysql_query($sqlyx,$link);
               
-        for($i=0;$i<$spt_item;$i++) {
+        for($i=0;gw_rel($i, '<', $spt_item);$i++) {
             if($_POST['parking_type'][$i]!='') {  
                 $item_sql = "INSERT INTO `parking_spots_typevise`(ps_id,parking_type,parking_spot,slots_series) VALUES ('".$last_id."','".$_POST['parking_type'][$i]."','".$_POST['parking_spot'][$i]."','".$_POST['slots_series'][$i]."')";
                 // echo $item_sql;die();
@@ -239,7 +239,7 @@ while ($row_cpomplex = mysql_fetch_array($result_complex)) {
     $buildings[] = [
         'bldid' => $row_cpomplex['bldid'],
         'name' => $row_cpomplex['name'],
-        'selected' => ($ps_complex == $row_cpomplex['bldid']) ? 'selected' : ''
+        'selected' => (gw_eq($ps_complex , $row_cpomplex['bldid'])) ? 'selected' : ''
     ];
 }
 ?>
@@ -247,8 +247,8 @@ while ($row_cpomplex = mysql_fetch_array($result_complex)) {
 <select name="ps_complex" id="ps_complex" class="form-control">
     <option value="0">Select Complex</option>
     <?php foreach ($buildings as $building): ?>
-        <option value="<?php echo htmlspecialchars($building['bldid']); ?>" <?php echo htmlspecialchars($building['selected']); ?>>
-            <?php echo htmlspecialchars($building['name']); ?>
+        <option value="<?php echo gw_htmlspecialchars($building['bldid']); ?>" <?php echo gw_htmlspecialchars($building['selected']); ?>>
+            <?php echo gw_htmlspecialchars($building['name']); ?>
         </option>
     <?php endforeach; ?>
 </select>
@@ -352,13 +352,13 @@ while ($row_cpomplex = mysql_fetch_array($result_complex)) {
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Concierge Parking Slots'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -443,10 +443,10 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 ?>
                 <tr>
                     <td><?php echo $sl_no++; ?></td>
-                    <td><?php echo htmlspecialchars($row['complex_name']); ?></td>
-                    <td><?php echo htmlspecialchars($row['parking_type']); ?></td>
-                    <td><?php echo htmlspecialchars($row['slots_series']); ?></td>
-                    <td><?php echo count(json_decode($row['total_slots'], true)); ?></td>
+                    <td><?php echo gw_htmlspecialchars($row['complex_name']); ?></td>
+                    <td><?php echo gw_htmlspecialchars($row['parking_type']); ?></td>
+                    <td><?php echo gw_htmlspecialchars($row['slots_series']); ?></td>
+                    <td><?php echo gw_count(json_decode($row['total_slots'], true)); ?></td>
                     <td>
                         <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL; ?>concierge/parking_spot_list.php?spid=<?php echo $row['ps_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a>
                         <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteType(<?php echo $row['ps_id']; ?>);" href="javascript:;" data-original-title="Delete"><i class="fa fa-trash-o"></i></a>
@@ -506,12 +506,12 @@ foreach ($slot_series as $slot_code) {
         $from_number = (int)$from_matches[2];
         $to_number = (int)$to_matches[2];
 
-        if ($slot_number >= $from_number && $slot_number <= $to_number) {
+        if (gw_rel($slot_number , '>=',  $from_number) && gw_rel($slot_number , '<=',  $to_number)) {
             $status = "Unavailable";
-            $contractid = htmlspecialchars($availability_row['contractid']);
-            $contract_ref_no = htmlspecialchars($availability_row['contreact_ref_no']);
-            $contract_expiry_date = htmlspecialchars($availability_row['contract_check_out']);
-            $is_expired = (strtotime($availability_row['contract_check_out']) < time());
+            $contractid = gw_htmlspecialchars($availability_row['contractid']);
+            $contract_ref_no = gw_htmlspecialchars($availability_row['contreact_ref_no']);
+            $contract_expiry_date = gw_htmlspecialchars($availability_row['contract_check_out']);
+            $is_expired = (gw_strtotime($availability_row['contract_check_out']) < time());
         }
     }
 
@@ -529,7 +529,7 @@ foreach ($slot_series as $slot_code) {
 
     ?>
     <tr style="<?php echo $bg_color; ?>">
-        <td><?php echo htmlspecialchars($slot_code); ?></td>
+        <td><?php echo gw_htmlspecialchars($slot_code); ?></td>
         <td><?php echo $status; ?></td>
         <td><?php echo $contract_ref_no; ?></td>
         <td><?php echo $contract_expiry_date; ?></td>

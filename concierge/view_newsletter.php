@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -6,10 +6,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Newsletter'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['view'] == 1) {      
+    if(gw_num($accs_row['view']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -88,7 +88,7 @@ if(isset($_GET['srh_nl_date']) && $_GET['srh_nl_date']){ } else {
           $result = mysql_query("SELECT a.*, tbl_add_building_info.ownername, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no, tbl_add_unit.unit_owner_type, tbl_add_owner.o_name FROM concierge_newsletter as a LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = a.nl_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_add_owner ON tbl_add_owner.ownid = a.nl_owner WHERE a.nl_id = ".$nl_id);
                 
           if($row = mysql_fetch_array($result)){
-            if($row['unit_owner_type'] == 0) {
+            if(gw_num($row['unit_owner_type']) == 0) {
               $resultdeveloper = mysql_query("SELECT * FROM tbl_add_admin WHERE aid='".$row['ownername']."'");  
               if($rowdev = mysql_fetch_array($resultdeveloper)) {
                 $row['o_name'] = $rowdev['name'];
@@ -112,11 +112,11 @@ if(isset($_GET['srh_nl_date']) && $_GET['srh_nl_date']){ } else {
 
                   <div class="form-group">
                     <label for="srh_nl_date">Priority : 
-                      <?php if($row['nl_priority'] == 1) {
+                      <?php if(gw_num($row['nl_priority']) == 1) {
                         echo 'Low';
-                      } else if($row['nl_priority'] == 2) {
+                      } else if(gw_num($row['nl_priority']) == 2) {
                         echo 'Medium';
-                      } else if($row['nl_priority'] == 3) {
+                      } else if(gw_num($row['nl_priority']) == 3) {
                         echo 'High';
                       } else {
                         echo '-----';
@@ -125,7 +125,7 @@ if(isset($_GET['srh_nl_date']) && $_GET['srh_nl_date']){ } else {
                   </div>
 
                   <div class="form-group">
-                    <label for="srh_nl_date">Date : <?php echo date('d-m-Y', strtotime($row['created_at'])); ?></label>
+                    <label for="srh_nl_date">Date : <?php echo gw_date('d-m-Y', gw_strtotime($row['created_at'])); ?></label>
                   </div>
 
                   <div class="form-group">

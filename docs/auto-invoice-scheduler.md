@@ -18,11 +18,12 @@ desired invoice date must already have a saved schedule.
 
 Install in the site's owning user's crontab (`crontab -e`) or that user's hosting
 control-panel Cron Jobs screen. Do not add it to root's crontab. Use the actual
-PHP CLI binary for this legacy application. It must provide `mysql_connect`;
-unmodified PHP 7/8 cannot run this code. Verify the binary first:
+PHP CLI binary that matches the website (PHP 8.4). It must provide the `mysqli`
+extension; `php_compat.php` builds the old `mysql_*` functions on it. Verify the
+binary first:
 
 ```sh
-/path/to/php -r 'echo PHP_VERSION, " mysql=", function_exists("mysql_connect") ? "yes" : "no", PHP_EOL;'
+/path/to/php -r 'echo PHP_VERSION, " mysqli=", function_exists("mysqli_connect") ? "yes" : "no", PHP_EOL;'
 ```
 
 Use the application's actual directory. The current config records
@@ -48,7 +49,7 @@ a production cron or run the worker on a production database.
 In Windows Task Scheduler, create a task running as your normal application user:
 
 - Trigger: repeat every 5 minutes indefinitely.
-- Program: `C:\wamp\bin\php\php5.6.40\php.exe`
+- Program: `C:\wamp\bin\php\php8.4.15\php.exe` (use `php5.6.40` while WAMP still runs PHP 5.6)
 - Arguments: `"C:\wamp\www\gatewayasia\invoice\auto_and_auto_bill_invoice_cron_job.php"`
 - Start in: `C:\wamp\www\gatewayasia`
 - If the task is already running: **Do not start a new instance**.

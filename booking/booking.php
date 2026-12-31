@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../config.php');
 session_start();
@@ -12,13 +12,13 @@ if(isset($_POST['submit'])){
 	//mysql_query($sqlx,$link);
 	//$image_url = uploadImage();
 	$date = str_replace('/', '-', $_POST['txtcheckin']);
-		$checkin_date = date('Y-m-d', strtotime($date));
+		$checkin_date = gw_date('Y-m-d', gw_strtotime($date));
 		
 		$date1 = str_replace('/', '-', $_POST['txtcheckout']);
-		$checkout_date = date('Y-m-d', strtotime($date1));
+		$checkout_date = gw_date('Y-m-d', gw_strtotime($date1));
 		$bookingstatus="onprocess";
 
-	$sql = "INSERT INTO tbl_booking(renter_id,booking_block_id,block_status,check_in,check_out,price,notes,status,created_by,created_by_type,created_date) values('$_POST[txtRName]','$_GET[id]','$_GET[status]','$checkin_date','$checkout_date','$_POST[txtprice]','$_POST[txtnotes]','$bookingstatus','" . $_SESSION['objLogin']['user_id'] . "','" . $_SESSION['login_type'] . "','" .date("Y-m-d"). "')";
+	$sql = "INSERT INTO tbl_booking(renter_id,booking_block_id,block_status,check_in,check_out,price,notes,status,created_by,created_by_type,created_date) values('$_POST[txtRName]','$_GET[id]','$_GET[status]','$checkin_date','$checkout_date','$_POST[txtprice]','$_POST[txtnotes]','$bookingstatus','" . $_SESSION['objLogin']['user_id'] . "','" . $_SESSION['login_type'] . "','" .gw_date("Y-m-d"). "')";
 	//mysql_query($sql,$link);
 	//mysql_close($link);
 		if(mysql_query($sql,$link)){

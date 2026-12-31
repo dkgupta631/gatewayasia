@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 require_once __DIR__.'/building_subdivision_options.php';
 

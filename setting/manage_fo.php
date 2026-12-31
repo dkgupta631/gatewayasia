@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -9,10 +9,10 @@ $session = $_SESSION['objLogin'];
 $user_id = $session['user_id'];
   
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Front Office'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -26,7 +26,7 @@ if($_SESSION['login_type'] != 5) {
   $fo_complex ='';
   $fo_sub_division ='';
   $fo_unit ='';
-  $fo_from =date('Y-m-d');
+  $fo_from =gw_date('Y-m-d');
   $fo_to ='';
   $status =1;
   $fo_remarks ='';
@@ -42,7 +42,7 @@ if($_SESSION['login_type'] != 5) {
   $res_n_code = mysql_query("SELECT * FROM front_office ORDER BY fo_id DESC LIMIT 1",$link);
   $n_code = mysql_fetch_array($res_n_code);
   
-  $year = date('Y');
+  $year = gw_date('Y');
   $max_id = "000001";
   $max_st = "FO/";
   $max_st = $max_st.$year.'-';
@@ -50,11 +50,11 @@ if($_SESSION['login_type'] != 5) {
       $max = $n_code['fo_code'];
       // echo $max;
       if(($max)) {
-          $max_no = substr($max, 8);
-          $max_y = substr($max, 3);
-          $max_yr = explode('-', $max_y);
+          $max_no = gw_substr($max, 8);
+          $max_y = gw_substr($max, 3);
+          $max_yr = gw_explode('-', $max_y);
 
-          if(isset($max_yr[0]) && $year == $max_yr[0]) {
+          if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
             $increment = (int)$max_no + 1;
             $fo_code = $max_st.sprintf("%06d", $increment);
           } else {
@@ -81,24 +81,24 @@ if(isset($_POST['fo_employee'])){
     }
 
     if(isset($_POST['fo_from']) && $_POST['fo_from']) { 
-      $_POST['fo_from'] = date('Y-m-d', strtotime($_POST['fo_from']));
+      $_POST['fo_from'] = gw_date('Y-m-d', gw_strtotime($_POST['fo_from']));
     } else {
-      $_POST['fo_from'] = date('Y-m-d');
+      $_POST['fo_from'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['fo_to']) && $_POST['fo_to']) { 
-      $_POST['fo_to'] = date('Y-m-d', strtotime($_POST['fo_to']));
+      $_POST['fo_to'] = gw_date('Y-m-d', gw_strtotime($_POST['fo_to']));
     } else {
-      $_POST['fo_to'] = date('Y-m-d');
+      $_POST['fo_to'] = gw_date('Y-m-d');
     }
 
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Front Office'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -114,12 +114,12 @@ if(isset($_POST['fo_employee'])){
       mysql_close($link);
         redirectTo(WEB_URL . 'setting/manage_fo.php?m=add');
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Front Office'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -193,7 +193,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 <?php 
                   $dev_result_page = mysql_query("SELECT * FROM staff WHERE role_id = 11 order by staff_id ASC" );
                     while($row_dev = mysql_fetch_array($dev_result_page)){
-                      if($row_dev['staff_id'] == $fo_employee) {
+                      if(gw_eq($row_dev['staff_id'] , $fo_employee)) {
                         echo '<option selected value="'.$row_dev['staff_id'].'">'.$row_dev['s_name'].'</option>';
                       } else {
                         echo '<option value="'.$row_dev['staff_id'].'">'.$row_dev['s_name'].'</option>';
@@ -209,7 +209,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
                 <option value='0'>---Select Complex---</option>
                 <?php $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where bldid=".$_SESSION['building_id']." order by name asc");
                 while($buildrow = mysql_fetch_array($buildings)){ ?>
-                  <option value="<?= $buildrow['bldid'] ?>" <?= ($fo_complex == $buildrow['bldid']) ? 'selected' : '' ?>><?= $buildrow['name'] ?></option>
+                  <option value="<?= $buildrow['bldid'] ?>" <?= (gw_eq($fo_complex , $buildrow['bldid'])) ? 'selected' : '' ?>><?= $buildrow['name'] ?></option>
                 <?php } ?>
             </select>  
 
@@ -274,7 +274,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
     // if($_SESSION['login_type'] != 5) {
     //   $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Front Office'",$link);
 
@@ -329,11 +329,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                       $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info order by name asc");
                       while($buildrow = mysql_fetch_array($buildings)){
                           $selected = false;
-                          if(!empty($_GET["srh_complex"])&& $_GET["srh_complex"]==$buildrow['bldid']){
+                          if(!empty($_GET["srh_complex"])&& gw_eq($_GET["srh_complex"],$buildrow['bldid'])){
                               $selected=true;
                           }
                           ?>
-                          <option value="<?= $buildrow['bldid'] ?>" <? if($selected){echo "selected";}?>><?= $buildrow['name'] ?></option>
+                          <option value="<?= $buildrow['bldid'] ?>" <?php if($selected){echo "selected";}?>><?= $buildrow['name'] ?></option>
                           <?php
                       }
                       ?>
@@ -346,11 +346,11 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                           $floors_all = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE tbl_building_floor.building_id = '".$_GET["srh_complex"]."'",$link);
                           while($row = mysql_fetch_array($floors_all)){
                               $selected = false;
-                              if(!empty($_GET["srh_section"])&&$_GET["srh_section"]==$row['building_floor_id']){
+                              if(!empty($_GET["srh_section"])&&gw_eq($_GET["srh_section"],$row['building_floor_id'])){
                                   $selected=true;
                               }
                               ?>
-                              <option value="<?= $row['building_floor_id'] ?>" <? if($selected==true){echo "selected";}?>><?= $row['floor_no'] ?></option>
+                              <option value="<?= $row['building_floor_id'] ?>" <?php if($selected==true){echo "selected";}?>><?= $row['floor_no'] ?></option>
                               <?php
                           }
                       }
@@ -364,20 +364,20 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                           $units_all =  mysql_query("SELECT tbl_add_unit.* FROM tbl_add_unit  WHERE tbl_add_unit.building_floor_id = ".$_GET["srh_section"],$link);;
                           while($row = mysql_fetch_array($units_all)){
                               $selected = false;
-                              if(!empty($_GET["srh_unit"])&&$_GET["srh_unit"]==$row['uid']){
+                              if(!empty($_GET["srh_unit"])&&gw_eq($_GET["srh_unit"],$row['uid'])){
                                   $selected=true;
                               }
                               ?>
-                              <option value="<?= $row['uid'] ?>" <? if($selected==true){echo "selected";}?>><?= $row['unit_no'] ?></option>
+                              <option value="<?= $row['uid'] ?>" <?php if($selected==true){echo "selected";}?>><?= $row['unit_no'] ?></option>
                               <?php
                           }
                       }
                       ?>
                   </select>
 
-                    <input type="date" name="srh_from" value="<? if(!empty($_GET["srh_from"])){echo $_GET["srh_from"];}?>" class="gj_srh_from" style="width:14%;">
+                    <input type="date" name="srh_from" value="<?php if(!empty($_GET["srh_from"])){echo $_GET["srh_from"];}?>" class="gj_srh_from" style="width:14%;">
 
-                    <input type="date" name="srh_to" value="<? if(!empty($_GET["srh_to"])){echo $_GET["srh_to"];}?>" class="gj_srh_to" style="width:14%;">
+                    <input type="date" name="srh_to" value="<?php if(!empty($_GET["srh_to"])){echo $_GET["srh_to"];}?>" class="gj_srh_to" style="width:14%;">
 
                   <button type="submit" class="btn btn-success gj_srh_unit_but" style="border-radius:7px;">Submit</button>
                 </form>
@@ -426,16 +426,16 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     }
 
                     if(isset($_GET['srh_from']) && $_GET['srh_from'] && (isset($_GET['srh_to']) && $_GET['srh_to'])){
-                      $s_date = date("Y-m-d", strtotime($_GET['srh_from']));
-                      $e_date = date("Y-m-d", strtotime($_GET['srh_to']));
+                      $s_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_from']));
+                      $e_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_to']));
 
                       $d_qry=" AND front_office.fo_from >='".$s_date."' AND front_office.fo_to <='".$e_date."'";
                     } else if(isset($_GET['srh_from']) && $_GET['srh_from']){
-                      $s_date = date("Y-m-d", strtotime($_GET['srh_from']));
+                      $s_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_from']));
 
                       $d_qry=" AND front_office.fo_from >='".$s_date."' AND front_office.fo_from <='".$s_date."'";
                     } else if(isset($_GET['srh_to']) && $_GET['srh_to']){
-                      $e_date = date("Y-m-d", strtotime($_GET['srh_to']));
+                      $e_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_to']));
 
                       $d_qry=" AND front_office.fo_to >='".$e_date."' AND front_office.fo_to <='".$e_date."'";
                     }
@@ -444,7 +444,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     $role_qu = mysql_fetch_array($role_query);
                     //die(json_encode($user_id));
                     
-                    if($role_qu['role_id'] == 15 || $_SESSION['login_type']==1){
+                    if(gw_num($role_qu['role_id']) == 15 || gw_num($_SESSION['login_type'])==1){
                     $q = " AND front_office.user_id='".$user_id."' ";
                     $result = mysql_query("SELECT front_office.*, staff.s_name as employee,tbl_add_building_info.name as complex, tbl_add_floor.floor_no as sub_division, tbl_add_unit.unit_no as unit FROM front_office LEFT JOIN tbl_add_unit ON front_office.fo_unit=tbl_add_unit.uid LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid=front_office.fo_complex LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id=front_office.fo_sub_division LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id LEFT JOIN staff ON staff.staff_id=front_office.fo_employee WHERE front_office.fo_id IS NOT NULL".$q.$c_qry.$s_qry.$u_qry.$d_qry,$link);
                     }else{
@@ -456,8 +456,8 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     <td><?php echo $row['fo_code']; ?></td>
                     <td><?php echo $row['employee']; ?></td>
                     <td><?php echo $row['unit']; ?></td>
-                    <td><?php echo date('Y-m-d', strtotime($row['fo_from'])); ?></td>
-                    <td><?php echo date('Y-m-d', strtotime($row['fo_to'])); ?></td>
+                    <td><?php echo gw_date('Y-m-d', gw_strtotime($row['fo_from'])); ?></td>
+                    <td><?php echo gw_date('Y-m-d', gw_strtotime($row['fo_to'])); ?></td>
                     <td> 
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>setting/manage_fo.php?spid=<?php echo $row['fo_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> 
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deletefo(<?php echo $row['fo_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>                      

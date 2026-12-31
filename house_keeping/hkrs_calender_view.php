@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 if (!isset($_SESSION['objLogin'])) {
     header("Location: " . WEB_URL . "logout.php");
@@ -49,11 +49,11 @@ if (isset($_GET['a']) && $_GET['a'] == 'ok') {
 
 $form_url = WEB_URL . "house_keeping/hkrs_calender_view.php";
 
-$srt_date = date('Y-m-d');
-$end_date = date('Y-m-d');
+$srt_date = gw_date('Y-m-d');
+$end_date = gw_date('Y-m-d');
 
 if (isset($_GET['srh_hkrs_calender_date']) && $_GET['srh_hkrs_calender_date']) {
-    $srt_date = date('Y-m-d', strtotime($_GET['srh_hkrs_calender_date']));
+    $srt_date = gw_date('Y-m-d', gw_strtotime($_GET['srh_hkrs_calender_date']));
 }
 
 $week_array = array();
@@ -68,8 +68,8 @@ foreach ($period as $day) {
     $end_date = $day->format('Y-m-d');
 }
 
-$prv_date = date('Y-m-d', strtotime('-1 day', strtotime($srt_date)));
-$nxt_date = date('Y-m-d', strtotime('+1 day', strtotime($end_date)));
+$prv_date = gw_date('Y-m-d', gw_strtotime('-1 day', gw_strtotime($srt_date)));
+$nxt_date = gw_date('Y-m-d', gw_strtotime('+1 day', gw_strtotime($end_date)));
 
 $time_array = array(
     '12:00 am' => '12: 00 AM',
@@ -228,13 +228,13 @@ if (isset($_POST['hkrs_sasgn_id'])) {
                         <table class="table hkrs_calender_lists table-bordered table-striped dt-responsive">
                             <?php foreach ($week_array as $wakey => $wavalue) { ?>
                                 <tr>
-                                    <?php if ($srt_date == $value) { ?>
+                                    <?php if (gw_eq($srt_date , $value)) { ?>
                                         <th class="gj_hkrs_cal_hdng gj_hkrs_cal_curdate_th">
-                                            <span><?php echo $wakey; ?>, <?php echo date('d-m-Y', strtotime($wavalue)); ?></span>
+                                            <span><?php echo $wakey; ?>, <?php echo gw_date('d-m-Y', gw_strtotime($wavalue)); ?></span>
                                         </th>
                                     <?php } else { ?>
                                         <th class="gj_hkrs_cal_hdng">
-                                            <span><?php echo $wakey; ?>, <?php echo date('d-m-Y', strtotime($wavalue)); ?></span>
+                                            <span><?php echo $wakey; ?>, <?php echo gw_date('d-m-Y', gw_strtotime($wavalue)); ?></span>
                                         </th>
                                     <?php } ?>
 
@@ -275,16 +275,16 @@ if (isset($_POST['hkrs_sasgn_id'])) {
                                                 <?php
                                             $cal_sts = '<p data-id="' . $row['hkrs_sasgn_id'] . '" 
                       data-day="' . $wakey . '" data-time="' . $rts_val . '" class="gj_aval_clr gj_aval_sec btn btn-primary">Available</p>';
-                                            if($filter_status>0 &&$filter_status!=3){
+                                            if(gw_num($filter_status)>0 &&gw_num($filter_status)!=3){
                                                 $cal_sts="";
                                             }
                                                 $res_time_hkrs = mysql_query("SELECT * FROM hkrs_sassign_time_table WHERE hkrs_sasgn_id =" . $row['hkrs_sasgn_id'] . " AND hkrs_sasgn_from_to='" . $rts_val . "' AND hkrs_sasgn_day='" . $wakey . "'");
                                                 while ($row_time_hkrs = mysql_fetch_array($res_time_hkrs)) {
-                                                    if ($row_time_hkrs['hkrs_sasgn_complete_status'] == 1) {
-                                                        if($filter_status==1||$filter_status==0)
+                                                    if (gw_num($row_time_hkrs['hkrs_sasgn_complete_status']) == 1) {
+                                                        if(gw_num($filter_status)==1||gw_num($filter_status)==0)
                                                         $cal_sts = '<p data-id="' . $row_time_hkrs['hkrs_sasgn_time_id'] . '" class="gj_comp_clr gj_comp_sec btn btn-warning">Complete</p>';
-                                                    }else if($row_time_hkrs['hkrs_sasgn_complete_status'] == 2){
-                                                        if($filter_status==2||$filter_status==0)
+                                                    }else if(gw_num($row_time_hkrs['hkrs_sasgn_complete_status']) == 2){
+                                                        if(gw_num($filter_status)==2||gw_num($filter_status)==0)
                                                         $cal_sts = '<p data-id="' . $row_time_hkrs['hkrs_sasgn_time_id'] . '" class="gj_allot_clr gj_allot_sec btn btn-success">Alloted</p>';
                                                     }
 
@@ -299,7 +299,7 @@ if (isset($_POST['hkrs_sasgn_id'])) {
                                                     }*/ ?>
                                                 <?php } ?>
                                                 <?php
-                                            if (!empty($cal_sts)||$filter_status==0){
+                                            if (!empty($cal_sts)||gw_num($filter_status)==0){
                                                 echo '<td class="gj_hkrs_cal_nor_td">'.$cal_sts.'</td>';
                                             }
                                                 ?>
@@ -380,7 +380,7 @@ if (isset($_POST['hkrs_sasgn_id'])) {
                                 <option value="0"> Select Complex</option>
                                 <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC", $link);
                                 while ($row_cpomplex = mysql_fetch_array($result_complex)) { ?>
-                                    <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if ($hkrs_sasgn_complex == $row_cpomplex['bldid']) {
+                                    <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if (gw_eq($hkrs_sasgn_complex , $row_cpomplex['bldid'])) {
                                         echo 'selected';
                                     } ?> > <?php echo $row_cpomplex['name']; ?> </option>
                                 <?php } ?>

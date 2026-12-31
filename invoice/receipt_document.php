@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* The printed receipt (2026-12-30): loaded and drawn here for view_receipt.php (one receipt) and
  * invoice_receipts.php (every receipt of an invoice), so both always use the same design. */
 require_once __DIR__.'/../contract/grouped_invoice_helpers.php';
@@ -11,18 +11,18 @@ require_once __DIR__.'/receipt_templates.php';
 require_once __DIR__.'/../templates/template_helpers.php';
 
 function receipt_view_escape($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return gw_htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function receipt_view_money($value) {
-    return '$ '.number_format((float)$value, 2);
+    return '$ '.gw_number_format((float)$value, 2);
 }
 
 function receipt_view_amount_words($amount) {
     if (!class_exists('NumberFormatter')) return receipt_view_money($amount).' USD';
 
     $formatter = new NumberFormatter('en_US', NumberFormatter::SPELLOUT);
-    list($dollars, $cents) = explode('.', number_format(abs((float)$amount), 2, '.', ''));
+    list($dollars, $cents) = gw_explode('.', gw_number_format(gw_abs((float)$amount), 2, '.', ''));
     $words = ((float)$amount < 0 ? 'minus ' : '').$formatter->format((int)$dollars);
     $words .= (int)$dollars === 1 ? ' dollar' : ' dollars';
     if ((int)$cents > 0) {
@@ -55,7 +55,7 @@ function gateway_receipt_document($receipt, $scopes, $is_draft_receipt, $link) {
     );
     $receipt_invoice_link = $receipt_invoice_link_result ? mysql_fetch_assoc($receipt_invoice_link_result) : false;
     $receipt_invoice_id = $receipt_invoice_link ? (int)$receipt_invoice_link['invoice_id'] : $header_invoice_id;
-    $parent_result = $receipt_invoice_link_result && $receipt_invoice_id > 0 ? mysql_query(
+    $parent_result = $receipt_invoice_link_result && gw_num($receipt_invoice_id) > 0 ? mysql_query(
         "SELECT $invoice_columns FROM invoice i
          LEFT JOIN tbl_add_unit u ON u.uid=i.invoice_unit
          LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(NULLIF(u.building_id,0),NULLIF(i.invoice_complex,0))
@@ -67,12 +67,12 @@ function gateway_receipt_document($receipt, $scopes, $is_draft_receipt, $link) {
     $has_invoice_tax = false;
     $invoice_items = array();
     $biller = array();
-    $customer_name = trim((string)$receipt['receipt_customer_name']);
-    $unit_no = trim((string)$receipt['unit_no']);
+    $customer_name = gw_trim((string)$receipt['receipt_customer_name']);
+    $unit_no = gw_trim((string)$receipt['unit_no']);
     if ($invoice) {
         $has_invoice_tax = gateway_receipt_invoice_has_tax($invoice);
-        if ($customer_name === '') $customer_name = trim((string)$invoice['invoice_customer_name']);
-        if ($unit_no === '') $unit_no = trim((string)$invoice['unit_no']);
+        if ($customer_name === '') $customer_name = gw_trim((string)$invoice['invoice_customer_name']);
+        if ($unit_no === '') $unit_no = gw_trim((string)$invoice['unit_no']);
 
         $invoice_id = (int)$invoice['invoice_id'];
         $booking = gateway_document_booking($invoice['lead_id'], $invoice['deal_id'], $link);
@@ -82,14 +82,14 @@ function gateway_receipt_document($receipt, $scopes, $is_draft_receipt, $link) {
              ORDER BY invoice_detail_id", $link
         );
         while ($item_result && ($item = mysql_fetch_assoc($item_result))) {
-            $description = trim((string)$item['invoice_item_desc']);
-            if ($description === '') $description = trim((string)$item['invoice_item_type']);
+            $description = gw_trim((string)$item['invoice_item_desc']);
+            if ($description === '') $description = gw_trim((string)$item['invoice_item_type']);
             if ($description !== '') $invoice_items[$description] = $description;
         }
 
         $biller_transaction = !empty($invoice['invoice_sale_type']) ? $invoice['invoice_sale_type'] : (isset($invoice['type']) ? $invoice['type'] : '');
         $biller_unit_id = (int)$invoice['invoice_unit'];
-        if ($biller_unit_id <= 0 && $invoice['gateway_document_developer'] === $receipt['gateway_document_developer']) {
+        if (gw_num($biller_unit_id) <= 0 && $invoice['gateway_document_developer'] === $receipt['gateway_document_developer']) {
             $biller_unit_id = (int)$receipt['receipt_unit'];
         }
         $biller = gateway_document_biller($invoice['invoice_developer'], $biller_unit_id, $biller_transaction,
@@ -107,17 +107,17 @@ function gateway_receipt_document($receipt, $scopes, $is_draft_receipt, $link) {
     // follow the previewed invoice layout; ?preview_receipt=<template> shows that template.
     $stored_template = !$gw_preview_biller && !$gw_preview_layout && isset($receipt['receipt_template']) ? $receipt['receipt_template'] : '';
     if (isset($_GET['preview_receipt']) && is_string($_GET['preview_receipt'])
-        && array_key_exists($_GET['preview_receipt'], gateway_receipt_template_options())) $stored_template = $_GET['preview_receipt'];
+        && gw_array_key_exists($_GET['preview_receipt'], gateway_receipt_template_options())) $stored_template = $_GET['preview_receipt'];
     $receipt_template = gateway_receipt_template_key($invoice_layout, $has_invoice_tax, $stored_template);
     $is_tax_receipt = $receipt_template !== 'non_tax';
     $is_voucher_receipt = $receipt_template === 'voucher';
     $invoice_company_names = gateway_biller_invoice_header_names(isset($biller['invoice_header']) ? $biller['invoice_header'] : '');
     $receipt_company_names = gateway_biller_invoice_header_names(isset($biller['receipt_header']) ? $biller['receipt_header'] : '');
-    $khmer_company_lines = array_unique($invoice_company_names['khmer'] ?: $receipt_company_names['khmer']);
-    $english_company_lines = array_unique($invoice_company_names['english'] ?: $receipt_company_names['english']);
-    $biller_vatin = isset($biller['vat_tin_no']) ? trim($biller['vat_tin_no']) : '';
-    $biller_terms = isset($biller['receipt_terms']) ? trim($biller['receipt_terms']) : '';
-    $biller_footer = isset($biller['receipt_footer']) ? trim($biller['receipt_footer']) : '';
+    $khmer_company_lines = gw_array_unique($invoice_company_names['khmer'] ?: $receipt_company_names['khmer']);
+    $english_company_lines = gw_array_unique($invoice_company_names['english'] ?: $receipt_company_names['english']);
+    $biller_vatin = isset($biller['vat_tin_no']) ? gw_trim($biller['vat_tin_no']) : '';
+    $biller_terms = isset($biller['receipt_terms']) ? gw_trim($biller['receipt_terms']) : '';
+    $biller_footer = isset($biller['receipt_footer']) ? gw_trim($biller['receipt_footer']) : '';
     $header_logo = gateway_biller_document_logo(isset($biller['receipt_header_logo']) ? $biller['receipt_header_logo'] : '');
     if ($header_logo === '') $header_logo = gateway_biller_document_logo(isset($biller['invoice_header_logo']) ? $biller['invoice_header_logo'] : '');
     if ($header_logo === '') $header_logo = gateway_biller_document_logo(isset($biller['logo']) ? $biller['logo'] : '');

@@ -1,4 +1,4 @@
-<?php include('../header.php')?>
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php')?>
 <?php
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -10,10 +10,10 @@ $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id 
 $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Variable Utility Service'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -26,12 +26,12 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_bill_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Variable Utility Service'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -134,7 +134,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
           <tbody>
             <?php
             
-        if($role_qu['role_id'] == 15){   
+        if(gw_num($role_qu['role_id']) == 15){   
             
         $result = mysql_query("SELECT tbl_variable_utility_data.*,tbl_add_unit.*,tbl_utility_master.utility_master_name,tbl_bills.bill_reference_no FROM  tbl_variable_utility_data LEFT JOIN tbl_add_unit ON tbl_variable_utility_data.v_unit_id = tbl_add_unit.uid LEFT JOIN tbl_utility_master ON tbl_variable_utility_data.v_utility_id = tbl_utility_master.utility_master_id LEFT JOIN tbl_bills ON tbl_bills.bill_id = tbl_variable_utility_data.invoice_id where tbl_variable_utility_data.user_id='$user_id'  ORDER BY tbl_variable_utility_data.variable_id DESC",$link);
         }else{

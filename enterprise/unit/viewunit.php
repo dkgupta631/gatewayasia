@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../../php_compat.php'; include('../header.php');
 
 
 if($_GET['id']==null){
@@ -9,8 +9,8 @@ if($_GET['id']==null){
       $result_all_unit_array = mysql_query("SELECT tbl_add_unit.*,tbl_add_unit.status as unitstatus, tbl_add_building_info.*,tbl_add_floor.*,unit_directions.direction,unit_types.unit_type FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN unit_types ON unit_types.unit_type_id = tbl_add_unit.unit_type_id LEFT JOIN unit_directions ON unit_directions.direction_id = tbl_add_unit.direction_id WHERE tbl_add_unit.uid='".$unitid."'",$link);
       $unitsingle=mysql_fetch_object($result_all_unit_array);
     //   print_r($unitsingle);die();
-$pslotno=explode(',',$unitsingle->parking_slotno);
-  $pslottype=explode(',',$unitsingle->parking_type);
+$pslotno=gw_explode(',',$unitsingle->parking_slotno);
+  $pslottype=gw_explode(',',$unitsingle->parking_type);
 
       if($unitsingle->unit_image != ''){
       $image_building = WEB_URL . 'img/upload/' . $unitsingle->unit_image;
@@ -452,11 +452,11 @@ $pslotno=explode(',',$unitsingle->parking_slotno);
 //$pslotno=explode(',',$row['parking_slotno']);
  // $pslottype=explode(',',$row['parking_type']); 
 
-    $count=count($pslotno); 
+    $count=gw_count($pslotno); 
 
-   if($count>=1)
+   if(gw_num($count)>=1)
    {
-    for($i=0;$i<$count;$i++)
+    for($i=0;gw_rel($i, '<', $count);$i++)
     {
 
 
@@ -470,7 +470,7 @@ $pslotno=explode(',',$unitsingle->parking_slotno);
 
       while($slottype = mysql_fetch_array($slot))
       { 
-       if($pslottype[$i]==$slottype['parking_slot_type_id'])
+       if(gw_eq($pslottype[$i],$slottype['parking_slot_type_id']))
             {
               echo $slottype["parking_slot_type"];
             } 
@@ -538,7 +538,7 @@ $pslotno=explode(',',$unitsingle->parking_slotno);
 <?php    $asset = mysql_query("SELECT tbl_asset_type.* FROM tbl_asset_type ORDER BY tbl_asset_type.asset_type_id ASC"); 
 
       while($assettype = mysql_fetch_array($asset)){ 
-        if($row["unitassettype"]==$assettype['asset_type_id'])
+        if(gw_eq($row["unitassettype"],$assettype['asset_type_id']))
           {echo $assettype["asset_type"];} }
                         ?>
                                            </td> 

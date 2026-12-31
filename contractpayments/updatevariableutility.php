@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_employee.php');
@@ -31,10 +31,10 @@ $img_track = '';
 if(isset($_POST['submit'])){
   if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Variable Utility Service'",$link);
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['add'] == 1) {      
+        if(gw_num($accs_row['add']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -57,10 +57,10 @@ if(isset($_POST['submit'])){
 }
 else{
   $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Variable Utility Service'",$link);
-  if($_SESSION['login_type'] != 5) {
+  if(gw_num($_SESSION['login_type']) != 5) {
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['edit'] == 1) {      
+      if(gw_num($accs_row['edit']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -114,7 +114,7 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 }
 
 function formatdatefordb($datevalue){
-  $datearray=explode("/",$datevalue);
+  $datearray=gw_explode("/",$datevalue);
 
   return $datearray[2].'-'.$datearray[1].'-'.$datearray[0];
 }
@@ -153,7 +153,7 @@ function formatdatefordb($datevalue){
             $result_type = mysql_query("SELECT * FROM tbl_add_unit order by uid ASC",$link);
           while($row_type = mysql_fetch_array($result_type)){
           ?>
-              <option <?php if($units==$row_type['uid']){ echo 'selected'; } ?> value="<?php echo $row_type['uid'];?>"><?php echo $row_type['unit_no'];?></option>
+              <option <?php if(gw_eq($units,$row_type['uid'])){ echo 'selected'; } ?> value="<?php echo $row_type['uid'];?>"><?php echo $row_type['unit_no'];?></option>
               <?php }?>
             </select>
           </div>
@@ -170,7 +170,7 @@ function formatdatefordb($datevalue){
           
           while($row_emp = mysql_fetch_array($result_utility)){ ?>
             
-            <option <?php if($utilitys==$row_emp['utility_mastr_id']){ echo 'selected';  } ?> value="<?= $row_emp['utility_mastr_id'] ?>"><?= $row_emp['utility_master_name'] ?></option>
+            <option <?php if(gw_eq($utilitys,$row_emp['utility_mastr_id'])){ echo 'selected';  } ?> value="<?= $row_emp['utility_mastr_id'] ?>"><?= $row_emp['utility_master_name'] ?></option>
 
           <?php }
 

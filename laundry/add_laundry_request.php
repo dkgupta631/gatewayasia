@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -14,7 +14,7 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "laundry/add_laundry_request.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $ldy_req_type = array('1' => 'Guest','2' => 'Resident');
 
@@ -36,7 +36,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 
 $ldy_id='';
 $ldy_code='';
-$ldy_date=date("Y-m-d");
+$ldy_date=gw_date("Y-m-d");
 $ldy_request_type='';
 $ldy_complex='';
 $ldy_subdivision='';
@@ -49,7 +49,7 @@ $ldy_net_amount='';
 $ldy_billable='';
 $ldy_status=1;
 $ldy_remarks='';
-$updated_at=date("Y-m-d");
+$updated_at=gw_date("Y-m-d");
 
 if(isset($_POST['ldy_request_type'])){
     // echo "doing";die();
@@ -57,9 +57,9 @@ if(isset($_POST['ldy_request_type'])){
     // print_r($_FILES);
     // die();
     if(isset($_POST['ldy_date']) && $_POST['ldy_date']) {
-      $_POST['ldy_date'] = date('Y-m-d', strtotime($_POST['ldy_date']));
+      $_POST['ldy_date'] = gw_date('Y-m-d', gw_strtotime($_POST['ldy_date']));
     } else {
-      $_POST['ldy_date'] = date('Y-m-d');
+      $_POST['ldy_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['ldy_request_type']) && $_POST['ldy_request_type']) { } else {
@@ -94,7 +94,7 @@ if(isset($_POST['ldy_request_type'])){
     $res_n_code = mysql_query("SELECT * FROM ldy_manage_table ORDER BY ldy_id DESC LIMIT 1",$link);
     $n_code = mysql_fetch_array($res_n_code);
     
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = "000001";
     $m_no = 1;
     $max_st = "LDYREQ/";
@@ -103,7 +103,7 @@ if(isset($_POST['ldy_request_type'])){
         $max = $n_code['ldy_code'];
         // echo $max;
         // $max_no = substr($max, 9);
-        $max_no = explode('-', $max);
+        $max_no = gw_explode('-', $max);
         if(isset($max_no[1]) && $max_no[1]) {
           $m_no = $max_no[1];
         } else {
@@ -111,9 +111,9 @@ if(isset($_POST['ldy_request_type'])){
         }
 
         if(isset($max_no['0']) && $max_no['0']) {
-          $max_yr = explode('/', $max_no['0']);
+          $max_yr = gw_explode('/', $max_no['0']);
 
-          if(isset($max_yr[1]) && $year == $max_yr[1]) {
+          if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
             $increment = (int)$m_no + 1;
             $ldy_code = $max_st.sprintf("%06d", $increment);
           } else {
@@ -141,7 +141,7 @@ if(isset($_POST['ldy_request_type'])){
             $max = $n_code['ldy_code'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = explode('-', $max);
+                $max_no = gw_explode('-', $max);
                 if(isset($max_no[1]) && $max_no[1]) {
                   $m_no = $max_no[1];
                 } else {
@@ -149,9 +149,9 @@ if(isset($_POST['ldy_request_type'])){
                 }
 
                 if(isset($max_no['0']) && $max_no['0']) {
-                  $max_yr = explode('/', $max_no['0']);
+                  $max_yr = gw_explode('/', $max_no['0']);
 
-                  if(isset($max_yr[1]) && $year == $max_yr[1]) {
+                  if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
                     $increment = (int)$max_rid + 1;
                     $ldy_code = $max_st.sprintf("%06d", $increment);
                   } else {
@@ -173,10 +173,10 @@ if(isset($_POST['ldy_request_type'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Laundry'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -194,7 +194,7 @@ if(isset($_POST['ldy_request_type'])){
             $last_id = mysql_insert_id();    
             // $last_id = 1;    
           
-            $ldy_item=count($_POST['ldy_itm_id']);
+            $ldy_item=gw_count($_POST['ldy_itm_id']);
             $ldy_itm_id=$_POST['ldy_itm_id'];
             $ldy_itm_qty=$_POST['ldy_itm_qty'];
             $ldy_st_id=$_POST['ldy_st_id'];
@@ -205,7 +205,7 @@ if(isset($_POST['ldy_request_type'])){
             // print_r($_POST['invoice_item_type'][0]);
             // die();
                   
-            for($i=0;$i<$ldy_item;$i++) {
+            for($i=0;gw_rel($i, '<', $ldy_item);$i++) {
                 if($ldy_itm_id[$i]!='') {  
                     $item_sql = "INSERT INTO `ldy_item_dets_table`(ldy_id,ldy_itm_id,ldy_itm_qty,ldy_st_id,ldy_unit_price,ldy_total_amount) VALUES ('".$last_id."','".$ldy_itm_id[$i]."','".$ldy_itm_qty[$i]."','".$ldy_st_id[$i]."','".$ldy_unit_price[$i]."','".$ldy_total_amount[$i]."')";
                     // echo $item_sql;die();
@@ -221,10 +221,10 @@ if(isset($_POST['ldy_request_type'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Manage Laundry'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -240,7 +240,7 @@ if(isset($_POST['ldy_request_type'])){
             $last_id = $_POST['ldy_id'];    
             // $last_id = 1;    
           
-            $ldy_item=count($_POST['ldy_itm_id']);
+            $ldy_item=gw_count($_POST['ldy_itm_id']);
             $ldy_itm_id=$_POST['ldy_itm_id'];
             $ldy_itm_qty=$_POST['ldy_itm_qty'];
             $ldy_st_id=$_POST['ldy_st_id'];
@@ -255,7 +255,7 @@ if(isset($_POST['ldy_request_type'])){
             mysql_query($sqlx,$link);
                   
             if($ldy_item) {
-              for($i=0;$i<$ldy_item;$i++) {
+              for($i=0;gw_rel($i, '<', $ldy_item);$i++) {
                   if($ldy_itm_id[$i]!='') {  
                       $item_sql = "INSERT INTO `ldy_item_dets_table`(ldy_id,ldy_itm_id,ldy_itm_qty,ldy_st_id,ldy_unit_price,ldy_total_amount) VALUES ('".$last_id."','".$ldy_itm_id[$i]."','".$ldy_itm_qty[$i]."','".$ldy_st_id[$i]."','".$ldy_unit_price[$i]."','".$ldy_total_amount[$i]."')";
                       // echo $item_sql;die();
@@ -276,11 +276,11 @@ if(isset($_POST['ldy_request_type'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -369,7 +369,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Type</option>
 
                                     <?php foreach ($ldy_req_type as $lrt_key => $lrt_value) {
-                                      if($lrt_key == $ldy_request_type) {
+                                      if(gw_eq($lrt_key , $ldy_request_type)) {
                                         echo '<option selected value="'.$lrt_key.'">'.$lrt_value.'</option>';
                                       } else {
                                         echo '<option value="'.$lrt_key.'">'.$lrt_value.'</option>';
@@ -387,7 +387,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Complex</option>
                                     <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
                                     while($row_cpomplex = mysql_fetch_array($result_complex)) { ?>
-                                        <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if($ldy_complex == $row_cpomplex['bldid']){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
+                                        <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if(gw_eq($ldy_complex , $row_cpomplex['bldid'])){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
                                     <?php } ?>
                                 </select>                  
                               </div>
@@ -467,7 +467,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Bill Type</option>
 
                                     <?php foreach ($ldy_bills as $tbil_key => $tbil_value) {
-                                      if($tbil_key == $ldy_billable) {
+                                      if(gw_eq($tbil_key , $ldy_billable)) {
                                         echo '<option selected value="'.$tbil_key.'">'.$tbil_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tbil_key.'">'.$tbil_value.'</option>';
@@ -539,7 +539,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                             <?php 
                                             $itm_result = mysql_query("SELECT * FROM ldy_items_table",$link);
                                             while($itm_row = mysql_fetch_array($itm_result)){ 
-                                              if($itm_row['ldy_itm_id'] == $res_itms['ldy_itm_id']) { ?>
+                                              if(gw_eq($itm_row['ldy_itm_id'] , $res_itms['ldy_itm_id'])) { ?>
                                                 <option selected value='<?php echo $itm_row['ldy_itm_id']; ?>'><?php echo $itm_row['ldy_itm_name']; ?></option>
                                               <?php } else { ?>
                                                 <option value='<?php echo $itm_row['ldy_itm_id']; ?>'><?php echo $itm_row['ldy_itm_name']; ?></option>              
@@ -559,7 +559,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                             <?php 
                                             $serv_result = mysql_query("SELECT * FROM ldy_service_types_table",$link);
                                             while($serv_row = mysql_fetch_array($serv_result)){ 
-                                              if($serv_row['ldy_st_id'] == $res_itms['ldy_st_id']) { ?>
+                                              if(gw_eq($serv_row['ldy_st_id'] , $res_itms['ldy_st_id'])) { ?>
                                                 <option selected value='<?php echo $serv_row['ldy_st_id']; ?>'><?php echo $serv_row['ldy_service_type']; ?></option>
                                               <?php } else { ?>
                                                 <option value='<?php echo $serv_row['ldy_st_id']; ?>'><?php echo $serv_row['ldy_service_type']; ?></option>              
@@ -607,7 +607,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Status</option>
 
                                     <?php foreach ($ldy_sts as $tsts_key => $tsts_value) {
-                                      if($tsts_key == $ldy_status) {
+                                      if(gw_eq($tsts_key , $ldy_status)) {
                                         echo '<option selected value="'.$tsts_key.'">'.$tsts_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tsts_key.'">'.$tsts_value.'</option>';

@@ -8,10 +8,12 @@ GatewayAsia: a legacy procedural PHP property/apartment management system (contr
 
 ## Runtime constraints
 
-- **PHP 5.6** (`C:\wamp\bin\php\php5.6.40\php.exe`). The code uses the removed `mysql_*` extension (`mysql_connect`, `mysql_query`, `mysql_fetch_array`), so PHP 7/8 cannot run it. Write PHP 5.6-compatible code: no `??`, scalar type hints, return types, `?->`, arrow functions, etc.
+- **PHP 8.4** is the target (`C:\wamp\bin\php\php8.4.15\php.exe`). The same code still runs on PHP 5.6.40, and servers may be switched one at a time, so keep new code valid on both: no `??`, scalar type hints, return types, `?->`, arrow functions, etc.
+- **`php_compat.php`** provides the old `mysql_*` functions on top of `mysqli`, and `gw_*` helpers (`gw_num`, `gw_date`, `gw_round`, `gw_count`, ...) that keep PHP 5.6 results on 8.4. Every PHP file that uses them, including new pages and CLI scripts, must load it on its first line: `<?php require_once __DIR__ . '/../php_compat.php';` (adjust the path). Use the helpers in new code where a value may be null, empty or non-numeric. Always write `<?php`, never `<?`.
 - Syntax-check every PHP file you change (there are no other automated checks):
   ```sh
   /c/wamp/bin/php/php5.6.40/php.exe -l path/to/file.php
+  /c/wamp/bin/php/php8.4.15/php.exe -l path/to/file.php
   ```
 - Save PHP as UTF-8 **without BOM** (`.editorconfig`). A BOM before `<?php` breaks `session_start()`/`header()` on servers with output buffering off.
 

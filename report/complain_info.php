@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 ob_start();
 session_start();
 include("../config.php");
@@ -93,7 +93,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_common.php');
                      <?php 
                       	$result_month = mysql_query("SELECT * FROM tbl_add_year_setup order by y_id ASC",$link);
 					while($row_month = mysql_fetch_array($result_month)){
-              if($row['c_year'] == $row_month['y_id']){
+              if(gw_eq($row['c_year'] , $row_month['y_id'])){
                     echo $row_month['xyear'];
                   
               }

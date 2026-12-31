@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 if($_POST['customertype']!=NULL){
 		if($_POST['customertype']=='5'){

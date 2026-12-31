@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,7 +12,7 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "concierge/add_private_messages.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $pm_mtps = array('1' => 'To Owner','2' => 'To Guest');
 $pm_pty = array('1' => 'Low','2' => 'Medium','3' => 'High');
@@ -41,7 +41,7 @@ $pm_email='';
 $pm_subject='';
 $pm_message='';
 $pm_priority=1;
-$updated_at=date("Y-m-d H:i:s");
+$updated_at=gw_date("Y-m-d H:i:s");
 $owner_email='';
 $unit_owner_type='';
 
@@ -95,10 +95,10 @@ if(isset($_POST['pm_complex'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Private Messages'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -114,7 +114,7 @@ if(isset($_POST['pm_complex'])){
         if($query) {
             $last_id = mysql_insert_id();  
 
-            $pm_atts_item=count($_FILES['pm_attachment']['name']);
+            $pm_atts_item=gw_count($_FILES['pm_attachment']['name']);
             $pm_attachment=$_FILES['pm_attachment'];
             // print_r($_FILES);
             // print_r($_POST['invoice_item_type'][0]);
@@ -122,15 +122,15 @@ if(isset($_POST['pm_complex'])){
 
             $attachs = array();
                   
-            for($i=0;$i<$pm_atts_item;$i++) {
+            for($i=0;gw_rel($i, '<', $pm_atts_item);$i++) {
                 if($_FILES['pm_attachment']['name'][$i]!='') {  
                     $t_img = '';
-                    if((!empty($_FILES["pm_attachment"])) && ($_FILES['pm_attachment']['error'][$i] == 0)) {
+                    if((!empty($_FILES["pm_attachment"])) && (gw_num($_FILES['pm_attachment']['error'][$i]) == 0)) {
                       // print_r($_FILES['pm_attachment']['name'][$i]);die();
                       $filename = basename($_FILES['pm_attachment']['name'][$i]);
-                      $ext = substr($filename, strrpos($filename, '.') + 1);
-                      $temp = explode(".",$_FILES["pm_attachment"]["name"][$i]);
-                      $newfilename = NewGuid() . '.' .end($temp);
+                      $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+                      $temp = gw_explode(".",$_FILES["pm_attachment"]["name"][$i]);
+                      $newfilename = NewGuid() . '.' .gw_end($temp);
                       move_uploaded_file($_FILES["pm_attachment"]["tmp_name"][$i], ROOT_PATH . '/img/upload/pm_atts/' . $newfilename);
                       $t_img = $newfilename;
                     }
@@ -142,7 +142,7 @@ if(isset($_POST['pm_complex'])){
                     $result_itm_qry=mysql_query($item_sql,$link); 
 
                     $file_atc_image = WEB_URL . 'img/upload/pm_atts/' . $t_img;
-                    array_push($attachs, $file_atc_image);
+                    gw_array_push($attachs, $file_atc_image);
                 }  
             }
 
@@ -170,7 +170,7 @@ if(isset($_POST['pm_complex'])){
                 </div>
             </div>';             
 
-            if(isset($_POST['pm_msg_type']) && $_POST['pm_msg_type'] == 2) {
+            if(isset($_POST['pm_msg_type']) && gw_num($_POST['pm_msg_type']) == 2) {
               $headers.= "From: ".$to1." \r\n";
 
               if(mail($to2,$subject,$txt,$headers)) { 
@@ -194,10 +194,10 @@ if(isset($_POST['pm_complex'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Private Messages'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     header("Location: " . WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -210,8 +210,8 @@ if(isset($_POST['pm_complex'])){
         // echo $sqlupdate;die();
         $query= mysql_query($sqlupdate,$link);
         if($query) {
-            $pm_atts_item=count($_FILES['pm_attachment']['name']);
-            $pm_atts_hdn_item=count($_POST['pm_attachment_hdn']);
+            $pm_atts_item=gw_count($_FILES['pm_attachment']['name']);
+            $pm_atts_hdn_item=gw_count($_POST['pm_attachment_hdn']);
             $pm_attachment=$_FILES['pm_attachment'];
             $pm_attachment_hdn=$_POST['pm_attachment_hdn'];
             // print_r($_FILES);
@@ -224,15 +224,15 @@ if(isset($_POST['pm_complex'])){
             $attachs = array();
               
             if($pm_atts_item) {  
-              for($i=0;$i<$pm_atts_item;$i++) {
+              for($i=0;gw_rel($i, '<', $pm_atts_item);$i++) {
                   if($_FILES['pm_attachment']['name'][$i]!='') {  
                       $t_img = '';
-                      if((!empty($_FILES["pm_attachment"])) && ($_FILES['pm_attachment']['error'][$i] == 0)) {
+                      if((!empty($_FILES["pm_attachment"])) && (gw_num($_FILES['pm_attachment']['error'][$i]) == 0)) {
                         // print_r($_FILES['pm_attachment']['name'][$i]);die();
                         $filename = basename($_FILES['pm_attachment']['name'][$i]);
-                        $ext = substr($filename, strrpos($filename, '.') + 1);
-                        $temp = explode(".",$_FILES["pm_attachment"]["name"][$i]);
-                        $newfilename = NewGuid() . '.' .end($temp);
+                        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+                        $temp = gw_explode(".",$_FILES["pm_attachment"]["name"][$i]);
+                        $newfilename = NewGuid() . '.' .gw_end($temp);
                         move_uploaded_file($_FILES["pm_attachment"]["tmp_name"][$i], ROOT_PATH . '/img/upload/pm_atts/' . $newfilename);
                         $t_img = $newfilename;
                       }
@@ -244,13 +244,13 @@ if(isset($_POST['pm_complex'])){
                       $result_itm_qry=mysql_query($item_sql,$link); 
 
                       $file_atc_image = WEB_URL . 'img/upload/pm_atts/' . $t_img;
-                      array_push($attachs, $file_atc_image);
+                      gw_array_push($attachs, $file_atc_image);
                   }  
               }
             }
 
             if($pm_atts_hdn_item) {
-              for($i=0;$i<$pm_atts_hdn_item;$i++) {
+              for($i=0;gw_rel($i, '<', $pm_atts_hdn_item);$i++) {
                   if($_POST['pm_attachment_hdn'][$i]!='') {  
                       $t_img = $_POST['pm_attachment_hdn'][$i];
                       
@@ -262,7 +262,7 @@ if(isset($_POST['pm_complex'])){
                       $result_itm_qry=mysql_query($item_sql,$link); 
 
                       $file_atc_image = WEB_URL . 'img/upload/pm_atts/' . $t_img;
-                      array_push($attachs, $file_atc_image);
+                      gw_array_push($attachs, $file_atc_image);
                   }  
               }
             }
@@ -291,7 +291,7 @@ if(isset($_POST['pm_complex'])){
                 </div>
             </div>';  
 
-            if(isset($_POST['pm_msg_type']) && $_POST['pm_msg_type'] == 2) {
+            if(isset($_POST['pm_msg_type']) && gw_num($_POST['pm_msg_type']) == 2) {
               $headers.= "From: ".$to1." \r\n";
 
               if(mail($to2,$subject,$txt,$headers)) { 
@@ -323,11 +323,11 @@ if(isset($_POST['pm_complex'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -407,7 +407,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                       <option value="0"> Select Complex</option>
                                       <?php $result_complex = mysql_query("SELECT * FROM tbl_add_building_info order by bldid ASC",$link);
                                       while($row_cpomplex = mysql_fetch_array($result_complex)) { ?>
-                                          <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if($pm_complex == $row_cpomplex['bldid']){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
+                                          <option value="<?php echo $row_cpomplex['bldid'] ?>" <?php if(gw_eq($pm_complex , $row_cpomplex['bldid'])){echo 'selected';}?> > <?php echo $row_cpomplex['name']; ?> </option>
                                       <?php } ?>
                                   </select>                  
                                 </div>
@@ -469,7 +469,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                       <option value="0"> Select Type</option>
 
                                       <?php foreach ($pm_mtps as $pmt_key => $pmt_value) {
-                                        if($pmt_key == $pm_msg_type) {
+                                        if(gw_eq($pmt_key , $pm_msg_type)) {
                                           echo '<option selected value="'.$pmt_key.'">'.$pmt_value.'</option>';
                                         } else {
                                           echo '<option value="'.$pmt_key.'">'.$pmt_value.'</option>';
@@ -516,7 +516,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                   <label for="pm_priority">Priority :</label>
                                     <select id="pm_priority" name="pm_priority" class="gj_srh_unit">
                                         <?php foreach ($pm_pty as $pty_key => $pty_value) {
-                                            if($pty_key == $pm_priority) {
+                                            if(gw_eq($pty_key , $pm_priority)) {
                                                 echo '<option value="'.$pty_key.'" selected>'.$pty_value.'</option>';
                                             } else {
                                                 echo '<option value="'.$pty_key.'">'.$pty_value.'</option>';

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 /*
  * Staff access helpers (2026-12-17).
  *
@@ -51,7 +51,7 @@ function gw_staff_owner_developer($link, $staff_id)
 {
     $staff_id = (int)$staff_id;
     $seen = array();
-    for ($i = 0; $i < 8 && $staff_id > 0 && !isset($seen[$staff_id]); $i++) {
+    for ($i = 0; gw_num($i) < 8 && gw_num($staff_id) > 0 && !isset($seen[$staff_id]); $i++) {
         $seen[$staff_id] = true;
         $res = mysql_query("SELECT user_id, asigned_role_id FROM staff WHERE staff_id = " . $staff_id . " LIMIT 1", $link);
         $row = $res ? mysql_fetch_assoc($res) : null;
@@ -69,7 +69,7 @@ function gw_staff_owner_developer($link, $staff_id)
 function gw_is_staff_session()
 {
     if (empty($_SESSION['objLogin']) || !isset($_SESSION['login_type'])) return false;
-    return !in_array((int)$_SESSION['login_type'], array(1, 2, 3, 4, 5), true);
+    return !gw_in_array((int)$_SESSION['login_type'], array(1, 2, 3, 4, 5), true);
 }
 
 /* Developer the current session works for (0 for super admin / unknown). */
@@ -93,7 +93,7 @@ function gw_crm_user_id($link)
     $uid = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
     if (gw_is_staff_session()) {
         $dev = gw_staff_owner_developer($link, $uid);
-        if ($dev > 0) $uid = $dev;
+        if (gw_num($dev) > 0) $uid = $dev;
     }
     $cache = $uid;
     return $cache;
@@ -110,22 +110,22 @@ function gw_staff_building_scope($column)
     global $link;
     static $developer_id = null, $building_ids = array();
     $building_id = isset($_SESSION['building_id']) ? (int)$_SESSION['building_id'] : 0;
-    if ($building_id > 0) return $column . '=' . $building_id;
+    if (gw_num($building_id) > 0) return $column . '=' . $building_id;
     if ($developer_id === null) {
         $uid = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
-        $developer_id = $uid > 0 ? (int)gw_staff_owner_developer($link, $uid) : 0;
-        if ($developer_id > 0) {
+        $developer_id = gw_num($uid) > 0 ? (int)gw_staff_owner_developer($link, $uid) : 0;
+        if (gw_num($developer_id) > 0) {
             // Same complexes as the developer's own login (login.php: dev_properties PMS_DEV<dev>_<bldid>).
             $res = mysql_query("SELECT property_code FROM dev_properties WHERE developer_id = " . $developer_id, $link);
             while ($res && ($r = mysql_fetch_assoc($res))) {
                 if (preg_match('/^PMS_DEV' . $developer_id . '_([0-9]+)$/', (string)$r['property_code'], $m)) $building_ids[] = (int)$m[1];
             }
-            $building_ids = array_values(array_unique(array_filter($building_ids)));
+            $building_ids = gw_array_values(gw_array_unique(gw_array_filter($building_ids)));
         }
     }
-    if ($developer_id <= 0) return '1=1';
+    if (gw_num($developer_id) <= 0) return '1=1';
     return $building_ids
-        ? $column . ' IN (' . implode(',', $building_ids) . ')'
+        ? $column . ' IN (' . gw_implode(',', $building_ids) . ')'
         : $column . ' IN (SELECT bldid FROM tbl_add_building_info WHERE ownername=' . $developer_id . ')';
 }
 
@@ -134,19 +134,19 @@ function gw_developer_staff_ids($link, $developer_id)
 {
     $developer_id = (int)$developer_id;
     $ids = array();
-    if ($developer_id <= 0) return $ids;
+    if (gw_num($developer_id) <= 0) return $ids;
     $res = mysql_query("SELECT staff_id FROM staff WHERE user_id = " . $developer_id . " AND asigned_role_id = 1", $link);
     $frontier = array();
     while ($res && ($r = mysql_fetch_assoc($res))) { $ids[(int)$r['staff_id']] = true; $frontier[] = (int)$r['staff_id']; }
-    for ($depth = 0; $depth < 6 && $frontier; $depth++) {
-        $res = mysql_query("SELECT staff_id FROM staff WHERE asigned_role_id NOT IN (1,5) AND user_id IN (" . implode(',', $frontier) . ")", $link);
+    for ($depth = 0; gw_num($depth) < 6 && $frontier; $depth++) {
+        $res = mysql_query("SELECT staff_id FROM staff WHERE asigned_role_id NOT IN (1,5) AND user_id IN (" . gw_implode(',', $frontier) . ")", $link);
         $frontier = array();
         while ($res && ($r = mysql_fetch_assoc($res))) {
             $sid = (int)$r['staff_id'];
             if (!isset($ids[$sid])) { $ids[$sid] = true; $frontier[] = $sid; }
         }
     }
-    return array_keys($ids);
+    return gw_array_keys($ids);
 }
 
 /* Modules a developer may hand out to their staff, in sidebar order.
@@ -157,7 +157,7 @@ function gw_staff_available_modules($link, $developer_id)
     $owned = array();
     if ((int)$developer_id > 0) {
         $res = mysql_query("SELECT DISTINCT module_name FROM developer_assign_modules WHERE user_id = " . (int)$developer_id, $link);
-        while ($res && ($r = mysql_fetch_assoc($res))) $owned[trim($r['module_name'])] = true;
+        while ($res && ($r = mysql_fetch_assoc($res))) $owned[gw_trim($r['module_name'])] = true;
     }
     $out = array();
     foreach ($catalog as $key => $meta) {
@@ -174,7 +174,7 @@ function gw_staff_assigned_modules($link, $staff_id)
     $list = array();
     $res = mysql_query("SELECT module_name FROM staff_assign_modules WHERE user_id = " . (int)$staff_id, $link);
     while ($res && ($r = mysql_fetch_assoc($res))) $list[] = $r['module_name'];
-    return array_values(array_unique($list));
+    return gw_array_values(gw_array_unique($list));
 }
 
 }

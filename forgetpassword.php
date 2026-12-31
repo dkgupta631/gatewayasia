@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include("config.php");
 if(!isset($_SESSION['objLogin'])){
 	header("Location: " . WEB_URL . "logout.php");
@@ -36,7 +36,7 @@ if(isset($_POST['username']) && $_POST['username'] != ''){
 		//now send and email to user
 		$result_s_arr = mysql_query("Select * from tbl_add_admin",$link);
 		if($row_arr = mysql_fetch_array($result_s_arr)){
-			$to = trim($_POST['username']);
+			$to = gw_trim($_POST['username']);
 			$subject = $row_arr['email'] . ' User Login Details';
 			$headers = "From: " . strip_tags($row_arr['email']) . "\r\n";
 			$headers .= "Reply-To: ". strip_tags($row_arr['email']) . "\r\n";
@@ -58,7 +58,7 @@ if(isset($_POST['username']) && $_POST['username'] != ''){
 }
 function make_safe($variable) 
 {
-   $variable = strip_tags(mysql_real_escape_string(trim($variable)));
+   $variable = strip_tags(mysql_real_escape_string(gw_trim($variable)));
    return $variable; 
 }
 ?>

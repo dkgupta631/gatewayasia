@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Tenancy Agreement – fill-in page (same flow as the Tenancy Form and House Rental Agreement). */
 require_once __DIR__ . '/tenancy_agreement_document.php';
 define('TA_TYPE', 'tenancy_agreement');
@@ -10,7 +10,7 @@ if (isset($_POST['tf_ajax'])) {
     if (!isset($_SESSION['objLogin'])) { echo json_encode(array('ok' => false, 'error' => 'Your session has expired. Please log in again.')); exit; }
     $ctx = cd_load_context(isset($_POST['checklist_id']) ? $_POST['checklist_id'] : 0, TA_TYPE, $link);
     if (!$ctx) { echo json_encode(array('ok' => false, 'error' => 'Booking not found.')); exit; }
-    $data = array_merge(ta_defaults($ctx), $ctx['saved']);
+    $data = gw_array_merge(ta_defaults($ctx), $ctx['saved']);
     $res = cd_save($ctx, $data, ta_text_fields(), ta_upload_fields(), 'unit_no', $link);
     $out = array('ok' => $res['ok'], 'files' => array());
     if ($res['ok']) $out['id'] = $res['id'];
@@ -24,7 +24,7 @@ if (!isset($_SESSION['objLogin'])) { header('Location: ' . WEB_URL . 'logout.php
 $checklist_id = isset($_GET['checklist_id']) ? (int)$_GET['checklist_id'] : 0;
 $ctx = cd_load_context($checklist_id, TA_TYPE, $link);
 if (!$ctx) { echo '<section class="content"><div class="alert alert-danger">Booking not found.</div></section>'; include('../footer.php'); exit; }
-$form = array_merge(ta_defaults($ctx), $ctx['saved']);
+$form = gw_array_merge(ta_defaults($ctx), $ctx['saved']);
 $storage = cd_table_ready($link);
 
 function tai($form, $key, $label, $opts = array()) {

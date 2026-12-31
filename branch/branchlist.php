@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_branch_list.php');
 if(!isset($_SESSION['objLogin']) && $_SESSION['login_type'] == "5"){
@@ -10,7 +10,7 @@ if(!isset($_SESSION['objLogin']) && $_SESSION['login_type'] == "5"){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+ if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
 		$sqlx= "DELETE FROM `tblbranch` WHERE branch_id = ".$_GET['id'];
 		mysql_query($sqlx,$link); 
 		$delinfo = 'block';

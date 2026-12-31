@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -14,12 +14,12 @@ if (empty($_SESSION['objLogin'])) {
 
 $invoiceId = isset($_POST['invoice_id']) ? (int)$_POST['invoice_id'] : 0;
 $items = isset($_POST['items']) ? json_decode($_POST['items'], true) : null;
-if ($invoiceId <= 0 || !is_array($items)) {
+if (gw_num($invoiceId) <= 0 || !is_array($items)) {
     http_response_code(400);
     echo json_encode(array('success' => false, 'message' => 'Invalid invoice split data.'));
     exit;
 }
-if (count($items) < 1 || count($items) > 500) {
+if (gw_count($items) < 1 || gw_count($items) > 500) {
     http_response_code(400);
     echo json_encode(array('success' => false, 'message' => 'Add at least one split line item.'));
     exit;
@@ -34,29 +34,29 @@ if (!$invoiceResult || mysql_num_rows($invoiceResult) === 0) {
 $cleanItems = array();
 $legacyItems = array();
 foreach ($items as $index => $item) {
-    $unit = isset($item['unit_no']) ? trim((string)$item['unit_no']) : '';
-    $name = isset($item['item_name']) ? trim((string)$item['item_name']) : '';
-    $quantity = isset($item['quantity']) ? round((float)$item['quantity'], 2) : 0;
-    $rate = isset($item['unit_rate']) ? round((float)$item['unit_rate'], 2) : -1;
-    if ($unit === '' || $name === '' || $quantity <= 0 || $rate < 0) {
+    $unit = isset($item['unit_no']) ? gw_trim((string)$item['unit_no']) : '';
+    $name = isset($item['item_name']) ? gw_trim((string)$item['item_name']) : '';
+    $quantity = isset($item['quantity']) ? gw_round((float)$item['quantity'], 2) : 0;
+    $rate = isset($item['unit_rate']) ? gw_round((float)$item['unit_rate'], 2) : -1;
+    if ($unit === '' || $name === '' || gw_num($quantity) <= 0 || gw_num($rate) < 0) {
         http_response_code(400);
-        echo json_encode(array('success' => false, 'message' => 'Complete the unit, item, quantity and unit rate on line '.($index + 1).'.'));
+        echo json_encode(array('success' => false, 'message' => 'Complete the unit, item, quantity and unit rate on line '.(gw_num($index) + 1).'.'));
         exit;
     }
     $cleanItem = array(
         'unit' => mysql_real_escape_string($unit, $link),
         'name' => mysql_real_escape_string($name, $link),
-        'quantity' => number_format($quantity, 2, '.', ''),
-        'rate' => number_format($rate, 2, '.', ''),
-        'total' => number_format(round($quantity * $rate, 2), 2, '.', '')
+        'quantity' => gw_number_format($quantity, 2, '.', ''),
+        'rate' => gw_number_format($rate, 2, '.', ''),
+        'total' => gw_number_format(gw_round(gw_num($quantity) * gw_num($rate), 2), 2, '.', '')
     );
     $cleanItems[] = $cleanItem;
     $legacyItems[] = array(
         'unit' => $unit,
         'item' => $name,
         'quantity' => $quantity,
-        'rate_cents' => (int)round($rate * 100),
-        'total_cents' => (int)round($quantity * $rate * 100)
+        'rate_cents' => (int)gw_round(gw_num($rate) * 100),
+        'total_cents' => (int)gw_round(gw_num($quantity) * gw_num($rate) * 100)
     );
 }
 

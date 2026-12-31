@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include("status.php");
 include("../config.php");
 header("Access-Control-Allow-Origin: *");
@@ -19,7 +19,7 @@ if(empty($id)){
  }
  
     $his_ststs = ['confirmed', 'reserved'];
-    $his_ststs = implode("','", $his_ststs);
+    $his_ststs = gw_implode("','", $his_ststs);
  
  if($id){
      
@@ -39,7 +39,7 @@ if(empty($id)){
     $result_invids = mysql_query("SELECT a.* FROM invoice as a WHERE a.lead_id=".$lead_id);
     $row_invids = mysql_fetch_array($result_invids);
     if($row_invids) {
-        $result_biller = mysql_query("SELECT * from biller_profiles where biller_profile_id = '" . (int) $row_invids[invoice_developer]. "'",$link);
+        $result_biller = mysql_query("SELECT * from biller_profiles where biller_profile_id = '" . (int) $row_invids['invoice_developer']. "'",$link);
         $rows_biller = mysql_fetch_array($result_biller);
         if($rows_biller) {
             $rows_biller = $rows_biller;

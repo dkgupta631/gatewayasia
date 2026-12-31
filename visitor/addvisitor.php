@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_visitor.php');
 
@@ -27,7 +27,7 @@ if (isset($_GET['id']) && $_GET['id'] != '') {
     $result = mysql_query("SELECT * FROM tbl_visitor WHERE vid = '" . (int)$_GET['id'] . "'", $link);
     if ($row = mysql_fetch_array($result)) {
         
-        $issue_date = date('d/m/Y', strtotime($row['issue_date']));
+        $issue_date = gw_date('d/m/Y', gw_strtotime($row['issue_date']));
         $name = $row['name'];
         $mobile = $row['mobile'];
         $address = $row['address'];
@@ -59,7 +59,7 @@ if (isset($_GET['id']) && $_GET['id'] != '') {
         }
         // visitor_type is now the visitor's citizenship category.  Existing
         // purpose values are left in the database and default to citizen when edited.
-        if (!in_array($visitor_type, array('foreigner', 'cambodian_citizen'))) {
+        if (!gw_in_array($visitor_type, array('foreigner', 'cambodian_citizen'))) {
             $visitor_type = 'cambodian_citizen';
         }
         $hdnid = $_GET['id']; 
@@ -82,7 +82,7 @@ if (isset($_POST['txtName'])) {
         }
     }
 
-    $submitted_pass_no = trim($_POST['pass_no']);
+    $submitted_pass_no = gw_trim($_POST['pass_no']);
     $pass_no_sql = mysql_real_escape_string($submitted_pass_no, $link);
     $duplicate_pass_sql = "SELECT vid FROM tbl_visitor WHERE pass_no = '$pass_no_sql'";
     if ($hdnid != '0') {
@@ -91,7 +91,7 @@ if (isset($_POST['txtName'])) {
     $duplicate_pass_result = mysql_query($duplicate_pass_sql, $link);
     if ($submitted_pass_no === '' || ($duplicate_pass_result && mysql_num_rows($duplicate_pass_result) > 0)) {
         $error = $submitted_pass_no === '' ? 'Pass No is required.' : 'Pass No already exists. Please use a unique Pass No.';
-        redirectTo($form_url . (strpos($form_url, '?') === false ? '?' : '&') . 'error=' . urlencode($error));
+        redirectTo($form_url . (gw_strpos($form_url, '?') === false ? '?' : '&') . 'error=' . urlencode($error));
         die();
     }
 
@@ -100,13 +100,13 @@ if (isset($_POST['txtName'])) {
     $add_vis_photo = handleFileUpload('vis_photo', $vis_photo);
     $add_id_photo = handleFileUpload('id_photo', $id_photo);
 
-    $month = date('m');
-    $year = date('Y');
+    $month = gw_date('m');
+    $year = gw_date('Y');
 
-    $issue_date = date('Y-m-d', strtotime($_POST['txtIssueDate']));
+    $issue_date = gw_date('Y-m-d', gw_strtotime($_POST['txtIssueDate']));
 
-    $inactdate = !empty($_POST['txtActInDate']) ? "'" . date('Y-m-d', strtotime($_POST['txtActInDate'])) . "'" : "NULL";
-    $outactdate = !empty($_POST['txtActOutDate']) ? "'" . date('Y-m-d', strtotime($_POST['txtActOutDate'])) . "'" : "NULL";
+    $inactdate = !empty($_POST['txtActInDate']) ? "'" . gw_date('Y-m-d', gw_strtotime($_POST['txtActInDate'])) . "'" : "NULL";
+    $outactdate = !empty($_POST['txtActOutDate']) ? "'" . gw_date('Y-m-d', gw_strtotime($_POST['txtActOutDate'])) . "'" : "NULL";
 
     $inacttime = !empty($_POST['txtActInTime']) ? "'" . $_POST['txtActInTime'] . "'" : "NULL";
     $outacttime = !empty($_POST['txtActOuttime']) ? "'" . $_POST['txtActOuttime'] . "'" : "NULL";
@@ -140,11 +140,11 @@ if (isset($_POST['txtName'])) {
         //echo $sql; die;
         $query = mysql_query($sql, $link);
 
-        if ($add_vis_photo != $vis_photo && $add_vis_photo != '') {
+        if (!gw_eq($add_vis_photo , $vis_photo) && $add_vis_photo != '') {
             $sqlupdate_1 = "UPDATE tbl_visitor SET vis_photo = '$add_vis_photo' WHERE vid = '$hdnid'";
             mysql_query($sqlupdate_1, $link);
         }
-        if ($add_id_photo != $id_photo && $add_id_photo != '') {
+        if (!gw_eq($add_id_photo , $id_photo) && $add_id_photo != '') {
             $sqlupdate_2 = "UPDATE tbl_visitor SET id_photo = '$add_id_photo' WHERE vid = '$hdnid'";
             mysql_query($sqlupdate_2, $link);
         }
@@ -155,7 +155,7 @@ if (isset($_POST['txtName'])) {
     if ($query) {
         redirectTo($redirect_url);
     } else {
-        redirectTo($form_url . (strpos($form_url, '?') === false ? '?' : '&') . 'error=' . urlencode('Unable to save the visitor. Please try again.'));
+        redirectTo($form_url . (gw_strpos($form_url, '?') === false ? '?' : '&') . 'error=' . urlencode('Unable to save the visitor. Please try again.'));
     }
     die();
 }
@@ -166,7 +166,7 @@ function handleFileUpload($fieldName, $existingFile) {
     if (isset($_FILES[$fieldName]) && $_FILES[$fieldName]['name'] != '') {
         $filename = basename($_FILES[$fieldName]['name']);
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif'])) {
+        if (gw_in_array($ext, ['jpg', 'jpeg', 'png', 'gif'])) {
             $newfilename = NewGuid() . '.' . $ext;
             move_uploaded_file($_FILES[$fieldName]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
@@ -320,14 +320,14 @@ if (!empty($outdate) && !empty($outtime)) {
   
 }
 
-if (!empty($outactdate) && !empty($outacttime) && strtotime("$outactdate $outacttime") !== false) {
+if (!empty($outactdate) && !empty($outacttime) && gw_strtotime("$outactdate $outacttime") !== false) {
     
     $actual_checkout_time = new DateTime("$outactdate $outacttime");
 } else {
     $actual_checkout_time = null; 
 }
 $extended_hours = '';
-if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout_time) {
+if ($actual_checkout_time && $checkout_time && gw_rel($actual_checkout_time , '>',  $checkout_time)) {
     $interval = $actual_checkout_time->diff($checkout_time);
     $extended_hours = "Extended Hours: " . $interval->format('%h hours %i minutes');
 }
@@ -388,7 +388,7 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
       <form onSubmit="return validateMe();" action="<?php echo $form_url; ?>" method="post" enctype="multipart/form-data">
         <div class="box-body custom-box-body">
             <?php if (isset($_GET['error']) && $_GET['error'] != '') { ?>
-              <div class="alert alert-danger"><?php echo htmlspecialchars($_GET['error'], ENT_QUOTES, 'UTF-8'); ?></div>
+              <div class="alert alert-danger"><?php echo gw_htmlspecialchars($_GET['error'], ENT_QUOTES, 'UTF-8'); ?></div>
             <?php } ?>
             
             <div class="row custom-row">
@@ -402,7 +402,7 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
                   $result_Deals = mysql_query("SELECT * FROM tbl_call_checklist WHERE user_id = '$user_id' ORDER BY call_checklist_id DESC", $link);
 
                   while ($row_Deals = mysql_fetch_array($result_Deals)) { ?>
-                    <option value="<?php echo $row_Deals['call_checklist_id'];?>" <?php if ($owner_id == $row_Deals['call_checklist_id']) { echo 'selected'; } ?>><?php echo $row_Deals['checklist_name'];?>_<?php echo $row_Deals['call_checklist_id'];?></option>
+                    <option value="<?php echo $row_Deals['call_checklist_id'];?>" <?php if (gw_eq($owner_id , $row_Deals['call_checklist_id'])) { echo 'selected'; } ?>><?php echo $row_Deals['checklist_name'];?>_<?php echo $row_Deals['call_checklist_id'];?></option>
                   <?php } ?>
                 </select>
               </div>
@@ -419,12 +419,12 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
         
 
         $result_complex = mysql_query("SELECT b.bldid, b.name FROM tbl_add_building_info AS b 
-                                       WHERE b.bldid IN (" . implode(',', array_unique($building_ids)) . ") 
+                                       WHERE b.bldid IN (" . gw_implode(',', gw_array_unique($building_ids)) . ") 
                                        ORDER BY b.bldid ASC", $link);
         
 
         while ($row_complex = mysql_fetch_array($result_complex)) { ?>
-            <option <?php if ($complex == $row_complex['bldid']) { echo 'selected'; } ?> value="<?php echo $row_complex['bldid']; ?>">
+            <option <?php if (gw_eq($complex , $row_complex['bldid'])) { echo 'selected'; } ?> value="<?php echo $row_complex['bldid']; ?>">
                 <?php echo $row_complex['name']; ?>
             </option>
         <?php }
@@ -443,7 +443,7 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
                   if ($complexid != '') {
                       $result_floor = mysql_query("SELECT tbl_building_floor.*, tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id WHERE  tbl_building_floor.building_id = '".$complexid."' order by tbl_building_floor.building_floor_id ASC", $link);
                       while ($row_floor = mysql_fetch_array($result_floor)) { ?>
-                        <option value="<?php echo $row_floor['building_floor_id'];?>" <?php if ($floor_id == $row_floor['building_floor_id']) { echo 'selected'; } ?>><?php echo $row_floor['floor_no'];?></option>
+                        <option value="<?php echo $row_floor['building_floor_id'];?>" <?php if (gw_eq($floor_id , $row_floor['building_floor_id'])) { echo 'selected'; } ?>><?php echo $row_floor['floor_no'];?></option>
                       <?php }
                   } ?>
                 </select>
@@ -458,7 +458,7 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
                   if ($floor_id != '') {
                       $result_unit = mysql_query("SELECT * FROM tbl_add_unit WHERE building_floor_id='$floor_id' order by uid ASC", $link);
                       while ($row_unit = mysql_fetch_array($result_unit)) { ?>
-                        <option value="<?php echo $row_unit['uid'];?>" <?php if ($unit_id == $row_unit['uid']) { echo 'selected'; } ?>><?php echo $row_unit['unit_no'];?></option>
+                        <option value="<?php echo $row_unit['uid'];?>" <?php if (gw_eq($unit_id , $row_unit['uid'])) { echo 'selected'; } ?>><?php echo $row_unit['unit_no'];?></option>
                       <?php }
                   } ?>
                 </select>
@@ -475,9 +475,9 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
         <?php $visitor_types = array('foreigner' => 'Foreigner', 'cambodian_citizen' => 'Cambodian Citizen'); ?>
             <label for="visitor_type">Visitor Type <span style="color:red;">*</span> :</label>
             <select name="visitor_type" id="visitor_type" class="form-control" required>
-        <?php if(count($visitor_types) > 0): ?>
+        <?php if(gw_count($visitor_types) > 0): ?>
           <?php foreach($visitor_types as $type => $type_label): ?>
-            <option value="<?= $type ?>" <?php if($visitor_type == $type) echo 'selected'; ?>><?= $type_label ?></option>
+            <option value="<?= $type ?>" <?php if(gw_eq($visitor_type , $type)) echo 'selected'; ?>><?= $type_label ?></option>
           <?php endforeach; ?>
         <?php endif; ?>
       </select>
@@ -486,13 +486,13 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
                  <div class="col-lg-4">
                     <div class="form-group vip">
             <label for="txtInDate">Check-in Date <span style="color:red;">*</span> :</label>
-            <input class="form-control" type="date" name="txtInDate" value="<?php  echo $indate;?>" id="txtInDate" min="<?php echo date('Y-m-d'); ?>" required />
+            <input class="form-control" type="date" name="txtInDate" value="<?php  echo $indate;?>" id="txtInDate" min="<?php echo gw_date('Y-m-d'); ?>" required />
           </div>
                 </div>
                          <div class="col-lg-4">
                      <div class="form-group vip">
             <label for="txtOutDate">Check-out Date <span style="color:red;">*</span> :</label>
-            <input class="form-control" type="date" name="txtOutDate" value="<?php echo $outdate;?>" id="txtOutDate" min="<?php echo date('Y-m-d'); ?>" required />
+            <input class="form-control" type="date" name="txtOutDate" value="<?php echo $outdate;?>" id="txtOutDate" min="<?php echo gw_date('Y-m-d'); ?>" required />
           </div>
                 </div>
                  
@@ -540,7 +540,7 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
     <div class="form-group vip">
         <label for="txtFloor">Actual Check-in Date :</label>
         <input class="form-control" type="date" name="txtActInDate" 
-           value="<?php echo !empty($inactdate) ? date('Y-m-d', strtotime($inactdate)) : ''; ?>" 
+           value="<?php echo !empty($inactdate) ? gw_date('Y-m-d', gw_strtotime($inactdate)) : ''; ?>" 
            id="txtActInDate" />
     </div>
 </div>
@@ -548,7 +548,7 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
     <div class="form-group vip">
         <label for="txtFloor">Actual Check-out Date :</label>
         <input class="form-control" type="date" name="txtActOutDate" 
-           value="<?php echo !empty($outactdate) ? date('Y-m-d', strtotime($outactdate)) : ''; ?>" 
+           value="<?php echo !empty($outactdate) ? gw_date('Y-m-d', gw_strtotime($outactdate)) : ''; ?>" 
            id="txtActOutDate" />
     </div>
 </div>
@@ -624,9 +624,9 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
         <?php $closed_array = array('no','yes'); ?>
         <label for="pass_no">Closed :</label>
         <select name="closed" class="form-control">
-          <?php if(count($closed_array) > 0): ?>
+          <?php if(gw_count($closed_array) > 0): ?>
             <?php foreach($closed_array as $close): ?>
-              <option value="<?= $close ?>" <?php if($closed == $close) echo 'selected'; ?>><?= ucwords($close) ?></option>
+              <option value="<?= $close ?>" <?php if(gw_eq($closed , $close)) echo 'selected'; ?>><?= ucwords($close) ?></option>
             <?php endforeach; ?>
           <?php endif; ?>
         </select>
@@ -637,9 +637,9 @@ if ($actual_checkout_time && $checkout_time && $actual_checkout_time > $checkout
         <?php $pass_ret_array = array('1' => 'Yes','2' => 'No'); ?>
         <label for="pass_return">Pass Return :</label>
         <select name="pass_return" id="pass_return" class="form-control">
-          <?php if(count($pass_ret_array) > 0): ?>
+          <?php if(gw_count($pass_ret_array) > 0): ?>
             <?php foreach($pass_ret_array as $pr => $pass_ret): ?>
-              <option value="<?= $pr ?>" <?php if($pass_return == $pr) echo 'selected'; ?>><?= $pass_ret ?></option>
+              <option value="<?= $pr ?>" <?php if(gw_eq($pass_return , $pr)) echo 'selected'; ?>><?= $pass_ret ?></option>
             <?php endforeach; ?>
           <?php endif; ?>
         </select>

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -28,7 +28,7 @@ $revenue_no = '';
 $res_n_code = mysql_query("SELECT * FROM other_revenues ORDER BY revenue_id DESC LIMIT 1",$link);
 $n_code = mysql_fetch_array($res_n_code);
 
-$year = date('Y');
+$year = gw_date('Y');
 $max_id = "000001";
 $max_st = "OREV/";
 $max_st = $max_st.$year.'-';
@@ -36,11 +36,11 @@ if($n_code) {
     $max = $n_code['revenue_no'];
     // echo $max;
     if(($max)) {
-        $max_no = substr($max, 10);
-        $max_y = substr($max, 5);
-        $max_yr = explode('-', $max_y);
+        $max_no = gw_substr($max, 10);
+        $max_y = gw_substr($max, 5);
+        $max_yr = gw_explode('-', $max_y);
 
-        if(isset($max_yr[0]) && $year == $max_yr[0]) {
+        if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
           $increment = (int)$max_no + 1;
           $revenue_no = $max_st.sprintf("%06d", $increment);
         } else {
@@ -53,8 +53,8 @@ if($n_code) {
     $revenue_no = $max_st.$max_id;
 }
 
-$revenue_date=date("Y-m-d");
-$revenue_due_date=date("Y-m-d");
+$revenue_date=gw_date("Y-m-d");
+$revenue_due_date=gw_date("Y-m-d");
 $revenue_contact_no='';
 $revenue_vat='Yes';
 $revenue_developer='';
@@ -74,15 +74,15 @@ if(isset($_POST['revenue_net_total'])){
     // print_r($_POST);
     // die();
     if(isset($_POST['revenue_date']) && $_POST['revenue_date']) {
-      $_POST['revenue_date'] = date('Y-m-d', strtotime($_POST['revenue_date']));
+      $_POST['revenue_date'] = gw_date('Y-m-d', gw_strtotime($_POST['revenue_date']));
     } else {
-      $_POST['revenue_date'] = date('Y-m-d');
+      $_POST['revenue_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['revenue_due_date']) && $_POST['revenue_due_date']) {
-      $_POST['revenue_due_date'] = date('Y-m-d', strtotime($_POST['revenue_due_date']));
+      $_POST['revenue_due_date'] = gw_date('Y-m-d', gw_strtotime($_POST['revenue_due_date']));
     } else {
-      $_POST['revenue_due_date'] = date('Y-m-d');
+      $_POST['revenue_due_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['status']) && $_POST['status']) {
@@ -96,10 +96,10 @@ if(isset($_POST['revenue_net_total'])){
 
     if($_POST['revenue_id']==''){
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Other Revenues'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -115,7 +115,7 @@ if(isset($_POST['revenue_net_total'])){
         if($query) {
             $last_id = mysql_insert_id();    
           
-            $inv_all_item=count($_POST['revenue_item']);
+            $inv_all_item=gw_count($_POST['revenue_item']);
             $ii_item=$_POST['revenue_item'];
             $ii_desc=$_POST['revenue_item_desc'];
             $ii_unit=$_POST['revenue_item_unit'];
@@ -125,7 +125,7 @@ if(isset($_POST['revenue_net_total'])){
             // print_r($_POST['revenue_item_type'][0]);
             // die();
                   
-            for($i=0;$i<$inv_all_item;$i++) {
+            for($i=0;gw_rel($i, '<', $inv_all_item);$i++) {
                 if($_POST['revenue_item'][$i]!='') {                
                     $item_sql = "INSERT INTO `other_revenues_details`(revenue_id,revenue_item,revenue_item_desc,revenue_item_unit,revenue_item_rate,revenue_item_total) VALUES ('".$last_id."','$ii_item[$i]','$ii_desc[$i]','$ii_unit[$i]','$ii_rate[$i]','$ii_total[$i]')";
                     // echo $item_sql;die();
@@ -141,10 +141,10 @@ if(isset($_POST['revenue_net_total'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Other Revenues'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -157,7 +157,7 @@ if(isset($_POST['revenue_net_total'])){
         // echo $sqlupdate;die();
         $query= mysql_query($sqlupdate,$link);
         if($query) {
-            $inv_all_item=count($_POST['revenue_item']);
+            $inv_all_item=gw_count($_POST['revenue_item']);
             // print_r($_POST);
             // print_r($_POST['revenue_item']);
             // die();
@@ -172,7 +172,7 @@ if(isset($_POST['revenue_net_total'])){
               $ii_rate=$_POST['revenue_item_rate'];
               $ii_total=$_POST['revenue_item_total'];
                     
-              for($i=0;$i<$inv_all_item;$i++) {
+              for($i=0;gw_rel($i, '<', $inv_all_item);$i++) {
                   if($_POST['revenue_item'][$i]!='') {                
                       $item_sql = "INSERT INTO `other_revenues_details`(revenue_id,revenue_item,revenue_item_desc,revenue_item_unit,revenue_item_rate,revenue_item_total) VALUES ('".$_POST['revenue_id']."','$ii_item[$i]','$ii_desc[$i]','$ii_unit[$i]','$ii_rate[$i]','$ii_total[$i]')";
                       // echo $item_sql;
@@ -322,7 +322,7 @@ if($vat_dets) {
                                     <select name="revenue_vat" id="revenue_vat">
                                         <option value=""> Select VAT</option>
                                         <?php foreach($inv_vat as $i_vat) { ?>
-                                            <option value="<?php echo $i_vat ?>" <?php if($revenue_vat==$i_vat){echo 'selected';}?> > <?php echo $i_vat; ?> </option>
+                                            <option value="<?php echo $i_vat ?>" <?php if(gw_eq($revenue_vat,$i_vat)){echo 'selected';}?> > <?php echo $i_vat; ?> </option>
                                         <?php } ?>
                                     </select> 
 
@@ -342,7 +342,7 @@ if($vat_dets) {
                                         <option value=""> Select Developer</option>
                                         <?php $res_devs = mysql_query("SELECT * FROM biller_profiles ORDER BY biller_profile_id DESC",$link);
                                         while($devs = mysql_fetch_array($res_devs)) { ?>
-                                            <option value="<?php echo $devs['biller_profile_id'] ?>" <?php if($revenue_developer == $devs['biller_profile_id']){echo 'selected';}?> > <?php echo $devs['company_name']; ?> </option>
+                                            <option value="<?php echo $devs['biller_profile_id'] ?>" <?php if(gw_eq($revenue_developer , $devs['biller_profile_id'])){echo 'selected';}?> > <?php echo $devs['company_name']; ?> </option>
                                         <?php } ?>
                                     </select>                    
                                 </div>
@@ -410,7 +410,7 @@ if($vat_dets) {
                                 </thead>
 
                                 <tbody class="gj_inv_tbdy">
-                                    <?php if(isset($row_ids) && sizeof($row_ids) != 0) { 
+                                    <?php if(isset($row_ids) && gw_count($row_ids) != 0) { 
                                         $result_ids = mysql_query("SELECT a.* FROM other_revenues_details as a WHERE a.revenue_id=".$revenue_id);
                                         while($value = mysql_fetch_array($result_ids)) { ?>
                                             <tr>
@@ -468,7 +468,7 @@ if($vat_dets) {
                                 <option value=""> Select Payment Method</option>
                                 <?php $inv_pm_result = mysql_query("SELECT * FROM payment_modes WHERE is_active=1 order by pay_mode_id ASC ",$link);
                                 while($inv_pm_row = mysql_fetch_array($inv_pm_result)){ ?>
-                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if($revenue_payment_method==$inv_pm_row['mode_name']){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
+                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if(gw_eq($revenue_payment_method,$inv_pm_row['mode_name'])){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
                                 <?php } ?>
                             </select>                    
                         </div>
@@ -488,21 +488,21 @@ if($vat_dets) {
 
                             <select name="status" id="status">
                                 <option value=""> Select Status</option>
-                                <!-- <option <?php if($status==1){echo 'selected';}?> value="1"> Unpaid</option> -->
-                                <option <?php if($status==2){echo 'selected';}?> value="2"> Paid</option>
-                                <!-- <option <?php if($status==3){echo 'selected';}?> value="3"> Partial</option> -->
+                                <!-- <option <?php if(gw_num($status)==1){echo 'selected';}?> value="1"> Unpaid</option> -->
+                                <option <?php if(gw_num($status)==2){echo 'selected';}?> value="2"> Paid</option>
+                                <!-- <option <?php if(gw_num($status)==3){echo 'selected';}?> value="3"> Partial</option> -->
                                 <?php if(isset($revenue_id) && $revenue_id) { 
                                   $rec_chk = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.revenue_id=".$revenue_id);
                                   if($row_recchk = mysql_fetch_array($rec_chk)) { ?>
-                                    <!-- <option disabled <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option> -->
-                                    <option disabled <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
+                                    <!-- <option disabled <?php if(gw_num($status)==4){echo 'selected';}?> value="4"> Bad Dept</option> -->
+                                    <option disabled <?php if(gw_num($status)==5){echo 'selected';}?> value="5"> Void</option>
                                   <?php } else { ?>
-                                    <!-- <option <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option> -->
-                                    <option <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
+                                    <!-- <option <?php if(gw_num($status)==4){echo 'selected';}?> value="4"> Bad Dept</option> -->
+                                    <option <?php if(gw_num($status)==5){echo 'selected';}?> value="5"> Void</option>
                                   <?php } 
                                 } else { ?>
-                                  <!-- <option <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option> -->
-                                  <option <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
+                                  <!-- <option <?php if(gw_num($status)==4){echo 'selected';}?> value="4"> Bad Dept</option> -->
+                                  <option <?php if(gw_num($status)==5){echo 'selected';}?> value="5"> Void</option>
                                 <?php } ?>
                                     
                             </select> 
@@ -516,9 +516,9 @@ if($vat_dets) {
                             <label for="revenue_complete">Is Revenue Editing Complete :</label>
 
                             <div class="gj_inv_compt_div">
-                              <span><input type="radio" <?php if($revenue_complete == 1) { echo "checked"; } ?> name="revenue_complete" class="gj_revenue_complete" value="1">Yes</span>
+                              <span><input type="radio" <?php if(gw_num($revenue_complete) == 1) { echo "checked"; } ?> name="revenue_complete" class="gj_revenue_complete" value="1">Yes</span>
 
-                              <span><input type="radio" <?php if($revenue_complete == 2) { echo "checked"; } ?> name="revenue_complete" class="gj_revenue_complete" value="2">No</span>
+                              <span><input type="radio" <?php if(gw_num($revenue_complete) == 2) { echo "checked"; } ?> name="revenue_complete" class="gj_revenue_complete" value="2">No</span>
                             </div>
                         </div>
                     </div>
@@ -529,27 +529,27 @@ if($vat_dets) {
 
                             <?php  
                               if($created_user && $created_user_type) {
-                                if($created_user_type == 1) {
+                                if(gw_num($created_user_type) == 1) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_admin WHERE aid =".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['name'].' (Developer)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 2) {
+                                } else if(gw_num($created_user_type) == 2) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_owner WHERE ownid =".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['o_name'].' (Owner)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 3) {
+                                } else if(gw_num($created_user_type) == 3) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_employee WHERE eid = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['e_name'].' (Employee)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 4) {
+                                } else if(gw_num($created_user_type) == 4) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_rent WHERE rid = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['r_full_name'].' (Renter)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 5) {
+                                } else if(gw_num($created_user_type) == 5) {
                                   $sql_usr=mysql_query("SELECT * FROM tblsuper_admin WHERE user_id = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['name'].' (Super Admin)" name="crte_user">';
@@ -620,8 +620,8 @@ if($vat_dets) {
     }
 
     var s_no = 0;
-    <?php if(isset($row_ids) && sizeof($row_ids) != 0) {
-        echo 's_no='.count($row_ids).';';
+    <?php if(isset($row_ids) && gw_count($row_ids) != 0) {
+        echo 's_no='.gw_count($row_ids).';';
     } ?>
     $('body').on('click', '.gj_inv_itm_add_but', function(event){
         s_no = s_no + 1;

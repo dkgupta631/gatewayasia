@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 
@@ -6,7 +6,7 @@ include('../config.php');
 ?>
  
             <?php
-            $data=explode('-', $_POST['checklistdate']);
+            $data=gw_explode('-', $_POST['checklistdate']);
            echo  $date=$data[2].'-'.$data[1].'-'.$data[0];
       $result = mysql_query("SELECT a.*,b.* FROM tbl_call_checklist as a left join   tbl_add_agency as b on b.fid=a.agency where a.agency='".$_POST['agentid']."' or a.checklist_contact_no='".$_POST['contact']."' or a.added_date='".$date."' ",$link);
 
@@ -32,7 +32,7 @@ include('../config.php');
 
               
 
-               <td  ><?php echo date("d-m-Y", strtotime($row['added_date'])); ?></td>
+               <td  ><?php echo gw_date("d-m-Y", gw_strtotime($row['added_date'])); ?></td>
               
              
               <td>

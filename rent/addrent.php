@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_rented.php');
@@ -45,10 +45,10 @@ $r_full_name = $r_tel = $r_contact_no = $r_passport_expire = $r_visa_expire = $r
 if(isset($_POST['txtFName'])){
 	if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Renter Management'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['add'] == 1) {      
+		    if(gw_num($accs_row['add']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -66,13 +66,13 @@ if(isset($_POST['txtFName'])){
 
 		
 		$pass_date = str_replace('/', '-', $_POST['txtRentedPassportExpire']);
-		$txtRentedPassportExpire = date('Y-m-d', strtotime($pass_date));
+		$txtRentedPassportExpire = gw_date('Y-m-d', gw_strtotime($pass_date));
 		
 		$visa_date = str_replace('/', '-', $_POST['txtRentedVisaExpire']);
-		$txtRentedVisaExpire = date('Y-m-d', strtotime($visa_date));
+		$txtRentedVisaExpire = gw_date('Y-m-d', gw_strtotime($visa_date));
 
 		$nid_date = str_replace('/', '-', $_POST['txtNIDExpire']);
-		$txtNIDExpire = date('Y-m-d', strtotime($nid_date));
+		$txtNIDExpire = gw_date('Y-m-d', gw_strtotime($nid_date));
 
 
 		$sql = "INSERT INTO tbl_add_rent(r_full_name,r_email,r_contact,r_address,r_emp,r_ecn,r_ee,r_passport,r_visa,r_notes,r_date,r_password,image,branch_id,r_month,r_reference,r_floor_no,r_tel,r_contact_no,r_passport_expire,r_visa_expire,r_nid,r_nid_expire,blood_group,r_nationality,r_fax) values('$_POST[txtFName]','$_POST[txtREmail]','$_POST[txtRContact]','$_POST[txtRAddress]','$_POST[txtEMP]','$_POST[txtECN]','$_POST[txtEE]','$_POST[txtPassport]','$_POST[txtRentedVISA]','".($_POST["txtRentedNOTES"]?:"")."','$_POST[txtRDate]','$_POST[txtPassword]','$image_url','" . $_SESSION['objLogin']['branch_id'] . "','$_POST[ddlMonth]','$_POST[txtRentedREFERENCE]','$_POST[ddlFloorNo]','$_POST[txtTel]','$_POST[txtRContactNo]','$txtRentedPassportExpire','$txtRentedVisaExpire','$_POST[txtNID]','$txtNIDExpire','$_POST[blood_group]','$_POST[txtnationality]','$_POST[txtfax]')";
@@ -95,7 +95,7 @@ if(isset($_POST['txtFName'])){
 				    $file_tmp =$_FILES['file']['tmp_name'][$key];
 				    $file_type=$_FILES['file']['type'][$key];  
 
-			       	if($file_size > 2097152){
+			       	if(gw_num($file_size) > 2097152){
 			        	$errors[]='File size must be less than 2 MB';
 			        }  
 
@@ -132,10 +132,10 @@ if(isset($_POST['txtFName'])){
   
 	}	else{
 		$accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Renter Management'",$link);
-		if($_SESSION['login_type'] != 5) {
+		if(gw_num($_SESSION['login_type']) != 5) {
 		  if($accs_row = mysql_fetch_array($accs_qry)){
 		    // print_r($accs_row);die();
-		    if($accs_row['edit'] == 1) {      
+		    if(gw_num($accs_row['edit']) == 1) {      
 		    } else {
 		      header("Location: " . WEB_URL . "dashboard.php?ad=acd");
 		    }
@@ -166,7 +166,7 @@ mysql_query($sql_d,$link);
     $file_tmp =$_FILES['file']['tmp_name'][$key];
     $file_type=$_FILES['file']['type'][$key];  
 
-       if($file_size > 2097152){
+       if(gw_num($file_size) > 2097152){
         $errors[]='File size must be less than 2 MB';
         }   
         
@@ -199,13 +199,13 @@ SET tbl_add_rent_img.rid = tbl_add_rent.rid";
 
 
 		$pass_date = str_replace('/', '-', $_POST['txtRentedPassportExpire']);
-		$txtRentedPassportExpire = date('Y-m-d', strtotime($pass_date));
+		$txtRentedPassportExpire = gw_date('Y-m-d', gw_strtotime($pass_date));
 		
 		$visa_date = str_replace('/', '-', $_POST['txtRentedVisaExpire']);
-		$txtRentedVisaExpire = date('Y-m-d', strtotime($visa_date));
+		$txtRentedVisaExpire = gw_date('Y-m-d', gw_strtotime($visa_date));
 
 		$nid_date = str_replace('/', '-', $_POST['txtNIDExpire']);
-		$txtNIDExpire = date('Y-m-d', strtotime($nid_date));
+		$txtNIDExpire = gw_date('Y-m-d', gw_strtotime($nid_date));
 
 		$sql = "UPDATE `tbl_add_rent` SET `r_full_name`='".$_POST['txtFName']."',`r_email`='".$_POST['txtREmail']."',`r_contact`='".$_POST['txtRContact']."',`r_address`='".$_POST['txtRAddress']."',`r_emp`='".$_POST['txtEMP']."',`r_ecn`='".$_POST['txtECN']."',`r_ee`='".$_POST['txtEE']."',`r_passport`='".$_POST['txtPassport']."',`r_visa`='".$_POST['txtRentedVISA']."',`r_notes`='".($_POST['txtRentedNOTES']?:"")."',`r_date`='".$_POST['txtRDate']."',`r_month`='".$_POST['ddlMonth']."',`r_status`='".$r_status."',`image`='".$image_url."',`r_password`='".$_POST['txtPassword']."',`branch_id`='".$_SESSION['objLogin']['branch_id']."',`r_reference`='".$_POST['txtRentedREFERENCE']."',`r_floor_no`='".$_POST['ddlFloorNo']."',`r_tel`='".$_POST['txtTel']."',`r_contact_no`='".$_POST['txtRContactNo']."',`r_passport_expire`='".$txtRentedPassportExpire."',`r_visa_expire`='".$txtRentedVisaExpire."',`r_nid`='".$_POST['txtNID']."',`r_nid_expire`='".$txtNIDExpire."',`blood_group`='".$_POST['blood_group']."',`r_nationality`='".$_POST['txtnationality']."',`r_fax`='".$_POST['txtfax']."' WHERE rid='".$_GET['id']."'";
 
@@ -260,10 +260,10 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 		$r_password = $row['r_password'];
 		$r_tel = $row['r_tel'];
 		$r_contact_no = $row['r_contact_no'];
-		$r_passport_expire = date('d/m/Y',strtotime($row['r_passport_expire']));
-		$r_visa_expire = date('d/m/Y',strtotime($row['r_visa_expire']));
+		$r_passport_expire = gw_date('d/m/Y',gw_strtotime($row['r_passport_expire']));
+		$r_visa_expire = gw_date('d/m/Y',gw_strtotime($row['r_visa_expire']));
 		$r_nid = $row['r_nid'];
-		$r_nid_expire = date('d/m/Y',strtotime($row['r_nid_expire']));
+		$r_nid_expire = gw_date('d/m/Y',gw_strtotime($row['r_nid_expire']));
 		$blood_group = $row['blood_group'];
 		$nationality =  $row['r_nationality'];
 		$fax = $row['r_fax'];
@@ -285,12 +285,12 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 
 //for image upload
 function uploadImage(){
-	if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+	if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
 	  $filename = basename($_FILES['uploaded_file']['name']);
-	  $ext = substr($filename, strrpos($filename, '.') + 1);
+	  $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
 	  if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-	  	$temp = explode(".",$_FILES["uploaded_file"]["name"]);
-	  	$newfilename = NewGuid() . '.' .end($temp);
+	  	$temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+	  	$newfilename = NewGuid() . '.' .gw_end($temp);
 		move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
 		return $newfilename;
 	  }
@@ -303,11 +303,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }	
 ?>
@@ -461,7 +461,7 @@ input[type=file] {
               <?php 
 				  	$result_floor = mysql_query("SELECT * FROM tbl_add_agency order by fid ASC",$link);
 					while($row_floor = mysql_fetch_array($result_floor)){?>
-              <option <?php if($r_floor_no == $row_floor['fid']){echo 'selected';}?> value="<?php echo $row_floor['fid'];?>"><?php echo $row_floor['floor_no'];?></option>
+              <option <?php if(gw_eq($r_floor_no , $row_floor['fid'])){echo 'selected';}?> value="<?php echo $row_floor['fid'];?>"><?php echo $row_floor['floor_no'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -475,7 +475,7 @@ input[type=file] {
                 <?php 
 				  	$result_unit = mysql_query("SELECT * FROM tbl_add_sex where m_id in (1,2) order by m_id ASC",$link);
 					while($row_unit = mysql_fetch_array($result_unit)){?>
-                <option <?php if($r_month == $row_unit['m_id']){echo 'selected';}?> value="<?php echo $row_unit['m_id'];?>"><?php echo $row_unit['month_name'];?></option>
+                <option <?php if(gw_eq($r_month , $row_unit['m_id'])){echo 'selected';}?> value="<?php echo $row_unit['m_id'];?>"><?php echo $row_unit['month_name'];?></option>
                 <?php } ?>
               </select>
         </div>
@@ -574,7 +574,7 @@ if(isset($_FILES['file'])){
     $file_tmp =$_FILES['file']['tmp_name'][$key];
     $file_type=$_FILES['file']['type'][$key];  
 
-       if($file_size > 2097152){
+       if(gw_num($file_size) > 2097152){
         $errors[]='File size must be less than 2 MB';
         }   
         

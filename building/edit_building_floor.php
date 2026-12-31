@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_building_floor_info.php');
@@ -8,10 +8,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Sub Division'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['edit'] == 1) {      
+    if(gw_num($accs_row['edit']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -65,7 +65,7 @@ if(isset($_POST['txtFname'])){
       $_POST['txtFsalePrice'] = 0;
     }
      
-      $sql = "UPDATE `tbl_building_floor` SET `building_id`='".$_POST['txtFBuilding']."',`floor_id`='".$_POST['txtFname']."',`price`='".$_POST['txtFPrice']."',`sqft`='".$_POST['txtFSqft']."',`date`='".date("Y-m-d")."',`floor_image`='".$image_url."',`specification`='".$_POST['txtFSpecification']."',`floor_sale_price`='".$_POST['txtFsalePrice']."',`floor_book_type`='".$_POST['txtbookingtype']."',`youtubelink`='".$_POST['txtyoutube']."',`floor_availability`='".$bookstatus."' WHERE building_floor_id='".$_GET['id']."'";
+      $sql = "UPDATE `tbl_building_floor` SET `building_id`='".$_POST['txtFBuilding']."',`floor_id`='".$_POST['txtFname']."',`price`='".$_POST['txtFPrice']."',`sqft`='".$_POST['txtFSqft']."',`date`='".gw_date("Y-m-d")."',`floor_image`='".$image_url."',`specification`='".$_POST['txtFSpecification']."',`floor_sale_price`='".$_POST['txtFsalePrice']."',`floor_book_type`='".$_POST['txtbookingtype']."',`youtubelink`='".$_POST['txtyoutube']."',`floor_availability`='".$bookstatus."' WHERE building_floor_id='".$_GET['id']."'";
 
       
   if(mysql_query($sql,$link)){
@@ -113,12 +113,12 @@ if(isset($_POST['txtFname'])){
 
 //for image upload
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -131,11 +131,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 } 
 
@@ -156,7 +156,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
     $file_tmp   = $files['tmp_name'][$key];
     $file_type  = $files['type'][$key];
 
-    if($file_size > 2097152){
+    if(gw_num($file_size) > 2097152){
       $errors[]='File size must be less than 2 MB';
     }   
         
@@ -212,7 +212,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             <?php 
             $rs = mysql_query("SELECT * FROM tbl_add_building_info",$link);
           while($rows = mysql_fetch_array($rs)){?>
-            <option <?php if($building_id == $rows['bldid']){echo 'selected';}?>  value="<?php echo $rows['bldid'];?>"><?php echo $rows['name'];?></option>
+            <option <?php if(gw_eq($building_id , $rows['bldid'])){echo 'selected';}?>  value="<?php echo $rows['bldid'];?>"><?php echo $rows['name'];?></option>
             <?php }//mysql_close($link); ?>
           </select>
         </div>
@@ -224,7 +224,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             <?php 
             $rs = mysql_query("SELECT * FROM tbl_add_floor",$link);
           while($rows = mysql_fetch_array($rs)){?>
-            <option <?php if($floor_id == $rows['fid']){echo 'selected';}?>  value="<?php echo $rows['fid'];?>"><?php echo $rows['floor_no'];?></option>
+            <option <?php if(gw_eq($floor_id , $rows['fid'])){echo 'selected';}?>  value="<?php echo $rows['fid'];?>"><?php echo $rows['floor_no'];?></option>
             <?php }//mysql_close($link); ?>
           </select>
         </div>

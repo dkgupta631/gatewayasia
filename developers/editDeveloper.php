@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 if (!isset($_SESSION['objLogin'])) {
     header("Location: " . WEB_URL . "logout.php");
@@ -8,12 +8,12 @@ if (!isset($_SESSION['objLogin'])) {
 // For image upload
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -48,7 +48,7 @@ if (isset($_GET['spid']) && $_GET['spid'] != '') {
         $contact = $row['contactno'];
         $address = $row['address'];
         $assign_complex = $row['assign_complex'];
-        $checkArrayValueAssign = explode(',', $assign_complex);
+        $checkArrayValueAssign = gw_explode(',', $assign_complex);
         if ($row['profileimage'] != '') {
             $image_emp = WEB_URL . 'img/upload/' . $row['profileimage'];
         }
@@ -69,7 +69,7 @@ if (isset($_POST['txtAdminName'])) {
     if ($image_url == '') {
         $image_url = basename($image_emp);
     }
-    $propert_ids =implode(',', $_POST['property_ids']);
+    $propert_ids =gw_implode(',', $_POST['property_ids']);
     
     $sql_update = "UPDATE `tbl_add_admin` set name = '" . $_POST['txtAdminName'] . "',email = '" . $_POST['txtAdminEmail'] . "',password = '" . $_POST['txtAdminPassword'] . "',applicable_unit = '" . $_POST['txtapplicable_unit'] . "',contactno = '" . $_POST['txtcontact'] . "',address = '" . $_POST['txtaddress'] . "',profileimage = '" . $image_url . "', assign_complex='".$propert_ids."' where aid= '" . (int)$_GET['spid']. "'";
     mysql_query($sql_update, $link);
@@ -182,37 +182,37 @@ if (isset($_POST['txtAdminName'])) {
                         <div class="col-lg-3">
                             <div class="dash-inp-bx">
                                 <label for="name_caption">Name : <span style="color: red;">*</span></label>
-                                <input type="text" name="txtAdminName" id="name_caption" value="<?php echo htmlspecialchars($name); ?>" class="form-control" />
+                                <input type="text" name="txtAdminName" id="name_caption" value="<?php echo gw_htmlspecialchars($name); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-3">
                             <div class="dash-inp-bx">
                                 <label for="email_caption">Email : <span style="color: red;">*</span></label>
-                                <input type="email" name="txtAdminEmail" id="email_caption" value="<?php echo htmlspecialchars($email); ?>" class="form-control" />
+                                <input type="email" name="txtAdminEmail" id="email_caption" value="<?php echo gw_htmlspecialchars($email); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-3">
                             <div class="dash-inp-bx">
                                 <label for="password_caption">Password : <span style="color: red;">*</span></label>
-                                <input type="password" name="txtAdminPassword" id="password_caption" value="<?php echo htmlspecialchars($password); ?>" class="form-control" />
+                                <input type="password" name="txtAdminPassword" id="password_caption" value="<?php echo gw_htmlspecialchars($password); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-3">
                             <div class="dash-inp-bx">
                                 <label for="unit_caption">Available Unit Per Complex : <span style="color: red;">*</span></label>
-                                <input type="text" name="txtapplicable_unit" id="unit_caption" value="<?php echo htmlspecialchars($applicable_unit); ?>" class="form-control" />
+                                <input type="text" name="txtapplicable_unit" id="unit_caption" value="<?php echo gw_htmlspecialchars($applicable_unit); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-4">
                             <div class="dash-inp-bx">
                                 <label for="contact_caption">Contact No : <span style="color: red;">*</span></label>
-                                <input type="text" name="txtcontact" id="contact_caption" value="<?php echo htmlspecialchars($contact); ?>" class="form-control" />
+                                <input type="text" name="txtcontact" id="contact_caption" value="<?php echo gw_htmlspecialchars($contact); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-4">
                             <div class="dash-inp-bx">
                                 <label for="address_caption">Address :</label>
-                                <input type="text" name="txtaddress" id="address_caption" value="<?php echo htmlspecialchars($address); ?>" class="form-control" />
+                                <input type="text" name="txtaddress" id="address_caption" value="<?php echo gw_htmlspecialchars($address); ?>" class="form-control" />
                             </div>
                         </div>
                         <div class="col-lg-4">
@@ -222,8 +222,8 @@ if (isset($_POST['txtAdminName'])) {
         <?php
         $complax_result = mysql_query("SELECT b.*, b.name as complexname, b.address as b_address, o.name as develpername, o.* FROM tbl_add_building_info AS b LEFT JOIN tbl_add_admin AS o ON b.ownername = o.aid");
         while ($crow = mysql_fetch_array($complax_result)) {
-            $selected = in_array($crow['bldid'], $checkArrayValueAssign) ? 'selected' : '';
-            echo '<option value="' . htmlspecialchars($crow['bldid']) . '" ' . $selected . '>' . htmlspecialchars($crow['complexname']) . '</option>';
+            $selected = gw_in_array($crow['bldid'], $checkArrayValueAssign) ? 'selected' : '';
+            echo '<option value="' . gw_htmlspecialchars($crow['bldid']) . '" ' . $selected . '>' . gw_htmlspecialchars($crow['complexname']) . '</option>';
         }
         ?>
     </select>
@@ -236,8 +236,8 @@ if (isset($_POST['txtAdminName'])) {
         <?php
         $subadmin_result = mysql_query("SELECT said, name FROM tbl_sub_admin where status=1");
         while ($srow = mysql_fetch_array($subadmin_result)) {
-            $selected = in_array($srow['said'], $checkArrayValueAssignSubAdmins) ? 'selected' : '';
-            echo '<option value="' . htmlspecialchars($srow['said']) . '" ' . $selected . '>' . htmlspecialchars($srow['name']) . '</option>';
+            $selected = gw_in_array($srow['said'], $checkArrayValueAssignSubAdmins) ? 'selected' : '';
+            echo '<option value="' . gw_htmlspecialchars($srow['said']) . '" ' . $selected . '>' . gw_htmlspecialchars($srow['name']) . '</option>';
         }
         ?>
     </select>

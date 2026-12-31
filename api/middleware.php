@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include(__DIR__ . "/php-jwt/Authentication/JWT.php");
 include(__DIR__ . "/config_secret.php");
 use \JWT;
@@ -15,9 +15,9 @@ function get_authorization_header() {
     error_log("Request Headers: " . print_r($headers, true));
 
     if (isset($headers['Authorization'])) {
-        return trim($headers['Authorization']);
+        return gw_trim($headers['Authorization']);
     } elseif (isset($headers['X-Authorization'])) {
-        return trim($headers['X-Authorization']);
+        return gw_trim($headers['X-Authorization']);
     }
     return null;
 }
@@ -62,7 +62,7 @@ function createFirebaseJWT() {
     }
 
     $issuedAt = time();
-    $expirationTime = $issuedAt + 3600; 
+    $expirationTime = gw_num($issuedAt) + 3600; 
 
     $payload = [
         'iss' => $serviceAccount['client_email'],
@@ -158,12 +158,12 @@ function sendFirebaseNotification($deviceToken, $accessToken, $notificationPaylo
 function logNotification($deviceToken, $message) {
     $logFilePath = __DIR__ . '/../logs/notification_logs.txt'; 
 
-    $logMessage = "[" . date("Y-m-d H:i:s") . "] Device Token: $deviceToken, Message: $message" . PHP_EOL;
+    $logMessage = "[" . gw_date("Y-m-d H:i:s") . "] Device Token: $deviceToken, Message: $message" . PHP_EOL;
 
     //file_put_contents($logFilePath, $logMessage, FILE_APPEND);
 }
 
-function storeNotification($notificationData, $ids, $userId, $roleId, $type, $link) {
+function storeNotification($notificationData, $ids, $userId, $roleId, $type, $link = null) { if (!$link) { error_log("Failed to store notification: missing argument"); return; }
     
     $notificationDataJson = mysql_real_escape_string(json_encode($notificationData));
     $dataIdsJson = mysql_real_escape_string(json_encode($ids)); 

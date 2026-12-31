@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -13,10 +13,10 @@ if(!isset($_SESSION['objLogin'])){
       $role_qu = mysql_fetch_array($role_query);
       
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Collection Summary Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -159,24 +159,24 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
 
         <div class="gj_filter_brd_crmb" >
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/collection_summary_report.php">Collection Summary Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
 
               if(isset($_GET['srh_date']) && $_GET['srh_date']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['srh_date'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['srh_date'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
-                $_GET['srh_date'] = date('Y-m-d');
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
+                $_GET['srh_date'] = gw_date('Y-m-d');
               }
             ?>
           </ol>
@@ -195,7 +195,7 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -240,7 +240,7 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -257,7 +257,7 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
               <option value="">Select Payment Method</option>
               <?php 
                 foreach ($inv_pm as $pkey => $pvalue) {
-                  if(isset($_GET['srh_pm']) && $_GET['srh_pm']==$pvalue){
+                  if(isset($_GET['srh_pm']) && gw_eq($_GET['srh_pm'],$pvalue)){
                     echo '<option selected value="'.$pvalue.'">'.$pvalue.'</option>';
                   } else {
                     echo '<option value="'.$pvalue.'">'.$pvalue.'</option>';
@@ -292,8 +292,8 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
             <label for="gj_srh_status">Status :</label>
             <select id="gj_srh_status" name="srh_status" class="gj_srh_status form-control">
               <option value="">Select Status</option>
-              <option <?php if(isset($_GET['srh_status']) && $_GET['srh_status']==1){ echo "selected"; } ?> value="1">Open</option>
-              <option <?php if(isset($_GET['srh_status']) && $_GET['srh_status']==2){ echo "selected"; } ?> value="2">Close</option>
+              <option <?php if(isset($_GET['srh_status']) && gw_num($_GET['srh_status'])==1){ echo "selected"; } ?> value="1">Open</option>
+              <option <?php if(isset($_GET['srh_status']) && gw_num($_GET['srh_status'])==2){ echo "selected"; } ?> value="2">Close</option>
             </select>
           </div> -->
 
@@ -377,20 +377,20 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
         $inv_ids = [];
         $rec_ids = [];
         $sts_array = [2,3];
-        $result_inv = mysql_query("SELECT invoice.* FROM invoice WHERE invoice.status IN (" . implode(',', $sts_array) . ")");
+        $result_inv = mysql_query("SELECT invoice.* FROM invoice WHERE invoice.status IN (" . gw_implode(',', $sts_array) . ")");
         while($row_inv = mysql_fetch_array($result_inv)){
           if($row_inv) {
-            array_push($inv_ids, $row_inv['invoice_id']);
+            gw_array_push($inv_ids, $row_inv['invoice_id']);
           }
         }
 
-        if(sizeof($inv_ids) != 0) {
-          $result_recp = mysql_query("SELECT * FROM receipt_details WHERE invoice_id IN (" . implode(',', $inv_ids) . ")");
+        if(gw_count($inv_ids) != 0) {
+          $result_recp = mysql_query("SELECT * FROM receipt_details WHERE invoice_id IN (" . gw_implode(',', $inv_ids) . ")");
           while($row_recp = mysql_fetch_array($result_recp)){
             if($row_recp) {
-              if(in_array($row_recp['receipt_id'], $rec_ids)) {
+              if(gw_in_array($row_recp['receipt_id'], $rec_ids)) {
               } else {
-                array_push($rec_ids, $row_recp['receipt_id']);
+                gw_array_push($rec_ids, $row_recp['receipt_id']);
               }
             }
           }
@@ -405,13 +405,13 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
         $inv_stas = [1,2,3];
         
               $user ='';
-                if($role_qu['role_id'] == 15){
+                if(gw_num($role_qu['role_id']) == 15){
                     $user = " AND receipt.user_id= '".$user_id."'";
                 }
-          $result_qry = mysql_query("SELECT receipt.*, receipt_details.amount_paid, invoice.invoice_no, invoice.status as inv_sts, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt LEFT JOIN receipt_details ON receipt.receipt_id = receipt_details.receipt_id LEFT JOIN invoice ON receipt_details.invoice_id = invoice.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON receipt.lead_id=tbl_call_checklist.call_checklist_id WHERE receipt.receipt_id IS NOT NULL AND invoice.status IN (" . implode(',', $inv_stas) . ")".$user.$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_pm_qry.$hs_unt_pfl_qry.$hs_type_qry);
-          if($role_qu['asigned_role_id'] == 15){
+          $result_qry = mysql_query("SELECT receipt.*, receipt_details.amount_paid, invoice.invoice_no, invoice.status as inv_sts, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt LEFT JOIN receipt_details ON receipt.receipt_id = receipt_details.receipt_id LEFT JOIN invoice ON receipt_details.invoice_id = invoice.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON receipt.lead_id=tbl_call_checklist.call_checklist_id WHERE receipt.receipt_id IS NOT NULL AND invoice.status IN (" . gw_implode(',', $inv_stas) . ")".$user.$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_pm_qry.$hs_unt_pfl_qry.$hs_type_qry);
+          if(gw_num($role_qu['asigned_role_id']) == 15){
                     $user = " AND receipt.user_id= '".$role_qu['user_id']."'";
-                    $result_qry = mysql_query("SELECT receipt.*, receipt_details.amount_paid, invoice.invoice_no, invoice.status as inv_sts, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt LEFT JOIN receipt_details ON receipt.receipt_id = receipt_details.receipt_id LEFT JOIN invoice ON receipt_details.invoice_id = invoice.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON receipt.lead_id=tbl_call_checklist.call_checklist_id WHERE receipt.receipt_id IS NOT NULL AND invoice.status IN (" . implode(',', $inv_stas) . ")".$hs_clx_qry.$user.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_pm_qry.$hs_unt_pfl_qry.$hs_type_qry);
+                    $result_qry = mysql_query("SELECT receipt.*, receipt_details.amount_paid, invoice.invoice_no, invoice.status as inv_sts, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt LEFT JOIN receipt_details ON receipt.receipt_id = receipt_details.receipt_id LEFT JOIN invoice ON receipt_details.invoice_id = invoice.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON receipt.lead_id=tbl_call_checklist.call_checklist_id WHERE receipt.receipt_id IS NOT NULL AND invoice.status IN (" . gw_implode(',', $inv_stas) . ")".$hs_clx_qry.$user.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_pm_qry.$hs_unt_pfl_qry.$hs_type_qry);
                 }
         //   echo "SELECT receipt.*, receipt_details.amount_paid, invoice.invoice_no, invoice.status as inv_sts, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt LEFT JOIN receipt_details ON receipt.receipt_id = receipt_details.receipt_id LEFT JOIN invoice ON receipt_details.invoice_id = invoice.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON receipt.lead_id=tbl_call_checklist.call_checklist_id WHERE receipt.receipt_id IS NOT NULL".$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry.$hs_pm_qry;die();
 
@@ -426,14 +426,14 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
           // print_r($row_qry);
           $res_arr[$keyy][] = $row_qry; 
           if(isset($res_arr[$keyy]['amount_val'])) {
-              $res_arr[$keyy]['amount_val'] = $res_arr[$keyy]['amount_val'] + $row_qry['amount_paid'];
+              $res_arr[$keyy]['amount_val'] = gw_num($res_arr[$keyy]['amount_val']) + gw_num($row_qry['amount_paid']);
           } else {
               $res_arr[$keyy]['amount_val'] = $row_qry['amount_paid'];
           }
           // $res_arr = array_values($res_arr);
 
-         $tot_net = $tot_net + $row_qry['amount_paid'];
-          $tot_recs = $tot_recs + 1;
+         $tot_net = gw_num($tot_net) + gw_num($row_qry['amount_paid']);
+          $tot_recs = gw_num($tot_recs) + 1;
 
           /*$inv_pm = array('ABA Account','Direct Deposit','Telegraphic Transfer','Cash','Check','Bank transfer','Cash refund','Check refund','Deposit refund','City ledge','System transfer','Deposit transfer','Fund transfer','Visa','Master card','American Express','China union','Union pay','Credit card refund');
           foreach ($pmv as $key => $value) {
@@ -447,7 +447,7 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
         // print_r($pmv);
         // print_r($res_arr);die();
 
-        if(sizeof($rec_ids) != 0) {
+        if(gw_count($rec_ids) != 0) {
 
           // $result = mysql_query("SELECT receipt.*, receipt_details.amount_paid, invoice.invoice_no, invoice.status as inv_sts, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM receipt_details LEFT JOIN receipt ON receipt_details.receipt_id = receipt.receipt_id LEFT JOIN invoice ON receipt_details.invoice_id = invoice.invoice_id LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = receipt.receipt_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_call_checklist ON receipt.lead_id=tbl_call_checklist.call_checklist_id WHERE receipt.receipt_id IS NOT NULL AND receipt.receipt_id IN (" . implode(',', $rec_ids) . ")".$hs_clx_qry.$hs_flr_qry.$hs_sts_qry.$hs_date_qry.$hs_unt_qry.$hs_phn_qry);
         } else {
@@ -456,8 +456,8 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
         
       ?>
 
-      <h4 class="gj_tot_detal text-right" style="margin-right:22px;">Net Total : <b>$ <?php echo round($tot_net, 2); ?></b></h4>
-      <!-- <h4 class="gj_tot_recs text-right">No.of Receipts : <b> <?php echo round($tot_recs, 2); ?></b></h4> -->
+      <h4 class="gj_tot_detal text-right" style="margin-right:22px;">Net Total : <b>$ <?php echo gw_round($tot_net, 2); ?></b></h4>
+      <!-- <h4 class="gj_tot_recs text-right">No.of Receipts : <b> <?php echo gw_round($tot_recs, 2); ?></b></h4> -->
 
      <div  class="box-body bdr-0 input-main bdr-table dt-none  " style="border-radius:10px !important;  ">
           <table class="table sakotable_x_gj table-bordered table-striped dt-responsive" style="border:0 !important;border:1px solid #cccccc2e !important;">
@@ -487,7 +487,7 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
 
 
               <?php 
-                if(isset($res_arr) && sizeof($res_arr) != 0) {
+                if(isset($res_arr) && gw_count($res_arr) != 0) {
                 foreach($res_arr as $rsk => $rsv){ 
                   // $tot = $tot + $row['amount_paid'];
                 
@@ -496,9 +496,9 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
                   <tr>
                       <td><?php echo $i; ?></td>
                       <td><?php echo $rsk; ?></td>
-                      <td><?php echo date('d-m-Y', strtotime($_GET['srh_date'])); ?></td>
-                      <td align="right"> <?php echo number_format((float)$rsv['amount_val'], 2, '.', ''); ?></td>
-                      <td><?php echo count($rsv) - 1; ?></td>
+                      <td><?php echo gw_date('d-m-Y', gw_strtotime($_GET['srh_date'])); ?></td>
+                      <td align="right"> <?php echo gw_number_format((float)$rsv['amount_val'], 2, '.', ''); ?></td>
+                      <td><?php echo gw_count($rsv) - 1; ?></td>
                       <!-- <td><?php echo $row['invoice_no']; ?></td> -->
                       <!-- <td><?php echo $row['complex']; ?></td>
                       <td><?php echo $row['flr_no']; ?></td>
@@ -506,12 +506,12 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
                       <td><?php echo $row['receipt_remarks']; ?></td> -->
                       <!-- <td>
                         <?php  
-                          if($row['amount_paid'] >= $row['invoice_net_total']) {
+                          if(gw_rel($row['amount_paid'] , '>=',  $row['invoice_net_total'])) {
                             echo '$ 0.00';
-                          } else if($row['amount_paid'] < $row['invoice_net_total']) {
-                            echo '$ '.round(($row['invoice_net_total'] - $row['amount_paid']), 2);
+                          } else if(gw_rel($row['amount_paid'] , '<',  $row['invoice_net_total'])) {
+                            echo '$ '.gw_round((gw_num($row['invoice_net_total']) - gw_num($row['amount_paid'])), 2);
                           } else {
-                            echo '$ '.round(($row['invoice_net_total']), 2);
+                            echo '$ '.gw_round(($row['invoice_net_total']), 2);
                           }
                         ?>                            
                         </td> -->
@@ -543,13 +543,13 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
                       </td> -->
                   </tr>
 
-                  <?php $i = $i+1; ?>
+                  <?php $i = gw_num($i)+1; ?>
                 <?php } ?>
               <?php } ?>
 
               <!-- <tr>
                 <td colspan="9" class="text-right">Net Total :</td>
-                <td>$ <?php echo round($tot, 2); ?></td>
+                <td>$ <?php echo gw_round($tot, 2); ?></td>
               </tr> -->
           </tbody>
       </table>
@@ -625,7 +625,7 @@ $form_url = WEB_URL . "new_reports/collection_summary_report.php";
   });
 
 
-  var ttttt = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var ttttt = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
   var bot_msg = "";
 
   var d = gwNow(),

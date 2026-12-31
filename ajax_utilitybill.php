@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/php_compat.php'; 
 include('config.php');
 session_start();
 
@@ -19,7 +19,7 @@ $lastrowtoincrement = mysql_query("SELECT * FROM tbl_bills ORDER BY bill_id DESC
 
   $lastrow = mysql_fetch_array($lastrowtoincrement);
 
- $invoiceno= $lastrow['bill_id']+1;
+ $invoiceno= gw_num($lastrow['bill_id'])+1;
 
       $result_all_unit_array = mysql_query("SELECT tbl_add_unit.*, tbl_add_building_info.*,tbl_add_floor.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id  WHERE tbl_add_unit.uid='".$_POST['unitid']."' and $_g_cmplx_qry",$link);
 

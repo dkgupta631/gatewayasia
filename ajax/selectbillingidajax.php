@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 if($_POST['billid']!=NULL){
 		$billid=$_POST['billid'];
@@ -190,7 +190,7 @@ if($_POST['billid']!=NULL){
 			        
 			 //echo  $no= $outrow['outstanding_fare_amount'];
 			        
-			       	$sum+=$rowut['fare_amount'];
+			       	$sum= gw_num($sum) + gw_num($rowut['fare_amount']);
 
 			             ?>
 			            

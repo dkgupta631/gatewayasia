@@ -1,8 +1,8 @@
-<?php 
+<?php require_once __DIR__ . '/php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
-	header("Location: " . WEB_URL . "logout.php");
+	header("Location: " . gw_const('WEB_URL') . "logout.php");
 	die();
 }
 ?>
@@ -10,7 +10,7 @@ if(!isset($_SESSION['objLogin'])){
 <section class="content-header">
   <h1>Add Leads</h1>
   <ol class="breadcrumb">
-    <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i>Dashboard</a></li>
+    <li><a href="<?php echo gw_const('WEB_URL')?>dashboard.php"><i class="fa fa-dashboard"></i>Dashboard</a></li>
     <li class="active">Add new lead</li>
     
   </ol>

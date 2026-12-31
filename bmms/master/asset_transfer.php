@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../header.php');
 include(ROOT_PATH.'/language/'.$lang_code_global.'/lang_add_unit.php');
 include('../includes/asset_status_integration.php');
@@ -30,10 +30,10 @@ $hval = 0;
 if(isset($_POST['submit'])){
     if($_POST['hdnSpid'] == '0'){
       // Check permissions
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -44,7 +44,7 @@ if(isset($_POST['submit'])){
     
       $result_count = mysql_query("SELECT COUNT(*) as total FROM bmms_asset_transfer", $link);
       $count_row = mysql_fetch_array($result_count);
-      $next_number = $count_row['total'] + 1;
+      $next_number = gw_num($count_row['total']) + 1;
       $auto_transfer_code = 'ATC' . str_pad($next_number, 4, '0', STR_PAD_LEFT);
 
       while(true) {
@@ -58,7 +58,7 @@ if(isset($_POST['submit'])){
     
       // Validate dates
       if(isset($_POST['from_date']) && isset($_POST['to_date']) && $_POST['from_date'] != '' && $_POST['to_date'] != '') {
-        if(strtotime($_POST['to_date']) <= strtotime($_POST['from_date'])) {
+        if(gw_strtotime($_POST['to_date']) <= gw_strtotime($_POST['from_date'])) {
           $_SESSION['error_message'] = 'To Date must be greater than From Date.';
           redirectTo(WEB_URL . 'bmms/master/asset_transfer.php?m=error');
         }
@@ -98,10 +98,10 @@ if(isset($_POST['submit'])){
       mysql_close($link);
       redirectTo(WEB_URL . 'bmms/master/asset_transfer.php?m=add');
     } else {
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -321,8 +321,8 @@ hr{
                         $result_asset_types = mysql_query("SELECT asset_id, type_code, type_name FROM bmms_asset_types WHERE status = 1 ORDER BY type_name ASC", $link);
                         if ($result_asset_types) {
                             while ($row_asset_type = mysql_fetch_array($result_asset_types)) {
-                                $selected = ($row_asset_type['asset_id'] == $asset_type_id) ? 'selected' : '';
-                                echo '<option value="' . $row_asset_type['asset_id'] . '" ' . $selected . '>' . htmlspecialchars($row_asset_type['type_code']) . ' - ' . htmlspecialchars($row_asset_type['type_name']) . '</option>';
+                                $selected = (gw_eq($row_asset_type['asset_id'] , $asset_type_id)) ? 'selected' : '';
+                                echo '<option value="' . $row_asset_type['asset_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_asset_type['type_code']) . ' - ' . gw_htmlspecialchars($row_asset_type['type_name']) . '</option>';
                             }
                             mysql_free_result($result_asset_types);
                         }
@@ -339,7 +339,7 @@ hr{
                         <?php if($asset_type_id) {
                           $asset_names = mysql_query("SELECT asset_type_id, asset_type, asset_code FROM bmms_asset_type WHERE asset_type_code = '$asset_type_id' ORDER BY asset_type ASC", $link);
                           while($asset_name = mysql_fetch_array($asset_names)){ ?>
-                            <option value='<?php echo $asset_name["asset_type_id"]; ?>' <?php if($asset_name_id==$asset_name['asset_type_id']){echo "selected=selected";} ?>>
+                            <option value='<?php echo $asset_name["asset_type_id"]; ?>' <?php if(gw_eq($asset_name_id,$asset_name['asset_type_id'])){echo "selected=selected";} ?>>
                               <?php echo $asset_name["asset_type"] . ' (' . $asset_name["asset_code"] . ')'; ?>
                             </option>
                           <?php }
@@ -389,8 +389,8 @@ hr{
                         $result_complexes = mysql_query("SELECT bldid, name FROM tbl_add_building_info ORDER BY name ASC", $link);
                         if ($result_complexes) {
                             while ($row_complex = mysql_fetch_array($result_complexes)) {
-                                $selected = ($row_complex['bldid'] == $from_complex_id) ? 'selected' : '';
-                                echo '<option value="' . $row_complex['bldid'] . '" ' . $selected . '>' . htmlspecialchars($row_complex['name']) . '</option>';
+                                $selected = (gw_eq($row_complex['bldid'] , $from_complex_id)) ? 'selected' : '';
+                                echo '<option value="' . $row_complex['bldid'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_complex['name']) . '</option>';
                             }
                             mysql_free_result($result_complexes);
                         }
@@ -407,7 +407,7 @@ hr{
                         <?php if($from_complex_id) {
                           $from_subdivisions = mysql_query("SELECT DISTINCT bf.building_floor_id, f.floor_no FROM tbl_building_floor bf LEFT JOIN tbl_add_floor f ON bf.floor_id = f.fid WHERE bf.building_id = '$from_complex_id' ORDER BY f.floor_no ASC", $link);
                           while($from_subdivision = mysql_fetch_array($from_subdivisions)){ ?>
-                            <option value='<?php echo $from_subdivision["building_floor_id"]; ?>' <?php if($from_subdivision_id==$from_subdivision['building_floor_id']){echo "selected=selected";} ?>>
+                            <option value='<?php echo $from_subdivision["building_floor_id"]; ?>' <?php if(gw_eq($from_subdivision_id,$from_subdivision['building_floor_id'])){echo "selected=selected";} ?>>
                               <?php echo $from_subdivision["floor_no"]; ?>
                             </option>
                           <?php }
@@ -424,7 +424,7 @@ hr{
                         <?php if($from_subdivision_id) {
                           $from_units = mysql_query("SELECT DISTINCT u.uid, u.unit_no FROM tbl_add_unit u LEFT JOIN tbl_building_floor bf ON u.building_floor_id = bf.building_floor_id WHERE bf.building_floor_id = '$from_subdivision_id' ORDER BY u.unit_no ASC", $link);
                           while($from_unit = mysql_fetch_array($from_units)){ ?>
-                            <option value='<?php echo $from_unit["uid"]; ?>' <?php if($from_unit_id==$from_unit['uid']){echo "selected=selected";} ?>>
+                            <option value='<?php echo $from_unit["uid"]; ?>' <?php if(gw_eq($from_unit_id,$from_unit['uid'])){echo "selected=selected";} ?>>
                               <?php echo $from_unit["unit_no"]; ?>
                             </option>
                           <?php }
@@ -450,8 +450,8 @@ hr{
                         $result_complexes = mysql_query("SELECT bldid, name FROM tbl_add_building_info ORDER BY name ASC", $link);
                         if ($result_complexes) {
                             while ($row_complex = mysql_fetch_array($result_complexes)) {
-                                $selected = ($row_complex['bldid'] == $to_complex_id) ? 'selected' : '';
-                                echo '<option value="' . $row_complex['bldid'] . '" ' . $selected . '>' . htmlspecialchars($row_complex['name']) . '</option>';
+                                $selected = (gw_eq($row_complex['bldid'] , $to_complex_id)) ? 'selected' : '';
+                                echo '<option value="' . $row_complex['bldid'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_complex['name']) . '</option>';
                             }
                             mysql_free_result($result_complexes);
                         }
@@ -468,7 +468,7 @@ hr{
                         <?php if($to_complex_id) {
                           $to_subdivisions = mysql_query("SELECT DISTINCT bf.building_floor_id, f.floor_no FROM tbl_building_floor bf LEFT JOIN tbl_add_floor f ON bf.floor_id = f.fid WHERE bf.building_id = '$to_complex_id' ORDER BY f.floor_no ASC", $link);
                           while($to_subdivision = mysql_fetch_array($to_subdivisions)){ ?>
-                            <option value='<?php echo $to_subdivision["building_floor_id"]; ?>' <?php if($to_subdivision_id==$to_subdivision['building_floor_id']){echo "selected=selected";} ?>>
+                            <option value='<?php echo $to_subdivision["building_floor_id"]; ?>' <?php if(gw_eq($to_subdivision_id,$to_subdivision['building_floor_id'])){echo "selected=selected";} ?>>
                               <?php echo $to_subdivision["floor_no"]; ?>
                             </option>
                           <?php }
@@ -485,7 +485,7 @@ hr{
                         <?php if($to_subdivision_id) {
                           $to_units = mysql_query("SELECT DISTINCT u.uid, u.unit_no FROM tbl_add_unit u LEFT JOIN tbl_building_floor bf ON u.building_floor_id = bf.building_floor_id WHERE bf.building_floor_id = '$to_subdivision_id' ORDER BY u.unit_no ASC", $link);
                           while($to_unit = mysql_fetch_array($to_units)){ ?>
-                            <option value='<?php echo $to_unit["uid"]; ?>' <?php if($to_unit_id==$to_unit['uid']){echo "selected=selected";} ?>>
+                            <option value='<?php echo $to_unit["uid"]; ?>' <?php if(gw_eq($to_unit_id,$to_unit['uid'])){echo "selected=selected";} ?>>
                               <?php echo $to_unit["unit_no"]; ?>
                             </option>
                           <?php }
@@ -567,8 +567,8 @@ hr{
                         $result_filter_types = mysql_query("SELECT asset_id, type_code, type_name FROM bmms_asset_types WHERE status = 1 ORDER BY type_name ASC", $link);
                         if ($result_filter_types) {
                             while ($row_filter_type = mysql_fetch_array($result_filter_types)) {
-                                $selected = ($row_filter_type['asset_id'] == $filter_asset_type) ? 'selected' : '';
-                                echo '<option value="' . $row_filter_type['asset_id'] . '" ' . $selected . '>' . htmlspecialchars($row_filter_type['type_code']) . ' - ' . htmlspecialchars($row_filter_type['type_name']) . '</option>';
+                                $selected = (gw_eq($row_filter_type['asset_id'] , $filter_asset_type)) ? 'selected' : '';
+                                echo '<option value="' . $row_filter_type['asset_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_filter_type['type_code']) . ' - ' . gw_htmlspecialchars($row_filter_type['type_name']) . '</option>';
                             }
                             mysql_free_result($result_filter_types);
                         }
@@ -587,8 +587,8 @@ hr{
                         $result_filter_assets = mysql_query("SELECT asset_type_id, asset_type, asset_code FROM bmms_asset_type ORDER BY asset_type ASC", $link);
                         if ($result_filter_assets) {
                             while ($row_filter_asset = mysql_fetch_array($result_filter_assets)) {
-                                $selected = ($row_filter_asset['asset_type_id'] == $filter_asset) ? 'selected' : '';
-                                echo '<option value="' . $row_filter_asset['asset_type_id'] . '" ' . $selected . '>' . htmlspecialchars($row_filter_asset['asset_type']) . ' (' . htmlspecialchars($row_filter_asset['asset_code']) . ')</option>';
+                                $selected = (gw_eq($row_filter_asset['asset_type_id'] , $filter_asset)) ? 'selected' : '';
+                                echo '<option value="' . $row_filter_asset['asset_type_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_filter_asset['asset_type']) . ' (' . gw_htmlspecialchars($row_filter_asset['asset_code']) . ')</option>';
                             }
                             mysql_free_result($result_filter_assets);
                         }
@@ -646,7 +646,7 @@ hr{
 
         $where_clause = '';
         if(!empty($where_conditions)) {
-            $where_clause = 'WHERE ' . implode(' AND ', $where_conditions);
+            $where_clause = 'WHERE ' . gw_implode(' AND ', $where_conditions);
         }
 
         $query = "SELECT at.*, bat.type_name as asset_type_name, tat.asset_type as asset_name, tat.asset_code,
@@ -678,7 +678,7 @@ hr{
                 $assignment_check = mysql_query("SELECT COUNT(*) as count FROM bmms_unit_asset_assignment WHERE asset_name_id = '".$row['asset_id']."' AND unit_id = '".$row['to_unit_id']."' AND status = 'Assigned' AND (to_date IS NULL OR to_date = '0000-00-00')", $link);
                 if($assignment_check) {
                     $assignment_row = mysql_fetch_array($assignment_check);
-                    $is_assigned = ($assignment_row['count'] > 0);
+                    $is_assigned = (gw_num($assignment_row['count']) > 0);
                 }
             }
             $row_class = $is_assigned ? 'assigned-row' : '';
@@ -694,14 +694,14 @@ hr{
           <td><?php echo $row['to_building'] ? $row['to_building'] : 'N/A'; ?></td>
           <td><?php echo $row['to_floor'] ? $row['to_floor'] : 'N/A'; ?></td>
           <td><?php echo $row['to_unit'] ? $row['to_unit'] : 'N/A'; ?></td>
-          <td><?php echo date('d-m-Y', strtotime($row['transfer_date'])); ?></td>
-          <td><?php echo isset($row['from_date']) && $row['from_date'] ? date('d-m-Y', strtotime($row['from_date'])) : 'N/A'; ?></td>
-          <td><?php echo isset($row['to_date']) && $row['to_date'] ? date('d-m-Y', strtotime($row['to_date'])) : 'N/A'; ?></td>
+          <td><?php echo gw_date('d-m-Y', gw_strtotime($row['transfer_date'])); ?></td>
+          <td><?php echo isset($row['from_date']) && $row['from_date'] ? gw_date('d-m-Y', gw_strtotime($row['from_date'])) : 'N/A'; ?></td>
+          <td><?php echo isset($row['to_date']) && $row['to_date'] ? gw_date('d-m-Y', gw_strtotime($row['to_date'])) : 'N/A'; ?></td>
           <td><span class="label label-success"><?php echo $row['condition_status']; ?></span></td>
-          <td><?php echo $row['purpose'] ? htmlspecialchars($row['purpose']) : 'N/A'; ?></td>
-          <td><?php echo $row['history_type'] ? htmlspecialchars($row['history_type']) : 'N/A'; ?></td>
-          <td><?php echo $row['remarks'] ? htmlspecialchars($row['remarks']) : 'N/A'; ?></td>
-          <td><?php echo $row['created_by_name'] ? htmlspecialchars($row['created_by_name']) : 'N/A'; ?></td>
+          <td><?php echo $row['purpose'] ? gw_htmlspecialchars($row['purpose']) : 'N/A'; ?></td>
+          <td><?php echo $row['history_type'] ? gw_htmlspecialchars($row['history_type']) : 'N/A'; ?></td>
+          <td><?php echo $row['remarks'] ? gw_htmlspecialchars($row['remarks']) : 'N/A'; ?></td>
+          <td><?php echo $row['created_by_name'] ? gw_htmlspecialchars($row['created_by_name']) : 'N/A'; ?></td>
                     <td>
                       <div class="action-btns">
                           <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>bmms/master/asset_transfer.php?spid=<?php echo $row['transfer_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a>
@@ -711,7 +711,7 @@ hr{
         $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id = roles.role_id where staff_id='$user_id' ",$link);
         $role_qu = mysql_fetch_array($role_query);
 
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
         }else{
             ?>
                     <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteTransfer(<?php echo $row['transfer_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>
@@ -735,7 +735,7 @@ hr{
 <script type="text/javascript">
 $(document).ready(function() {
 
-    <?php if($hval > 0): ?>
+    <?php if(gw_num($hval) > 0): ?>
 
     var assetTypeId = $('#asset_type_id').val();
     if(assetTypeId) {
@@ -849,7 +849,7 @@ $(document).ready(function() {
                 $('#from_unit_id').html('<option value="">-- Select Unit No --</option>');
 
                 // Sync to "To" section only in create mode (when hdnSpid is 0)
-                <?php if($hval == 0): ?>
+                <?php if(gw_num($hval) == 0): ?>
                 $('#to_complex_id').val(complexId).trigger('change');
                 <?php endif; ?>
             }
@@ -867,7 +867,7 @@ $(document).ready(function() {
                 $('#from_unit_id').html(data);
 
                 // Sync to "To" section only in create mode
-                <?php if($hval == 0): ?>
+                <?php if(gw_num($hval) == 0): ?>
                 // First load the floors for the To section, then set the value
                 $.ajax({
                     type: 'POST',
@@ -885,7 +885,7 @@ $(document).ready(function() {
 
     // Sync unit selection from From to To (only in create mode)
     $(document).on('change', '#from_unit_id', function(){
-        <?php if($hval == 0): ?>
+        <?php if(gw_num($hval) == 0): ?>
         var unitId = $(this).val();
         var floorId = $('#from_subdivision_id').val();
         var complexId = $('#from_complex_id').val();

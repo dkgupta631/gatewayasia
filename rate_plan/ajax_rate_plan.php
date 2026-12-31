@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 	session_start();
 	include("../config.php");
 
@@ -8,7 +8,7 @@
 		if(isset($_POST['profile_id']) && $_POST['profile_id']) {
 			$result = mysql_query("SELECT * from rate_plan where unit_profile_id = '" . (int) $_POST['profile_id']. "' AND status=1",$link);
 			while($rows = mysql_fetch_array($result)){
-				if(isset($_POST['rate_plan']) && $_POST['rate_plan'] == $rows['rate_plan_id']) {
+				if(isset($_POST['rate_plan']) && gw_eq($_POST['rate_plan'] , $rows['rate_plan_id'])) {
 					$data.= '<option selected value="'.$rows['rate_plan_id'].'"> '.$rows['rate_plan_name'].'</option>';
 				} else {
 					$data.= '<option value="'.$rows['rate_plan_id'].'"> '.$rows['rate_plan_name'].'</option>';
@@ -20,7 +20,7 @@
 		if(isset($_POST['profile_id']) && $_POST['profile_id']) {
 			$result = mysql_query("SELECT * from rate_plan where unit_profile_id = '" . (int) $_POST['profile_id']. "' AND status=1",$link);
 			while($rows = mysql_fetch_array($result)){
-				if(isset($_POST['rate_plan']) && $_POST['rate_plan'] == $rows['rate_plan_id']) {
+				if(isset($_POST['rate_plan']) && gw_eq($_POST['rate_plan'] , $rows['rate_plan_id'])) {
 					$data.= '<option selected data-offer="'.$rows['offer_code'].'" value="'.$rows['rate_plan_id'].'"> '.$rows['rate_plan_name'].'-'.$rows['offer_code'].'-'.$rows['rate_plan_type'].'</option>';
 				} else {
 					$data.= '<option data-offer="'.$rows['offer_code'].'" value="'.$rows['rate_plan_id'].'"> '.$rows['rate_plan_name'].'-'.$rows['offer_code'].'-'.$rows['rate_plan_type'].'</option>';
@@ -36,8 +36,8 @@
 				$res_phol = mysql_query("SELECT * FROM public_holidays WHERE pub_active = 1 ORDER BY pub_holid_id DESC",$link);
               	while($phol = mysql_fetch_array($res_phol)) {
               		$phds = json_decode($rows['public_holiday'], true);
-                  	if(in_array($phol['pub_holid_id'], $phds)) {
-                        $pub_hol_data.= '<p>'.$phol['pub_title'].'('.date('d-m-Y', strtotime($phol['pub_date'])).')</p>';
+                  	if(gw_in_array($phol['pub_holid_id'], $phds)) {
+                        $pub_hol_data.= '<p>'.$phol['pub_title'].'('.gw_date('d-m-Y', gw_strtotime($phol['pub_date'])).')</p>';
                   	}
               	}
 
@@ -48,13 +48,13 @@
                 }
 
                 $rt_period = '';
-                if($rows['rate_period'] == 1) {
+                if(gw_num($rows['rate_period']) == 1) {
 		            $rt_period = "Default";
-	          	} else if($rows['rate_period'] == 2) {
+	          	} else if(gw_num($rows['rate_period']) == 2) {
 		            $rt_period = "Daily";
-	          	} else if($rows['rate_period'] == 3) {
+	          	} else if(gw_num($rows['rate_period']) == 3) {
 		            $rt_period = "Weekly";
-	          	} else if($rows['rate_period'] == 4) {
+	          	} else if(gw_num($rows['rate_period']) == 4) {
 		            $rt_period = "Monthly";
 	          	} else { 
 		            $rt_period = "-----";
@@ -75,7 +75,7 @@
               	}
 
               	$wk_re_dets = '';
-	          	if($rows['rate_period'] == 3) {
+	          	if(gw_num($rows['rate_period']) == 3) {
 	          		$wk_re_dets = '<div class="row">
                     <div class="col-md-12">
                       <table class="table table-bordered table-striped dt-responsive gj_wk_rt_tbl">
@@ -101,7 +101,7 @@
 	          	$selectbd = mysql_query("SELECT a.* FROM block_dates as a WHERE a.rate_plan_id =".$rows['rate_plan_id']);
                           
               	while($bl_dt_row = mysql_fetch_array($selectbd)){
-              		$bl_dts.= '<p>'.date('d-m-Y', strtotime($bl_dt_row['block_date'])).'</p>';
+              		$bl_dts.= '<p>'.gw_date('d-m-Y', gw_strtotime($bl_dt_row['block_date'])).'</p>';
               	}
 
 	          	$bl_dts_dets = '<div class="col-md-12">
@@ -123,31 +123,31 @@
 	                </div>
 
 	                <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Start Date :  '.date('d-m-Y', strtotime($rows['start_date'])).'</p>
+                        <p class="gj_vw_rt_p_para">Start Date :  '.gw_date('d-m-Y', gw_strtotime($rows['start_date'])).'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">End Date :  '.date('d-m-Y', strtotime($rows['end_date'])).'</p>
+                        <p class="gj_vw_rt_p_para">End Date :  '.gw_date('d-m-Y', gw_strtotime($rows['end_date'])).'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Base Rate : $ '.number_format((float)$rows['base_rate'], 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Base Rate : $ '.gw_number_format((float)$rows['base_rate'], 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Adult Rate : $ '.number_format((float)$rows['add_adult'], 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Adult Rate : $ '.gw_number_format((float)$rows['add_adult'], 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Child Rate : $ '.number_format((float)$rows['add_child'], 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Child Rate : $ '.gw_number_format((float)$rows['add_child'], 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Pet Rate : $ '.number_format((float)$rows['add_pets'], 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Pet Rate : $ '.gw_number_format((float)$rows['add_pets'], 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Extra Rate : $ '.number_format((float)$rows['add_extra'], 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Extra Rate : $ '.gw_number_format((float)$rows['add_extra'], 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-12">
@@ -211,11 +211,11 @@
           		$week_pet_rate = 0;
           		$week_extra_rate = 0;
               	while($wk_rt_row = mysql_fetch_array($wk_rt_res)){
-          			$week_base_rate = $week_base_rate + $wk_rt_row['week_base_rate'];
-          			$week_adult_rate = $week_adult_rate + $wk_rt_row['week_adult_rate'];
-          			$week_child_rate = $week_child_rate + $wk_rt_row['week_child_rate'];
-          			$week_pet_rate = $week_pet_rate + $wk_rt_row['week_pet_rate'];
-          			$week_extra_rate = $week_extra_rate + $wk_rt_row['week_extra_rate'];
+          			$week_base_rate = gw_num($week_base_rate) + gw_num($wk_rt_row['week_base_rate']);
+          			$week_adult_rate = gw_num($week_adult_rate) + gw_num($wk_rt_row['week_adult_rate']);
+          			$week_child_rate = gw_num($week_child_rate) + gw_num($wk_rt_row['week_child_rate']);
+          			$week_pet_rate = gw_num($week_pet_rate) + gw_num($wk_rt_row['week_pet_rate']);
+          			$week_extra_rate = gw_num($week_extra_rate) + gw_num($wk_rt_row['week_extra_rate']);
               	}
 
               	if($week_base_rate) {
@@ -252,20 +252,20 @@
 			$no_pets = $_POST['no_pets'];
 		}
 
-		$tot_adult_rate = $no_adult * $adult_rate;
+		$tot_adult_rate = gw_num($no_adult) * gw_num($adult_rate);
 
-		$tot_child_rate = $no_child * $child_rate;
+		$tot_child_rate = gw_num($no_child) * gw_num($child_rate);
 
-		$tot_pet_rate = $no_pets * $pet_rate;
+		$tot_pet_rate = gw_num($no_pets) * gw_num($pet_rate);
 
-		if(isset($_POST['contract_notification']) && $_POST['contract_notification'] == 1) {
-			if(isset($_POST['contract_rate_type']) && $_POST['contract_rate_type'] == 1) {
+		if(isset($_POST['contract_notification']) && gw_num($_POST['contract_notification']) == 1) {
+			if(isset($_POST['contract_rate_type']) && gw_num($_POST['contract_rate_type']) == 1) {
 				if(isset($_POST['daily_room_rate']) && $_POST['daily_room_rate']) {
 					$tot_rate = $_POST['daily_room_rate'];
 				}				
-			} else if(isset($_POST['contract_rate_type']) && $_POST['contract_rate_type'] == 2) {
-				$tot_rate = $base_rate + $tot_adult_rate + $tot_child_rate + $tot_pet_rate + $extra_rate;
-				$tot_rate = round($tot_rate, 2);
+			} else if(isset($_POST['contract_rate_type']) && gw_num($_POST['contract_rate_type']) == 2) {
+				$tot_rate = gw_num($base_rate) + gw_num($tot_adult_rate) + gw_num($tot_child_rate) + gw_num($tot_pet_rate) + gw_num($extra_rate);
+				$tot_rate = gw_round($tot_rate, 2);
 
 				$cal_data.='<div class="row col-md-12">
 					<div class="col-md-12">
@@ -273,40 +273,40 @@
 					</div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Base Rate : $ '.number_format((float)$base_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Base Rate : $ '.gw_number_format((float)$base_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Adult Rate : $ '.number_format((float)$tot_adult_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Adult Rate : $ '.gw_number_format((float)$tot_adult_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Child Rate : $ '.number_format((float)$tot_child_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Child Rate : $ '.gw_number_format((float)$tot_child_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Pet Rate : $ '.number_format((float)$tot_pet_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Pet Rate : $ '.gw_number_format((float)$tot_pet_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Extra Rate : $ '.number_format((float)$extra_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Extra Rate : $ '.gw_number_format((float)$extra_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Room Rent : $ '.number_format((float)$tot_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Room Rent : $ '.gw_number_format((float)$tot_rate, 2, '.', ',').'</p>
                     </div>
                 </div>';
 			} 
 			
 			$data = array('error' => '0', 'data' => $cal_data, 'total' => $tot_rate);
-		} else if(isset($_POST['contract_notification']) && $_POST['contract_notification'] == 2) {
-			if(isset($_POST['contract_rate_type']) && $_POST['contract_rate_type'] == 1) {
+		} else if(isset($_POST['contract_notification']) && gw_num($_POST['contract_notification']) == 2) {
+			if(isset($_POST['contract_rate_type']) && gw_num($_POST['contract_rate_type']) == 1) {
 				if(isset($_POST['weekly_room_rate']) && $_POST['weekly_room_rate']) {
 					$tot_rate = $_POST['weekly_room_rate'];
 				}				
-			} else if(isset($_POST['contract_rate_type']) && $_POST['contract_rate_type'] == 2) {
-				$tot_rate = $base_rate + $tot_adult_rate + $tot_child_rate + $tot_pet_rate + $extra_rate;
-				$tot_rate = round($tot_rate, 2);
+			} else if(isset($_POST['contract_rate_type']) && gw_num($_POST['contract_rate_type']) == 2) {
+				$tot_rate = gw_num($base_rate) + gw_num($tot_adult_rate) + gw_num($tot_child_rate) + gw_num($tot_pet_rate) + gw_num($extra_rate);
+				$tot_rate = gw_round($tot_rate, 2);
 
 				$cal_data.='<div class="row col-md-12">
 					<div class="col-md-12">
@@ -314,40 +314,40 @@
 					</div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Base Rate : $ '.number_format((float)$base_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Base Rate : $ '.gw_number_format((float)$base_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Adult Rate : $ '.number_format((float)$tot_adult_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Adult Rate : $ '.gw_number_format((float)$tot_adult_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Child Rate : $ '.number_format((float)$tot_child_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Child Rate : $ '.gw_number_format((float)$tot_child_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Pet Rate : $ '.number_format((float)$tot_pet_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Pet Rate : $ '.gw_number_format((float)$tot_pet_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Extra Rate : $ '.number_format((float)$extra_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Extra Rate : $ '.gw_number_format((float)$extra_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Room Rent : $ '.number_format((float)$tot_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Room Rent : $ '.gw_number_format((float)$tot_rate, 2, '.', ',').'</p>
                     </div>
                 </div>';
 			} 
 			
 			$data = array('error' => '0', 'data' => $cal_data, 'total' => $tot_rate);
-		} else if(isset($_POST['contract_notification']) && $_POST['contract_notification'] == 3) {
-			if(isset($_POST['contract_rate_type']) && $_POST['contract_rate_type'] == 1) {
+		} else if(isset($_POST['contract_notification']) && gw_num($_POST['contract_notification']) == 3) {
+			if(isset($_POST['contract_rate_type']) && gw_num($_POST['contract_rate_type']) == 1) {
 				if(isset($_POST['monthly_room_rate']) && $_POST['monthly_room_rate']) {
 					$tot_rate = $_POST['monthly_room_rate'];
 				}				
-			} else if(isset($_POST['contract_rate_type']) && $_POST['contract_rate_type'] == 2) {
-				$tot_rate = $base_rate + $tot_adult_rate + $tot_child_rate + $tot_pet_rate + $extra_rate;
-				$tot_rate = round($tot_rate, 2);
+			} else if(isset($_POST['contract_rate_type']) && gw_num($_POST['contract_rate_type']) == 2) {
+				$tot_rate = gw_num($base_rate) + gw_num($tot_adult_rate) + gw_num($tot_child_rate) + gw_num($tot_pet_rate) + gw_num($extra_rate);
+				$tot_rate = gw_round($tot_rate, 2);
 
 				$cal_data.='<div class="row col-md-12">
 					<div class="col-md-12">
@@ -355,27 +355,27 @@
 					</div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Base Rate : $ '.number_format((float)$base_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Base Rate : $ '.gw_number_format((float)$base_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Adult Rate : $ '.number_format((float)$tot_adult_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Adult Rate : $ '.gw_number_format((float)$tot_adult_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Child Rate : $ '.number_format((float)$tot_child_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Child Rate : $ '.gw_number_format((float)$tot_child_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Pet Rate : $ '.number_format((float)$tot_pet_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Pet Rate : $ '.gw_number_format((float)$tot_pet_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Extra Rate : $ '.number_format((float)$extra_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Extra Rate : $ '.gw_number_format((float)$extra_rate, 2, '.', ',').'</p>
                     </div>
 
                     <div class="col-md-4">
-                        <p class="gj_vw_rt_p_para">Room Rent : $ '.number_format((float)$tot_rate, 2, '.', ',').'</p>
+                        <p class="gj_vw_rt_p_para">Room Rent : $ '.gw_number_format((float)$tot_rate, 2, '.', ',').'</p>
                     </div>
                 </div>';
 			} 

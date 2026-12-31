@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH . 'language/' . $lang_code_global . '/lang_visitor_list.php');
 
@@ -15,7 +15,7 @@ $log_error = '';
 if (isset($_GET['search_log'])) {
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from_date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to_date)) {
         $log_error = 'Please select both From Date and To Date.';
-    } elseif ($from_date > $to_date) {
+    } elseif (gw_rel($from_date , '>',  $to_date)) {
         $log_error = 'From Date cannot be later than To Date.';
     } else {
         $has_date_filter = true;
@@ -39,11 +39,11 @@ if (isset($_GET['search_log'])) {
                 <div class="row">
                     <div class="col-md-3 form-group">
                         <label for="from_date">From Date</label>
-                        <input type="date" id="from_date" name="from_date" class="form-control" value="<?php echo htmlspecialchars($from_date, ENT_QUOTES, 'UTF-8'); ?>">
+                        <input type="date" id="from_date" name="from_date" class="form-control" value="<?php echo gw_htmlspecialchars($from_date, ENT_QUOTES, 'UTF-8'); ?>">
                     </div>
                     <div class="col-md-3 form-group">
                         <label for="to_date">To Date</label>
-                        <input type="date" id="to_date" name="to_date" class="form-control" value="<?php echo htmlspecialchars($to_date, ENT_QUOTES, 'UTF-8'); ?>">
+                        <input type="date" id="to_date" name="to_date" class="form-control" value="<?php echo gw_htmlspecialchars($to_date, ENT_QUOTES, 'UTF-8'); ?>">
                     </div>
                     <div class="col-md-3 form-group">
                         <label>&nbsp;</label>
@@ -60,7 +60,7 @@ if (isset($_GET['search_log'])) {
     <?php if ($log_error !== '') { ?>
         <div class="alert alert-warning alert-dismissable">
             <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
-            <?php echo htmlspecialchars($log_error, ENT_QUOTES, 'UTF-8'); ?>
+            <?php echo gw_htmlspecialchars($log_error, ENT_QUOTES, 'UTF-8'); ?>
         </div>
     <?php } ?>
 
@@ -79,7 +79,7 @@ if (isset($_GET['search_log'])) {
             <div class="modal-content">
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title" id="visitorLogModalLabel">Visitor Log: <?php echo htmlspecialchars(date('d M Y', strtotime($from_date)), ENT_QUOTES, 'UTF-8'); ?> to <?php echo htmlspecialchars(date('d M Y', strtotime($to_date)), ENT_QUOTES, 'UTF-8'); ?></h4>
+                    <h4 class="modal-title" id="visitorLogModalLabel">Visitor Log: <?php echo gw_htmlspecialchars(gw_date('d M Y', gw_strtotime($from_date)), ENT_QUOTES, 'UTF-8'); ?> to <?php echo gw_htmlspecialchars(gw_date('d M Y', gw_strtotime($to_date)), ENT_QUOTES, 'UTF-8'); ?></h4>
                 </div>
                 <div class="modal-body" style="overflow-x:auto;">
             <table class="table visitor-log-table table-bordered table-striped dt-responsive">
@@ -101,14 +101,14 @@ if (isset($_GET['search_log'])) {
                     <?php $serial = 1; while ($visitor = mysql_fetch_array($visitor_result)) { ?>
                     <tr>
                         <td><?php echo $serial++; ?></td>
-                        <td><?php echo !empty($visitor['issue_date']) ? date('d M Y', strtotime($visitor['issue_date'])) : '-'; ?></td>
-                        <td><?php echo htmlspecialchars($visitor['name'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars($visitor['complex_name'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars($visitor['floor_no'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars($visitor['unit_no'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo !empty($visitor['indate']) ? date('d M Y h:i A', strtotime($visitor['indate'] . ' ' . $visitor['intime'])) : '-'; ?></td>
-                        <td><?php echo !empty($visitor['outdate']) ? date('d M Y h:i A', strtotime($visitor['outdate'] . ' ' . $visitor['outtime'])) : '-'; ?></td>
-                        <td><?php echo htmlspecialchars($visitor['pass_no'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo !empty($visitor['issue_date']) ? gw_date('d M Y', gw_strtotime($visitor['issue_date'])) : '-'; ?></td>
+                        <td><?php echo gw_htmlspecialchars($visitor['name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo gw_htmlspecialchars($visitor['complex_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo gw_htmlspecialchars($visitor['floor_no'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo gw_htmlspecialchars($visitor['unit_no'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo !empty($visitor['indate']) ? gw_date('d M Y h:i A', gw_strtotime($visitor['indate'] . ' ' . $visitor['intime'])) : '-'; ?></td>
+                        <td><?php echo !empty($visitor['outdate']) ? gw_date('d M Y h:i A', gw_strtotime($visitor['outdate'] . ' ' . $visitor['outtime'])) : '-'; ?></td>
+                        <td><?php echo gw_htmlspecialchars($visitor['pass_no'], ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><?php echo strtolower((string)$visitor['check_out_status']) === 'yes' ? 'Closed' : 'Open'; ?></td>
                     </tr>
                     <?php } ?>
@@ -154,7 +154,7 @@ $(function () {
         var blob = new Blob(['\ufeff', excelDocument], {type: 'application/vnd.ms-excel'});
         var link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = 'visitor-log-<?php echo htmlspecialchars($from_date, ENT_QUOTES, 'UTF-8'); ?>-to-<?php echo htmlspecialchars($to_date, ENT_QUOTES, 'UTF-8'); ?>.xls';
+        link.download = 'visitor-log-<?php echo gw_htmlspecialchars($from_date, ENT_QUOTES, 'UTF-8'); ?>-to-<?php echo gw_htmlspecialchars($to_date, ENT_QUOTES, 'UTF-8'); ?>.xls';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);

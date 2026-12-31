@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 /**
  * Asset Status Integration Logic
  * Handles automatic status updates when asset transfers occur
@@ -219,7 +219,7 @@ function getAssetStatusSummary($link) {
     }
     
     // Available assets
-    $summary['available_assets'] = $summary['total_assets'] - $summary['assigned_assets'];
+    $summary['available_assets'] = gw_num($summary['total_assets']) - gw_num($summary['assigned_assets']);
     
     // Recent transfers (last 30 days)
     $recent_result = mysql_query("SELECT COUNT(*) as recent FROM tbl_asset_transfer WHERE transfer_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)", $link);

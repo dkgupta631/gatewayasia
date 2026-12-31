@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -10,10 +10,10 @@ if(!isset($_SESSION['objLogin'])){
  $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Projects'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -30,13 +30,13 @@ $delinfo = 'none';
 $addinfo = 'none';
 $voidinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Projects'",$link);
 
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['delete'] == 1) {      
+      if(gw_num($accs_row['delete']) == 1) {      
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -145,7 +145,7 @@ if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date']){ } else {
                       <?php
                       $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                         while($buildrow = mysql_fetch_array($buildings)){ 
-                          if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                          if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                             <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                           <?php } else { ?>
                             <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -178,8 +178,8 @@ if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date']){ } else {
                 <label for="srh_projs_status">Status :</label>
                 <select id="srh_projs_status" name="srh_projs_status" class="gj_srh_projs_status form-control">
                   <option value="">All</option>
-                  <option <?php if(isset($_GET['srh_projs_status']) && $_GET['srh_projs_status'] == 1) { echo "selected"; } ?> value="1">Open</option>
-                  <option <?php if(isset($_GET['srh_projs_status']) && $_GET['srh_projs_status'] == 2) { echo "selected"; } ?> value="2">Closed</option>
+                  <option <?php if(isset($_GET['srh_projs_status']) && gw_num($_GET['srh_projs_status']) == 1) { echo "selected"; } ?> value="1">Open</option>
+                  <option <?php if(isset($_GET['srh_projs_status']) && gw_num($_GET['srh_projs_status']) == 2) { echo "selected"; } ?> value="2">Closed</option>
                 </select>
               </div> -->
 
@@ -221,16 +221,16 @@ if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date']){ } else {
               }
 
               if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date'] && (isset($_GET['srh_projs_end_date']) && $_GET['srh_projs_end_date'])){
-                $s_date = date("Y-m-d", strtotime($_GET['srh_projs_date']));
-                $e_date = date("Y-m-d", strtotime($_GET['srh_projs_end_date']));
+                $s_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_projs_date']));
+                $e_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_projs_end_date']));
 
                 $hs_date_qry=" AND a.project_start_date >='".$s_date."' AND a.project_end_date <='".$e_date."'";
               } else if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date']){
-                $s_date = date("Y-m-d", strtotime($_GET['srh_projs_date']));
+                $s_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_projs_date']));
 
                 $hs_date_qry=" AND a.project_start_date >='".$s_date."' AND a.project_start_date <='".$s_date."'";
               } else if(isset($_GET['srh_projs_end_date']) && $_GET['srh_projs_end_date']){
-                $e_date = date("Y-m-d", strtotime($_GET['srh_projs_end_date']));
+                $e_date = gw_date("Y-m-d", gw_strtotime($_GET['srh_projs_end_date']));
 
                 $hs_date_qry=" AND a.project_end_date >='".$e_date."' AND a.project_end_date <='".$e_date."'";
               }
@@ -256,7 +256,7 @@ if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date']){ } else {
                 $hs_date_qry=" AND a.projs_module_date <='".$s_date."' AND a.projs_module_date >='".$s_date."'";
               }*/
               
-              if($role_qu['role_id'] == 15){  
+              if(gw_num($role_qu['role_id']) == 15){  
               $au = " AND a.user_id = '$user_id'";
               $result = mysql_query("SELECT a.*,tbl_add_building_info.name as complex, tbl_add_floor.floor_no as sub_division, tbl_add_unit.unit_no as unit, project_task_table.pro_task_code, project_stage_table.pro_stg_code FROM projects_table as a LEFT JOIN tbl_add_unit ON a.project_unit=tbl_add_unit.uid LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid=a.project_complex LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id=a.project_sub_divis LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id LEFT JOIN project_task_table ON project_task_table.pro_task_id=a.pro_task_id LEFT JOIN project_stage_table ON project_stage_table.pro_stg_id=a.pro_stg_id WHERE a.project_id IS NOT NULL".$au.$hs_name_qry.$hs_date_qry.$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_sts_qry);
               }else{
@@ -271,11 +271,11 @@ if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date']){ } else {
                   </td>
 
                   <td>
-                    <?php echo date('d-m-Y', strtotime($row['project_start_date'])); ?>
+                    <?php echo gw_date('d-m-Y', gw_strtotime($row['project_start_date'])); ?>
                   </td>
 
                   <td>
-                    <?php echo $row['project_end_date'] ? date('d-m-Y', strtotime($row['project_end_date'])) : '-----'; ?>
+                    <?php echo $row['project_end_date'] ? gw_date('d-m-Y', gw_strtotime($row['project_end_date'])) : '-----'; ?>
                   </td>
 
                   <td>
@@ -295,11 +295,11 @@ if(isset($_GET['srh_projs_date']) && $_GET['srh_projs_date']){ } else {
                   </td>
 
                   <td>
-                    $ <?php echo number_format($row['project_cost'], 2, '.', ','); ?>
+                    $ <?php echo gw_number_format($row['project_cost'], 2, '.', ','); ?>
                   </td>
 
                   <td>
-                    <?php echo $row['project_date_complete'] ? date('d-m-Y', strtotime($row['project_date_complete'])) : '-----'; ?>
+                    <?php echo $row['project_date_complete'] ? gw_date('d-m-Y', gw_strtotime($row['project_date_complete'])) : '-----'; ?>
                   </td>
 
                   <td>

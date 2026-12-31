@@ -1,8 +1,8 @@
-<?php 
+<?php require_once __DIR__ . '/../../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
-  header("Location: " . WEB_URL . "logout.php");
+  header("Location: " . gw_const('WEB_URL') . "logout.php");
   die();
 }
 ?>
@@ -15,15 +15,15 @@ if(isset($_GET['tck_id']) && $_GET['tck_id']) {
 } else {
   if(isset($_GET['id']) && $_GET['id']) {
   } else {
-    $b_url = WEB_URL . 'ticket/ticket_list.php';
+    $b_url = gw_const('WEB_URL') . 'ticket/ticket_list.php';
     header("Location: $b_url");
   }
 }
 
-$form_url = WEB_URL . "ticket/add_ticket_history.php?tck_id=".$ticket_id;
+$form_url = gw_const('WEB_URL') . "ticket/add_ticket_history.php?tck_id=".$ticket_id;
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $t_action = array('1' => 'Fixed','2' => 'Not Fixed','3' => 'Pending');
 
@@ -44,14 +44,14 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 
 $tck_his_id='';
 
-$tck_his_date=date("Y-m-d");
+$tck_his_date=gw_date("Y-m-d");
 $tck_his_staff='';
 $tck_his_action_type='';
 $tck_his_action_desc='';
 $tck_his_doc='';
 $tck_his_video='';
 $tck_his_status=3;
-$updated_at=date("Y-m-d");
+$updated_at=gw_date("Y-m-d");
 
 if(isset($_POST['tck_his_action_type'])){
     // echo "doing";die();
@@ -59,9 +59,9 @@ if(isset($_POST['tck_his_action_type'])){
     // print_r($_FILES);
     // die();
     if(isset($_POST['tck_his_date']) && $_POST['tck_his_date']) {
-      $_POST['tck_his_date'] = date('Y-m-d', strtotime($_POST['tck_his_date']));
+      $_POST['tck_his_date'] = gw_date('Y-m-d', gw_strtotime($_POST['tck_his_date']));
     } else {
-      $_POST['tck_his_date'] = date('Y-m-d');
+      $_POST['tck_his_date'] = gw_date('Y-m-d');
     }
 
     if(isset($_POST['tck_his_action_type']) && $_POST['tck_his_action_type']) { } else {
@@ -83,26 +83,26 @@ if(isset($_POST['tck_his_action_type'])){
 
     $add_tck_his_doc = '';
     if($_FILES['tck_his_doc']['name']!='') {  
-      if((!empty($_FILES["tck_his_doc"])) && ($_FILES['tck_his_doc']['error'] == 0)) {
+      if((!empty($_FILES["tck_his_doc"])) && (gw_num($_FILES['tck_his_doc']['error']) == 0)) {
         // print_r($_FILES['tck_his_doc']['name']);die();
         $filename = basename($_FILES['tck_his_doc']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
-        $temp = explode(".",$_FILES["tck_his_doc"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
-        move_uploaded_file($_FILES["tck_his_doc"]["tmp_name"], ROOT_PATH . '/img/upload/tck_his_img/' . $newfilename);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+        $temp = gw_explode(".",$_FILES["tck_his_doc"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
+        move_uploaded_file($_FILES["tck_his_doc"]["tmp_name"], gw_const('ROOT_PATH') . '/img/upload/tck_his_img/' . $newfilename);
         $add_tck_his_doc = $newfilename;
       }
     } 
 
     $add_tck_his_video = '';
     if($_FILES['tck_his_video']['name']!='') {  
-      if((!empty($_FILES["tck_his_video"])) && ($_FILES['tck_his_video']['error'] == 0)) {
+      if((!empty($_FILES["tck_his_video"])) && (gw_num($_FILES['tck_his_video']['error']) == 0)) {
         // print_r($_FILES['tck_his_video']['name']);die();
         $filename = basename($_FILES['tck_his_video']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
-        $temp = explode(".",$_FILES["tck_his_video"]["name"]);
-        $newfilename = NewGuid() . '.' .end($temp);
-        move_uploaded_file($_FILES["tck_his_video"]["tmp_name"], ROOT_PATH . '/img/upload/tck_his_vid/' . $newfilename);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
+        $temp = gw_explode(".",$_FILES["tck_his_video"]["name"]);
+        $newfilename = NewGuid() . '.' .gw_end($temp);
+        move_uploaded_file($_FILES["tck_his_video"]["tmp_name"], gw_const('ROOT_PATH') . '/img/upload/tck_his_vid/' . $newfilename);
         $add_tck_his_video = $newfilename;
       }
     } 
@@ -112,15 +112,15 @@ if(isset($_POST['tck_his_action_type'])){
         // die();
 
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Ticket History'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
-              redirectTo(WEB_URL . "dashboard.php?ad=acd");
+              redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
             }
           } else {
-              redirectTo(WEB_URL . "dashboard.php?ad=acd");
+              redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
           }
         }
 
@@ -133,21 +133,21 @@ if(isset($_POST['tck_his_action_type'])){
             $last_id = mysql_insert_id(); 
 
             $msg="Added Successfully";
-            redirectTo(WEB_URL . 'ticket/ticket_histories.php?m=add&tck_id='.$ticket_id);
+            redirectTo(gw_const('WEB_URL') . 'ticket/ticket_histories.php?m=add&tck_id='.$ticket_id);
         } else {
           $msg="Error in Adding";
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Tickets'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
-                    redirectTo(WEB_URL . "dashboard.php?ad=acd");
+                    redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
                 }
             } else {
-                redirectTo(WEB_URL . "dashboard.php?ad=acd");
+                redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
             }
         }
 
@@ -168,7 +168,7 @@ if(isset($_POST['tck_his_action_type'])){
           }
 
           $msg="Updated Successfully";
-            redirectTo(WEB_URL . 'ticket/ticket_histories.php?m=up&tck_id='.$ticket_id);
+            redirectTo(gw_const('WEB_URL') . 'ticket/ticket_histories.php?m=up&tck_id='.$ticket_id);
         } else {
             $msg="Error in Update";
         }
@@ -178,11 +178,11 @@ if(isset($_POST['tck_his_action_type'])){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -203,17 +203,17 @@ if(isset($_GET['id']) && $_GET['id']){
   $created_user_type=$rowcheck['created_user_type'];
   $created_user=$rowcheck['created_user'];
 
-    $form_url = WEB_URL . "ticket/add_ticket_history.php?id=".$_GET['id']."&tck_id=".$ticket_id;
+    $form_url = gw_const('WEB_URL') . "ticket/add_ticket_history.php?id=".$_GET['id']."&tck_id=".$ticket_id;
 }
 ?>
 <section class="content-header">
   <h1>Ticket History</h1>
   <ol class="breadcrumb">
-    <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i>Dashboard</a></li>
+    <li><a href="<?php echo gw_const('WEB_URL')?>dashboard.php"><i class="fa fa-dashboard"></i>Dashboard</a></li>
     <li class="active">Generate History</li>
     
   </ol>
-  <div class="topbackplusadd"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="<?php echo WEB_URL.'ticket/ticket_histories.php?tck_id='.$ticket_id; ?>" data-original-title="Back"><i class="fa fa-reply"></i></a> </div>
+  <div class="topbackplusadd"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="<?php echo gw_const('WEB_URL').'ticket/ticket_histories.php?tck_id='.$ticket_id; ?>" data-original-title="Back"><i class="fa fa-reply"></i></a> </div>
 </section>
 
 <section class="content gj_inv_add_edit_sec">
@@ -288,7 +288,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Action Type</option>
 
                                     <?php foreach ($t_action as $tact_key => $tact_value) {
-                                      if($tact_key == $tck_his_action_type) {
+                                      if(gw_eq($tact_key , $tck_his_action_type)) {
                                         echo '<option selected value="'.$tact_key.'">'.$tact_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tact_key.'">'.$tact_value.'</option>';
@@ -306,7 +306,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <option value="0"> Select Status</option>
 
                                     <?php foreach ($t_sts as $tsts_key => $tsts_value) {
-                                      if($tsts_key == $tck_his_status) {
+                                      if(gw_eq($tsts_key , $tck_his_status)) {
                                         echo '<option selected value="'.$tsts_key.'">'.$tsts_value.'</option>';
                                       } else {
                                         echo '<option value="'.$tsts_key.'">'.$tsts_value.'</option>';
@@ -324,7 +324,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                   $ach_th_image = '';
 
                                   if($tck_his_doc){
-                                    $ach_th_image = WEB_URL . 'img/upload/tck_his_img/' . $tck_his_doc;
+                                    $ach_th_image = gw_const('WEB_URL') . 'img/upload/tck_his_img/' . $tck_his_doc;
                                     ?>
                                     <embed class="gj_tck_embed_doc" src="<?php echo $ach_th_image; ?>" style="width: 100px;height: 100px;"></embed>
                                     <?php
@@ -344,7 +344,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                   $ach_th_video = '';
 
                                   if($tck_his_video){
-                                    $ach_th_video = WEB_URL . 'img/upload/tck_his_vid/' . $tck_his_video;
+                                    $ach_th_video = gw_const('WEB_URL') . 'img/upload/tck_his_vid/' . $tck_his_video;
                                     ?>
                                     <embed class="gj_tck_embed_vid" src="<?php echo $ach_th_video; ?>" style="width: 100px;height: 100px;"></embed>
                                     <?php
@@ -466,7 +466,7 @@ if(isset($_GET['id']) && $_GET['id']){
         var buildid = $(this).val();
         $.ajax({
             type: 'POST',
-            url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
+            url: '<?php echo gw_const('WEB_URL')."unit/ajaxselectbuild.php"; ?>',
         
           data: {buildid : buildid},
             success: function(data){
@@ -476,7 +476,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
         $.ajax({
           type: 'POST',
-          url: '<?php echo WEB_URL."ticket/ajax_ticket.php"; ?>',
+          url: '<?php echo gw_const('WEB_URL')."ticket/ajax_ticket.php"; ?>',
       
           data: {buildid : buildid, type : 'get_complex_assign_staffs'},
           success: function(data){
@@ -489,7 +489,7 @@ if(isset($_GET['id']) && $_GET['id']){
         var floorid = $(this).val();
         $.ajax({
           type: 'POST',
-          url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
+          url: '<?php echo gw_const('WEB_URL')."unit/ajaxselectunit.php"; ?>',
         
           data: {floorid : floorid},
           success: function(data){
@@ -518,7 +518,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
       $.ajax({
         type: 'POST',
-        url: '<?php echo WEB_URL."unit/ajaxselectbuild.php"; ?>',
+        url: '<?php echo gw_const('WEB_URL')."unit/ajaxselectbuild.php"; ?>',
     
         data: {buildid : buildid, floor : floor},
         success: function(data){
@@ -526,7 +526,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
           $.ajax({
             type: 'POST',
-            url: '<?php echo WEB_URL."unit/ajaxselectunit.php"; ?>',
+            url: '<?php echo gw_const('WEB_URL')."unit/ajaxselectunit.php"; ?>',
           
             data: {floorid : floor, unit : unit},
             success: function(data){
@@ -538,7 +538,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
       $.ajax({
         type: 'POST',
-        url: '<?php echo WEB_URL."ticket/ajax_ticket.php"; ?>',
+        url: '<?php echo gw_const('WEB_URL')."ticket/ajax_ticket.php"; ?>',
     
         data: {buildid : buildid, rep_staff : rep_staff, type : 'get_complex_assign_staffs'},
         success: function(data){

@@ -1,4 +1,4 @@
-<?php require_once __DIR__ . '/../../utility/gateway_site_keys.php'; ?><?php
+<?php require_once __DIR__ . '/../../php_compat.php'; require_once __DIR__ . '/../../utility/gateway_site_keys.php'; ?><?php
 require "../header.php";
 include_once get_lang_path('lang_add_building_info.php');
 
@@ -78,7 +78,7 @@ if (isset($_POST['txtBName'])) {
         $_POST['txtmaxrentprice'] = 0;
     }
 
-    $sql = "UPDATE `tbl_add_building_info` SET `name`='" . $_POST['txtBName'] . "',`address`='" . $_POST['txtBAddress'] . "',`landmark`='" . $_POST['txtBlandmark'] . "',`security_guard_mobile`='" . $_POST['txtBSecurityGuardMobile'] . "',`secrataty_mobile`='" . $_POST['txtBSecrataryMobile'] . "',`moderator_mobile`='" . $_POST['txtBModeratorMobile'] . "',`building_make_year`='" . $_POST['txtBMakeYear'] . "',`building_image`='" . $image_url . "',`branch_id`='0',`added_date`='" . date("Y-m-d") . "',`city`='" . $_POST['txtBCity'] . "',`state`='" . $_POST['txtBState'] . "',`country`='" . $_POST['txtBCountry'] . "',`pincode`='" . $_POST['txtBPincode'] . "',`secretaryname`='" . $_POST['txtBSecretaryName'] . "',`moderatorname`='" . $_POST['txtBModeratorName'] . "',`specification`='" . $_POST['txtBSpecification'] . "',`totalsqft`='" . $_POST['txtBTotalsqft'] . "',`totalfloor`='" . $_POST['txtBTotalfloor'] . "',`totalunits`='" . $_POST['txtBTotalunits'] . "',`ownername`='" . $_POST['txtdeveloper'] . "',building_price='" . $_POST['txtBprice'] . "',building_sale_price='" . $_POST['txtsellprice'] . "' ,building_availability='$bookstatus' ,`buildin_subcat_id`='" . $_POST['txtSubcategory'] . "',`building_booking_type`='" . $_POST['txtbookingtype'] . "',`plot_land_type_id`='" . $_POST['txtlandtype'] . "',`plot_direction`='" . $_POST['txtplotdir'] . "',`youtubelink`='" . $_POST['txtyoutube'] . "',`unitsaleprice`='" . $_POST['txtusaleprice'] . "',`unitrentprice`='" . $_POST['txturentprice'] . "',`unitsale_max`='" . $_POST['txtmaxsaleprice'] . "',`unitrent_max`='" . $_POST['txtmaxrentprice'] . "',`location_latitude`='" . $_POST['latitude'] . "',`location_longitude`='" . $_POST['longitude'] . "' WHERE bldid='" . $_GET['id'] . "'";
+    $sql = "UPDATE `tbl_add_building_info` SET `name`='" . $_POST['txtBName'] . "',`address`='" . $_POST['txtBAddress'] . "',`landmark`='" . $_POST['txtBlandmark'] . "',`security_guard_mobile`='" . $_POST['txtBSecurityGuardMobile'] . "',`secrataty_mobile`='" . $_POST['txtBSecrataryMobile'] . "',`moderator_mobile`='" . $_POST['txtBModeratorMobile'] . "',`building_make_year`='" . $_POST['txtBMakeYear'] . "',`building_image`='" . $image_url . "',`branch_id`='0',`added_date`='" . gw_date("Y-m-d") . "',`city`='" . $_POST['txtBCity'] . "',`state`='" . $_POST['txtBState'] . "',`country`='" . $_POST['txtBCountry'] . "',`pincode`='" . $_POST['txtBPincode'] . "',`secretaryname`='" . $_POST['txtBSecretaryName'] . "',`moderatorname`='" . $_POST['txtBModeratorName'] . "',`specification`='" . $_POST['txtBSpecification'] . "',`totalsqft`='" . $_POST['txtBTotalsqft'] . "',`totalfloor`='" . $_POST['txtBTotalfloor'] . "',`totalunits`='" . $_POST['txtBTotalunits'] . "',`ownername`='" . $_POST['txtdeveloper'] . "',building_price='" . $_POST['txtBprice'] . "',building_sale_price='" . $_POST['txtsellprice'] . "' ,building_availability='$bookstatus' ,`buildin_subcat_id`='" . $_POST['txtSubcategory'] . "',`building_booking_type`='" . $_POST['txtbookingtype'] . "',`plot_land_type_id`='" . $_POST['txtlandtype'] . "',`plot_direction`='" . $_POST['txtplotdir'] . "',`youtubelink`='" . $_POST['txtyoutube'] . "',`unitsaleprice`='" . $_POST['txtusaleprice'] . "',`unitrentprice`='" . $_POST['txturentprice'] . "',`unitsale_max`='" . $_POST['txtmaxsaleprice'] . "',`unitrent_max`='" . $_POST['txtmaxrentprice'] . "',`location_latitude`='" . $_POST['latitude'] . "',`location_longitude`='" . $_POST['longitude'] . "' WHERE bldid='" . $_GET['id'] . "'";
 
     if (mysql_query($sql, $link)) {
         if (isset($_FILES['file'])) {
@@ -150,12 +150,12 @@ while ($subcatrow = mysql_fetch_array($subcatresult)) {
 //for image upload
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -169,11 +169,11 @@ function NewGuid()
 {
     $s = strtoupper(md5(uniqid(rand(), true)));
     $guidText =
-        substr($s, 0, 8) . '-' .
-        substr($s, 8, 4) . '-' .
-        substr($s, 12, 4) . '-' .
-        substr($s, 16, 4) . '-' .
-        substr($s, 20);
+        gw_substr($s, 0, 8) . '-' .
+        gw_substr($s, 8, 4) . '-' .
+        gw_substr($s, 12, 4) . '-' .
+        gw_substr($s, 16, 4) . '-' .
+        gw_substr($s, 20);
     return $guidText;
 }
 
@@ -194,7 +194,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             $file_tmp = $files['tmp_name'][$key];
             $file_type = $files['type'][$key];
 
-            if ($file_size > 2097152) {
+            if (gw_num($file_size) > 2097152) {
                 $errors[] = 'File size must be less than 2 MB';
             }
 
@@ -264,7 +264,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
                         $ors = mysql_query("SELECT * FROM tbl_land_type WHERE land_type_status='active'", $link);
                         while ($orows = mysql_fetch_array($ors)) {
                             ?>
-                            <option value="<?php echo $orows['land_type_id']; ?>" <?php if ($orows['land_type_id'] == $landtype) {
+                            <option value="<?php echo $orows['land_type_id']; ?>" <?php if (gw_eq($orows['land_type_id'] , $landtype)) {
                                 echo 'selected';
                             } ?>><?php echo $orows['land_type_name']; ?></option>
                         <?php } ?>
@@ -304,7 +304,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
                 $result_branch = mysql_query("SELECT * FROM tblbranch order by branch_name ASC", $link);
                 while ($row_branch = mysql_fetch_array($result_branch)) {
                     ?>
-              <option value="<?php echo $row_branch['branch_id']; ?>" <?php if ($branch == $row_branch['branch_id']) {
+              <option value="<?php echo $row_branch['branch_id']; ?>" <?php if (gw_eq($branch , $row_branch['branch_id'])) {
                         echo 'selected';
                     } ?> ><?php echo $row_branch['branch_name']; ?></option>
               <?php } ?>
@@ -390,7 +390,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
                         $rs = mysql_query("SELECT * FROM tbl_add_year_setup order by y_id ASC", $link);
                         while ($rows = mysql_fetch_array($rs)) {
                             ?>
-                            <option <?php if ($building_make_year == $rows['y_id']) {
+                            <option <?php if (gw_eq($building_make_year , $rows['y_id'])) {
                                 echo 'selected';
                             } ?> value="<?php echo $rows['y_id']; ?>"><?php echo $rows['xyear']; ?></option>
                         <?php }//mysql_close($link); ?>
@@ -475,7 +475,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
                         $ors = mysql_query("SELECT * FROM tbl_add_admin", $link);
                         while ($orows = mysql_fetch_array($ors)) {
                             ?>
-                            <option value="<?php echo $orows['aid']; ?>" <?php if ($developername == $orows['aid']) {
+                            <option value="<?php echo $orows['aid']; ?>" <?php if (gw_eq($developername , $orows['aid'])) {
                                 echo 'selected';
                             } ?>><?php echo $orows['name']; ?></option>
                         <?php } ?>

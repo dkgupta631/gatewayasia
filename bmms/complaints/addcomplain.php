@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../header.php');
 include('../../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_complain.php');
@@ -57,10 +57,10 @@ if(isset($_POST['txtCTitle']) && !isset($_GET['mode'])){
 
   if(isset($_POST['hdn']) && $_POST['hdn'] == '0'){
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complaints'",$link);
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['add'] == 1) {      
+        if(gw_num($accs_row['add']) == 1) {      
         } else {
           redirectTo(WEB_URL . "dashboard.php?ad=acd");
         }
@@ -72,7 +72,7 @@ if(isset($_POST['txtCTitle']) && !isset($_GET['mode'])){
     $res_n_code = mysql_query("SELECT * FROM tbl_add_complain ORDER BY complain_id DESC LIMIT 1",$link);
     $n_code = mysql_fetch_array($res_n_code);
     
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = "000001";
     $max_st = "COM/";
     $max_st = $max_st.$year.'-';
@@ -80,11 +80,11 @@ if(isset($_POST['txtCTitle']) && !isset($_GET['mode'])){
         $max = $n_code['complaint_code'];
         // echo $max;
         if(($max)) {
-            $max_no = substr($max, 9);
-            $max_y = substr($max, 4);
-            $max_yr = explode('-', $max_y);
+            $max_no = gw_substr($max, 9);
+            $max_y = gw_substr($max, 4);
+            $max_yr = gw_explode('-', $max_y);
 
-            if(isset($max_yr[0]) && $year == $max_yr[0]) {
+            if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
               $increment = (int)$max_no + 1;
               $complaint_code = $max_st.sprintf("%06d", $increment);
             } else {
@@ -109,11 +109,11 @@ if(isset($_POST['txtCTitle']) && !isset($_GET['mode'])){
             $max = $n_code['complaint_code'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = substr($max, 9);
-                $max_y = substr($max, 4);
-                $max_yr = explode('-', $max_y);
+                $max_no = gw_substr($max, 9);
+                $max_y = gw_substr($max, 4);
+                $max_yr = gw_explode('-', $max_y);
 
-                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                   $increment = (int)$max_rid + 1;
                   $complaint_code = $max_st.sprintf("%06d", $increment);
                 } else {
@@ -133,19 +133,19 @@ if(isset($_POST['txtCTitle']) && !isset($_GET['mode'])){
   $txtCDate = null;
   if(isset($_POST['txtCDate']) && $_POST['txtCDate']) {
     $c_date = str_replace('/', '-', $_POST['txtCDate']);
-    $txtCDate = date('Y-m-d', strtotime($c_date));
+    $txtCDate = gw_date('Y-m-d', gw_strtotime($c_date));
   }
 
   $date_closed = '';
   if(isset($_POST['date_closed']) && $_POST['date_closed']) {
     $c_date = str_replace('/', '-', $_POST['date_closed']);
-    $date_closed = date('Y-m-d', strtotime($c_date));
+    $date_closed = gw_date('Y-m-d', gw_strtotime($c_date));
   }
   
   // Handle asset data
   $asset_data = array();
   if(!empty($_POST['asset_type_ids']) && is_array($_POST['asset_type_ids'])) {
-    for($i = 0; $i < count($_POST['asset_type_ids']); $i++) {
+    for($i = 0; gw_num($i) < gw_count($_POST['asset_type_ids']); $i++) {
       if(!empty($_POST['asset_type_ids'][$i])) {
         $asset_data[] = array(
           'asset_type_id' => $_POST['asset_type_ids'][$i],
@@ -181,10 +181,10 @@ if(isset($_POST['txtCTitle']) && !isset($_GET['mode'])){
   
 }else{
   $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complaints'",$link);
-  if($_SESSION['login_type'] != 5) {
+  if(gw_num($_SESSION['login_type']) != 5) {
     if($accs_row = mysql_fetch_array($accs_qry)){
       // print_r($accs_row);die();
-      if($accs_row['edit'] == 1) {      
+      if(gw_num($accs_row['edit']) == 1) {      
       } else {
           redirectTo(WEB_URL . "dashboard.php?ad=acd");
       }
@@ -196,18 +196,18 @@ if(isset($_POST['txtCTitle']) && !isset($_GET['mode'])){
   $txtCDate = null;
   if(isset($_POST['txtCDate']) && $_POST['txtCDate']) {
     $c_date = str_replace('/', '-', $_POST['txtCDate']);
-    $txtCDate = date('Y-m-d', strtotime($c_date));
+    $txtCDate = gw_date('Y-m-d', gw_strtotime($c_date));
   }
 
   $date_closed = '';
   if(isset($_POST['date_closed']) && $_POST['date_closed']) {
     $c_date = str_replace('/', '-', $_POST['date_closed']);
-    $date_closed = date('Y-m-d', strtotime($c_date));
+    $date_closed = gw_date('Y-m-d', gw_strtotime($c_date));
   }
   // Handle asset data for update
   $asset_data = array();
   if(!empty($_POST['asset_type_ids']) && is_array($_POST['asset_type_ids'])) {
-    for($i = 0; $i < count($_POST['asset_type_ids']); $i++) {
+    for($i = 0; gw_num($i) < gw_count($_POST['asset_type_ids']); $i++) {
       if(!empty($_POST['asset_type_ids'][$i])) {
         $asset_data[] = array(
           'asset_type_id' => $_POST['asset_type_ids'][$i],
@@ -293,7 +293,7 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
       $image_complaint = WEB_URL . 'img/upload/' . $row['c_image'];
       $img_track = $row['c_image'];
     }
-    $date_closed = date('d/m/Y',strtotime($row['date_closed']));
+    $date_closed = gw_date('d/m/Y',gw_strtotime($row['date_closed']));
 
     // Retrieve asset data for edit mode
     if(!empty($row['asset_data'])) {
@@ -311,12 +311,12 @@ if(isset($_GET['id']) && $_GET['id'] != ''){
 }
 
 function uploadImage(){
-  if((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+  if((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
     $filename = basename($_FILES['uploaded_file']['name']);
-    $ext = substr($filename, strrpos($filename, '.') + 1);
+    $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
     if(($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')){   
-      $temp = explode(".",$_FILES["uploaded_file"]["name"]);
-      $newfilename = NewGuid() . '.' .end($temp);
+      $temp = gw_explode(".",$_FILES["uploaded_file"]["name"]);
+      $newfilename = NewGuid() . '.' .gw_end($temp);
     move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
     return $newfilename;
     }
@@ -329,11 +329,11 @@ function uploadImage(){
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 } 
 
@@ -353,7 +353,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
     $file_tmp   = $files['tmp_name'][$key];
     $file_type  = $files['type'][$key];
 
-    if($file_size > 2097152){
+    if(gw_num($file_size) > 2097152){
       $errors[]='File size must be less than 2 MB';
     }   
         
@@ -423,7 +423,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php
             $result_Deals = mysql_query("SELECT * FROM tbl_call_checklist  order by call_checklist_id DESC",$link);
           while($row_Deals = mysql_fetch_array($result_Deals)){?>
-              <option value="<?php echo $row_Deals['call_checklist_id'];?>"  <?php if($owner_id == $row_Deals['call_checklist_id']){echo 'selected';}?> ><?php echo $row_Deals['checklist_name'];?>_<?php echo $row_Deals['call_checklist_id'];?></option>
+              <option value="<?php echo $row_Deals['call_checklist_id'];?>"  <?php if(gw_eq($owner_id , $row_Deals['call_checklist_id'])){echo 'selected';}?> ><?php echo $row_Deals['checklist_name'];?>_<?php echo $row_Deals['call_checklist_id'];?></option>
               <?php } ?>
             </select>
             <?php endif; ?>
@@ -469,7 +469,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php
             $result_unit = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
           while($row_unit = mysql_fetch_array($result_unit)){?>
-              <option <?php if($complexname == $row_unit['bldid']){echo 'selected';}?> value="<?php echo $row_unit['bldid'];?>"><?php echo $row_unit['name'];?></option>
+              <option <?php if(gw_eq($complexname , $row_unit['bldid'])){echo 'selected';}?> value="<?php echo $row_unit['bldid'];?>"><?php echo $row_unit['name'];?></option>
               <?php } ?>
             </select>
             <?php endif; ?>
@@ -492,10 +492,10 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <option value="">select</option>
               <?php
 
-                  if($floorids!=0 && $complexname!=''){
+                  if(gw_num($floorids)!=0 && $complexname!=''){
                     $result_sub = mysql_query("SELECT tbl_building_floor.*,tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id WHERE tbl_building_floor.building_id='".$complexname."'",$link);
                     while($row_sub = mysql_fetch_array($result_sub)){?>
-                        <option <?php if($floorids == $row_sub['building_floor_id']){echo 'selected';}?> value="<?php echo $row_sub['building_floor_id'];?>"><?php echo $row_sub['floor_no'];?></option>
+                        <option <?php if(gw_eq($floorids , $row_sub['building_floor_id'])){echo 'selected';}?> value="<?php echo $row_sub['building_floor_id'];?>"><?php echo $row_sub['floor_no'];?></option>
                       <?php  }
                   }
 
@@ -522,16 +522,16 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <?php
          //   $result_unit = mysql_query("SELECT * FROM tbl_add_unit order by uid ASC",$link);
           // while($row_unit = mysql_fetch_array($result_unit)){?>
-               <!--<option <?php if($u_no == $row_unit['uid']){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>-->
-             <?php// } ?>
+               <!--<option <?php if(gw_eq($u_no , $row_unit['uid'])){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>-->
+             <?php // } ?>
 
              <?php
 
-             if($floorids!=0 && $u_no!=''){
+             if(gw_num($floorids)!=0 && $u_no!=''){
                     $result_ut = mysql_query("SELECT * FROM tbl_add_unit WHERE building_floor_id=".$floorids." order by uid ASC",$link);
                     while($row_ut = mysql_fetch_array($result_ut)){
                       ?>
-                        <option <?php if($u_no == $row_ut['uid']){echo 'selected';}?> value="<?php echo $row_ut['uid'];?>"><?php echo $row_ut['unit_no'];?></option>
+                        <option <?php if(gw_eq($u_no , $row_ut['uid'])){echo 'selected';}?> value="<?php echo $row_ut['uid'];?>"><?php echo $row_ut['unit_no'];?></option>
                       <?php  }
                             }
 
@@ -553,7 +553,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
           $lead_result = mysql_query("SELECT checklist_name, added_date FROM tbl_call_checklist WHERE call_checklist_id = '".$lead_id."'",$link);
           $lead_row = mysql_fetch_array($lead_result);
           if($lead_row) {
-            $year = date('Y', strtotime($lead_row['added_date']));
+            $year = gw_date('Y', gw_strtotime($lead_row['added_date']));
             $formatted_lead_id = 'LD'.$year.'/'.$lead_id;
             echo $lead_row['checklist_name'].' ('.$formatted_lead_id.')';
           }
@@ -570,7 +570,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
             FROM tbl_call_checklist WHERE direct_deal=2 order by call_checklist_id DESC",
               $link);
         while ($lead_row = mysql_fetch_array($lead_result)) {
-            $year = date('Y', strtotime($lead_row['added_date']));
+            $year = gw_date('Y', gw_strtotime($lead_row['added_date']));
             $formatted_lead_id = 'LD'.$year.'/'.$lead_row['call_checklist_id'];
             echo '<option value="'.$lead_row['call_checklist_id'].'">'.$lead_row['checklist_name'].' ('.$formatted_lead_id.')</option>';
         }
@@ -610,9 +610,9 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
               <input type="hidden" name="status" value="<?php echo $status; ?>" />
             <?php else: ?>
             <select name="status" id="status" class="form-control"/>
-        <?php if(count($status_array) > 0): ?>
+        <?php if(gw_count($status_array) > 0): ?>
           <?php foreach($status_array as $stat): ?>
-            <option value="<?= $stat ?>" <?php if($stat == $status) echo 'selected'; ?>><?= ucwords($stat) ?></option>
+            <option value="<?= $stat ?>" <?php if(gw_eq($stat , $status)) echo 'selected'; ?>><?= ucwords($stat) ?></option>
           <?php endforeach; ?>
         <?php endif; ?>
       </select>
@@ -676,7 +676,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 
                 $result_all_members_array = mysql_query("SELECT tbl_add_management_committee.* FROM tbl_add_management_committee",$link);
                 while($allmember=mysql_fetch_object($result_all_members_array)){ ?>
-                      <option value="<?php echo $allmember->mc_id; ?>" <?php if($assigned_to==$allmember->mc_id){ echo 'selected'; } ?>><?php echo $allmember->mc_name; ?></option>
+                      <option value="<?php echo $allmember->mc_id; ?>" <?php if(gw_eq($assigned_to,$allmember->mc_id)){ echo 'selected'; } ?>><?php echo $allmember->mc_name; ?></option>
               <?php   }
               } ?>
             </select>
@@ -731,7 +731,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
                                    <div class="col-lg-4">
                                        <div class="table-form-inp">
                                            <label for="asset_notes_<?php echo $index; ?>">Notes:</label>
-                                           <textarea name="asset_notes[]" id="asset_notes_<?php echo $index; ?>" class="form-control" rows="2" readonly><?php echo htmlspecialchars($asset['notes']); ?></textarea>
+                                           <textarea name="asset_notes[]" id="asset_notes_<?php echo $index; ?>" class="form-control" rows="2" readonly><?php echo gw_htmlspecialchars($asset['notes']); ?></textarea>
                                        </div>
                                    </div>
                                </div>
@@ -749,7 +749,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
                                            $result_asset_types = mysql_query("SELECT asset_id, type_name FROM bmms_asset_types WHERE status = 1 ORDER BY type_name ASC", $link);
                                            if ($result_asset_types) {
                                                while ($row_asset_type = mysql_fetch_array($result_asset_types)) {
-                                                   echo '<option value="' . $row_asset_type['asset_id'] . '">' . htmlspecialchars($row_asset_type['type_name']) . '</option>';
+                                                   echo '<option value="' . $row_asset_type['asset_id'] . '">' . gw_htmlspecialchars($row_asset_type['type_name']) . '</option>';
                                                }
                                                mysql_free_result($result_asset_types);
                                            }

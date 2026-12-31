@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_utility_bill_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -104,7 +104,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
 		$sqlx= "DELETE FROM `tbl_add_utility_bill` WHERE utility_id = ".$_GET['delid'];
 		mysql_query($sqlx,$link); 
 		$delinfo = 'block';

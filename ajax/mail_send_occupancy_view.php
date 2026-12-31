@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 $_g_cmplx_qry="1=1";
 if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESSION['login_type']==1)){
@@ -14,10 +14,10 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 		$mail = $_POST['mail'];
 
 		$occupancy_view_data='';
-		$ov_date = date('Y-m-d'); 
+		$ov_date = gw_date('Y-m-d'); 
 	    $ov_com_qry='';
 	    $avls_ststs = [0,2];
-	    $avls_ststs = implode("','", $avls_ststs);
+	    $avls_ststs = gw_implode("','", $avls_ststs);
 	    $ov_week_array = [];
 
 	    $period = new DatePeriod(
@@ -34,12 +34,12 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 	    $all_builds[] = 'All';
 	    $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
       	while($buildrow = mysql_fetch_array($buildings)){
-      		array_push($all_builds, $buildrow['bldid']);
+      		gw_array_push($all_builds, $buildrow['bldid']);
       	}
 
       	// print_r($all_builds);die();
 
-      	if(sizeof($all_builds) != 0) {
+      	if(gw_count($all_builds) != 0) {
       		foreach ($all_builds as $key => $value) {
       			$Occupancy_perc = [];
       			$complex_name = 'All';
@@ -81,7 +81,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			      if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
 			        if(isset($net_act_room_zz[$ov_tot_rm_row['unit_id']]) && $net_act_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
 			          $net_act_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-			          $net_act_room = $net_act_room + 1;
+			          $net_act_room = gw_num($net_act_room) + 1;
 			        }
 			      }
 			    }
@@ -93,7 +93,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 			      if(isset($net_in_act_room_zz[$ov_tot_rm_row['unit_id']]) && $net_in_act_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
 			        $net_in_act_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-			        $net_in_act_room = $net_in_act_room + 1;
+			        $net_in_act_room = gw_num($net_in_act_room) + 1;
 			      }
 			    }
 
@@ -104,11 +104,11 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			    while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 			      if(isset($net_ooo_room_zz[$ov_tot_rm_row['unit_id']]) && $net_ooo_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
 			        $net_ooo_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-			        $net_ooo_room = $net_ooo_room + 1;
+			        $net_ooo_room = gw_num($net_ooo_room) + 1;
 			      }
 			    }
 
-			    $net_tt_avl_room = $net_act_room - $net_in_act_room - $net_ooo_room;
+			    $net_tt_avl_room = gw_num($net_act_room) - gw_num($net_in_act_room) - gw_num($net_ooo_room);
 
 			    $gj_net_val_div1 = '<table>
 			        <tbody>
@@ -127,7 +127,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 
 			    $net_ten_room = 0;
 			    $net_ten_room_zz = [];
-			    $now=date('Y-m-d', strtotime($ov_date));
+			    $now=gw_date('Y-m-d', gw_strtotime($ov_date));
 
 			    $tenan_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." and $_g_cmplx_qry order by a.call_checklist_id DESC";
               	$tenan_result = mysql_query($tenan_res_qry);
@@ -141,13 +141,13 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 	                $row_contract = mysql_fetch_array($result_contract);
 	              }
 
-	              if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-	                if(isset($row_contract['contract_check_out']) && $now <= date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
+	              if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+	                if(isset($row_contract['contract_check_out']) && gw_rel($now , '<=',  gw_date('Y-m-d', gw_strtotime($row_contract['contract_check_out'])))) {
 	                  $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
 	                  if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 	                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
 	                    if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-	                      $net_ten_room = $net_ten_room + 1;
+	                      $net_ten_room = gw_num($net_ten_room) + 1;
 	                    }
 	                  }
 	                }
@@ -168,7 +168,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 	                if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 	                  $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
 	                  if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-	                    $net_rerv_room = $net_rerv_room + 1;
+	                    $net_rerv_room = gw_num($net_rerv_room) + 1;
 	                  }
 	                }
 	              }
@@ -183,7 +183,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			      if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 			        $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
 			        if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-			          $net_ooo_room = $net_ooo_room + 1;
+			          $net_ooo_room = gw_num($net_ooo_room) + 1;
 			        }
 			      }
 			    }
@@ -203,13 +203,13 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 	                $row_contract = mysql_fetch_array($result_contract);
 	              }
 
-	              if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-	                if(isset($row_contract['inhouse_status']) && $row_contract['inhouse_status'] == 1) {
+	              if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+	                if(isset($row_contract['inhouse_status']) && gw_num($row_contract['inhouse_status']) == 1) {
 	                  $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'");
 	                  if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 	                    $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
 	                    if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-	                      $net_inh_room = $net_inh_room + 1;
+	                      $net_inh_room = gw_num($net_inh_room) + 1;
 	                    }
 	                  }
 	                }
@@ -230,7 +230,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			      }
 			    }*/
 
-			    $net_avl_room = $net_tt_avl_room - ($net_ten_room + $net_rerv_room + $net_inh_room);
+			    $net_avl_room = gw_num($net_tt_avl_room) - (gw_num($net_ten_room) + gw_num($net_rerv_room) + gw_num($net_inh_room));
 
 			    $gj_net_val_div2 = '<table>
 			        <tbody>
@@ -270,22 +270,22 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			    $inh_rms_td = '';
 			    $ooo_at_rms_td = '';
 			    $avl_rms_td = '';
-			    if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+			    if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
 			      foreach ($ov_week_array as $wakey => $wavalue) {
-			        if($ov_date == $wavalue) {
+			        if(gw_eq($ov_date , $wavalue)) {
 			          $week_head_th.='<th style="background: #364978 !important;color: #fff !important;border: 1px solid;">
 			            <span>'.$wakey.'</span>
-			            <p style="font-size: 25px; margin-left: 10px;">'.date('d', strtotime($wavalue)).'</p>
+			            <p style="font-size: 25px; margin-left: 10px;">'.gw_date('d', gw_strtotime($wavalue)).'</p>
 			          </th>';
 			        } else {
 			          $week_head_th.='<th style="border: 1px solid;" class="gj_sv_hdng">
 			            <span>'.$wakey.'</span>
-			            <p style="font-size: 25px; margin-left: 10px;">'.date('d', strtotime($wavalue)).'</p>
+			            <p style="font-size: 25px; margin-left: 10px;">'.gw_date('d', gw_strtotime($wavalue)).'</p>
 			          </th>';
 			        }
 
-			        $ov_chk_date=date('Y-m-d', strtotime($wavalue));
-			        $now=date('Y-m-d', strtotime($wavalue));
+			        $ov_chk_date=gw_date('Y-m-d', gw_strtotime($wavalue));
+			        $now=gw_date('Y-m-d', gw_strtotime($wavalue));
 			        $ov_ctt_act_rooms = 0;
                     $tt_act_rms = []; 
 
@@ -295,7 +295,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
                       if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
                         if(isset($tt_act_rms[$ov_tot_rm_row['unit_id']]) && $tt_act_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           $tt_act_rms[$ov_tot_rm_row['unit_id']] = 1;
-                          $ov_ctt_act_rooms = $ov_ctt_act_rooms + 1;
+                          $ov_ctt_act_rooms = gw_num($ov_ctt_act_rooms) + 1;
                         }
                       }
                     } 
@@ -308,7 +308,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
                       if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                         $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                         if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                          $ov_ctenan_rooms = $ov_ctenan_rooms + 1;
+                          $ov_ctenan_rooms = gw_num($ov_ctenan_rooms) + 1;
                         }
                       }
                     }
@@ -320,12 +320,12 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			        while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 			          if(isset($tot_rms[$ov_tot_rm_row['unit_id']]) && $tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
 			            $tot_rms[$ov_tot_rm_row['unit_id']] = 1;
-			            $ov_total_rooms = $ov_total_rooms + 1;
+			            $ov_total_rooms = gw_num($ov_total_rooms) + 1;
 			          }
 			        }
 
 			        if(isset($Occupancy_perc[$ov_chk_date]['tots']) && $Occupancy_perc[$ov_chk_date]['tots']) {
-			          $Occupancy_perc[$ov_chk_date]['tots'] = $Occupancy_perc[$ov_chk_date]['tots'] + $ov_total_rooms; 
+			          $Occupancy_perc[$ov_chk_date]['tots'] = gw_num($Occupancy_perc[$ov_chk_date]['tots']) + gw_num($ov_total_rooms); 
 			        } else {
 			          $Occupancy_perc[$ov_chk_date]['tots'] = $ov_total_rooms; 
 			        }
@@ -341,13 +341,13 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			          if($ck_ov_tot_rm_row = mysql_fetch_array($ck_ov_tot_rm_result)) {  } else {
 			            if(isset($act_ztot_rms[$ov_tot_rm_row['unit_id']]) && $act_ztot_rms[$ov_tot_rm_row['unit_id']]) { } else {
 			              $act_ztot_rms[$ov_tot_rm_row['unit_id']] = 1;
-			              $ov_act_tt_rooms = $ov_act_tt_rooms + 1;
+			              $ov_act_tt_rooms = gw_num($ov_act_tt_rooms) + 1;
 			            }
 			          }
 			        }
 
 			        if(isset($Occupancy_perc[$ov_chk_date]['tt_avl']) && $Occupancy_perc[$ov_chk_date]['tt_avl']) {
-                      $Occupancy_perc[$ov_chk_date]['tt_avl'] = $Occupancy_perc[$ov_chk_date]['tt_avl'] + $ov_act_tt_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['tt_avl'] = gw_num($Occupancy_perc[$ov_chk_date]['tt_avl']) + gw_num($ov_act_tt_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['tt_avl'] = $ov_act_tt_rooms; 
                     }
@@ -361,7 +361,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			        while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 			          if(isset($ina_a_rms[$ov_tot_rm_row['unit_id']]) && $ina_a_rms[$ov_tot_rm_row['unit_id']]) { } else {
 			            $ina_a_rms[$ov_tot_rm_row['unit_id']] = 1;
-			            $ov_ina_rooms = $ov_ina_rooms + 1;
+			            $ov_ina_rooms = gw_num($ov_ina_rooms) + 1;
 			          }
 			        }
 
@@ -374,16 +374,16 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			        while($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 			          if(isset($ooo_tzot_rms[$ov_tot_rm_row['unit_id']]) && $ooo_tzot_rms[$ov_tot_rm_row['unit_id']]) { } else {
 			            $ooo_tzot_rms[$ov_tot_rm_row['unit_id']] = 1;
-			            $ov_ooo_rooms = $ov_ooo_rooms + 1;
+			            $ov_ooo_rooms = gw_num($ov_ooo_rooms) + 1;
 			          }
 			        }
 
 			        $ooo_rms_td.='<td style="border: 1px solid;">'.$ov_ooo_rooms.'</td>';
 
-			        $ov_net_rooms = $ov_act_tt_rooms - $ov_ina_rooms - $ov_ooo_rooms;
+			        $ov_net_rooms = gw_num($ov_act_tt_rooms) - gw_num($ov_ina_rooms) - gw_num($ov_ooo_rooms);
 
                     if(isset($Occupancy_perc[$ov_chk_date]['net_rms']) && $Occupancy_perc[$ov_chk_date]['net_rms']) {
-                      $Occupancy_perc[$ov_chk_date]['net_rms'] = $Occupancy_perc[$ov_chk_date]['net_rms'] + $ov_net_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['net_rms'] = gw_num($Occupancy_perc[$ov_chk_date]['net_rms']) + gw_num($ov_net_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['net_rms'] = $ov_net_rooms; 
                     }
@@ -403,14 +403,14 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
                         if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                           $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                           if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                            $ov_resv_rooms = $ov_resv_rooms + 1;
+                            $ov_resv_rooms = gw_num($ov_resv_rooms) + 1;
                           }
                         }
                       }
                     }
 
 			        if(isset($Occupancy_perc[$ov_chk_date]['resv']) && $Occupancy_perc[$ov_chk_date]['resv']) {
-			          $Occupancy_perc[$ov_chk_date]['resv'] = $Occupancy_perc[$ov_chk_date]['resv'] + $ov_resv_rooms; 
+			          $Occupancy_perc[$ov_chk_date]['resv'] = gw_num($Occupancy_perc[$ov_chk_date]['resv']) + gw_num($ov_resv_rooms); 
 			        } else {
 			          $Occupancy_perc[$ov_chk_date]['resv'] = $ov_resv_rooms; 
 			        }
@@ -433,13 +433,13 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
                         $row_contract = mysql_fetch_array($result_contract);
                       }
 
-                      if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                        if(isset($row_contract['contract_check_out']) && $now <= date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
+                      if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                        if(isset($row_contract['contract_check_out']) && gw_rel($now , '<=',  gw_date('Y-m-d', gw_strtotime($row_contract['contract_check_out'])))) {
                           $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
                           if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                             $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                             if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                              $ov_tenan_rooms = $ov_tenan_rooms + 1;
+                              $ov_tenan_rooms = gw_num($ov_tenan_rooms) + 1;
                             }
                           }
                         }
@@ -447,7 +447,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
                     }
 
 			        if(isset($Occupancy_perc[$ov_chk_date]['tenan']) && $Occupancy_perc[$ov_chk_date]['tenan']) {
-			          $Occupancy_perc[$ov_chk_date]['tenan'] = $Occupancy_perc[$ov_chk_date]['tenan'] + $ov_tenan_rooms; 
+			          $Occupancy_perc[$ov_chk_date]['tenan'] = gw_num($Occupancy_perc[$ov_chk_date]['tenan']) + gw_num($ov_tenan_rooms); 
 			        } else {
 			          $Occupancy_perc[$ov_chk_date]['tenan'] = $ov_tenan_rooms; 
 			        }
@@ -470,13 +470,13 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
                         $row_contract = mysql_fetch_array($result_contract);
                       }
 
-                      if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                        if(isset($row_contract['inhouse_status']) && $row_contract['inhouse_status'] == 1) {
+                      if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                        if(isset($row_contract['inhouse_status']) && gw_num($row_contract['inhouse_status']) == 1) {
                           $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'");
                           if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
                             $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
                             if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-                              $ov_inh_rooms = $ov_inh_rooms + 1;
+                              $ov_inh_rooms = gw_num($ov_inh_rooms) + 1;
                             }
                           }
                         }
@@ -484,7 +484,7 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
                     }
 
 			        if(isset($Occupancy_perc[$ov_chk_date]['inh']) && $Occupancy_perc[$ov_chk_date]['inh']) {
-			          $Occupancy_perc[$ov_chk_date]['inh'] = $Occupancy_perc[$ov_chk_date]['inh'] + $ov_inh_rooms; 
+			          $Occupancy_perc[$ov_chk_date]['inh'] = gw_num($Occupancy_perc[$ov_chk_date]['inh']) + gw_num($ov_inh_rooms); 
 			        } else {
 			          $Occupancy_perc[$ov_chk_date]['inh'] = $ov_inh_rooms; 
 			        }
@@ -501,13 +501,13 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			          if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) {
 			            $ov_tot_rm_result = mysql_query("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')");
 			            if($ov_tot_rm_row = mysql_fetch_array($ov_tot_rm_result)) { } else {
-			              $at_ov_ooo_rooms = $at_ov_ooo_rooms + 1;
+			              $at_ov_ooo_rooms = gw_num($at_ov_ooo_rooms) + 1;
 			            }
 			          }
 			        }
 
 			        if(isset($Occupancy_perc[$ov_chk_date]['ooo']) && $Occupancy_perc[$ov_chk_date]['ooo']) {
-			          $Occupancy_perc[$ov_chk_date]['ooo'] = $Occupancy_perc[$ov_chk_date]['ooo'] + $at_ov_ooo_rooms; 
+			          $Occupancy_perc[$ov_chk_date]['ooo'] = gw_num($Occupancy_perc[$ov_chk_date]['ooo']) + gw_num($at_ov_ooo_rooms); 
 			        } else {
 			          $Occupancy_perc[$ov_chk_date]['ooo'] = $at_ov_ooo_rooms; 
 			        }
@@ -529,10 +529,10 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			          }
 			        }*/
 
-			        $ov_avl_rooms = $ov_net_rooms - ($ov_resv_rooms + $ov_tenan_rooms + $ov_inh_rooms);
+			        $ov_avl_rooms = gw_num($ov_net_rooms) - (gw_num($ov_resv_rooms) + gw_num($ov_tenan_rooms) + gw_num($ov_inh_rooms));
 
 			        if(isset($Occupancy_perc[$ov_chk_date]['avl']) && $Occupancy_perc[$ov_chk_date]['avl']) {
-			          $Occupancy_perc[$ov_chk_date]['avl'] = $Occupancy_perc[$ov_chk_date]['avl'] + $ov_avl_rooms; 
+			          $Occupancy_perc[$ov_chk_date]['avl'] = gw_num($Occupancy_perc[$ov_chk_date]['avl']) + gw_num($ov_avl_rooms); 
 			        } else {
 			          $Occupancy_perc[$ov_chk_date]['avl'] = $ov_avl_rooms; 
 			        }
@@ -541,21 +541,21 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			          <span class="gj_avl_sts">'.$ov_avl_rooms.'</span>
 			        </td>';
 
-			        if($ov_avl_rooms > 0) {
+			        if(gw_num($ov_avl_rooms) > 0) {
                         $obk_rms_td.= '<td></td>';
                   	} else {
                         $obk_rms_td.= '<td style="background: #f10710 !important;color: #fff !important; border: 1px solid;">Over Booked ('.$ov_avl_rooms.')</td>';
                   	}
 
-			        array_push($chk_weeks, $ov_chk_date);
+			        gw_array_push($chk_weeks, $ov_chk_date);
 			      } 
 			    }
 
 			    $occup_per_td='';
 			    $net_occup_per_td='';
-			    if(isset($Occupancy_perc) && sizeof($Occupancy_perc) != 0) {
+			    if(isset($Occupancy_perc) && gw_count($Occupancy_perc) != 0) {
 			      foreach ($Occupancy_perc as $opkey => $opvalue) {
-			        if(in_array($opkey, $chk_weeks)) {
+			        if(gw_in_array($opkey, $chk_weeks)) {
 			          $resv_val = 0;
 			          $tena_val = 0;
 			          $inho_val = 0;
@@ -599,13 +599,13 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 
 			          // $tot_occ = (($tena_val + $inho_val) / ($tota_val - $oooo_val)) * 100;
 			          // $tot_occ = (($tena_val) / ($tact_val - $inho_val)) * 100;
-			          $tot_occ = (($tena_val + $inho_val) / ($netr_val)) * 100;
-			          $tot_occ = number_format((float)$tot_occ, 2, '.', '') .'%'; 
+			          $tot_occ = (gw_div((gw_num($tena_val) + gw_num($inho_val)) , ($netr_val))) * 100;
+			          $tot_occ = gw_number_format((float)$tot_occ, 2, '.', '') .'%'; 
 
 			          $occup_per_td.= '<td style="border: 1px solid;"><span class="gj_occpan">'.$tot_occ.'</span></td>';
 
-			          	$net_occ = (($tena_val) / ($netr_val)) * 100;
-                    	$net_occ = number_format((float)$net_occ, 2, '.', '') .'%';
+			          	$net_occ = (gw_div(($tena_val) , ($netr_val))) * 100;
+                    	$net_occ = gw_number_format((float)$net_occ, 2, '.', '') .'%';
 			          $net_occup_per_td.= '<td style="border: 1px solid;"><span class="gj_occpan">'.$net_occ.'</span></td>';
 			        }
 			      }
@@ -626,8 +626,8 @@ if(isset($_POST['type']) && $_POST['type'] == "mail_send_occupancy_view") {
 			          <thead>
 			            <tr>
 			              <th style="border:1px solid;background: #2b8556 !important;color: #fff !important;">
-		                    <span>'.date('M', strtotime($ov_date)).'</span>
-		                    <p style="font-size: 25px; margin-left: 10px;">'.date('Y', strtotime($ov_date)).'</p>
+		                    <span>'.gw_date('M', gw_strtotime($ov_date)).'</span>
+		                    <p style="font-size: 25px; margin-left: 10px;">'.gw_date('Y', gw_strtotime($ov_date)).'</p>
 		                  </th>
 			              '.$week_head_th.'
 			            </tr>

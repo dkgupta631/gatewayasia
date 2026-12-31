@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -30,11 +30,11 @@ if($_SESSION['login_type'] != 5) {
 
 if(isset($_POST['txtleadsource'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -50,11 +50,11 @@ if(isset($_POST['txtleadsource'])){
         $url = WEB_URL . 'setting/leadsource.php?m=add';
         header("Location: $url");
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
             header("Location: " . WEB_URL . "dashboard.php?ad=acd");
           }
@@ -102,7 +102,7 @@ $remarks = $_POST['remarks'];
 $billing = $_POST['billing'];
 $framework = $_POST['framework'];
 if($framework){
-    $implode =  implode(",",$framework);
+    $implode =  gw_implode(",",$framework);
     //echo $implode;
 }
 $sql = "UPDATE meter_reading SET meter_no='$meter_no', reading_from='$meter_from', reading_to='$meter_to', remarks='$remarks', rate_per_meter='$meter_rate', billing_type='$billing', billing_option='$implode' WHERE id= $id";
@@ -142,7 +142,7 @@ $billing = $_POST['billing'];
 $framework = $_POST['framework'];
 
 if($framework){
-    $implode =  implode(",",$framework);
+    $implode =  gw_implode(",",$framework);
     //echo $implode;
 }
 
@@ -332,7 +332,7 @@ $result = mysql_query($sql) or die(mysql_error());
           <!--     while($row = mysql_fetch_array($eun)){-->
           <!--         ?>-->
                
-          <!--    <option onclick="getData(<?php echo $row['id']; ?>  )" value="<?php echo $row['meter_no']; ?>" <?php if($_GET['is_editable']){  if($meter_no_get == $row['meter_no']) echo 'selected';   } ?>   <?php if($_GET['edit']){  if($meter_no_get == $row['meter_no']) echo 'selected';   } ?>><?php echo $row['meter_no']; ?></option>-->
+          <!--    <option onclick="getData(<?php echo $row['id']; ?>  )" value="<?php echo $row['meter_no']; ?>" <?php if($_GET['is_editable']){  if(gw_eq($meter_no_get , $row['meter_no'])) echo 'selected';   } ?>   <?php if($_GET['edit']){  if(gw_eq($meter_no_get , $row['meter_no'])) echo 'selected';   } ?>><?php echo $row['meter_no']; ?></option>-->
           <!--     php } ?>-->
           <!--  </select>-->
           <!--</div>-->
@@ -459,14 +459,14 @@ $result = mysql_query($sql) or die(mysql_error());
     <option value="friday" <?php if($_GET['is_editable']) $str = ",$billing_option"; if (preg_match("/\,friday\b/i", $str, $match)) echo 'selected';    ?>>Firday </option>
     <option value="saturday" <?php if($_GET['is_editable']) $str = ",$billing_option"; if (preg_match("/\,saturday\b/i", $str, $match)) echo 'selected';    ?>>Saturday </option>
     <option value="sunday" <?php if($_GET['is_editable']) $str = ",$billing_option"; if (preg_match("/\,sunday\b/i", $str, $match)) echo 'selected';    ?>>Sunday </option>
-    <?
+    <?php
         
     }else if($_GET['type'] == 'monthly'){
     
-   for ($x = 1; $x <= 30; $x++) {
+   for ($x = 1; gw_num($x) <= 30; $x++) {
        ?>
    <option value="<?php echo $x ; ?>"  <?php if($_GET['is_editable']) $str = ",$billing_option"; if (preg_match("/\,$x\b/i", $str, $match)) echo 'selected';    ?>  ><?php echo $x ; ?></option>
-   <?
+   <?php
    } 
         
     }
@@ -478,7 +478,7 @@ $result = mysql_query($sql) or die(mysql_error());
       
     </select>
     </div>
-          <?
+          <?php
           
     }
     
@@ -546,12 +546,12 @@ $result = mysql_query($sql) or die(mysql_error());
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }

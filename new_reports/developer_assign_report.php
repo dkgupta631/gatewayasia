@@ -1,10 +1,10 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 die("sdf");
 include('header.php');
 
 error_reporting(0);
 
-if($_SESSION['login_type'] == 15){
+if(gw_num($_SESSION['login_type']) == 15){
    include('footer.php');
    
 }else{

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../header.php');
 include_once get_lang_path('lang_complain_list.php');
 
@@ -41,13 +41,13 @@ $form_url = EPMS_URL . "ticket/list.php";
 
                             <div class="form-group">
                                 <label for="filter_date"> Filter From date:</label>
-                                <input class="form-control" type="date" name="filter_date" max="<?php echo date('Y-m-d')?>"
-                                       value="<?php echo (!empty($_GET['filter_date'])?$_GET['filter_date']:date('Y-m-d'))?>">
+                                <input class="form-control" type="date" name="filter_date" max="<?php echo gw_date('Y-m-d')?>"
+                                       value="<?php echo (!empty($_GET['filter_date'])?$_GET['filter_date']:gw_date('Y-m-d'))?>">
                             </div>
                             <div class="form-group">
                                 <label for="filter_date_to"> Filter To date:</label>
-                                <input class="form-control" type="date" name="filter_date_to" min="<?php echo (!empty($_GET['filter_date_to'])?$_GET['filter_date_to']:date('Y-m-d'))?>"
-                                       value="<?php echo (!empty($_GET['filter_date_to'])?$_GET['filter_date_to']:date('Y-m-d'))?>">
+                                <input class="form-control" type="date" name="filter_date_to" min="<?php echo (!empty($_GET['filter_date_to'])?$_GET['filter_date_to']:gw_date('Y-m-d'))?>"
+                                       value="<?php echo (!empty($_GET['filter_date_to'])?$_GET['filter_date_to']:gw_date('Y-m-d'))?>">
                             </div>
                             <div class="form-group">
                                 <label for="assigned_to"> Filter by Developer:</label>
@@ -58,7 +58,7 @@ $form_url = EPMS_URL . "ticket/list.php";
                                     <?php
                                     $result_all_members_array = mysql_query("SELECT *  FROM tbl_add_admin", $link);
                                     while ($allmember = mysql_fetch_object($result_all_members_array)) { ?>
-                                        <option value="<?php echo $allmember->aid; ?>" <?php if (!empty($_GET['filter_dev_id']) && $_GET['filter_dev_id'] == $allmember->aid) {
+                                        <option value="<?php echo $allmember->aid; ?>" <?php if (!empty($_GET['filter_dev_id']) && gw_eq($_GET['filter_dev_id'] , $allmember->aid)) {
                                             echo 'selected';
                                         } ?>><?php echo $allmember->name; ?></option>
                                     <?php }
@@ -73,7 +73,7 @@ $form_url = EPMS_URL . "ticket/list.php";
                                     </option>
                                     <?php
                                     foreach ($buildings as $build) { ?>
-                                        <option value="<?php echo $build["bldid"]; ?>" <?php if (!empty($_GET['filter_bldid']) && $_GET['filter_bldid'] == $build["bldid"]) {
+                                        <option value="<?php echo $build["bldid"]; ?>" <?php if (!empty($_GET['filter_bldid']) && gw_eq($_GET['filter_bldid'] , $build["bldid"])) {
                                             echo 'selected';
                                         } ?>><?php echo "BR_".$build["bldid"].'('.$build["name"].')'; ?></option>
                                     <?php }
@@ -118,7 +118,7 @@ $form_url = EPMS_URL . "ticket/list.php";
                             $sd_qry = " AND complex_id='" . $_GET['filter_bldid'] . "'";
                         }
 
-                        if ($role_qu['role_id'] == 15) {
+                        if (gw_num($role_qu['role_id']) == 15) {
                             $uquery = " AND user_id='" . $user_id . "'";
                             $result = mysql_query("SELECT * FROM tbl_ticket  where complain_id IS NOT NULL" . $uquery . $comp_qry . $sd_qry . $unit_qry . " order by complain_id", $link);
                         } else {
@@ -138,7 +138,7 @@ $form_url = EPMS_URL . "ticket/list.php";
                                     }
                                     ?>
                                 </td>
-                                <td><?php echo date('d-m-Y', strtotime($row['c_date'])); ?></td>
+                                <td><?php echo gw_date('d-m-Y', gw_strtotime($row['c_date'])); ?></td>
                                 <td><?php echo $row['c_title']; ?></td>
                                 <td><?php echo $row['c_description']; ?></td>
                                 <td><?php echo ucwords($row['status']); ?></td>

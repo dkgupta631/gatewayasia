@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/php_compat.php'; 
 include('config.php');
 session_start();
 //print_r($_SESSION);die;
@@ -24,11 +24,11 @@ if ((int)$_SESSION['login_type'] !== 5) {
             }
         }
     }
-    $dashboard_building_ids = array_values(array_unique($dashboard_building_ids));
+    $dashboard_building_ids = gw_array_values(gw_array_unique($dashboard_building_ids));
 }
 $dashboard_building_condition = (int)$_SESSION['login_type'] === 5
     ? '1=1'
-    : (!empty($dashboard_building_ids) ? 'tbl_add_building_info.bldid IN (' . implode(',', $dashboard_building_ids) . ')' : '1=0');
+    : (!empty($dashboard_building_ids) ? 'tbl_add_building_info.bldid IN (' . gw_implode(',', $dashboard_building_ids) . ')' : '1=0');
 if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESSION['login_type']==1)){
     if(!empty($_SESSION['building_id'])){
         //$_g_cmplx_qry = "tbl_add_building_info.bldid =".$_SESSION['building_id'];
@@ -49,8 +49,8 @@ if (!empty($_SESSION['login_type']) && (int)$_SESSION['login_type'] > 5) {
 $minprice = isset($_POST['minprice']) ? $_POST['minprice'] : '';
 $maxprice = isset($_POST['maxprice']) ? $_POST['maxprice'] : '';
 $availdate = "";
-$booktype = isset($_POST['booktype']) ? strtolower(trim($_POST['booktype'])) : '';
-$booktype = in_array($booktype, array('rent', 'sale', 'both')) ? $booktype : '';
+$booktype = isset($_POST['booktype']) ? strtolower(gw_trim($_POST['booktype'])) : '';
+$booktype = gw_in_array($booktype, array('rent', 'sale', 'both')) ? $booktype : '';
 $buildingid = isset($_POST['buildingid']) ? $_POST['buildingid'] : '';
 $floorid = "";
 //$price = $_POST['priceid'];
@@ -62,7 +62,7 @@ $usercondition ='';
 $picecondition='';
 $htmltosend='';
  if($availdate!=null){
-  $datearray=explode('/',$availdate);
+  $datearray=gw_explode('/',$availdate);
   $availnewdate = $datearray[2].'/'.$datearray[1].'/'.$datearray[0];
  }
 $tot_tent=0;
@@ -143,40 +143,40 @@ $htmlhead = '<div class="col-lg-12 col-xs-6">
       while($row_qry = mysql_fetch_array($result_qry)){
         $keyy = $row_qry['complex'];
         if(isset($res_arr[$keyy]['tots'])) {
-          $res_arr[$keyy]['tots'] = $res_arr[$keyy]['tots'] + 1;
+          $res_arr[$keyy]['tots'] = gw_num($res_arr[$keyy]['tots']) + 1;
         } else {
           $res_arr[$keyy]['tots'] = 1;
         }
 
         if($row_qry['availability_status'] == "1") {
           if(isset($res_arr[$keyy]['avl'])) {
-            $res_arr[$keyy]['avl'] = $res_arr[$keyy]['avl'] + 1;
+            $res_arr[$keyy]['avl'] = gw_num($res_arr[$keyy]['avl']) + 1;
           } else {
             $res_arr[$keyy]['avl'] = 1;
           }
         } else if($row_qry['availability_status'] == "2") {
-          $tot_tent = $tot_tent + 1;
+          $tot_tent = gw_num($tot_tent) + 1;
 
           if(isset($res_arr[$keyy]['ten'])) {
-            $res_arr[$keyy]['ten'] = $res_arr[$keyy]['ten'] + 1;
+            $res_arr[$keyy]['ten'] = gw_num($res_arr[$keyy]['ten']) + 1;
           } else {
             $res_arr[$keyy]['ten'] = 1;
           }
         } else if($row_qry['availability_status'] == "3") {
           if(isset($res_arr[$keyy]['ooo'])) {
-            $res_arr[$keyy]['ooo'] = $res_arr[$keyy]['ooo'] + 1;
+            $res_arr[$keyy]['ooo'] = gw_num($res_arr[$keyy]['ooo']) + 1;
           } else {
             $res_arr[$keyy]['ooo'] = 1;
           }
         } else if($row_qry['availability_status'] == "4") {
           if(isset($res_arr[$keyy]['rerv'])) {
-            $res_arr[$keyy]['rerv'] = $res_arr[$keyy]['rerv'] + 1;
+            $res_arr[$keyy]['rerv'] = gw_num($res_arr[$keyy]['rerv']) + 1;
           } else {
             $res_arr[$keyy]['rerv'] = 1;
           }
         } else if($row_qry['availability_status'] == "5") {
           if(isset($res_arr[$keyy]['inh'])) {
-            $res_arr[$keyy]['inh'] = $res_arr[$keyy]['inh'] + 1;
+            $res_arr[$keyy]['inh'] = gw_num($res_arr[$keyy]['inh']) + 1;
           } else {
             $res_arr[$keyy]['inh'] = 1;
           }
@@ -185,17 +185,17 @@ $htmlhead = '<div class="col-lg-12 col-xs-6">
      
       
       $typeun = '';
-      if($unitcount->saleunitcouunt>0 && $unitcount->rentunitcouunt>0)
+      if(gw_num($unitcount->saleunitcouunt)>0 && gw_num($unitcount->rentunitcouunt)>0)
         {
             $build_type="For Sale & Rent";
             $typeun = 'both';
         }
-        else if($unitcount->saleunitcouunt>0 && $unitcount->rentunitcouunt==0)
+        else if(gw_num($unitcount->saleunitcouunt)>0 && gw_num($unitcount->rentunitcouunt)==0)
         {
             $build_type="For Sale";
             $typeun = 'sale';
         }
-        else if($unitcount->saleunitcouunt==0 && $unitcount->rentunitcouunt>0)
+        else if(gw_num($unitcount->saleunitcouunt)==0 && gw_num($unitcount->rentunitcouunt)>0)
         {
             $build_type="For Rent";
             $typeun = 'rent';
@@ -286,7 +286,7 @@ $htmlhead = '<div class="col-lg-12 col-xs-6">
       
 
       $occus_data = '';
-      if(isset($res_arr) && sizeof($res_arr) != 0) {
+      if(isset($res_arr) && gw_count($res_arr) != 0) {
         foreach ($res_arr as $okey => $ovalue) { 
           if(isset($ovalue['tots']) && $ovalue['tots']){
             $occus_data.= '<p class="colorgreenclass"><i class="fa fa-home" aria-hidden="true"></i>Total Units : '.$ovalue['tots'] .'</p>';
@@ -484,40 +484,40 @@ elseif($buildingid!=null && $floorid==null){
       while($dash_row_qry = mysql_fetch_array($dash_result_qry)){
         $keyy = $dash_row_qry['complex'];
         if(isset($dash_res_arr[$keyy]['tots'])) {
-          $dash_res_arr[$keyy]['tots'] = $dash_res_arr[$keyy]['tots'] + 1;
+          $dash_res_arr[$keyy]['tots'] = gw_num($dash_res_arr[$keyy]['tots']) + 1;
         } else {
           $dash_res_arr[$keyy]['tots'] = 1;
         }
 
         if($dash_row_qry['availability_status'] == "1") {
           if(isset($dash_res_arr[$keyy]['avl'])) {
-            $dash_res_arr[$keyy]['avl'] = $dash_res_arr[$keyy]['avl'] + 1;
+            $dash_res_arr[$keyy]['avl'] = gw_num($dash_res_arr[$keyy]['avl']) + 1;
           } else {
             $dash_res_arr[$keyy]['avl'] = 1;
           }
         } else if($dash_row_qry['availability_status'] == "2") {
-          $tot_tent = $tot_tent + 1;
+          $tot_tent = gw_num($tot_tent) + 1;
 
           if(isset($dash_res_arr[$keyy]['ten'])) {
-            $dash_res_arr[$keyy]['ten'] = $dash_res_arr[$keyy]['ten'] + 1;
+            $dash_res_arr[$keyy]['ten'] = gw_num($dash_res_arr[$keyy]['ten']) + 1;
           } else {
             $dash_res_arr[$keyy]['ten'] = 1;
           }
         } else if($dash_row_qry['availability_status'] == "3") {
           if(isset($dash_res_arr[$keyy]['ooo'])) {
-            $dash_res_arr[$keyy]['ooo'] = $dash_res_arr[$keyy]['ooo'] + 1;
+            $dash_res_arr[$keyy]['ooo'] = gw_num($dash_res_arr[$keyy]['ooo']) + 1;
           } else {
             $dash_res_arr[$keyy]['ooo'] = 1;
           }
         } else if($dash_row_qry['availability_status'] == "4") {
           if(isset($dash_res_arr[$keyy]['rerv'])) {
-            $dash_res_arr[$keyy]['rerv'] = $dash_res_arr[$keyy]['rerv'] + 1;
+            $dash_res_arr[$keyy]['rerv'] = gw_num($dash_res_arr[$keyy]['rerv']) + 1;
           } else {
             $dash_res_arr[$keyy]['rerv'] = 1;
           }
         } else if($dash_row_qry['availability_status'] == "5") {
           if(isset($dash_res_arr[$keyy]['inh'])) {
-            $dash_res_arr[$keyy]['inh'] = $dash_res_arr[$keyy]['inh'] + 1;
+            $dash_res_arr[$keyy]['inh'] = gw_num($dash_res_arr[$keyy]['inh']) + 1;
           } else {
             $dash_res_arr[$keyy]['inh'] = 1;
           }
@@ -538,7 +538,7 @@ elseif($buildingid!=null && $floorid==null){
       }
 
       $dash_occus_data = '';
-      if(isset($dash_res_arr) && sizeof($dash_res_arr) != 0) {
+      if(isset($dash_res_arr) && gw_count($dash_res_arr) != 0) {
         foreach ($dash_res_arr as $okey => $ovalue) { 
           if(isset($ovalue['tots']) && $ovalue['tots']){
             $dash_occus_data.= '<p class="colorgreenclass"><i class="fa fa-home" aria-hidden="true"></i>Total Units : '.$ovalue['tots'] .'</p>';

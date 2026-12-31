@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* All Templates (2026-12-15): every document template in one place, section by section, with previews.
  * Read only – templates are still edited in Masters -> Contract Templates and Biller Profiles. */
 include('../header.php');
@@ -12,7 +12,7 @@ if (!gateway_all_templates_allowed($link)) {
     exit;
 }
 
-$e = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+$e = function ($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
 $one = function ($sql) use ($link) {
     $r = mysql_query($sql, $link);
     return $r ? mysql_fetch_assoc($r) : false;
@@ -51,21 +51,21 @@ $invoice_desc = array(
 foreach (gateway_invoice_layout_choices() as $key => $label) { // Standard (old layout) is no longer listed
     $billers = $layout_billers[$key];
     $names = array();
-    foreach ($billers as $b) $names[] = trim(gateway_biller_document_name($b)) . ' (' . $b['party_type'] . ')';
+    foreach ($billers as $b) $names[] = gw_trim(gateway_biller_document_name($b)) . ' (' . $b['party_type'] . ')';
     // preview with the biller that has the newest invoice, else the first biller using this layout
     $pick = $billers ? $billers[0] : false;
     $inv = false;
     foreach ($billers as $b) {
         $bid = (int)$b['biller_profile_id'];
         $i = $one("SELECT MAX(invoice_id) id FROM invoice WHERE invoice_developer=$bid AND COALESCE(is_delete,0)<>1");
-        if ($i && $i['id'] && (!$inv || $i['id'] > $inv)) { $inv = (int)$i['id']; $pick = $b; }
+        if ($i && $i['id'] && (!$inv || gw_rel($i['id'] , '>',  $inv))) { $inv = (int)$i['id']; $pick = $b; }
     }
     $sample_inv = $inv ? $inv : ($latest_invoice ? (int)$latest_invoice['id'] : 0);
     $pb = $pick ? '&preview_biller=' . (int)$pick['biller_profile_id'] : '';
-    $used = $billers ? 'Used by ' . count($billers) . ' biller' . (count($billers) > 1 ? 's' : '') : 'Not used by any biller';
+    $used = $billers ? 'Used by ' . gw_count($billers) . ' biller' . (gw_count($billers) > 1 ? 's' : '') : 'Not used by any biller';
     $invoice_cards[] = array(
         'name' => $label, 'sub' => $key === 'pfm_ot_tax' ? 'Tax' : 'Non-tax', 'billers' => $names,
-        'desc' => $invoice_desc[$key] . ' ' . ($pick ? 'Preview: ' . trim(gateway_biller_document_name($pick)) . ($inv ? '' : ' (sample data)') : 'Preview uses sample data.'),
+        'desc' => $invoice_desc[$key] . ' ' . ($pick ? 'Preview: ' . gw_trim(gateway_biller_document_name($pick)) . ($inv ? '' : ' (sample data)') : 'Preview uses sample data.'),
         'badges' => array($used),
         'url' => $sample_inv ? WEB_URL . 'invoice/view_invoice.php?id=' . $sample_inv . $pb . '&preview_layout=' . $key : '', 'kind' => 'page',
         'edit' => $pick ? WEB_URL . 'unit/biller_profiles.php?profile_type=' . strtolower($pick['party_type']) . '&spid=' . (int)$pick['biller_profile_id'] : '',
@@ -84,8 +84,8 @@ foreach (gateway_receipt_template_options() as $key => $label) {
     foreach ($layout_billers as $billers) {
         foreach ($billers as $b) {
             $sel = gateway_biller_templates($b, $link);
-            if (!in_array($key, $sel['receipt'], true)) continue;
-            $names[] = trim(gateway_biller_document_name($b)) . ' (' . $b['party_type'] . ')';
+            if (!gw_in_array($key, $sel['receipt'], true)) continue;
+            $names[] = gw_trim(gateway_biller_document_name($b)) . ' (' . $b['party_type'] . ')';
             if (!$pick || ($key !== 'non_tax' && gateway_biller_invoice_layout($b) === 'pfm_ot_tax' && gateway_biller_invoice_layout($pick) !== 'pfm_ot_tax')) $pick = $b;
         }
     }
@@ -93,7 +93,7 @@ foreach (gateway_receipt_template_options() as $key => $label) {
     $receipt_cards[] = array(
         'name' => $label, 'sub' => $key === 'voucher' ? 'New' : '', 'billers' => $names,
         'desc' => $receipt_desc[$key],
-        'badges' => array($names ? 'Used by ' . count($names) . ' biller' . (count($names) > 1 ? 's' : '') : 'Not selected by any biller'),
+        'badges' => array($names ? 'Used by ' . gw_count($names) . ' biller' . (gw_count($names) > 1 ? 's' : '') : 'Not selected by any biller'),
         'url' => gateway_template_preview_url('receipt', $key, $pick ? $pick['biller_profile_id'] : 0, $samples), 'kind' => 'page',
         'edit' => $pick ? WEB_URL . 'unit/biller_profiles.php?profile_type=' . strtolower($pick['party_type']) . '&spid=' . (int)$pick['biller_profile_id'] : '',
     );
@@ -174,13 +174,13 @@ $sections = array(
   </div>
   <nav class="gwt-nav" id="gwtNav">
     <?php foreach ($sections as $s) { ?>
-      <a href="#gwt-<?php echo $s['id']; ?>"><i class="fa <?php echo $s['icon']; ?>"></i><?php echo $e($s['title']); ?> <b><?php echo count($s['cards']); ?></b></a>
+      <a href="#gwt-<?php echo $s['id']; ?>"><i class="fa <?php echo $s['icon']; ?>"></i><?php echo $e($s['title']); ?> <b><?php echo gw_count($s['cards']); ?></b></a>
     <?php } ?>
   </nav>
 
   <?php foreach ($sections as $s) { ?>
     <div class="gwt-sec" id="gwt-<?php echo $s['id']; ?>">
-      <h2><i class="fa <?php echo $s['icon']; ?>"></i> <?php echo $e($s['title']); ?> <small><?php echo count($s['cards']); ?> template<?php echo count($s['cards']) == 1 ? '' : 's'; ?></small></h2>
+      <h2><i class="fa <?php echo $s['icon']; ?>"></i> <?php echo $e($s['title']); ?> <small><?php echo gw_count($s['cards']); ?> template<?php echo gw_count($s['cards']) == 1 ? '' : 's'; ?></small></h2>
       <p class="gwt-note"><i class="fa fa-info-circle"></i> <?php echo $e($s['note']); ?></p>
       <div class="gwt-grid">
         <?php foreach ($s['cards'] as $c) { ?>
@@ -190,10 +190,10 @@ $sections = array(
             </div>
             <div class="gwt-body">
               <h3><?php echo $e($c['name']); ?><?php if ($c['sub'] !== '') { ?><span><?php echo $e($c['sub']); ?></span><?php } ?></h3>
-              <div class="gwt-badges"><?php foreach ($c['badges'] as $bdg) { ?><span<?php echo stripos($bdg, 'default') !== false ? ' class="is-def"' : ''; ?>><?php echo $e($bdg); ?></span><?php } ?></div>
+              <div class="gwt-badges"><?php foreach ($c['badges'] as $bdg) { ?><span<?php echo gw_stripos($bdg, 'default') !== false ? ' class="is-def"' : ''; ?>><?php echo $e($bdg); ?></span><?php } ?></div>
               <p><?php echo $e($c['desc']); ?></p>
               <?php if (!empty($c['billers'])) { ?>
-                <details class="gwt-billers"><summary>Biller profiles (<?php echo count($c['billers']); ?>)</summary>
+                <details class="gwt-billers"><summary>Biller profiles (<?php echo gw_count($c['billers']); ?>)</summary>
                   <ul><?php foreach ($c['billers'] as $n) { ?><li><?php echo $e($n); ?></li><?php } ?></ul>
                 </details>
               <?php } ?>

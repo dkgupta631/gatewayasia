@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Complex details (building/viewbuilding.php). Layout rebuilt 2026-12-16 so it reads well on phones:
  * cards for details / owner / subdivisions / media / units; same data, filters and actions as before. */
 
@@ -9,9 +9,9 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Complex'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
-    if($accs_row['view'] != 1) {
+    if(gw_num($accs_row['view']) != 1) {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
   } else {
@@ -21,8 +21,8 @@ if($_SESSION['login_type'] != 5) {
 
 if (!function_exists('gw_vb_e')) {
   function gw_vb_e($value, $empty = '—') {
-    $value = trim((string)$value);
-    return $value === '' ? $empty : htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+    $value = gw_trim((string)$value);
+    return $value === '' ? $empty : gw_htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
   }
 }
 
@@ -176,7 +176,7 @@ $row = $result ? mysql_fetch_array($result) : false;
     GROUP BY bf.building_floor_id
     ORDER BY bf.building_floor_id", $link);
   while ($floorarray && ($sub = mysql_fetch_assoc($floorarray))) $subdivisions[] = $sub;
-  $can_check = in_array((string)$_SESSION['login_type'], array('1', '3', '4', '5'), true);
+  $can_check = gw_in_array((string)$_SESSION['login_type'], array('1', '3', '4', '5'), true);
   $status_map = array(
     'available_for_sale' => array('Available', 'is-green'), 'available_for_rent' => array('Available', 'is-green'),
     'available_for_both' => array('Available', 'is-green'), 'available' => array('Available', 'is-green'),
@@ -190,12 +190,12 @@ $row = $result ? mysql_fetch_array($result) : false;
     // Skip photos whose file is missing so no broken image is shown.
     if ($img['imgpath'] !== '' && is_file(__DIR__ . '/../uploads/complex/' . basename($img['imgpath']))) $gallery[] = basename($img['imgpath']);
   }
-  $youtube = trim((string)$row['youtubelink']);
-  $address = trim((string)$row['address']);
+  $youtube = gw_trim((string)$row['youtubelink']);
+  $address = gw_trim((string)$row['address']);
 ?>
   <div class="gw-vb-top">
     <h2><?php echo gw_vb_e($row['name'] !== '' && isset($row['name']) ? $row['name'] : 'Complex'); ?>
-      <small><i class="fa fa-map-marker"></i> <?php echo gw_vb_e($address); ?><?php echo trim((string)$row['landmark']) !== '' ? ' · ' . gw_vb_e($row['landmark']) : ''; ?></small></h2>
+      <small><i class="fa fa-map-marker"></i> <?php echo gw_vb_e($address); ?><?php echo gw_trim((string)$row['landmark']) !== '' ? ' · ' . gw_vb_e($row['landmark']) : ''; ?></small></h2>
     <div class="gw-vb-actions">
       <a class="gw-vb-btn" href="javascript:window.history.go(-1);" title="<?php echo gw_vb_e($_data['back_text']); ?>"><i class="fa fa-reply"></i> Back</a>
       <button type="button" class="gw-vb-btn" onclick="window.print()"><i class="fa fa-print"></i> Print</button>
@@ -235,19 +235,19 @@ $row = $result ? mysql_fetch_array($result) : false;
   </section>
 
   <section class="gw-vb-card" id="gwVbSubs">
-    <header><h3><i class="fa fa-th-large"></i>Subdivisions <span class="gw-vb-count"><?php echo count($subdivisions); ?></span></h3></header>
+    <header><h3><i class="fa fa-th-large"></i>Subdivisions <span class="gw-vb-count"><?php echo gw_count($subdivisions); ?></span></h3></header>
     <div class="gw-vb-body">
       <?php if (!$subdivisions) { ?>
         <p class="gw-vb-empty">No subdivisions added yet.</p>
       <?php } else { ?>
-        <?php if (count($subdivisions) > 12) { ?>
+        <?php if (gw_count($subdivisions) > 12) { ?>
           <div class="gw-vb-tools"><input type="search" id="gwVbSubSearch" placeholder="Search subdivision…" aria-label="Search subdivision"></div>
         <?php } ?>
         <div class="gw-vb-subs">
           <?php foreach ($subdivisions as $i => $sub) {
             $img = $sub['floor_image'] != null && $sub['floor_image'] !== '' ? $sub['floor_image'] : 'defaultbakfloor.jpg';
             $status = isset($status_map[$sub['floor_availability']]) ? $status_map[$sub['floor_availability']] : null; ?>
-            <article class="gw-vb-sub" data-name="<?php echo gw_vb_e(strtolower($sub['floor_no']), ''); ?>"<?php echo $i >= 12 ? ' hidden data-more="1"' : ''; ?>>
+            <article class="gw-vb-sub" data-name="<?php echo gw_vb_e(strtolower($sub['floor_no']), ''); ?>"<?php echo gw_num($i) >= 12 ? ' hidden data-more="1"' : ''; ?>>
               <div class="gw-vb-sub-img">
                 <img src="<?php echo WEB_URL . 'img/upload/' . rawurlencode($img); ?>" alt="" loading="lazy">
                 <?php if ($status) { ?><span class="gw-vb-status <?php echo $status[1]; ?>"><?php echo $status[0]; ?></span><?php } ?>
@@ -262,7 +262,7 @@ $row = $result ? mysql_fetch_array($result) : false;
                 <div class="gw-vb-sub-meta">
                   <div><i class="fa fa-usd"></i> Sale <?php echo $money($sub['unitsaleprice'], $sub['unitsale_max']); ?></div>
                   <div><i class="fa fa-usd"></i> Rent <?php echo $money($sub['unitrentprice'], $sub['unitrent_max']); ?></div>
-                  <div><span id="<?php echo gw_vb_e($sub['address'], ''); ?>" data-toggle="modal" class="mapshow" data-target="#detform"><a href="#"><i class="fa fa-map-marker"></i></a></span> <?php echo gw_vb_e(trim($sub['city'] . ', ' . $sub['country'], ', ')); ?></div>
+                  <div><span id="<?php echo gw_vb_e($sub['address'], ''); ?>" data-toggle="modal" class="mapshow" data-target="#detform"><a href="#"><i class="fa fa-map-marker"></i></a></span> <?php echo gw_vb_e(gw_trim($sub['city'] . ', ' . $sub['country'], ', ')); ?></div>
                 </div>
               </div>
               <div class="gw-vb-sub-foot">
@@ -275,8 +275,8 @@ $row = $result ? mysql_fetch_array($result) : false;
           <?php } ?>
         </div>
         <p class="gw-vb-empty" id="gwVbSubNone" hidden>No subdivision matches your search.</p>
-        <?php if (count($subdivisions) > 12) { ?>
-          <div class="gw-vb-more"><button type="button" class="gw-vb-btn" id="gwVbSubMore">Show all <?php echo count($subdivisions); ?> subdivisions</button></div>
+        <?php if (gw_count($subdivisions) > 12) { ?>
+          <div class="gw-vb-more"><button type="button" class="gw-vb-btn" id="gwVbSubMore">Show all <?php echo gw_count($subdivisions); ?> subdivisions</button></div>
         <?php } ?>
       <?php } ?>
     </div>
@@ -287,10 +287,10 @@ $row = $result ? mysql_fetch_array($result) : false;
     <header><h3><i class="fa fa-picture-o"></i>Photos, Video &amp; Location</h3></header>
     <div class="gw-vb-body gw-vb-media">
       <?php if ($gallery) { ?>
-        <div><h4>Photos (<?php echo count($gallery); ?>)</h4>
+        <div><h4>Photos (<?php echo gw_count($gallery); ?>)</h4>
           <div class="gw-vb-frame">
             <?php foreach ($gallery as $path) { ?><img class="mySlides" src="../uploads/complex/<?php echo gw_vb_e($path, ''); ?>" alt="" loading="lazy"><?php } ?>
-            <?php if (count($gallery) > 1) { ?>
+            <?php if (gw_count($gallery) > 1) { ?>
               <button type="button" class="gw-vb-slide-nav is-prev" onclick="plusDivs(-1)" aria-label="Previous photo">&#10094;</button>
               <button type="button" class="gw-vb-slide-nav is-next" onclick="plusDivs(1)" aria-label="Next photo">&#10095;</button>
             <?php } ?>
@@ -347,7 +347,7 @@ $row = $result ? mysql_fetch_array($result) : false;
   );
   ?>
   <section class="gw-vb-card">
-    <header><h3><i class="fa fa-home"></i>Units <span class="gw-vb-count"><?php echo count($unit_rows); ?></span></h3></header>
+    <header><h3><i class="fa fa-home"></i>Units <span class="gw-vb-count"><?php echo gw_count($unit_rows); ?></span></h3></header>
     <div class="gw-vb-body">
       <div class="gw-vb-filter">
         <input type="hidden" name="tbuilding1" id="tbuilding1" value="<?php echo (int)$row['bldid']; ?>">
@@ -359,7 +359,7 @@ $row = $result ? mysql_fetch_array($result) : false;
         </select>
         <select id="txtunitcode1" name="txtunitcode1" aria-label="Unit code">
           <option value="0">All unit codes</option>
-          <?php foreach (array_keys($unit_codes) as $code) { ?>
+          <?php foreach (gw_array_keys($unit_codes) as $code) { ?>
             <option value="<?php echo gw_vb_e($code, ''); ?>"><?php echo gw_vb_e($code); ?></option>
           <?php } ?>
         </select>
@@ -393,8 +393,8 @@ $row = $result ? mysql_fetch_array($result) : false;
                 <td><?php echo gw_vb_e($rowsfds['unitcode']); ?></td>
                 <td><?php echo gw_vb_e($rowsfds['contract_owner_profile'] ? $rowsfds['contract_owner_profile'] : $rowsfds['unit_owner_profile'], '-'); ?></td>
                 <td><?php echo gw_vb_e($rowsfds['tenant_profile'], '-'); ?></td>
-                <td><?php if($rowsfds['contract_id']) { ?><a target="_blank" href="<?php echo WEB_URL.'contract/view_contract.php?eid='.(int)$rowsfds['contract_id']; ?>"><?php echo htmlspecialchars($rowsfds['contreact_ref_no'] ? $rowsfds['contreact_ref_no'] : ('CON/'.date('Y').'/'.str_pad((int)$rowsfds['contract_id'], 3, '0', STR_PAD_LEFT))); ?></a><?php } else { echo '-'; } ?></td>
-                <td><?php if($rowsfds['call_checklist_id']) { $deal_year = !empty($rowsfds['deal_added_date']) ? date('Y', strtotime($rowsfds['deal_added_date'])) : date('Y'); $deal_prefix = (int)$rowsfds['direct_lead'] === 1 ? 'DL' : 'LD'; ?><a target="_blank" href="<?php echo WEB_URL.'booking/checklist.php?srh_show_type=Deal&dlid='.(int)$rowsfds['call_checklist_id']; ?>"><?php echo $deal_prefix.$deal_year.'/'.(int)$rowsfds['call_checklist_id']; ?></a><?php } else { echo '-'; } ?></td>
+                <td><?php if($rowsfds['contract_id']) { ?><a target="_blank" href="<?php echo WEB_URL.'contract/view_contract.php?eid='.(int)$rowsfds['contract_id']; ?>"><?php echo gw_htmlspecialchars($rowsfds['contreact_ref_no'] ? $rowsfds['contreact_ref_no'] : ('CON/'.gw_date('Y').'/'.str_pad((int)$rowsfds['contract_id'], 3, '0', STR_PAD_LEFT))); ?></a><?php } else { echo '-'; } ?></td>
+                <td><?php if($rowsfds['call_checklist_id']) { $deal_year = !empty($rowsfds['deal_added_date']) ? gw_date('Y', gw_strtotime($rowsfds['deal_added_date'])) : gw_date('Y'); $deal_prefix = (int)$rowsfds['direct_lead'] === 1 ? 'DL' : 'LD'; ?><a target="_blank" href="<?php echo WEB_URL.'booking/checklist.php?srh_show_type=Deal&dlid='.(int)$rowsfds['call_checklist_id']; ?>"><?php echo $deal_prefix.$deal_year.'/'.(int)$rowsfds['call_checklist_id']; ?></a><?php } else { echo '-'; } ?></td>
                 <td><?php echo isset($unit_status[$rowsfds['unit_availability']]) ? $unit_status[$rowsfds['unit_availability']] : ''; ?></td>
                 <td><a class="btn btn-primary btn-sm" href="<?php echo WEB_URL.'booking/unit_crm_details.php?id='.(int)$rowsfds['uid']; ?>">Check CRM</a></td>
                 <td><a class="btn btn-primary btn-sm" href="<?php echo WEB_URL.'unit/unit_status_history.php?id='.(int)$rowsfds['uid']; ?>">History</a></td>

@@ -1,4 +1,4 @@
-<?php include('../header.php');
+<?php require_once __DIR__ . '/../php_compat.php'; include('../header.php');
 if(!isset($_SESSION['objLogin'])){
 	header("Location: " . WEB_URL . "logout.php");
 	die();
@@ -9,7 +9,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_unit_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
 	$sqlx= "DELETE FROM `tbl_add_unit_assets` WHERE uid = ".$_GET['id'];
 	mysql_query($sqlx,$link); 
 	$delinfo = 'block';
@@ -22,7 +22,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 	$addinfo = 'block';
 	$msg = $_data['update_unit_successfully'];
 }
-$unit_id = (isset($_GET['uid']) && $_GET['uid'] != '' && $_GET['uid'] > 0);
+$unit_id = (isset($_GET['uid']) && $_GET['uid'] != '' && gw_num($_GET['uid']) > 0);
 ?>
 <!-- Content Header (Page header) -->
 

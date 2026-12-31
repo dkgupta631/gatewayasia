@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['view'] == 1) {      
+    if(gw_num($accs_row['view']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -230,7 +230,7 @@ error_reporting(0); ?>
                                                    $leadtype = mysql_query("SELECT tbl_call_plan_type.* FROM tbl_call_plan_type ORDER BY tbl_call_plan_type.type_id DESC"); 
 
                                                                           while($lead = mysql_fetch_array($leadtype)){ ?>
-                                                      <option value="<?php echo $lead['type_id']; ?>" <?php if($lead['type_id']==$row['call_plan_type']){echo "selected=selected";} ?>>
+                                                      <option value="<?php echo $lead['type_id']; ?>" <?php if(gw_eq($lead['type_id'],$row['call_plan_type'])){echo "selected=selected";} ?>>
                                                                               <?php echo $lead['type_name']; ?>
                                                                             </option>
                                                                           <?php } ?>
@@ -408,7 +408,7 @@ error_reporting(0); ?>
                                     <?php 
                                   $result_complex = mysql_query("SELECT * FROM tbl_add_building_info where $_g_cmplx_qry order by bldid ASC",$link);
                                 while($row_cpomplex = mysql_fetch_array($result_complex)){?>
-                                    <option <?php if($row['histor_building'] == $row_cpomplex['bldid']){echo 'selected';}?> value="<?php echo $row_cpomplex['bldid'];?>"><?php echo $row_cpomplex['name'];?></option>
+                                    <option <?php if(gw_eq($row['histor_building'] , $row_cpomplex['bldid'])){echo 'selected';}?> value="<?php echo $row_cpomplex['bldid'];?>"><?php echo $row_cpomplex['name'];?></option>
                                     <?php } ?>
                                   </select>
                                 </div>
@@ -422,7 +422,7 @@ error_reporting(0); ?>
                                     if($row['histor_building']!=''){
                                   $result_floor = mysql_query("SELECT tbl_building_floor.*,tbl_add_floor.* FROM tbl_building_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid=tbl_building_floor.floor_id WHERE tbl_building_floor.building_id='".$row['histor_building']."'  order by tbl_building_floor.building_floor_id ASC",$link);
                                 while($row_floor = mysql_fetch_array($result_floor)){?>
-                                    <option <?php if($floor_id == $row_floor['building_floor_id']){echo 'selected';}?> value="<?php echo $row_floor['building_floor_id'];?>"><?php echo $row_floor['floor_no'];?></option>
+                                    <option <?php if(gw_eq($floor_id , $row_floor['building_floor_id'])){echo 'selected';}?> value="<?php echo $row_floor['building_floor_id'];?>"><?php echo $row_floor['floor_no'];?></option>
                                     <?php } } ?>
                                   </select>
                                 </div>
@@ -437,7 +437,7 @@ error_reporting(0); ?>
                                     if($row['history_unit']!=''){
                                   $result_unit = mysql_query("SELECT * FROM tbl_add_unit WHERE uid='".$unit_id."' order by uid ASC",$link);
                                 while($row_unit = mysql_fetch_array($result_unit)){?>
-                                    <option <?php if($row['history_unit'] == $row_unit['uid']){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>
+                                    <option <?php if(gw_eq($row['history_unit'] , $row_unit['uid'])){echo 'selected';}?> value="<?php echo $row_unit['uid'];?>"><?php echo $row_unit['unit_no'];?></option>
                                     <?php } } ?>
                                   </select>
                                 </div>
@@ -748,7 +748,7 @@ padding: 5px 15px;
 
   $(document).ready(function(){
 
-        $('#historydate5').val('<?= date('Y-m-d') ?>');
+        $('#historydate5').val('<?= gw_date('Y-m-d') ?>');
         $('body').on('change', '.changeselectforstage', function(){
 
              var stagevalue=$(this).val();

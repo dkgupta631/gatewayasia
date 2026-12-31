@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include('../utility/common.php');
 
@@ -8,7 +8,7 @@ if(!isset($_SESSION['objLogin'])) {
 }
 
 /* Match the Contract edit permission used by edit_contract.php. */
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
     $access_result = mysql_query("SELECT p.edit FROM privileges p JOIN modules m ON m.module_id=p.module WHERE p.user_type='" . (int)$_SESSION['login_type'] . "' AND m.module_name='Contract'", $link);
     $access = $access_result ? mysql_fetch_array($access_result) : false;
     if(!$access || (int)$access['edit'] !== 1) {
@@ -18,7 +18,7 @@ if($_SESSION['login_type'] != 5) {
 }
 
 $contract_id = isset($_GET['contractid']) ? (int)$_GET['contractid'] : 0;
-if($contract_id <= 0) {
+if(gw_num($contract_id) <= 0) {
     header('Location: ' . WEB_URL . 'booking/booking_list_final.php?master_error=invalid');
     die();
 }

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 ob_start();
 include('header.php');
 //include('customfunctions.php');
@@ -7,7 +7,7 @@ include('header.php');
 // die();
 error_reporting(0);
 
-if($_SESSION['login_type'] == 15){
+if(gw_num($_SESSION['login_type']) == 15){
    include('footer.php');
    //die(); 
 }else{
@@ -112,11 +112,11 @@ if ((int)$_SESSION['login_type'] !== 5) {
             }
         }
     }
-    $dashboard_building_ids = array_merge(
+    $dashboard_building_ids = gw_array_merge(
         $dashboard_building_ids,
         extract_building_ids_from_property_codes(extract_property_codes_from_session())
     );
-    $dashboard_building_ids = array_values(array_unique($dashboard_building_ids));
+    $dashboard_building_ids = gw_array_values(gw_array_unique($dashboard_building_ids));
     // Staff logins (login_type = their role id, above 5) carry no complexes in the session (2026-12-16):
     // use the staff member's assigned complexes, otherwise the complexes of the developer who created
     // them (staff.asigned_role_id 1 = created by developer staff.user_id; another role = created by the
@@ -124,12 +124,12 @@ if ((int)$_SESSION['login_type'] !== 5) {
     if (empty($dashboard_building_ids) && (int)$_SESSION['login_type'] > 5 && !empty($_SESSION['objLogin']['user_id'])) {
         $staff_lookup_id = (int)$_SESSION['objLogin']['user_id'];
         $staff_seen = array();
-        while ($staff_lookup_id > 0 && !isset($staff_seen[$staff_lookup_id]) && count($staff_seen) < 6) {
+        while (gw_num($staff_lookup_id) > 0 && !isset($staff_seen[$staff_lookup_id]) && gw_count($staff_seen) < 6) {
             $staff_seen[$staff_lookup_id] = true;
             $staff_lookup = mysql_query("SELECT user_id, asigned_role_id, assign_complex FROM staff WHERE staff_id = " . $staff_lookup_id . " LIMIT 1", $link);
             $staff_lookup_row = $staff_lookup ? mysql_fetch_assoc($staff_lookup) : false;
             if (!$staff_lookup_row) break;
-            if (count($staff_seen) === 1 && trim((string)$staff_lookup_row['assign_complex']) !== '') {
+            if (gw_count($staff_seen) === 1 && gw_trim((string)$staff_lookup_row['assign_complex']) !== '') {
                 preg_match_all('/\d+/', $staff_lookup_row['assign_complex'], $staff_complex_ids);
                 foreach ($staff_complex_ids[0] as $staff_complex_id) if ((int)$staff_complex_id > 0) $dashboard_building_ids[] = (int)$staff_complex_id;
                 if ($dashboard_building_ids) break;
@@ -150,12 +150,12 @@ if ((int)$_SESSION['login_type'] !== 5) {
             }
             $staff_lookup_id = $staff_creator_id; // created by another staff member
         }
-        $dashboard_building_ids = array_values(array_unique($dashboard_building_ids));
+        $dashboard_building_ids = gw_array_values(gw_array_unique($dashboard_building_ids));
     }
 }
 $dashboard_building_condition = (int)$_SESSION['login_type'] === 5
     ? '1=1'
-    : (!empty($dashboard_building_ids) ? 'tbl_add_building_info.bldid IN (' . implode(',', $dashboard_building_ids) . ')' : '1=0');
+    : (!empty($dashboard_building_ids) ? 'tbl_add_building_info.bldid IN (' . gw_implode(',', $dashboard_building_ids) . ')' : '1=0');
 $allBuildings = array();
 $dashboard_buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info WHERE " . $dashboard_building_condition . " ORDER BY name ASC", $link);
 while ($dashboard_building = mysql_fetch_object($dashboard_buildings)) {
@@ -168,10 +168,10 @@ $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_i
 /* Staff dashboards are not Developer Management.  Their selected modules are
    enforced by the generated individual permission role on each destination. */
 $is_individual_staff_permission = !empty($_SESSION['staff_permission_role_id']);
-if ($_SESSION['login_type'] != 5 && !$is_individual_staff_permission) {
+if (gw_num($_SESSION['login_type']) != 5 && !$is_individual_staff_permission) {
     if ($accs_row = mysql_fetch_array($accs_qry)) {
         // print_r($accs_row);die();
-        if ($accs_row['list'] == 1) {
+        if (gw_num($accs_row['list']) == 1) {
         } else {
             if (!isset($_GET['ad']) || $_GET['ad'] != 'acd') {
                 header("Location: " . WEB_URL . "dashboard.php?ad=acd");
@@ -194,7 +194,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete_developer') {
     $developer_id = isset($_POST['developer_id']) ? (int)$_POST['developer_id'] : 0;
     $delete_token = isset($_POST['delete_token']) ? $_POST['delete_token'] : '';
 
-    if ($_SESSION['login_type'] != 5) {
+    if (gw_num($_SESSION['login_type']) != 5) {
         $delete_access_query = mysql_query("SELECT p.`delete` FROM privileges p JOIN modules m ON m.module_id = p.module WHERE p.user_type = '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
         $delete_access = mysql_fetch_array($delete_access_query);
 
@@ -204,7 +204,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete_developer') {
         }
     }
 
-    if ($developer_id > 0 && $delete_token === $_SESSION['dashboard_developer_delete_token']) {
+    if (gw_num($developer_id) > 0 && $delete_token === $_SESSION['dashboard_developer_delete_token']) {
         $delete_query = "DELETE FROM tbl_add_admin WHERE aid = " . $developer_id;
 
         if (mysql_query($delete_query, $link) && mysql_affected_rows($link) === 1) {
@@ -226,7 +226,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete_developer') {
     exit;
 }
 
-$can_delete_developer = $_SESSION['login_type'] == 5 || (isset($accs_row['delete']) && (int)$accs_row['delete'] === 1);
+$can_delete_developer = gw_num($_SESSION['login_type']) == 5 || (isset($accs_row['delete']) && (int)$accs_row['delete'] === 1);
 $developer_delete_feedback = isset($_SESSION['developer_delete_feedback']) ? $_SESSION['developer_delete_feedback'] : null;
 unset($_SESSION['developer_delete_feedback']);
 
@@ -245,11 +245,11 @@ $image_emp = WEB_URL . 'img/no_image.jpg';
 $hval = 0;
 if (isset($_POST['txtAdminName'])) {
     if ($_POST['hdnSpid'] == '0') {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['add'] == 1) {
+                if (gw_num($accs_row['add']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -267,11 +267,11 @@ if (isset($_POST['txtAdminName'])) {
         mysql_close($link);
         redirectTo(WEB_URL . 'setting/admin.php?m=add');
     } else {
-        if ($_SESSION['login_type'] != 5) {
+        if (gw_num($_SESSION['login_type']) != 5) {
             $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
             if ($accs_row = mysql_fetch_array($accs_qry)) {
                 // print_r($accs_row);die();
-                if ($accs_row['edit'] == 1) {
+                if (gw_num($accs_row['edit']) == 1) {
                 } else {
                     redirectTo(WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -318,23 +318,23 @@ function NewGuid()
 {
     $s = strtoupper(md5(uniqid(rand(), true)));
     $guidText =
-        substr($s, 0, 8) . '-' .
-        substr($s, 8, 4) . '-' .
-        substr($s, 12, 4) . '-' .
-        substr($s, 16, 4) . '-' .
-        substr($s, 20);
+        gw_substr($s, 0, 8) . '-' .
+        gw_substr($s, 8, 4) . '-' .
+        gw_substr($s, 12, 4) . '-' .
+        gw_substr($s, 16, 4) . '-' .
+        gw_substr($s, 20);
     return $guidText;
 }
 
 //for image upload
 function uploadImage()
 {
-    if ((!empty($_FILES["uploaded_file"])) && ($_FILES['uploaded_file']['error'] == 0)) {
+    if ((!empty($_FILES["uploaded_file"])) && (gw_num($_FILES['uploaded_file']['error']) == 0)) {
         $filename = basename($_FILES['uploaded_file']['name']);
-        $ext = substr($filename, strrpos($filename, '.') + 1);
+        $ext = gw_substr($filename, gw_num(strrpos($filename, '.')) + 1);
         if (($ext == "jpg" && $_FILES["uploaded_file"]["type"] == 'image/jpeg') || ($ext == "png" && $_FILES["uploaded_file"]["type"] == 'image/png') || ($ext == "gif" && $_FILES["uploaded_file"]["type"] == 'image/gif')) {
-            $temp = explode(".", $_FILES["uploaded_file"]["name"]);
-            $newfilename = NewGuid() . '.' . end($temp);
+            $temp = gw_explode(".", $_FILES["uploaded_file"]["name"]);
+            $newfilename = NewGuid() . '.' . gw_end($temp);
             move_uploaded_file($_FILES["uploaded_file"]["tmp_name"], ROOT_PATH . '/img/upload/' . $newfilename);
             return $newfilename;
         } else {
@@ -353,7 +353,7 @@ function uploadImage()
         $resultDAS = mysql_query("SELECT *,a.added_date as p_addted_date from tbl_add_admin a  order by a.aid DESC", $link);
         $countrsd = 0;
         while ($rsd = mysql_fetch_array($resultDAS)) {
-            $countrsd = $countrsd+1;
+            $countrsd = gw_num($countrsd)+1;
         }
         
         
@@ -379,7 +379,7 @@ function uploadImage()
       $totalRowsSubDev=0;
       $totalRowsUnit=0;
       if (!empty($dashboard_building_ids)) {
-          $dashboard_building_id_list = implode(',', $dashboard_building_ids);
+          $dashboard_building_id_list = gw_implode(',', $dashboard_building_ids);
           $dashboard_property_titles = mysql_query("SELECT GROUP_CONCAT(name ORDER BY name SEPARATOR ', ') AS property_titles FROM tbl_add_building_info WHERE bldid IN (" . $dashboard_building_id_list . ")", $link);
           if ($dashboard_property_titles && ($dashboard_property_title_row = mysql_fetch_assoc($dashboard_property_titles))) {
               $propertyTitle = $dashboard_property_title_row['property_titles'];
@@ -396,7 +396,7 @@ function uploadImage()
             $session_property_codes = extract_property_codes_from_session();
             $fallback_building_ids = extract_building_ids_from_property_codes($session_property_codes);
             if (!empty($fallback_building_ids)) {
-                $fallback_building_id_list = implode(',', $fallback_building_ids);
+                $fallback_building_id_list = gw_implode(',', $fallback_building_ids);
                 $query = "SELECT * FROM tbl_add_building_info WHERE bldid IN (" . $fallback_building_id_list . ")";
                 $resultPropertyTitleQ = mysql_query($query, $link);
                 if ($resultPropertyTitleQ) {
@@ -406,7 +406,7 @@ function uploadImage()
                     while ($resultPropertyTitle = mysql_fetch_assoc($resultPropertyTitleQ)) {
                         $resultPropertyTitles[] = $resultPropertyTitle['name'];
                     }
-                    $propertyTitle = implode(', ', $resultPropertyTitles);
+                    $propertyTitle = gw_implode(', ', $resultPropertyTitles);
 
                     $resultsubDevQ = "SELECT * FROM tbl_building_floor WHERE building_id IN (" . $fallback_building_id_list . ")";
                     $resultsubDevQResult = mysql_query($resultsubDevQ, $link);
@@ -925,7 +925,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
      <?php
 
 
-          if($_SESSION['login_type']==1)
+          if(gw_num($_SESSION['login_type'])==1)
           {
      ?>
      
@@ -960,9 +960,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 <?php
                 $developer_property_codes = isset($_SESSION['developer_property_codes']) ? (array)$_SESSION['developer_property_codes'] : array();
                 if (!empty($developer_property_codes)) {
-                    echo htmlspecialchars(implode(', ', $developer_property_codes), ENT_QUOTES, 'UTF-8');
+                    echo gw_htmlspecialchars(gw_implode(', ', $developer_property_codes), ENT_QUOTES, 'UTF-8');
                 } elseif (!empty($_SESSION['developerProperty_code'])) {
-                    echo htmlspecialchars($_SESSION['developerProperty_code'], ENT_QUOTES, 'UTF-8');
+                    echo gw_htmlspecialchars($_SESSION['developerProperty_code'], ENT_QUOTES, 'UTF-8');
                 } else {
                     echo 'No property code selected';
                 }
@@ -981,7 +981,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
         </div>
         <div>
             <h3>Financial Year</h3>
-            <p><?php echo htmlspecialchars($financialYearLabel, ENT_QUOTES, 'UTF-8'); ?></p>
+            <p><?php echo gw_htmlspecialchars($financialYearLabel, ENT_QUOTES, 'UTF-8'); ?></p>
         </div>
     </div>
 </div>
@@ -1082,11 +1082,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
      
      <?php
      
-          }else if($_SESSION['login_type']==5){
+          }else if(gw_num($_SESSION['login_type'])==5){
              
         
      ?>
-     <?php if($_SESSION['objLogin']['subadmin']==0){ ?>
+     <?php if(gw_num($_SESSION['objLogin']['subadmin'])==0){ ?>
       <div class="row" style="width:100%;;">
           <div class="  dt-none " style="padding:0;" >
               <div class="row">
@@ -1178,7 +1178,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                 <?php if ($developer_delete_feedback) { ?>
                                     <div class="alert <?php echo $developer_delete_feedback['type'] === 'success' ? 'alert-success' : 'alert-danger'; ?> alert-dismissable" style="margin: 10px 15px 0;">
                                         <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
-                                        <?php echo htmlspecialchars($developer_delete_feedback['message'], ENT_QUOTES, 'UTF-8'); ?>
+                                        <?php echo gw_htmlspecialchars($developer_delete_feedback['message'], ENT_QUOTES, 'UTF-8'); ?>
                                     </div>
                                 <?php } ?>
                                 
@@ -1215,13 +1215,13 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                        
                                         while ($row = mysql_fetch_array($result)) {
                                             
-                                            $phpdate = strtotime($row['p_addted_date']);
-                                            $date = date('d/m/Y H:i:s', $phpdate);
-                                            $vbranch = explode(',', $row['branch_id']);
+                                            $phpdate = gw_strtotime($row['p_addted_date']);
+                                            $date = gw_date('d/m/Y H:i:s', $phpdate);
+                                            $vbranch = gw_explode(',', $row['branch_id']);
                                             
-                                            $newStatus = $row['status'] == 1 ? 0 : 1;
-                                             $aClass = $row['status'] == 1 ? 'btn-success' : 'btn-danger';
-                                             $aLbl = $row['status'] == 1 ? 'Enabled' : 'Disabled';
+                                            $newStatus = gw_num($row['status']) == 1 ? 0 : 1;
+                                             $aClass = gw_num($row['status']) == 1 ? 'btn-success' : 'btn-danger';
+                                             $aLbl = gw_num($row['status']) == 1 ? 'Enabled' : 'Disabled';
                                             ?>
                                             
                                              
@@ -1235,7 +1235,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                                 <td style="display:none"><?php echo $row['applicable_unit']; ?></td>
                                                 <td > 
                                                 <div class="action-btns">
-                                                     <!--<input type="checkbox" data-id="<?php echo $row['aid']; ?>" class="toggle-btn" <?php echo ($row['status'] == 1) ? 'checked' : ''; ?>>-->
+                                                     <!--<input type="checkbox" data-id="<?php echo $row['aid']; ?>" class="toggle-btn" <?php echo (gw_num($row['status']) == 1) ? 'checked' : ''; ?>>-->
                                                     <a href="dashboard.php?aid=<?php echo $row['aid']; ?>&status=<?php echo $newStatus; ?>" class="btn <?php echo $aClass; ?> tb-btn" ><?php echo $aLbl; ?></a>
 
                                                  <a class="btn btn-success tb-btn" data-toggle="tooltip" href="javascript:;"
@@ -1281,7 +1281,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                                                                         while ($rowp = mysql_fetch_assoc($getPropertyCodeData)) {
                                                                                            
                                                                                              
-                                                                                            if ($icode > 0) {
+                                                                                            if (gw_num($icode) > 0) {
                                                                                                 echo ', ';
                                                                                             }
                                                                                            // echo $rowp['property_code'];
@@ -1312,7 +1312,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                                         <form action="<?php echo WEB_URL; ?>dashboard.php" method="post" style="display:inline; margin:0;" onsubmit="return confirm('Delete this developer? This cannot be undone.');">
                                                             <input type="hidden" name="action" value="delete_developer" />
                                                             <input type="hidden" name="developer_id" value="<?php echo (int)$row['aid']; ?>" />
-                                                            <input type="hidden" name="delete_token" value="<?php echo htmlspecialchars($_SESSION['dashboard_developer_delete_token'], ENT_QUOTES, 'UTF-8'); ?>" />
+                                                            <input type="hidden" name="delete_token" value="<?php echo gw_htmlspecialchars($_SESSION['dashboard_developer_delete_token'], ENT_QUOTES, 'UTF-8'); ?>" />
                                                             <button type="submit" class="btn btn-danger tb-btn" data-toggle="tooltip" data-original-title="Delete"><i class="fa fa-trash"></i></button>
                                                         </form>
                                                     <?php } ?>
@@ -1324,7 +1324,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                                        
                                                        <form action="<?php echo  WEB_URL . "login.php"; ?>"  method="post" style="margin-bottom:0;">
                                                          <input type="hidden" name="developerLogintoSuperadmin" value="yes"/>
-                                                          <?php if($_SESSION['objLogin']['subadmin']==1) { ?>
+                                                          <?php if(gw_num($_SESSION['objLogin']['subadmin'])==1) { ?>
                                                          <input type="hidden" name="developerLogintoSubadmin" value="yes"/>
                                                          <?php } ?>
                                                          <input type="hidden" name="username" id="username" class="form-control"  value ="<?php echo $row['email']; ?>"placeholder="" />
@@ -1619,24 +1619,24 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
         else if ((int)$_SESSION['login_type'] > 5) {
             // Staff dashboard (2026-12-25): who is signed in, whose complexes they work on, and their modules.
             require_once __DIR__ . '/gw_staff_access.php';
-            $sd_esc = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+            $sd_esc = function ($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
             $sd_staff_id = (int)$_SESSION['objLogin']['user_id'];
             $sd_staff_q = mysql_query("SELECT s.s_name, s.s_email, s.s_contact, r.role_name FROM staff s LEFT JOIN roles r ON r.role_id=s.role_id WHERE s.staff_id=" . $sd_staff_id . " LIMIT 1", $link);
             $sd_staff = $sd_staff_q ? mysql_fetch_assoc($sd_staff_q) : false;
-            $sd_name = $sd_staff && trim($sd_staff['s_name']) !== '' ? trim($sd_staff['s_name']) : (string)$_SESSION['objLogin']['email'];
-            $sd_role = $sd_staff && trim((string)$sd_staff['role_name']) !== '' ? trim($sd_staff['role_name']) : 'Staff';
+            $sd_name = $sd_staff && gw_trim($sd_staff['s_name']) !== '' ? gw_trim($sd_staff['s_name']) : (string)$_SESSION['objLogin']['email'];
+            $sd_role = $sd_staff && gw_trim((string)$sd_staff['role_name']) !== '' ? gw_trim($sd_staff['role_name']) : 'Staff';
             $sd_initials = '';
-            foreach (array_slice(preg_split('/\s+/', $sd_name), 0, 2) as $sd_part) $sd_initials .= strtoupper(substr($sd_part, 0, 1));
+            foreach (gw_array_slice(preg_split('/\s+/', $sd_name), 0, 2) as $sd_part) $sd_initials .= strtoupper(gw_substr($sd_part, 0, 1));
             $sd_dev_id = (int)gw_staff_owner_developer($link, $sd_staff_id);
             $sd_dev_name = '';
             $sd_codes = array();
             $sd_fy = 'Not configured';
-            if ($sd_dev_id > 0) {
+            if (gw_num($sd_dev_id) > 0) {
                 $sd_q = mysql_query("SELECT name FROM tbl_add_admin WHERE aid=" . $sd_dev_id . " LIMIT 1", $link);
                 if ($sd_q && ($sd_r = mysql_fetch_assoc($sd_q))) $sd_dev_name = $sd_r['name'];
                 $sd_q = mysql_query("SELECT property_code FROM dev_properties WHERE developer_id=" . $sd_dev_id . " ORDER BY property_code", $link);
                 while ($sd_q && ($sd_r = mysql_fetch_assoc($sd_q))) {
-                    if (preg_match('/^PMS_DEV' . $sd_dev_id . '_([0-9]+)$/', $sd_r['property_code'], $sd_m) && in_array((int)$sd_m[1], $dashboard_building_ids, true)) $sd_codes[] = $sd_r['property_code'];
+                    if (preg_match('/^PMS_DEV' . $sd_dev_id . '_([0-9]+)$/', $sd_r['property_code'], $sd_m) && gw_in_array((int)$sd_m[1], $dashboard_building_ids, true)) $sd_codes[] = $sd_r['property_code'];
                 }
                 $sd_q = mysql_query("SELECT year_label FROM financial_year_settings WHERE developer_id=" . $sd_dev_id . " AND is_active=1 ORDER BY financial_year_id DESC LIMIT 1", $link);
                 if ($sd_q && ($sd_r = mysql_fetch_assoc($sd_q))) $sd_fy = $sd_r['year_label'];
@@ -1651,7 +1651,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 'All Templates'           => array(array('All Templates', 'fa-files-o', 'templates/all_templates.php')),
             );
             $sd_quick = array();
-            foreach ($sd_links as $sd_module => $sd_items) if (in_array($sd_module, $sd_modules, true)) $sd_quick = array_merge($sd_quick, $sd_items);
+            foreach ($sd_links as $sd_module => $sd_items) if (gw_in_array($sd_module, $sd_modules, true)) $sd_quick = gw_array_merge($sd_quick, $sd_items);
             ?>
             <style>
               .gw-sd{width:100%;text-align:left}
@@ -1688,16 +1688,16 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     <?php if ($sd_dev_name !== '') { ?><span><i class="fa fa-briefcase"></i> <?php echo $sd_esc($sd_dev_name); ?></span><?php } ?>
                   </div>
                 </div>
-                <div class="gw-sd-date"><b><?php echo date('l'); ?></b><?php echo date('d F Y'); ?></div>
+                <div class="gw-sd-date"><b><?php echo gw_date('l'); ?></b><?php echo gw_date('d F Y'); ?></div>
               </div>
 
               <div class="row gw-sd-stats">
-                <div class="col-lg-4 col-sm-6"><div class="dashboard-card code-card ds-card-cs"><div class="card-icon"><i class="fas fa-barcode"></i></div><div><h3>Property Code</h3><p><?php echo $sd_codes ? $sd_esc(implode(', ', $sd_codes)) : 'No property assigned'; ?></p></div></div></div>
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card code-card ds-card-cs"><div class="card-icon"><i class="fas fa-barcode"></i></div><div><h3>Property Code</h3><p><?php echo $sd_codes ? $sd_esc(gw_implode(', ', $sd_codes)) : 'No property assigned'; ?></p></div></div></div>
                 <div class="col-lg-4 col-sm-6"><div class="dashboard-card finance-card ds-card-cs"><div class="card-icon"><i class="fas fa-calendar-alt"></i></div><div><h3>Financial Year</h3><p><?php echo $sd_esc($sd_fy); ?></p></div></div></div>
-                <div class="col-lg-4 col-sm-6"><div class="dashboard-card property-card ds-card-cs"><div class="card-icon"><i class="fas fa-building"></i></div><div><h3>Complexes (<?php echo count($dashboard_building_ids); ?>)</h3><p><?php echo $propertyTitle !== '' ? $sd_esc($propertyTitle) : 'None'; ?></p></div></div></div>
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card property-card ds-card-cs"><div class="card-icon"><i class="fas fa-building"></i></div><div><h3>Complexes (<?php echo gw_count($dashboard_building_ids); ?>)</h3><p><?php echo $propertyTitle !== '' ? $sd_esc($propertyTitle) : 'None'; ?></p></div></div></div>
                 <div class="col-lg-4 col-sm-6"><div class="dashboard-card subdivision-card ds-card-cs"><div class="card-icon"><i class="fas fa-layer-group"></i></div><div><h3>Total Sub Division</h3><p><?php echo (int)$totalRowsSubDev; ?></p></div></div></div>
                 <div class="col-lg-4 col-sm-6"><div class="dashboard-card units-card ds-card-cs"><div class="card-icon"><i class="fas fa-home"></i></div><div><h3>Total Active Units</h3><p><?php echo (int)$totalRowsUnit; ?></p></div></div></div>
-                <div class="col-lg-4 col-sm-6"><div class="dashboard-card user-card ds-card-cs"><div class="card-icon"><i class="fas fa-th-large"></i></div><div><h3>Modules Assigned</h3><p><?php echo count($sd_modules); ?> menu<?php echo count($sd_modules) === 1 ? '' : 's'; ?> enabled</p></div></div></div>
+                <div class="col-lg-4 col-sm-6"><div class="dashboard-card user-card ds-card-cs"><div class="card-icon"><i class="fas fa-th-large"></i></div><div><h3>Modules Assigned</h3><p><?php echo gw_count($sd_modules); ?> menu<?php echo gw_count($sd_modules) === 1 ? '' : 's'; ?> enabled</p></div></div></div>
               </div>
 
               <?php if ($sd_quick) { ?>
@@ -1745,8 +1745,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                             <h4 style="color:white;  font-size:20px; font-weight:600;">Property Code</h4>
             <p style="color:white; font-size:15px"><?php
                 echo !empty($_SESSION['developer_property_codes'])
-                    ? htmlspecialchars(implode(', ', (array)$_SESSION['developer_property_codes']), ENT_QUOTES, 'UTF-8')
-                    : htmlspecialchars(isset($_SESSION['developerProperty_code']) ? $_SESSION['developerProperty_code'] : 'No property code selected', ENT_QUOTES, 'UTF-8');
+                    ? gw_htmlspecialchars(gw_implode(', ', (array)$_SESSION['developer_property_codes']), ENT_QUOTES, 'UTF-8')
+                    : gw_htmlspecialchars(isset($_SESSION['developerProperty_code']) ? $_SESSION['developerProperty_code'] : 'No property code selected', ENT_QUOTES, 'UTF-8');
             ?></p>
                         </div>
            
@@ -1756,7 +1756,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     <div  class="widget-bx" style="background:#364978; padding:9px;">
                         <div style="width:100%; height:100%; border:2px solid #fff; border-radius:10px; display:flex; justify-content:center; align-items:center; flex-direction:column;">
                              <h4  style="color:white ;  font-size:20px; font-weight:600;">Financial Year</h4>
-            <p style="color:white; font-size:15px"><?php echo htmlspecialchars(isset($financialYearLabel) ? $financialYearLabel : 'Not configured', ENT_QUOTES, 'UTF-8'); ?></p>
+            <p style="color:white; font-size:15px"><?php echo gw_htmlspecialchars(isset($financialYearLabel) ? $financialYearLabel : 'Not configured', ENT_QUOTES, 'UTF-8'); ?></p>
                         </div>
            
           </div>
@@ -2069,7 +2069,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     <td>
                       <?php
                         if(isset($row_usr['contract_check_out']) && $row_usr['contract_check_out']) {
-                          echo date('d F Y', strtotime($row_usr['contract_check_out']));
+                          echo gw_date('d F Y', gw_strtotime($row_usr['contract_check_out']));
                         }  else {
                           echo "-----";
                         } 
@@ -2077,7 +2077,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     </td>
                 </tr>
 
-                <?php $i = $i+1; ?>
+                <?php $i = gw_num($i)+1; ?>
             <?php } ?>
         </tbody>
     </table>
@@ -2086,7 +2086,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
   <div id="Status_View" class="tab-pane fade">
     <?php 
       $sv_form_url = WEB_URL . "dashboard.php#Status_View";
-      $sv_date = date('Y-m-d'); 
+      $sv_date = gw_date('Y-m-d'); 
       $sv_srh_complex = 1;
       $sv_srh_sub_divis = '';
       $sv_srh_unit = '';
@@ -2097,7 +2097,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
       $week_units = [];
 
       if(isset($_GET['sv_date']) && $_GET['sv_date']) {
-        $sv_date = date('Y-m-d', strtotime($_GET['sv_date']));
+        $sv_date = gw_date('Y-m-d', gw_strtotime($_GET['sv_date']));
       }
 
       if(isset($_GET['sv_srh_complex']) && $_GET['sv_srh_complex']) {
@@ -2131,15 +2131,15 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
       }
 
       $his_ststs = ['confirmed', 'reserved'];
-      $his_ststs = implode("','", $his_ststs);
+      $his_ststs = gw_implode("','", $his_ststs);
 
-      $ts = strtotime($sv_date);
-      $start = (date('w', $ts) == 0) ? $ts : strtotime('next sunday', $ts);
+      $ts = gw_strtotime($sv_date);
+      $start = (gw_num(gw_date('w', $ts)) == 0) ? $ts : gw_strtotime('next sunday', $ts);
       // $start = $ts;
-      $sv_srt_date = date('Y-m-d', $start);
-      $sv_end_date = date('Y-m-d', strtotime('next saturday', $start));
+      $sv_srt_date = gw_date('Y-m-d', $start);
+      $sv_end_date = gw_date('Y-m-d', gw_strtotime('next saturday', $start));
       // $week_array = array('Sun' => date('Y-m-d', $start), 'Mon' => date('Y-m-d', strtotime('next monday', $start)), 'Tue' => date('Y-m-d', strtotime('next tuesday', $start)), 'Wed' => date('Y-m-d', strtotime('next wednesday', $start)), 'Thu' => date('Y-m-d', strtotime('next thursday', $start)), 'Fri' => date('Y-m-d', strtotime('next friday', $start)), 'Sat' => date('Y-m-d', strtotime('next saturday', $start)));
-      $sv_last_date = date('Y-m-d');
+      $sv_last_date = gw_date('Y-m-d');
 
       $period = new DatePeriod(
           new DateTime($sv_date),
@@ -2170,7 +2170,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info WHERE $dashboard_building_condition ORDER BY name ASC");
                     while($buildrow = mysql_fetch_array($buildings)){ ?>
-                    <option <?php if($buildrow['bldid'] == $sv_srh_complex) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
+                    <option <?php if(gw_eq($buildrow['bldid'] , $sv_srh_complex)) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                   <?php
                     }
                     ?>
@@ -2199,7 +2199,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
 
           <!-- <div class="form-group">
             <label for="sv_srh_complex">Date :</label>
-            <input type="date" name="sv_date" value="<?php echo $sv_date; ?>" class="gj_sv_date form-control" min="<?php echo date('Y-m-d'); ?>">
+            <input type="date" name="sv_date" value="<?php echo $sv_date; ?>" class="gj_sv_date form-control" min="<?php echo gw_date('Y-m-d'); ?>">
 
           </div> -->
           
@@ -2211,7 +2211,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 <option value="">Select Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ ?>
-                    <option <?php if($u_p_row['unit_profile_id'] == $sv_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
+                    <option <?php if(gw_eq($u_p_row['unit_profile_id'] , $sv_srh_unit_profie)) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
           </div>
@@ -2220,11 +2220,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <label for="sv_srh_unit_status">Status :</label>
             <select id="sv_srh_unit_status" name="sv_srh_unit_status" class="gj_sv_srh_unit_status form-control">
                 <option value="">Select Status</option>
-                <option <?php if($sv_srh_unit_status == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
-                <option <?php if($sv_srh_unit_status == 2) { echo "selected"; } ?> value="2">Tenanted</option>
-                <option <?php if($sv_srh_unit_status == 3) { echo "selected"; } ?> value="3">OOO-</option>
-                <option <?php if($sv_srh_unit_status == 4) { echo "selected"; } ?> value="4">Reserved</option>
-                <option <?php if($sv_srh_unit_status == 5) { echo "selected"; } ?> value="5">In House Guest</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 2) { echo "selected"; } ?> value="2">Tenanted</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 3) { echo "selected"; } ?> value="3">OOO-</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 4) { echo "selected"; } ?> value="4">Reserved</option>
+                <option <?php if(gw_num($sv_srh_unit_status) == 5) { echo "selected"; } ?> value="5">In House Guest</option>
                 
             </select>
           </div>
@@ -2243,8 +2243,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <label class="gj_sv_detcolor"><span class="gj_sv_detcol_inh">INH</span> In House Guest</label>
             <!-- <label class="gj_sv_detcolor"><span class="gj_sv_detcol_hkn">HKN</span> House Keeping Status Now</label> -->
 
-            <div class="gj_sv_srt_end_da"><?php echo date('d M Y', strtotime($sv_date)); ?></div>
-            <!-- <div class="gj_sv_srt_end_da"><?php echo date('d M Y', strtotime($sv_date)).' - '.date('d M Y', strtotime($sv_last_date)); ?></div> -->
+            <div class="gj_sv_srt_end_da"><?php echo gw_date('d M Y', gw_strtotime($sv_date)); ?></div>
+            <!-- <div class="gj_sv_srt_end_da"><?php echo gw_date('d M Y', gw_strtotime($sv_date)).' - '.gw_date('d M Y', gw_strtotime($sv_last_date)); ?></div> -->
           </div> 
         </div>
       </form>
@@ -2257,8 +2257,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
               <th class="anzreofirromz gj_type_th"> Type </th>
 
               <th class="gj_sv_hdng gj_sv_curdate_th">
-                <span><?php echo date('D', strtotime($sv_date)); ?></span>
-                <p><?php echo date('d', strtotime($sv_date)); ?></p>
+                <span><?php echo gw_date('D', gw_strtotime($sv_date)); ?></span>
+                <p><?php echo gw_date('d', gw_strtotime($sv_date)); ?></p>
               </th>
 
               <th class="anzreofirromz gj_fo_th"> FO </th>
@@ -2349,7 +2349,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                       <?php echo $un_row_qry['unit_booking_type']; ?>
                     </td>
 
-                    <?php $sv_chk_date=date('Y-m-d', strtotime($sv_date)); ?>
+                    <?php $sv_chk_date=gw_date('Y-m-d', gw_strtotime($sv_date)); ?>
 
                     <?php if($un_row_qry['availability_status'] == "1") {
                       $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
@@ -2368,16 +2368,16 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                           $avl = 0;
                           $nge = 0;
 
-                          if(isset($con_row_qry['contract_generated_status']) && $con_row_qry['contract_generated_status'] == 1) {
-                            $contractDateBegin = date('Y-m-d', strtotime($con_row_qry['contract_checkin']));
-                            $contractDateEnd = date('Y-m-d', strtotime($con_row_qry['contract_check_out']));
+                          if(isset($con_row_qry['contract_generated_status']) && gw_num($con_row_qry['contract_generated_status']) == 1) {
+                            $contractDateBegin = gw_date('Y-m-d', gw_strtotime($con_row_qry['contract_checkin']));
+                            $contractDateEnd = gw_date('Y-m-d', gw_strtotime($con_row_qry['contract_check_out']));
                             // echo $sv_chk_date.'----'.$contractDateEnd;
-                            if($sv_chk_date > $contractDateEnd) {
+                            if(gw_rel($sv_chk_date , '>',  $contractDateEnd)) {
                               $exp = 1;
                               $exp_val= '<a href="'.$add_deal_url.'" target="_blank" class="gj_sv_pce_dl">Place Deal</a>
                                 <p class="gj_not_cont">Contract Expired</p>';
                             } else {
-                              if (($sv_chk_date >= $contractDateBegin) && ($sv_chk_date <= $contractDateEnd)){
+                              if ((gw_rel($sv_chk_date , '>=',  $contractDateBegin)) && (gw_rel($sv_chk_date , '<=',  $contractDateEnd))){
                                 $avl = 1;
                                 if($con_row_qry['contreact_ref_no']) {
                                   $ten_val.= '<a href="'.$con_url.'" target="_blank">'.$con_row_qry['contreact_ref_no'].'</a>';
@@ -2447,8 +2447,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                           $add_deal_url = WEB_URL . "booking/add_deal.php?unit=".$un_row_qry['uid'];
 
                           if(isset($rev_row_qry['history_to_date']) && $rev_row_qry['history_to_date'] ) {
-                            $resv_exp = date('Y-m-d',strtotime($rev_row_qry['history_to_date']));
-                            if($sv_chk_date > $resv_exp) {
+                            $resv_exp = gw_date('Y-m-d',gw_strtotime($rev_row_qry['history_to_date']));
+                            if(gw_rel($sv_chk_date , '>',  $resv_exp)) {
                               echo '<a href="'.$add_deal_url.'" target="_blank" class="gj_sv_pce_dl">Place Deal</a>
                                 <p class="gj_not_rerv">Reserved Expired</p>';
                             } else {
@@ -2478,7 +2478,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     } ?>
 
                     <td class="gj_sv_fo_clr">
-                      <?php if($un_row_qry['fo_avilable'] == 1) { 
+                      <?php if(gw_num($un_row_qry['fo_avilable']) == 1) { 
                                                 if($fo_stz_row = gw_dash_first("SELECT * FROM front_office_status WHERE fo_sts_id =". $un_row_qry['fo_sts_id'])){
                         ?>
                           <div class="gj_sv_fo_code"><?php echo $fo_stz_row['fo_status_code']; ?></div>
@@ -2487,7 +2487,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     </td>
 
                     <td class="gj_sv_hk_clr">
-                      <?php if($un_row_qry['hk_avilable'] == 1) { 
+                      <?php if(gw_num($un_row_qry['hk_avilable']) == 1) { 
                                                 if($hk_stz_row = gw_dash_first("SELECT * FROM house_keeping_status WHERE hk_sts_id =". $un_row_qry['hk_sts_id'])){
                         ?>
                           <div class="gj_sv_hk_code"><?php echo $hk_stz_row['status_code']; ?></div>
@@ -2557,7 +2557,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
   <div id="Occupancy_View" class="tab-pane fade">
     <?php 
       $ov_form_url = WEB_URL . "dashboard.php#Occupancy_View";
-      $ov_date = date('Y-m-d'); 
+      $ov_date = gw_date('Y-m-d'); 
       $ov_srh_complex = '';
       $ov_srh_sub_divis = '';
       $ov_srh_unit = '';
@@ -2571,7 +2571,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
       $ov_upl_val = "All";
 
       if(isset($_GET['ov_date']) && $_GET['ov_date']) {
-        $ov_date = date('Y-m-d', strtotime($_GET['ov_date']));
+        $ov_date = gw_date('Y-m-d', gw_strtotime($_GET['ov_date']));
       }
 
       if(isset($_GET['ov_srh_complex']) && $_GET['ov_srh_complex']) {
@@ -2607,16 +2607,16 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
       }
 
       $his_ststs = ['confirmed', 'reserved'];
-      $his_ststs = implode("','", $his_ststs);
+      $his_ststs = gw_implode("','", $his_ststs);
 
       $avls_ststs = [0,2];
-      $avls_ststs = implode("','", $avls_ststs);
+      $avls_ststs = gw_implode("','", $avls_ststs);
 
-      $ts = strtotime($ov_date);
-      $start = (date('w', $ts) == 0) ? $ts : strtotime('next sunday', $ts);
+      $ts = gw_strtotime($ov_date);
+      $start = (gw_num(gw_date('w', $ts)) == 0) ? $ts : gw_strtotime('next sunday', $ts);
       // $start = $ts;
-      $ov_srt_date = date('Y-m-d', $start);
-      $ov_end_date = date('Y-m-d', strtotime('next saturday', $start));
+      $ov_srt_date = gw_date('Y-m-d', $start);
+      $ov_end_date = gw_date('Y-m-d', gw_strtotime('next saturday', $start));
       // $ov_week_array = array('Sun' => date('Y-m-d', $start), 'Mon' => date('Y-m-d', strtotime('next monday', $start)), 'Tue' => date('Y-m-d', strtotime('next tuesday', $start)), 'Wed' => date('Y-m-d', strtotime('next wednesday', $start)), 'Thu' => date('Y-m-d', strtotime('next thursday', $start)), 'Fri' => date('Y-m-d', strtotime('next friday', $start)), 'Sat' => date('Y-m-d', strtotime('next saturday', $start)));
 
       $period = new DatePeriod(
@@ -2644,7 +2644,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 <option value="">Select Complex</option>
                   <?php
                                       foreach (gw_dash_rows("SELECT bldid, name FROM tbl_add_building_info WHERE $dashboard_building_condition ORDER BY name ASC") as $buildrow){ ?>
-                    <option <?php if($buildrow['bldid'] == $ov_srh_complex) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
+                    <option <?php if(gw_eq($buildrow['bldid'] , $ov_srh_complex)) { echo "selected"; } ?> value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                   <?php
                     }
                     ?>
@@ -2676,7 +2676,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <select id="ov_srh_unit_profie" name="ov_srh_unit_profie" class="gj_ov_srh_unit_profie form-control">
                 <option value="">Select Profile</option>
                   <?php                   foreach (gw_dash_rows("SELECT * FROM unit_profiles order by profile_name asc") as $u_p_row){ ?>
-                    <option <?php if($u_p_row['unit_profile_id'] == $ov_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
+                    <option <?php if(gw_eq($u_p_row['unit_profile_id'] , $ov_srh_unit_profie)) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
           </div>
@@ -2685,11 +2685,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <label for="ov_srh_unit_status">Status :</label>
             <select id="ov_srh_unit_status" name="ov_srh_unit_status" class="gj_ov_srh_unit_status form-control">
                 <option value="">Select Status</option>
-                <option <?php if($ov_srh_unit_status == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
-                <option <?php if($ov_srh_unit_status == 2) { echo "selected"; } ?> value="2">Tenanted</option>
-                <option <?php if($ov_srh_unit_status == 3) { echo "selected"; } ?> value="3">OOO-</option>
-                <option <?php if($ov_srh_unit_status == 4) { echo "selected"; } ?> value="4">Reserved</option>
-                <option <?php if($ov_srh_unit_status == 5) { echo "selected"; } ?> value="5">In House Guest</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 2) { echo "selected"; } ?> value="2">Tenanted</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 3) { echo "selected"; } ?> value="3">OOO-</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 4) { echo "selected"; } ?> value="4">Reserved</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 5) { echo "selected"; } ?> value="5">In House Guest</option>
                 
             </select>
           </div> -->
@@ -2710,7 +2710,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <select id="ov_srh_unit_profie" name="ov_srh_unit_profie" class="gj_ov_srh_unit_profie form-control">
                 <option value="">Select Profile</option>
                   <?php                   foreach (gw_dash_rows("SELECT * FROM unit_profiles order by profile_name asc") as $u_p_row){ ?>
-                    <option <?php if($u_p_row['unit_profile_id'] == $ov_srh_unit_profie) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
+                    <option <?php if(gw_eq($u_p_row['unit_profile_id'] , $ov_srh_unit_profie)) { echo "selected"; } ?> value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                   <?php } ?>
             </select>
           </div> -->
@@ -2719,11 +2719,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <label for="ov_srh_unit_status">Status :</label>
             <select id="ov_srh_unit_status" name="ov_srh_unit_status" class="gj_ov_srh_unit_status form-control">
                 <option value="">Select Status</option>
-                <option <?php if($ov_srh_unit_status == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
-                <option <?php if($ov_srh_unit_status == 2) { echo "selected"; } ?> value="2">Tenanted</option>
-                <option <?php if($ov_srh_unit_status == 3) { echo "selected"; } ?> value="3">OOO-</option>
-                <option <?php if($ov_srh_unit_status == 4) { echo "selected"; } ?> value="4">Reserved</option>
-                <option <?php if($ov_srh_unit_status == 5) { echo "selected"; } ?> value="5">In House Guest</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 1) { echo "selected"; } ?> value="1">AVAILABLE</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 2) { echo "selected"; } ?> value="2">Tenanted</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 3) { echo "selected"; } ?> value="3">OOO-</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 4) { echo "selected"; } ?> value="4">Reserved</option>
+                <option <?php if(gw_num($ov_srh_unit_status) == 5) { echo "selected"; } ?> value="5">In House Guest</option>
                 
             </select>
           </div> -->
@@ -2820,7 +2820,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                             if($ck_ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {  } else {
                 if(isset($net_act_room_zz[$ov_tot_rm_row['unit_id']]) && $net_act_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                   $net_act_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-                  $net_act_room = $net_act_room + 1;
+                  $net_act_room = gw_num($net_act_room) + 1;
                 }
               }
             }
@@ -2835,7 +2835,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                         foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
               if(isset($net_in_act_room_zz[$ov_tot_rm_row['unit_id']]) && $net_in_act_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                 $net_in_act_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-                $net_in_act_room = $net_in_act_room + 1;
+                $net_in_act_room = gw_num($net_in_act_room) + 1;
               }
             }
 
@@ -2849,11 +2849,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                         foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
               if(isset($net_ooo_room_zz[$ov_tot_rm_row['unit_id']]) && $net_ooo_room_zz[$ov_tot_rm_row['unit_id']]) { } else {
                 $net_ooo_room_zz[$ov_tot_rm_row['unit_id']] = 1;
-                $net_ooo_room = $net_ooo_room + 1;
+                $net_ooo_room = gw_num($net_ooo_room) + 1;
               }
             }
 
-            $net_tt_avl_room = $net_act_room - $net_in_act_room - $net_ooo_room;
+            $net_tt_avl_room = gw_num($net_act_room) - gw_num($net_in_act_room) - gw_num($net_ooo_room);
           ?>
           <div class="gj_net_ooo_rooms gj_net_cmn">Net OOO : <?php echo $net_ooo_room; ?></div>
         </div>
@@ -2862,7 +2862,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
           <?php  
             $net_ten_room = 0;
             $net_ten_room_zz = [];
-            $now=date('Y-m-d', strtotime($ov_date));
+            $now=gw_date('Y-m-d', gw_strtotime($ov_date));
 
             $tenan_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
                             foreach (gw_dash_rows($tenan_res_qry) as $tenan_row){
@@ -2873,11 +2873,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                     $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
                 }
 
-                if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                  if(isset($row_contract['contract_check_out']) && $now <= date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
+                if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                  if(isset($row_contract['contract_check_out']) && gw_rel($now , '<=',  gw_date('Y-m-d', gw_strtotime($row_contract['contract_check_out'])))) {
                                         if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'")) {
                                             if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
-                        $net_ten_room = $net_ten_room + 1;
+                        $net_ten_room = gw_num($net_ten_room) + 1;
                       }
                     }
                   }
@@ -2899,7 +2899,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             $net_rerv_room = 0;
             $net_rerv_room_zz = [];
 
-            if(date('Y-m-d') <= $ov_chk_date) {
+            if(gw_rel(gw_date('Y-m-d') , '<=',  $ov_chk_date)) {
               $resv_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
                             foreach (gw_dash_rows($resv_res_qry) as $resv_row){
                                 $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$resv_row['call_checklist_id']);
@@ -2907,7 +2907,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 if(isset($row_history['history_status']) && $row_history['history_status'] == "reserved") {
                                     if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'")) {
                                         if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
-                      $net_rerv_room = $net_rerv_room + 1;
+                      $net_rerv_room = gw_num($net_rerv_room) + 1;
                     }
                   }
                 }
@@ -2932,7 +2932,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                         foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=3") as $unt_row_qry){
                             if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {
                                 if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
-                  $net_ooo_room = $net_ooo_room + 1;
+                  $net_ooo_room = gw_num($net_ooo_room) + 1;
                 }
               }
             }
@@ -2953,11 +2953,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                 $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
               }
 
-              if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                if(isset($row_contract['inhouse_status']) && $row_contract['inhouse_status'] == 1) {
+              if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                if(isset($row_contract['inhouse_status']) && gw_num($row_contract['inhouse_status']) == 1) {
                                     if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'")) {
                                         if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
-                      $net_inh_room = $net_inh_room + 1;
+                      $net_inh_room = gw_num($net_inh_room) + 1;
                     }
                   }
                 }
@@ -3013,7 +3013,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
               }
             }*/
 
-            $net_avl_room = $net_tt_avl_room - ($net_ten_room + $net_rerv_room + $net_inh_room);
+            $net_avl_room = gw_num($net_tt_avl_room) - (gw_num($net_ten_room) + gw_num($net_rerv_room) + gw_num($net_inh_room));
           ?>
           <div class="gj_net_avl_rooms gj_net_cmn">Available : <?php echo $net_avl_room; ?></div>
         </div>
@@ -3023,11 +3023,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
             <thead>
               <tr>
                 <th class="gj_sv_hdng gj_ov_mon_yr">
-                  <span><?php echo date('M', strtotime($ov_date)); ?></span>
-                  <p><?php echo date('Y', strtotime($ov_date)); ?></p>
+                  <span><?php echo gw_date('M', gw_strtotime($ov_date)); ?></span>
+                  <p><?php echo gw_date('Y', gw_strtotime($ov_date)); ?></p>
                 </th>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $wakey => $wavalue) { 
                     /*$hs_date_qry=" AND DATE(tbl_add_unit.added_date)='".$wavalue."'";
                 
@@ -3037,15 +3037,15 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     }*/
                     ?>
 
-                    <?php if($ov_date == $wavalue) { ?>
+                    <?php if(gw_eq($ov_date , $wavalue)) { ?>
                       <th class="gj_sv_hdng gj_sv_curdate_th">
                         <span><?php echo $wakey; ?></span>
-                        <p><?php echo date('d', strtotime($wavalue)); ?></p>
+                        <p><?php echo gw_date('d', gw_strtotime($wavalue)); ?></p>
                       </th>
                     <?php } else { ?>
                       <th class="gj_sv_hdng">
                         <span><?php echo $wakey; ?></span>
-                        <p><?php echo date('d', strtotime($wavalue)); ?></p>
+                        <p><?php echo gw_date('d', gw_strtotime($wavalue)); ?></p>
                       </th>
                     <?php } ?>
                   <?php } 
@@ -3066,21 +3066,21 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>Total Rooms</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_total_rooms = 0;
                     $tot_rms = []; 
 
                                         foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($tot_rms[$ov_tot_rm_row['unit_id']]) && $tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $tot_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_total_rooms = $ov_total_rooms + 1;
+                        $ov_total_rooms = gw_num($ov_total_rooms) + 1;
                       }
                     }
 
                     if(isset($Occupancy_perc[$ov_chk_date]['tots']) && $Occupancy_perc[$ov_chk_date]['tots']) {
-                      $Occupancy_perc[$ov_chk_date]['tots'] = $Occupancy_perc[$ov_chk_date]['tots'] + $ov_total_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['tots'] = gw_num($Occupancy_perc[$ov_chk_date]['tots']) + gw_num($ov_total_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['tots'] = $ov_total_rooms; 
                     }
@@ -3095,9 +3095,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>Active Units</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_tt_act_rooms = 0;
                     $tt_tot_rms = []; 
 
@@ -3105,13 +3105,13 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                             if($ck_ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {  } else {
                         if(isset($tt_tot_rms[$ov_tot_rm_row['unit_id']]) && $tt_tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           $tt_tot_rms[$ov_tot_rm_row['unit_id']] = 1;
-                          $ov_tt_act_rooms = $ov_tt_act_rooms + 1;
+                          $ov_tt_act_rooms = gw_num($ov_tt_act_rooms) + 1;
                         }
                       }
                     }
 
                     if(isset($Occupancy_perc[$ov_chk_date]['tt_avl']) && $Occupancy_perc[$ov_chk_date]['tt_avl']) {
-                      $Occupancy_perc[$ov_chk_date]['tt_avl'] = $Occupancy_perc[$ov_chk_date]['tt_avl'] + $ov_tt_act_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['tt_avl'] = gw_num($Occupancy_perc[$ov_chk_date]['tt_avl']) + gw_num($ov_tt_act_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['tt_avl'] = $ov_tt_act_rooms; 
                     }
@@ -3126,16 +3126,16 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>Inactive Units</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_ina_tt_rooms = 0;
                     $ina_tlt_rms = []; 
 
                                         foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($ina_tlt_rms[$ov_tot_rm_row['unit_id']]) && $ina_tlt_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ina_tlt_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_ina_tt_rooms = $ov_ina_tt_rooms + 1;
+                        $ov_ina_tt_rooms = gw_num($ov_ina_tt_rooms) + 1;
                       }
                     }
                     ?>
@@ -3149,16 +3149,16 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>OOO</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_tol_ooo_rooms = 0;
                     $tt_ooo_rms = []; 
 
                                         foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($tt_ooo_rms[$ov_tot_rm_row['unit_id']]) && $tt_ooo_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $tt_ooo_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_tol_ooo_rooms = $ov_tol_ooo_rooms + 1;
+                        $ov_tol_ooo_rooms = gw_num($ov_tol_ooo_rooms) + 1;
                       }
                     }
                     ?>
@@ -3172,9 +3172,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>Net Units</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_net_rooms = 0;
                     $ov_ntt_act_rooms = 0;
                     $ntt_tot_rms = []; 
@@ -3183,7 +3183,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                             if($ck_ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status IN ('$avls_ststs') AND unit_id = '$ov_tot_rm_row[unit_id]' AND unit_status_history.from_date <= '$ov_date' AND unit_status_history.to_date >= '$ov_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry)) {  } else {
                         if(isset($ntt_tot_rms[$ov_tot_rm_row['unit_id']]) && $ntt_tot_rms[$ov_tot_rm_row['unit_id']]) { } else {
                           $ntt_tot_rms[$ov_tot_rm_row['unit_id']] = 1;
-                          $ov_ntt_act_rooms = $ov_ntt_act_rooms + 1;
+                          $ov_ntt_act_rooms = gw_num($ov_ntt_act_rooms) + 1;
                         }
                       }
                     }
@@ -3194,7 +3194,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                         foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 0 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($ina_ntlt_rms[$ov_tot_rm_row['unit_id']]) && $ina_ntlt_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ina_ntlt_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_ina_ntt_rooms = $ov_ina_ntt_rooms + 1;
+                        $ov_ina_ntt_rooms = gw_num($ov_ina_ntt_rooms) + 1;
                       }
                     }
 
@@ -3204,14 +3204,14 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                         foreach (gw_dash_rows("SELECT unit_status_history.* FROM unit_status_history LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = unit_status_history.unit_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id  WHERE unit_status_history.unit_status = 2 AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $ov_tot_rm_row) {
                       if(isset($ntt_ooo_rms[$ov_tot_rm_row['unit_id']]) && $ntt_ooo_rms[$ov_tot_rm_row['unit_id']]) { } else {
                         $ntt_ooo_rms[$ov_tot_rm_row['unit_id']] = 1;
-                        $ov_ntol_ooo_rooms = $ov_ntol_ooo_rooms + 1;
+                        $ov_ntol_ooo_rooms = gw_num($ov_ntol_ooo_rooms) + 1;
                       }
                     }
 
-                    $ov_net_rooms = $ov_ntt_act_rooms - $ov_ina_ntt_rooms - $ov_ntol_ooo_rooms;
+                    $ov_net_rooms = gw_num($ov_ntt_act_rooms) - gw_num($ov_ina_ntt_rooms) - gw_num($ov_ntol_ooo_rooms);
 
                     if(isset($Occupancy_perc[$ov_chk_date]['net_rms']) && $Occupancy_perc[$ov_chk_date]['net_rms']) {
-                      $Occupancy_perc[$ov_chk_date]['net_rms'] = $Occupancy_perc[$ov_chk_date]['net_rms'] + $ov_net_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['net_rms'] = gw_num($Occupancy_perc[$ov_chk_date]['net_rms']) + gw_num($ov_net_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['net_rms'] = $ov_net_rooms; 
                     }
@@ -3230,12 +3230,12 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>Reserved</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_resv_rooms = 0;
 
-                    if(date('Y-m-d') <= $ov_chk_date) {
+                    if(gw_rel(gw_date('Y-m-d') , '<=',  $ov_chk_date)) {
                       $resv_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
                                             foreach (gw_dash_rows($resv_res_qry) as $resv_row){
                                                 $row_history = gw_dash_first("SELECT a.* FROM tbl_checklist_history as a left join tbl_add_unit on tbl_add_unit.uid=a.history_unit WHERE a.checklist_forin_id = ".$resv_row['call_checklist_id']);
@@ -3243,7 +3243,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                         if(isset($row_history['history_status']) && $row_history['history_status'] == "reserved") {
                                                     if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
                                                         if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$resv_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
-                              $ov_resv_rooms = $ov_resv_rooms + 1;
+                              $ov_resv_rooms = gw_num($ov_resv_rooms) + 1;
                             }
                           }
                         }
@@ -3259,7 +3259,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     }*/
 
                     if(isset($Occupancy_perc[$ov_chk_date]['resv']) && $Occupancy_perc[$ov_chk_date]['resv']) {
-                      $Occupancy_perc[$ov_chk_date]['resv'] = $Occupancy_perc[$ov_chk_date]['resv'] + $ov_resv_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['resv'] = gw_num($Occupancy_perc[$ov_chk_date]['resv']) + gw_num($ov_resv_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['resv'] = $ov_resv_rooms; 
                     }
@@ -3276,10 +3276,10 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>Tenanted</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
-                    $now=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
+                    $now=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_tenan_rooms = 0;
 
                     $tenan_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
@@ -3291,11 +3291,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                                 $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
                       }
 
-                      if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                        if(isset($row_contract['contract_check_out']) && $now <= date('Y-m-d', strtotime($row_contract['contract_check_out']))) {
+                      if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                        if(isset($row_contract['contract_check_out']) && gw_rel($now , '<=',  gw_date('Y-m-d', gw_strtotime($row_contract['contract_check_out'])))) {
                                                     if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
                                                         if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$tenan_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
-                              $ov_tenan_rooms = $ov_tenan_rooms + 1;
+                              $ov_tenan_rooms = gw_num($ov_tenan_rooms) + 1;
                             }
                           }
                         }
@@ -3311,7 +3311,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     }*/
 
                     if(isset($Occupancy_perc[$ov_chk_date]['tenan']) && $Occupancy_perc[$ov_chk_date]['tenan']) {
-                      $Occupancy_perc[$ov_chk_date]['tenan'] = $Occupancy_perc[$ov_chk_date]['tenan'] + $ov_tenan_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['tenan'] = gw_num($Occupancy_perc[$ov_chk_date]['tenan']) + gw_num($ov_tenan_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['tenan'] = $ov_tenan_rooms; 
                     }
@@ -3328,9 +3328,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>Inhouse</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_inh_rooms = 0;
 
                     $inh_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
@@ -3342,11 +3342,11 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                                                 $row_contract = gw_dash_first("SELECT c.* FROM tbl_contract as c WHERE c.contract_booking_id = ".$row_history['checlist_his_id']." order by c.contract_booking_id Desc");
                       }
 
-                      if(($row_history['history_status'] == "confirmed") && ($row_contract['contract_extension'] != 2) && ($row_contract['c_status'] != 3)){
-                        if(isset($row_contract['inhouse_status']) && $row_contract['inhouse_status'] == 1) {
+                      if(($row_history['history_status'] == "confirmed") && (gw_num($row_contract['contract_extension']) != 2) && (gw_num($row_contract['c_status']) != 3)){
+                        if(isset($row_contract['inhouse_status']) && gw_num($row_contract['inhouse_status']) == 1) {
                                                     if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date'")) {
                                                         if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$inh_row[uid]' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
-                              $ov_inh_rooms = $ov_inh_rooms + 1;
+                              $ov_inh_rooms = gw_num($ov_inh_rooms) + 1;
                             }
                           }
                         }
@@ -3362,7 +3362,7 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     }*/
 
                     if(isset($Occupancy_perc[$ov_chk_date]['inh']) && $Occupancy_perc[$ov_chk_date]['inh']) {
-                      $Occupancy_perc[$ov_chk_date]['inh'] = $Occupancy_perc[$ov_chk_date]['inh'] + $ov_inh_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['inh'] = gw_num($Occupancy_perc[$ov_chk_date]['inh']) + gw_num($ov_inh_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['inh'] = $ov_inh_rooms; 
                     }
@@ -3379,22 +3379,22 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>OOO-</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_ooo_rooms = 0;
                     $tot_rms = []; 
 
                                         foreach (gw_dash_rows("SELECT tbl_add_unit.* FROM tbl_add_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.building_floor_id WHERE tbl_add_unit.uid IS NOT NULL AND tbl_add_unit.availability_status=3".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry) as $unt_row_qry){
                                             if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]'")) {
                                                 if($ov_tot_rm_row = gw_dash_first("SELECT unit_status_history.* FROM unit_status_history WHERE unit_status_history.unit_id = '$unt_row_qry[uid]' AND unit_status_history.from_date <= '$ov_chk_date' AND unit_status_history.to_date >= '$ov_chk_date' AND unit_status_history.unit_status IN ('".$avls_ststs."')")) { } else {
-                          $ov_ooo_rooms = $ov_ooo_rooms + 1;
+                          $ov_ooo_rooms = gw_num($ov_ooo_rooms) + 1;
                         }
                       }
                     }
 
                     if(isset($Occupancy_perc[$ov_chk_date]['ooo']) && $Occupancy_perc[$ov_chk_date]['ooo']) {
-                      $Occupancy_perc[$ov_chk_date]['ooo'] = $Occupancy_perc[$ov_chk_date]['ooo'] + $ov_ooo_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['ooo'] = gw_num($Occupancy_perc[$ov_chk_date]['ooo']) + gw_num($ov_ooo_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['ooo'] = $ov_ooo_rooms; 
                     }
@@ -3411,10 +3411,10 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span>Available Units</span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
-                    $now=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
+                    $now=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_avl_rooms = 0;
 
                     /*$avl_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
@@ -3462,10 +3462,10 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                     }*/
 
                     $ov_avl_rooms = 0;
-                    $ov_avl_rooms = $Occupancy_perc[$ov_chk_date]['net_rms'] - ($Occupancy_perc[$ov_chk_date]['resv'] + $Occupancy_perc[$ov_chk_date]['tenan'] + $Occupancy_perc[$ov_chk_date]['inh']);
+                    $ov_avl_rooms = gw_num($Occupancy_perc[$ov_chk_date]['net_rms']) - (gw_num($Occupancy_perc[$ov_chk_date]['resv']) + gw_num($Occupancy_perc[$ov_chk_date]['tenan']) + gw_num($Occupancy_perc[$ov_chk_date]['inh']));
 
                     if(isset($Occupancy_perc[$ov_chk_date]['avl']) && $Occupancy_perc[$ov_chk_date]['avl']) {
-                      $Occupancy_perc[$ov_chk_date]['avl'] = $Occupancy_perc[$ov_chk_date]['avl'] + $ov_avl_rooms; 
+                      $Occupancy_perc[$ov_chk_date]['avl'] = gw_num($Occupancy_perc[$ov_chk_date]['avl']) + gw_num($ov_avl_rooms); 
                     } else {
                       $Occupancy_perc[$ov_chk_date]['avl'] = $ov_avl_rooms; 
                     }
@@ -3482,9 +3482,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                   <span></span>
                 </td>
 
-                <?php if(isset($ov_week_array) && sizeof($ov_week_array) != 0) { 
+                <?php if(isset($ov_week_array) && gw_count($ov_week_array) != 0) { 
                   foreach ($ov_week_array as $ov_wakey => $ov_wavalue) { 
-                    $ov_chk_date=date('Y-m-d', strtotime($ov_wavalue));
+                    $ov_chk_date=gw_date('Y-m-d', gw_strtotime($ov_wavalue));
                     $ov_ob_avl_rooms = 0;
 
                     /*$avl_res_qry = "SELECT a.*,b.floor_no,b.fid,tbl_add_unit.*, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no FROM tbl_call_checklist as a left join tbl_add_agency as b on b.fid=a.agency left join tbl_checklist_history as c on c.checklist_forin_id=a.call_checklist_id left join tbl_add_unit on tbl_add_unit.uid=c.history_unit LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = c.history_floor LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = c.histor_building LEFT JOIN tbl_contract ON tbl_contract.contract_booking_id = c.checlist_his_id WHERE a.call_checklist_id IS NOT NULL".$ov_com_qry.$ov_sud_qry.$ov_unt_qry.$ov_prf_qry.$ov_sts_qry." order by a.call_checklist_id DESC";
@@ -3555,9 +3555,9 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
 
                     <?php 
                       $ob_sts = 0;
-                      $ob_sts = $Occupancy_perc[$ov_chk_date]['net_rms'] - ($Occupancy_perc[$ov_chk_date]['resv'] + $Occupancy_perc[$ov_chk_date]['tenan'] + $Occupancy_perc[$ov_chk_date]['inh']);
+                      $ob_sts = gw_num($Occupancy_perc[$ov_chk_date]['net_rms']) - (gw_num($Occupancy_perc[$ov_chk_date]['resv']) + gw_num($Occupancy_perc[$ov_chk_date]['tenan']) + gw_num($Occupancy_perc[$ov_chk_date]['inh']));
                       // $ob_sts = $ov_ob_avl_rooms - $ov_ob_resv_rooms;
-                      if($ob_sts > 0) {
+                      if(gw_num($ob_sts) > 0) {
                         echo '<td class="gj_not_over_book"> </td>';
                       } else {
                         echo '<td class="gj_over_book">Over Booked ('.$ob_sts.')</td>';
@@ -3575,15 +3575,15 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 <?php 
                 $chk_weeks = [];
 
-                if(sizeof($ov_week_array) != 0) {
+                if(gw_count($ov_week_array) != 0) {
                   foreach ($ov_week_array as $ovc_wakey => $ovc_wavalue) { 
-                    $ovc_chk_date=date('Y-m-d', strtotime($ovc_wavalue));
-                    array_push($chk_weeks, $ovc_chk_date);
+                    $ovc_chk_date=gw_date('Y-m-d', gw_strtotime($ovc_wavalue));
+                    gw_array_push($chk_weeks, $ovc_chk_date);
                   }
                   // print_r($Occupancy_perc);
-                  if(isset($Occupancy_perc) && sizeof($Occupancy_perc) != 0) {
+                  if(isset($Occupancy_perc) && gw_count($Occupancy_perc) != 0) {
                     foreach ($Occupancy_perc as $opkey => $opvalue) {
-                      if(in_array($opkey, $chk_weeks)) {
+                      if(gw_in_array($opkey, $chk_weeks)) {
                         $resv_val = 0;
                         $tena_val = 0;
                         $inho_val = 0;
@@ -3627,8 +3627,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
 
                         // $tot_occ = (($tena_val + $inho_val) / ($tota_val - $oooo_val)) * 100;
                         // $tot_occ = (($tena_val) / ($tact_val - $inho_val)) * 100;
-                        $tot_occ = (($tena_val + $inho_val) / ($netr_val)) * 100;
-                        $tot_occ = number_format((float)$tot_occ, 2, '.', '') .'%'; 
+                        $tot_occ = (gw_div((gw_num($tena_val) + gw_num($inho_val)) , ($netr_val))) * 100;
+                        $tot_occ = gw_number_format((float)$tot_occ, 2, '.', '') .'%'; 
 
                         echo '<td><span class="gj_occpan">'.$tot_occ.'</span></td>';
                       }
@@ -3653,15 +3653,15 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                 <?php 
                 $chk_weeks = [];
 
-                if(sizeof($ov_week_array) != 0) {
+                if(gw_count($ov_week_array) != 0) {
                   foreach ($ov_week_array as $ovc_wakey => $ovc_wavalue) { 
-                    $ovc_chk_date=date('Y-m-d', strtotime($ovc_wavalue));
-                    array_push($chk_weeks, $ovc_chk_date);
+                    $ovc_chk_date=gw_date('Y-m-d', gw_strtotime($ovc_wavalue));
+                    gw_array_push($chk_weeks, $ovc_chk_date);
                   }
                   // print_r($Occupancy_perc);
-                  if(isset($Occupancy_perc) && sizeof($Occupancy_perc) != 0) {
+                  if(isset($Occupancy_perc) && gw_count($Occupancy_perc) != 0) {
                     foreach ($Occupancy_perc as $opkey => $opvalue) {
-                      if(in_array($opkey, $chk_weeks)) {
+                      if(gw_in_array($opkey, $chk_weeks)) {
                         $resv_val = 0;
                         $tena_val = 0;
                         $inho_val = 0;
@@ -3706,8 +3706,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before, table
                         // $tot_occ = (($tena_val + $inho_val) / ($tota_val - $oooo_val)) * 100;
                         // $tot_occ = (($tena_val) / ($tact_val - $inho_val)) * 100;
                         // $net_occ = (($tena_val) / ($netr_val - $inho_val)) * 100;
-                        $net_occ = (($tena_val) / ($netr_val)) * 100;
-                        $net_occ = number_format((float)$net_occ, 2, '.', '') .'%'; 
+                        $net_occ = (gw_div(($tena_val) , ($netr_val))) * 100;
+                        $net_occ = gw_number_format((float)$net_occ, 2, '.', '') .'%'; 
 
                         echo '<td><span class="gj_occpan">'.$net_occ.'</span></td>';
                       }

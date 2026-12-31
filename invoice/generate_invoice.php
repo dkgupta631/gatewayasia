@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 require_once __DIR__.'/invoice_vat_helpers.php';
 require_once __DIR__.'/biller_template_resolver.php';
 require_once __DIR__.'/invoice_template_picker.php';
@@ -14,7 +14,7 @@ if(!isset($_SESSION['objLogin'])){
 $form_url = WEB_URL . "invoice/generate_invoice.php";
 
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $created_user_type = 0;
 $created_user = 0;
@@ -36,26 +36,26 @@ $ticket_id = 0;
 $park_id = 0;
 $ldy_id = 0;
 
-if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && $_GET['lead_id'] > 0){
+if(isset($_GET['lead_id']) && $_GET['lead_id'] != '' && gw_num($_GET['lead_id']) > 0){
     $lead_id = $_GET['lead_id'];
 }
 
-if(isset($_GET['tck_id']) && $_GET['tck_id'] != '' && $_GET['tck_id'] > 0){
+if(isset($_GET['tck_id']) && $_GET['tck_id'] != '' && gw_num($_GET['tck_id']) > 0){
     $ticket_id = $_GET['tck_id'];
 }
 
-if(isset($_GET['park_id']) && $_GET['park_id'] != '' && $_GET['park_id'] > 0){
+if(isset($_GET['park_id']) && $_GET['park_id'] != '' && gw_num($_GET['park_id']) > 0){
     $park_id = $_GET['park_id'];
 }
 
-if(isset($_GET['ldy_id']) && $_GET['ldy_id'] != '' && $_GET['ldy_id'] > 0){
+if(isset($_GET['ldy_id']) && $_GET['ldy_id'] != '' && gw_num($_GET['ldy_id']) > 0){
     $ldy_id = $_GET['ldy_id'];
 }
 
 $invoice_id='';
 $invoice_contact_no='';
-$invoice_date=date("Y-m-d");
-$invoice_due_date=date("Y-m-d");
+$invoice_date=gw_date("Y-m-d");
+$invoice_due_date=gw_date("Y-m-d");
 $invoice_vat='No';
 $invoice_developer='';
 $invoice_customer_name='';
@@ -99,32 +99,32 @@ if(isset($_POST['lead_id'])){
     // print_r($_POST);
     // die();
     if(isset($_POST['invoice_date']) && $_POST['invoice_date']) {
-      $_POST['invoice_date'] = date('Y-m-d', strtotime($_POST['invoice_date']));
+      $_POST['invoice_date'] = gw_date('Y-m-d', gw_strtotime($_POST['invoice_date']));
     } elseif ($is_new_invoice) {
-      $_POST['invoice_date'] = date('Y-m-d');
+      $_POST['invoice_date'] = gw_date('Y-m-d');
     } else {
       unset($_POST['invoice_date']);
     }
 
     // Due date is always one week after the invoice (issue) date (2026-12-23); it is not typed in.
     if (isset($_POST['invoice_date'])) {
-      $_POST['invoice_due_date'] = date('Y-m-d', strtotime($_POST['invoice_date'] . ' +7 days'));
+      $_POST['invoice_due_date'] = gw_date('Y-m-d', gw_strtotime($_POST['invoice_date'] . ' +7 days'));
     } else {
       unset($_POST['invoice_due_date']);
     }
 
     if(isset($_POST['invoice_billing_period_start']) && $_POST['invoice_billing_period_start']) {
-      $_POST['invoice_billing_period_start'] = date('Y-m-d', strtotime($_POST['invoice_billing_period_start']));
+      $_POST['invoice_billing_period_start'] = gw_date('Y-m-d', gw_strtotime($_POST['invoice_billing_period_start']));
     } elseif ($is_new_invoice) {
-      $_POST['invoice_billing_period_start'] = date('Y-m-d');
+      $_POST['invoice_billing_period_start'] = gw_date('Y-m-d');
     } else {
       unset($_POST['invoice_billing_period_start']);
     }
 
     if(isset($_POST['invoice_billing_period_end']) && $_POST['invoice_billing_period_end']) {
-      $_POST['invoice_billing_period_end'] = date('Y-m-d', strtotime($_POST['invoice_billing_period_end']));
+      $_POST['invoice_billing_period_end'] = gw_date('Y-m-d', gw_strtotime($_POST['invoice_billing_period_end']));
     } elseif ($is_new_invoice) {
-      $_POST['invoice_billing_period_end'] = date('Y-m-d');
+      $_POST['invoice_billing_period_end'] = gw_date('Y-m-d');
     } else {
       unset($_POST['invoice_billing_period_end']);
     }
@@ -161,7 +161,7 @@ if(isset($_POST['lead_id'])){
             gateway_capture_invoice_rate($last_id,$link);
             gateway_auto_invoice_log($last_id,'Generated','Invoice generated',$link);    
           
-            $inv_all_item=count($_POST['invoice_item_type']);
+            $inv_all_item=gw_count($_POST['invoice_item_type']);
             $ii_date=$_POST['invoice_item_date'];
             $ii_type=$_POST['invoice_item_type'];
             $ii_item=$_POST['invoice_item'];
@@ -175,12 +175,12 @@ if(isset($_POST['lead_id'])){
               
             $dets='';
 
-            for($i=0;$i<$inv_all_item;$i++) {
+            for($i=0;gw_rel($i, '<', $inv_all_item);$i++) {
                 if($_POST['invoice_item_type'][$i]!='') { 
                     if(isset($ii_date[$i]) && $ii_date[$i]) {
-                      $ii_date[$i] = date('Y-m-d', strtotime($ii_date[$i]));
+                      $ii_date[$i] = gw_date('Y-m-d', gw_strtotime($ii_date[$i]));
                     } else {
-                      $ii_date[$i] = date('Y-m-d');
+                      $ii_date[$i] = gw_date('Y-m-d');
                     }
 
                     $item_sql = "INSERT INTO `invoice_details`(invoice_id,invoice_item_date,invoice_item_type,invoice_item,invoice_item_desc,invoice_item_unit,invoice_item_rate,invoice_item_total) VALUES ('".$last_id."','$ii_date[$i]','$ii_type[$i]','$ii_item[$i]','$ii_desc[$i]','$ii_unit[$i]','$ii_rate[$i]','$ii_total[$i]')";
@@ -216,13 +216,13 @@ if(isset($_POST['lead_id'])){
                     }
 
                     $dets = '<tr>
-                      <td style="border: 1px solid;"> '.date('d-m-Y', strtotime($ii_date[$i])).'</td>
+                      <td style="border: 1px solid;"> '.gw_date('d-m-Y', gw_strtotime($ii_date[$i])).'</td>
                       <td style="border: 1px solid;"> '.$ii_type[$i].'</td>
                       <td style="border: 1px solid;"> '.$itm_nme.'</td>
                       <td style="border: 1px solid;"> '.$ii_desc[$i].'</td>
                       <td style="border: 1px solid;"> '.$ii_unit[$i].'</td>
-                      <td style="border: 1px solid;">$ '.round($ii_rate[$i], 2).'</td>
-                      <td style="border: 1px solid;">$ '.round($ii_total[$i], 2).'</td>
+                      <td style="border: 1px solid;">$ '.gw_round($ii_rate[$i], 2).'</td>
+                      <td style="border: 1px solid;">$ '.gw_round($ii_total[$i], 2).'</td>
                     </tr>';
                 }  
             }
@@ -256,7 +256,7 @@ if(isset($_POST['lead_id'])){
                       <h4 style="color: white;margin-top: 0px;">'.$hd_ln.'</h4>
 
                       <p>Invoice #  : '.$_POST['invoice_no'].'</p>
-                      <p>Issue Date  : '.date('d-m-Y', strtotime($_POST['invoice_date'])).'</p>
+                      <p>Issue Date  : '.gw_date('d-m-Y', gw_strtotime($_POST['invoice_date'])).'</p>
                       <p>Tenant Name : '.$_POST['invoice_customer_name'].'</p>
                       <p>Premises  : '.$_POST['complex'].'</p>
                       <p>Unit number  : '.$_POST['unit_name'].'</p>
@@ -281,17 +281,17 @@ if(isset($_POST['lead_id'])){
                             '.$dets.'
                             <tr>
                               <td colspan="6" align="right">'.($inclusive_vat ? 'Sub Total (including VAT)' : 'Sub Total').' :</td>
-                              <td style="border: 1px solid;">$ '.round($_POST[$inclusive_vat ? 'invoice_net_total' : 'invoice_sub_total'], 2).'</td>
+                              <td style="border: 1px solid;">$ '.gw_round($_POST[$inclusive_vat ? 'invoice_net_total' : 'invoice_sub_total'], 2).'</td>
                             </tr>
 
                             <tr>
                               <td colspan="6" align="right">'.($inclusive_vat ? 'VAT included' : 'Tax').' :</td>
-                              <td style="border: 1px solid;">$ '.round($_POST['invoice_tax'], 2).'</td>
+                              <td style="border: 1px solid;">$ '.gw_round($_POST['invoice_tax'], 2).'</td>
                             </tr>
 
                             <tr>
                               <td colspan="6" align="right">Net Total :</td>
-                              <td style="border: 1px solid;">$ '.round($_POST['invoice_net_total'], 2).'</td>
+                              <td style="border: 1px solid;">$ '.gw_round($_POST['invoice_net_total'], 2).'</td>
                             </tr>
                         </tbody>
                       </table>
@@ -350,7 +350,7 @@ if(isset($_POST['lead_id'])){
     } catch (Exception $error) {
         if ($transaction) mysql_query('ROLLBACK', $link);
         http_response_code($error instanceof InvalidArgumentException ? 422 : 500);
-        echo '<div class="alert alert-danger">'.htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8').'</div>';
+        echo '<div class="alert alert-danger">'.gw_htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8').'</div>';
         include('../footer.php');
         exit;
     }
@@ -442,15 +442,15 @@ if(isset($_GET['id']) && $_GET['id']){
 
     $inv_all_qry = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id='$rowcheck[invoice_id]'");
     while ($inv_all_row = mysql_fetch_array($inv_all_qry)) {
-        $receipt_amount = $receipt_amount + $inv_all_row['amount_paid'];
+        $receipt_amount = gw_num($receipt_amount) + gw_num($inv_all_row['amount_paid']);
     }
 
-    $balance_amount  = $invoice_net_total - $receipt_amount;
+    $balance_amount  = gw_num($invoice_net_total) - gw_num($receipt_amount);
 } else {
     $res_n_code = mysql_query("SELECT * FROM invoice ORDER BY invoice_id DESC LIMIT 1",$link);
     $n_code = mysql_fetch_array($res_n_code);
     
-    $year = date('Y');
+    $year = gw_date('Y');
     $max_id = "000001";
     $max_st = "INV/";
     $max_st = $max_st.$year.'-';
@@ -458,11 +458,11 @@ if(isset($_GET['id']) && $_GET['id']){
         $max = $n_code['invoice_no'];
         // echo $max;
         if(($max)) {
-            $max_no = substr($max, 9);
-            $max_y = substr($max, 4);
-            $max_yr = explode('-', $max_y);
+            $max_no = gw_substr($max, 9);
+            $max_y = gw_substr($max, 4);
+            $max_yr = gw_explode('-', $max_y);
 
-            if(isset($max_yr[0]) && $year == $max_yr[0]) {
+            if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
               $increment = (int)$max_no + 1;
               $invoice_no = $max_st.sprintf("%06d", $increment);
             } else {
@@ -488,11 +488,11 @@ if(isset($_GET['id']) && $_GET['id']){
             $max = $n_code['invoice_no'];
             // echo $max;
             if(($max_rid) && $max) {
-                $max_no = substr($max, 9);
-                $max_y = substr($max, 4);
-                $max_yr = explode('-', $max_y);
+                $max_no = gw_substr($max, 9);
+                $max_y = gw_substr($max, 4);
+                $max_yr = gw_explode('-', $max_y);
 
-                if(isset($max_yr[0]) && $year == $max_yr[0]) {
+                if(isset($max_yr[0]) && gw_eq($year , $max_yr[0])) {
                   $increment = (int)$max_rid + 1;
                   $invoice_no = $max_st.sprintf("%06d", $increment);
                 } else {
@@ -768,7 +768,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <div class="form-group">
                                     <label for="invoice_date">Invoice Date :</label>
 
-                                    <input type="date" name="invoice_date" id="invoice_date" value="<?php echo $invoice_date; ?>" min="<?php echo date('Y-m-d'); ?>">                      
+                                    <input type="date" name="invoice_date" id="invoice_date" value="<?php echo $invoice_date; ?>" min="<?php echo gw_date('Y-m-d'); ?>">                      
                                 </div>
                             </div>
 
@@ -810,7 +810,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                     <select name="invoice_vat" id="invoice_vat">
                                         <option value=""> Select VAT</option>
                                         <?php foreach($inv_vat as $i_vat) { ?>
-                                            <option value="<?php echo $i_vat ?>" <?php if($invoice_vat==$i_vat){echo 'selected';}?> > <?php echo $i_vat; ?> </option>
+                                            <option value="<?php echo $i_vat ?>" <?php if(gw_eq($invoice_vat,$i_vat)){echo 'selected';}?> > <?php echo $i_vat; ?> </option>
                                         <?php } ?>
                                     </select>
                                     <p class="gateway-vat-included" style="display:none;"><span class="gw_included_vat_rate">10</span>% VAT included</p> 
@@ -863,7 +863,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                         $res_devs = mysql_query("SELECT * FROM biller_profiles WHERE 1=1" . $biller_filter . " ORDER BY company_name ASC",$link);
                                         $template_billers = array();
                                         while($devs = mysql_fetch_array($res_devs)) { $template_billers[] = $devs; ?>
-                                            <option value="<?php echo $devs['biller_profile_id'] ?>" <?php if($invoice_developer == $devs['biller_profile_id']){echo 'selected';}?>> <?php echo htmlspecialchars($devs['company_name'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo htmlspecialchars($devs['party_type'], ENT_QUOTES, 'UTF-8'); ?>)</option>
+                                            <option value="<?php echo $devs['biller_profile_id'] ?>" <?php if(gw_eq($invoice_developer , $devs['biller_profile_id'])){echo 'selected';}?>> <?php echo gw_htmlspecialchars($devs['company_name'], ENT_QUOTES, 'UTF-8'); ?> (<?php echo gw_htmlspecialchars($devs['party_type'], ENT_QUOTES, 'UTF-8'); ?>)</option>
                                         <?php } ?>
                                     </select>                    
                                 </div>
@@ -1009,18 +1009,18 @@ if(isset($_GET['id']) && $_GET['id']){
                                             <tr>
                                                 <td style="text-align: center"><i class="fa fa-trash-o gj_inv_itm_del"></i>
                                                     <input type="hidden" name="invoice_detail_id[]" value="<?php echo (int)$value['invoice_detail_id']; ?>">
-                                                    <input type="hidden" name="invoice_item_date[]" value="<?php echo htmlspecialchars($value['invoice_item_date'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                    <input type="hidden" name="invoice_item_date[]" value="<?php echo gw_htmlspecialchars($value['invoice_item_date'], ENT_QUOTES, 'UTF-8'); ?>">
                                                 </td>
 
                                                 <td>
                                                     <select class="gj_inv_itm_type" name="invoice_item_type[]">
                                                         <option value="">Select Type</option>
-                                                        <?php if ($value['invoice_item_type'] && !in_array($value['invoice_item_type'], $inv_itm_types, true)) { ?>
-                                                            <option selected value="<?php echo htmlspecialchars($value['invoice_item_type'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($value['invoice_item_type'], ENT_QUOTES, 'UTF-8'); ?></option>
+                                                        <?php if ($value['invoice_item_type'] && !gw_in_array($value['invoice_item_type'], $inv_itm_types, true)) { ?>
+                                                            <option selected value="<?php echo gw_htmlspecialchars($value['invoice_item_type'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo gw_htmlspecialchars($value['invoice_item_type'], ENT_QUOTES, 'UTF-8'); ?></option>
                                                         <?php } ?>
                                                         <?php  
                                                             foreach($inv_itm_types as $iit) {
-                                                                if($value['invoice_item_type'] == $iit) {
+                                                                if(gw_eq($value['invoice_item_type'] , $iit)) {
                                                                     echo '<option selected value="'.$iit.'"> '.$iit.' </option>';
                                                                 } else {
                                                                     echo '<option value="'.$iit.'"> '.$iit.' </option>';
@@ -1038,7 +1038,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                                             if($invoice_unit) {
                                                                 $unitutilityv = mysql_query("SELECT tbl_utility_master.*,tbl_unit_utility.* FROM tbl_unit_utility LEFT JOIN tbl_utility_master ON tbl_utility_master.utility_master_id = tbl_unit_utility.utility_mastr_id WHERE tbl_unit_utility.utility_unit_primary_id='".$invoice_unit."' AND tbl_unit_utility.unit_u_fixed_flag='0'",$link);
                                                                 while($ut_rows = mysql_fetch_array($unitutilityv)){
-                                                                    if($value['invoice_item'] == $ut_rows['unit_utility_id']) {
+                                                                    if(gw_eq($value['invoice_item'] , $ut_rows['unit_utility_id'])) {
                                                                         $data_it.= '<option selected value="'.$ut_rows['unit_utility_id'].'">'.$ut_rows['utility_master_name'].'</option>';
                                                                     } else {
                                                                         $data_it.= '<option value="'.$ut_rows['unit_utility_id'].'">'.$ut_rows['utility_master_name'].'</option>';
@@ -1050,7 +1050,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                                         } else if($value['invoice_item_type'] == "Payment") {
                                                             $payment = mysql_query("SELECT tbl_payment_types.* FROM tbl_payment_types",$link);
                                                             while($rows_pay = mysql_fetch_array($payment)){
-                                                                if($value['invoice_item'] == $rows_pay['payment_type_id']) {
+                                                                if(gw_eq($value['invoice_item'] , $rows_pay['payment_type_id'])) {
                                                                     $data_it.= '<option selected value="'.$rows_pay['payment_type_id'].'">'.$rows_pay['type_name'].'</option>';
                                                                 } else {
                                                                     $data_it.= '<option value="'.$rows_pay['payment_type_id'].'">'.$rows_pay['type_name'].'</option>';
@@ -1059,7 +1059,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                                         } else if($value['invoice_item_type'] == "Laundry") {
                                                             $l_itms = mysql_query("SELECT ldy_items_table.* FROM ldy_items_table",$link);
                                                             while($rows_l_itms = mysql_fetch_array($l_itms)){
-                                                                if($value['invoice_item'] == $rows_l_itms['ldy_itm_id']) {
+                                                                if(gw_eq($value['invoice_item'] , $rows_l_itms['ldy_itm_id'])) {
                                                                     $data_it.= '<option selected value="'.$rows_l_itms['ldy_itm_id'].'">'.$rows_l_itms['ldy_itm_name'].'</option>';
                                                                 } else {
                                                                     $data_it.= '<option value="'.$rows_l_itms['ldy_itm_id'].'">'.$rows_l_itms['ldy_itm_name'].'</option>';
@@ -1087,11 +1087,11 @@ if(isset($_GET['id']) && $_GET['id']){
                                  <p class="gj_inv_itm_stot"><span class="gj_invoice_subtotal_label">Total</span> : <span class="gj_ii_subtot"><?php echo $invoice_sub_total; ?></span></p>
                                             <p class="gj_inv_itm_tax_val">Tax % : <span class="gj_ii_tax_val"><?php echo $invoice_tax; ?></span></p>
 
-                                            <p class="gj_inv_itm_ntot">Net Total : <span class="gj_ii_net_tot"><?php echo number_format((float)$invoice_net_total, 2, '.', ''); ?></span></p>
+                                            <p class="gj_inv_itm_ntot">Net Total : <span class="gj_ii_net_tot"><?php echo gw_number_format((float)$invoice_net_total, 2, '.', ''); ?></span></p>
 
-                                            <p class="gj_inv_itm_ramt">Receipt Amount : <span class="gj_ii_rec_amt"><?php echo number_format((float)$receipt_amount, 2, '.', ''); ?></span></p>
+                                            <p class="gj_inv_itm_ramt">Receipt Amount : <span class="gj_ii_rec_amt"><?php echo gw_number_format((float)$receipt_amount, 2, '.', ''); ?></span></p>
 
-                                            <p class="gj_inv_itm_bamt">Balance to Pay : <span class="gj_ii_bal_amt"><?php echo number_format((float)$balance_amount, 2, '.', ''); ?></span></p>
+                                            <p class="gj_inv_itm_bamt">Balance to Pay : <span class="gj_ii_bal_amt"><?php echo gw_number_format((float)$balance_amount, 2, '.', ''); ?></span></p>
 
                                             <input type="hidden" name="invoice_sub_total" value="<?php echo $invoice_sub_total; ?>" class="gj_inv_sub_tot">
                                             <input type="hidden" name="invoice_tax" value="<?php echo $invoice_tax; ?>" class="gj_inv_tax">
@@ -1125,7 +1125,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <option value="">Select Payment Mode</option>
                                 <?php $inv_pm_result = mysql_query("SELECT * FROM payment_modes WHERE is_active=1 order by pay_mode_id ASC ",$link);
                                 while($inv_pm_row = mysql_fetch_array($inv_pm_result)){ ?>
-                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if($invoice_payment_method==$inv_pm_row['mode_name']){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
+                                  <option value="<?php echo $inv_pm_row['mode_name'] ?>" <?php if(gw_eq($invoice_payment_method,$inv_pm_row['mode_name'])){echo 'selected';}?> > <?php echo $inv_pm_row['mode_name']; ?> </option>
                                 <?php } ?>
                             </select>                    
                         </div>
@@ -1147,22 +1147,22 @@ if(isset($_GET['id']) && $_GET['id']){
 
                             <select name="status" id="status">
                                 <option value=""> Select Status</option>
-                                <option <?php if($status==1){echo 'selected';}?> value="1"> Unpaid</option>
-                                <option <?php if($status==2){echo 'selected';}?> value="2"> Paid</option>
-                                <option <?php if($status==3){echo 'selected';}?> value="3"> Partial</option>
+                                <option <?php if(gw_num($status)==1){echo 'selected';}?> value="1"> Unpaid</option>
+                                <option <?php if(gw_num($status)==2){echo 'selected';}?> value="2"> Paid</option>
+                                <option <?php if(gw_num($status)==3){echo 'selected';}?> value="3"> Partial</option>
 
                                 <?php if(isset($invoice_id) && $invoice_id) { 
                                   $rec_chk = mysql_query("SELECT a.* FROM receipt_details as a WHERE a.invoice_id=".$invoice_id);
                                   if($row_recchk = mysql_fetch_array($rec_chk)) { ?>
-                                    <option disabled <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option>
-                                    <option disabled <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
+                                    <option disabled <?php if(gw_num($status)==4){echo 'selected';}?> value="4"> Bad Dept</option>
+                                    <option disabled <?php if(gw_num($status)==5){echo 'selected';}?> value="5"> Void</option>
                                   <?php } else { ?>
-                                    <option <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option>
-                                    <option <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
+                                    <option <?php if(gw_num($status)==4){echo 'selected';}?> value="4"> Bad Dept</option>
+                                    <option <?php if(gw_num($status)==5){echo 'selected';}?> value="5"> Void</option>
                                   <?php } 
                                 } else { ?>
-                                  <option <?php if($status==4){echo 'selected';}?> value="4"> Bad Dept</option>
-                                  <option <?php if($status==5){echo 'selected';}?> value="5"> Void</option>
+                                  <option <?php if(gw_num($status)==4){echo 'selected';}?> value="4"> Bad Dept</option>
+                                  <option <?php if(gw_num($status)==5){echo 'selected';}?> value="5"> Void</option>
                                 <?php } ?>
                             </select> 
                         </div>
@@ -1173,9 +1173,9 @@ if(isset($_GET['id']) && $_GET['id']){
                             <label for="invoice_complete">Is Invoice Editing Complete :</label>
 
                             <div class="gj_inv_compt_div">
-                              <span><input type="radio" <?php if($invoice_complete == 1) { echo "checked"; } ?> name="invoice_complete" class="gj_invoice_complete" value="1">Yes</span>
+                              <span><input type="radio" <?php if(gw_num($invoice_complete) == 1) { echo "checked"; } ?> name="invoice_complete" class="gj_invoice_complete" value="1">Yes</span>
 
-                              <span><input type="radio" <?php if($invoice_complete == 2) { echo "checked"; } ?> name="invoice_complete" class="gj_invoice_complete" value="2">No</span>
+                              <span><input type="radio" <?php if(gw_num($invoice_complete) == 2) { echo "checked"; } ?> name="invoice_complete" class="gj_invoice_complete" value="2">No</span>
                             </div>
                         </div>
                     </div>
@@ -1186,27 +1186,27 @@ if(isset($_GET['id']) && $_GET['id']){
 
                             <?php  
                               if($created_user && $created_user_type) {
-                                if($created_user_type == 1) {
+                                if(gw_num($created_user_type) == 1) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_admin WHERE aid =".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['name'].' (Developer)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 2) {
+                                } else if(gw_num($created_user_type) == 2) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_owner WHERE ownid =".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['o_name'].' (Owner)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 3) {
+                                } else if(gw_num($created_user_type) == 3) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_employee WHERE eid = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['e_name'].' (Employee)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 4) {
+                                } else if(gw_num($created_user_type) == 4) {
                                   $sql_usr= mysql_query("SELECT * FROM tbl_add_rent WHERE rid = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['r_full_name'].' (Renter)" name="crte_user">';
                                   } 
-                                } else if($created_user_type == 5) {
+                                } else if(gw_num($created_user_type) == 5) {
                                   $sql_usr=mysql_query("SELECT * FROM tblsuper_admin WHERE user_id = ".$created_user,$link);
                                   if($row_usr = mysql_fetch_array($sql_usr)){
                                     echo '<input type="text" readonly value="'.$row_usr['name'].' (Super Admin)" name="crte_user">';
@@ -1310,13 +1310,13 @@ if(isset($_GET['id']) && $_GET['id']){
     }
 
     var s_no = 0;
-    <?php if(isset($row_ids) && sizeof($row_ids) != 0) {
-        echo 's_no='.count($row_ids).';';
+    <?php if(isset($row_ids) && gw_count($row_ids) != 0) {
+        echo 's_no='.gw_count($row_ids).';';
     } ?>
     $('body').on('click', '.gj_inv_itm_add_but', function(event){
         s_no = s_no + 1;
         // $(".gj_inv_tbdy").prepend('<tr><td>'+s_no+'</td><td><select class="gj_inv_itm_type" name="invoice_item_type[]"><?php echo $iit_data; ?></select></td><td><select class="gj_inv_itm" name="invoice_item[]"><option value="">Select Item</option></select></td><td><textarea class="gj_inv_itm_desc" name="invoice_item_desc[]" rows="2"></textarea></td><td><input type="number" class="gj_inv_itm_unit" name="invoice_item_unit[]"></td><td><input type="text" class="gj_inv_itm_rate" name="invoice_item_rate[]"></td><td><input type="text" class="gj_inv_itm_total" name="invoice_item_total[]" readonly></td></tr>');
-        $(".gj_inv_tbdy").append('<tr><td style="text-align: center"><i class="fa fa-trash-o gj_inv_itm_del"></i></td><td> <input type="date" class="gj_inv_itm_date" value="<?php echo date('Y-m-d'); ?>" name="invoice_item_date[]" min="<?php echo date('Y-m-d'); ?>"><input type="hidden" name="invoice_detail_id[]" value=""></td><td><select class="gj_inv_itm_type" name="invoice_item_type[]"><?php echo $iit_data; ?></select></td><td><select class="gj_inv_itm" name="invoice_item[]"><option value="">Select Item</option></select></td><td><textarea class="gj_inv_itm_desc" name="invoice_item_desc[]" rows="2"></textarea></td><td><input type="number" class="gj_inv_itm_unit" name="invoice_item_unit[]"></td><td><input type="text" class="gj_inv_itm_rate" name="invoice_item_rate[]"></td><td><input type="text" class="gj_inv_itm_total" name="invoice_item_total[]" readonly></td></tr>');
+        $(".gj_inv_tbdy").append('<tr><td style="text-align: center"><i class="fa fa-trash-o gj_inv_itm_del"></i></td><td> <input type="date" class="gj_inv_itm_date" value="<?php echo gw_date('Y-m-d'); ?>" name="invoice_item_date[]" min="<?php echo gw_date('Y-m-d'); ?>"><input type="hidden" name="invoice_detail_id[]" value=""></td><td><select class="gj_inv_itm_type" name="invoice_item_type[]"><?php echo $iit_data; ?></select></td><td><select class="gj_inv_itm" name="invoice_item[]"><option value="">Select Item</option></select></td><td><textarea class="gj_inv_itm_desc" name="invoice_item_desc[]" rows="2"></textarea></td><td><input type="number" class="gj_inv_itm_unit" name="invoice_item_unit[]"></td><td><input type="text" class="gj_inv_itm_rate" name="invoice_item_rate[]"></td><td><input type="text" class="gj_inv_itm_total" name="invoice_item_total[]" readonly></td></tr>');
     });
 
     $('body').on('click', '.gj_inv_itm_del', function(event){

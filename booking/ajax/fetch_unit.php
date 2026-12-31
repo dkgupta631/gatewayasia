@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 if (!isset($link)) { require_once __DIR__.'/../../config.php'; }
 if (session_id()==='') { session_start(); }
 
@@ -6,16 +6,16 @@ function gateway_reservation_unit_scope($alias) {
     if (function_exists('get_complex_query')) { return get_complex_query($alias); }
     $role=isset($_SESSION['login_type']) ? (int)$_SESSION['login_type'] : 0;
     if($role===1) {
-        $ids=array_filter(array_map('intval',isset($_SESSION['building_ids']) ? (array)$_SESSION['building_ids'] : array()));
-        return $ids ? $alias.'.bldid IN ('.implode(',',$ids).')' : '1=0';
+        $ids=gw_array_filter(gw_array_map('intval',isset($_SESSION['building_ids']) ? (array)$_SESSION['building_ids'] : array()));
+        return $ids ? $alias.'.bldid IN ('.gw_implode(',',$ids).')' : '1=0';
     }
-    if($role>5) { require_once __DIR__.'/../../gw_staff_access.php'; return gw_staff_building_scope($alias.'.bldid'); }
-    return $role>0 ? '1=1' : '1=0';
+    if(gw_num($role)>5) { require_once __DIR__.'/../../gw_staff_access.php'; return gw_staff_building_scope($alias.'.bldid'); }
+    return gw_num($role)>0 ? '1=1' : '1=0';
 }
 function gateway_reservation_available_units($subdivision,$from,$to,$reservation,$lead,$link,$unit=0,$lock=false,$reservationType='rental') {
-    $reservationType=strtolower(trim((string)$reservationType));
-    if(!in_array($reservationType,array('sale','deal','rental','rent'),true)) throw new InvalidArgumentException('Choose a valid reservation type.');
-    $isSale=in_array($reservationType,array('sale','deal'),true);
+    $reservationType=strtolower(gw_trim((string)$reservationType));
+    if(!gw_in_array($reservationType,array('sale','deal','rental','rent'),true)) throw new InvalidArgumentException('Choose a valid reservation type.');
+    $isSale=gw_in_array($reservationType,array('sale','deal'),true);
     // Rental and sale availability are independent: a sold unit can still be
     // rented out, so only reservations/contracts of the same kind block it.
     $sameTypes=$isSale ? "'sale','deal'" : "'rental','rent'";
@@ -23,7 +23,7 @@ function gateway_reservation_available_units($subdivision,$from,$to,$reservation
         $date=DateTime::createFromFormat('!Y-m-d',(string)$value);
         if(!$date || $date->format('Y-m-d')!==$value) throw new InvalidArgumentException('Choose valid reservation dates.');
     }
-    if($from>$to) throw new InvalidArgumentException('From Date must not follow To Date.');
+    if(gw_rel($from, '>', $to)) throw new InvalidArgumentException('From Date must not follow To Date.');
     $from=mysql_real_escape_string($from,$link); $to=mysql_real_escape_string($to,$link);
     $ownSelectedUnit=0;
     if($reservation) {
@@ -31,7 +31,7 @@ function gateway_reservation_available_units($subdivision,$from,$to,$reservation
         if(!$own) throw new RuntimeException(mysql_error($link));
         $ownRow=mysql_fetch_assoc($own);
         if(!$ownRow) $reservation=0;
-        elseif(strtolower($ownRow['status'])==='active' && $ownRow['history_to_date']>=date('Y-m-d') && in_array(strtolower($ownRow['reservation_type']),$isSale ? array('sale','deal') : array('rental','rent'),true)) $ownSelectedUnit=(int)$ownRow['ddlUnitNo'];
+        elseif(strtolower($ownRow['status'])==='active' && gw_rel($ownRow['history_to_date'], '>=', gw_date('Y-m-d')) && gw_in_array(strtolower($ownRow['reservation_type']),$isSale ? array('sale','deal') : array('rental','rent'),true)) $ownSelectedUnit=(int)$ownRow['ddlUnitNo'];
     }
     $scope=gateway_reservation_unit_scope('b');
     $sql="SELECT u.uid AS id,u.unit_no AS name FROM tbl_add_unit u

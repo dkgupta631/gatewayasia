@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 // required headers
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
@@ -63,7 +63,7 @@ if(($userid == "") && ($authenticationcode == "") && ($moduletype=='') && ($modu
     
     $stmt = $admin->get_callplan_with_type_id($data->module_type,$data->module_id);
     $num = $stmt->rowCount();
-    if($num>0) {
+    if(gw_num($num)>0) {
 
          $callplan_array=array();
 
@@ -82,7 +82,7 @@ if(($userid == "") && ($authenticationcode == "") && ($moduletype=='') && ($modu
             
                     );
              
-                    array_push($callplan_array, $callplan_item);
+                    gw_array_push($callplan_array, $callplan_item);
             
                  }
                   http_response_code(201);

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -25,7 +25,7 @@ if(isset($_SESSION['login_type']) && $_SESSION['login_type']) {
 $special_rate_id='';
 $unit_profile_id='';
 $rate_plan_id='';
-$from_date=date('Y-m-d');
+$from_date=gw_date('Y-m-d');
 $to_date='';
 $base_rate=0.00;
 $extra_adult_rate=0.00;
@@ -41,10 +41,10 @@ if(isset($_POST['unit_profile_id'])){
 
     if($_POST['special_rate_id']==''){
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Special Rate Plan'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -67,10 +67,10 @@ if(isset($_POST['unit_profile_id'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Special Rate Plan'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     redirectTo( WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -153,7 +153,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <option value="0"> Select Profile</option>
                                 <?php $res_pfs = mysql_query("SELECT * FROM unit_profiles ORDER BY unit_profile_id DESC",$link);
                                 while($pfs = mysql_fetch_array($res_pfs)) { ?>
-                                    <option value="<?php echo $pfs['unit_profile_id'] ?>" <?php if($unit_profile_id == $pfs['unit_profile_id']){echo 'selected';}?> > <?php echo $pfs['profile_name']; ?> </option>
+                                    <option value="<?php echo $pfs['unit_profile_id'] ?>" <?php if(gw_eq($unit_profile_id , $pfs['unit_profile_id'])){echo 'selected';}?> > <?php echo $pfs['profile_name']; ?> </option>
                                 <?php } ?>
                             </select>                    
                         </div>
@@ -226,8 +226,8 @@ if(isset($_GET['id']) && $_GET['id']){
                         <select class="form-control" name="status" id="status" required>
                           <option value="">---Select Status---</option>
 
-                          <option <?php if($status == 1) { echo "selected"; } ?> value="1">Active</option>
-                          <option <?php if($status == 2) { echo "selected"; } ?> value="2">Deactive</option>
+                          <option <?php if(gw_num($status) == 1) { echo "selected"; } ?> value="1">Active</option>
+                          <option <?php if(gw_num($status) == 2) { echo "selected"; } ?> value="2">Deactive</option>
                         </select>         
                       </div>
                     </div>

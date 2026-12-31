@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,10 +7,10 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -32,11 +32,11 @@ if($_SESSION['login_type'] != 5) {
 
 if(isset($_POST['txtassettype'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {
+          if(gw_num($accs_row['add']) == 1) {
           } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -48,7 +48,7 @@ if(isset($_POST['txtassettype'])){
       // Auto-generate asset code with AST_ prefix
       $result_count = mysql_query("SELECT COUNT(*) as total FROM bmms_asset_type", $link);
       $count_row = mysql_fetch_array($result_count);
-      $next_number = $count_row['total'] + 1;
+      $next_number = gw_num($count_row['total']) + 1;
       $auto_asset_code = 'AST_' . str_pad($next_number, 4, '0', STR_PAD_LEFT);
 
       // Check if code already exists and increment if needed
@@ -70,11 +70,11 @@ if(isset($_POST['txtassettype'])){
         redirectTo(WEB_URL . 'bmms/master/asset_setting.php?m=add');
     }
 else{
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['edit'] == 1) {      
+        if(gw_num($accs_row['edit']) == 1) {      
         } else {
             redirectTo(WEB_URL . "dashboard.php?ad=acd");
         }
@@ -141,8 +141,8 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
               $result_asset_types = mysql_query("SELECT asset_id, type_code, type_name FROM bmms_asset_types WHERE status = 1 ORDER BY type_name ASC", $link);
               if ($result_asset_types) {
                   while ($row_asset_type = mysql_fetch_array($result_asset_types)) {
-                      $selected = ($row_asset_type['asset_id'] == $asset_type_code) ? 'selected' : '';
-                      echo '<option value="' . $row_asset_type['asset_id'] . '" ' . $selected . '>' . htmlspecialchars($row_asset_type['type_code']) . ' - ' . htmlspecialchars($row_asset_type['type_name']) . '</option>';
+                      $selected = (gw_eq($row_asset_type['asset_id'] , $asset_type_code)) ? 'selected' : '';
+                      echo '<option value="' . $row_asset_type['asset_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_asset_type['type_code']) . ' - ' . gw_htmlspecialchars($row_asset_type['type_name']) . '</option>';
                   }
                   mysql_free_result($result_asset_types);
               }
@@ -164,12 +164,12 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -221,8 +221,8 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                     $result_filter_types = mysql_query("SELECT asset_id, type_code, type_name FROM bmms_asset_types WHERE status = 1 ORDER BY type_name ASC", $link);
                     if ($result_filter_types) {
                         while ($row_filter_type = mysql_fetch_array($result_filter_types)) {
-                            $selected = ($row_filter_type['asset_id'] == $filter_asset_type) ? 'selected' : '';
-                            echo '<option value="' . $row_filter_type['asset_id'] . '" ' . $selected . '>' . htmlspecialchars($row_filter_type['type_code']) . ' - ' . htmlspecialchars($row_filter_type['type_name']) . '</option>';
+                            $selected = (gw_eq($row_filter_type['asset_id'] , $filter_asset_type)) ? 'selected' : '';
+                            echo '<option value="' . $row_filter_type['asset_id'] . '" ' . $selected . '>' . gw_htmlspecialchars($row_filter_type['type_code']) . ' - ' . gw_htmlspecialchars($row_filter_type['type_name']) . '</option>';
                         }
                         mysql_free_result($result_filter_types);
                     }
@@ -285,7 +285,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
         $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id = roles.role_id where staff_id='$user_id' ",$link);
         $role_qu = mysql_fetch_array($role_query);
         
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
         }else{
             ?>
                     <a class="btn btn-danger" data-toggle="tooltip" onclick="deletestatusType(<?php echo $row['asset_type_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>
@@ -366,7 +366,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
           <div class="form-group">
             <label for="schedule_date">Schedule Date <span style="color: red;">*</span></label>
-            <input type="date" id="schedule_date" name="schedule_date" class="form-control" required min="<?php echo date('Y-m-d', strtotime('+1 day')); ?>">
+            <input type="date" id="schedule_date" name="schedule_date" class="form-control" required min="<?php echo gw_date('Y-m-d', gw_strtotime('+1 day')); ?>">
           </div>
 
           <div class="form-group">

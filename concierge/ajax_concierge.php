@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $html ='';
@@ -11,11 +11,11 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
   $pt = '';
   $ps = '';
   if(isset($_POST['from']) && $_POST['from']) {
-    $from = date('Y-m-d H:i:s', strtotime($_POST['from']));
+    $from = gw_date('Y-m-d H:i:s', gw_strtotime($_POST['from']));
   }
 
   if(isset($_POST['to']) && $_POST['to']) {
-    $to = date('Y-m-d H:i:s', strtotime($_POST['to']));
+    $to = gw_date('Y-m-d H:i:s', gw_strtotime($_POST['to']));
   }
 
   if(isset($_POST['pt']) && $_POST['pt']) {
@@ -37,9 +37,9 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
     echo $since_start->i.' minutes<br>';
     echo $since_start->s.' seconds<br>';*/
 
-    $minutes = $since_start->days * 24 * 60;
-    $minutes += $since_start->h * 60;
-    $minutes += $since_start->i;
+    $minutes = gw_num($since_start->days) * 24 * 60;
+    $minutes = gw_num($minutes) + gw_num( gw_num($since_start->h) * 60);
+    $minutes = gw_num($minutes) + gw_num( $since_start->i);
     // echo $minutes.' minutes';
 
     $result_pr_array = mysql_query("SELECT * FROM parking_rates WHERE parking_type=".$pt,$link);
@@ -71,9 +71,9 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
         $chhh = 0;
         $result_pst = mysql_query("SELECT parking_spots_typevise.*, parking_types.pt_type FROM parking_spots_typevise LEFT JOIN parking_types ON parking_types.pt_id = parking_spots_typevise.parking_type WHERE parking_spots_typevise.ps_id=".$ps,$link);
         while($row_pst=mysql_fetch_array($result_pst)) {
-          $chhh = $chhh + 1;
+          $chhh = gw_num($chhh) + 1;
 
-          if($chhh % 2) {
+          if(gw_num($chhh) % 2) {
             $tot_pt_slot.='<span class="gj_tpevise_slots gj_tvs_odd">'.$row_pst['pt_type'].' : '.$row_pst['parking_spot'].'</span>';
           } else {
             $tot_pt_slot.='<span class="gj_tpevise_slots gj_tvs_even">'.$row_pst['pt_type'].' : '.$row_pst['parking_spot'].'</span>';
@@ -82,12 +82,12 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
           $cnt= 0;
           $result_park = mysql_query("SELECT * FROM parkings WHERE park_type=".$row_pst['parking_type']." AND park_spot=".$ps,$link);
           while($row_park=mysql_fetch_array($result_park)) {
-            $cnt= $cnt + 1;
+            $cnt= gw_num($cnt) + 1;
           }
 
-          $avl = $row_pst['parking_spot'] - $cnt;
+          $avl = gw_num($row_pst['parking_spot']) - gw_num($cnt);
 
-          if($pt == $row_pst['parking_type']) {
+          if(gw_eq($pt , $row_pst['parking_type'])) {
             $now_tpe_avl_park = $avl;
           }
 
@@ -100,13 +100,13 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
       $intval = 0;
       $remain_min = 0;
       $remain_crt_min = 0;
-      if($minutes >= $row_pr['std_duration']) {
+      if(gw_rel($minutes , '>=',  $row_pr['std_duration'])) {
         $std_pr_rate = (float) $row_pr['std_rate']; 
-        $remain_min = $minutes - $row_pr['std_duration'];
+        $remain_min = gw_num($minutes) - gw_num($row_pr['std_duration']);
         $remain_crt_min = $remain_min;
-        if($remain_min > 0) {
-          $rr_rte = $remain_min / $row_pr['excess_duration'];
-          $intval = round($rr_rte);
+        if(gw_num($remain_min) > 0) {
+          $rr_rte = gw_div($remain_min , $row_pr['excess_duration']);
+          $intval = gw_round($rr_rte);
           // $intval = intval($rr_rte);
           /*if ($rr_rte - $intval >= .01) {
             $intval = $intval + 1;
@@ -117,7 +117,7 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
       $remain_crt_min = $intval;
       $exe_pr_rate = (int) $intval * (float) $row_pr['excess_rate'];
 
-      $total_rate = round(($exe_pr_rate + $std_pr_rate), 2);
+      $total_rate = gw_round((gw_num($exe_pr_rate) + gw_num($std_pr_rate)), 2);
 
       $html = '<div class="gj_whole_pdet_div">
         <div class="gj_tot_pdet_div">
@@ -170,10 +170,10 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
     $owner_email = '';
     $unit_owner_type = 0;
 
-    $now = date('Y-m-d');
+    $now = gw_date('Y-m-d');
 
     $his_ststs = ['confirmed', 'reserved'];
-    $his_ststs = implode("','", $his_ststs);
+    $his_ststs = gw_implode("','", $his_ststs);
 
     $hs_clx_qry='';
     $hs_flr_qry='';
@@ -196,8 +196,8 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
     $result_qry = mysql_query($con_qry);
       
     while($row = mysql_fetch_array($result_qry)){
-      if(($row['contract_extension'] != 2) && ($row['c_status'] != 3) && $row['contract_generated_status']=='1' && $row['contract_id']){
-        if(isset($row['contract_check_out']) && $now > date('Y-m-d', strtotime($row['contract_check_out']))) {} else {
+      if((gw_num($row['contract_extension']) != 2) && (gw_num($row['c_status']) != 3) && $row['contract_generated_status']=='1' && $row['contract_id']){
+        if(isset($row['contract_check_out']) && gw_rel($now , '>',  gw_date('Y-m-d', gw_strtotime($row['contract_check_out'])))) {} else {
           $contract_ID = $row['contreact_ref_no'];
           $contract_id = $row['contract_id'];
           $owner_id = $row['owner_id_con'];
@@ -205,7 +205,7 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
           $owner_email = $row['o_email'];
           $unit_owner_type = $row['unit_owner_type'];
 
-          if($row['unit_owner_type'] == 0) {
+          if(gw_num($row['unit_owner_type']) == 0) {
             $resultdeveloper = mysql_query("SELECT * FROM tbl_add_admin WHERE aid='".$row['ownername']."'");  
             if($rowdev = mysql_fetch_array($resultdeveloper)) {
               $owner_id = $rowdev['aid'];
@@ -237,7 +237,7 @@ if(isset($_POST['type']) && $_POST['type'] == "get_pay_amount") {
   if($complex && $sub_divis) {
     $result_all_slot = mysql_query("SELECT * FROM parking_spots WHERE ps_complex = ".$complex." AND ps_subdivision = ".$sub_divis,$link);
     while($row_slot=mysql_fetch_object($result_all_slot)) {
-      if(isset($_POST['park_slot']) && $_POST['park_slot'] == $row_slot->ps_id) {
+      if(isset($_POST['park_slot']) && gw_eq($_POST['park_slot'] , $row_slot->ps_id)) {
           $data.='<option selected value="'.$row_slot->ps_id.'">'.$row_slot->ps_code.'</option>';
       } else {
           $data.='<option value="'.$row_slot->ps_id.'">'.$row_slot->ps_code.'</option>';

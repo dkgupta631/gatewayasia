@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -7,9 +7,9 @@ if(!isset($_SESSION['objLogin'])){
 }
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
-    if($accs_row['list'] == 1) {
+    if(gw_num($accs_row['list']) == 1) {
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -37,10 +37,10 @@ if(isset($_POST['submit'])) {
   $asset_type_code_input = !empty($_POST['ddlAssetType']) ? mysql_real_escape_string($_POST['ddlAssetType'], $link) : NULL;
 
   if($_POST['hdnSpid'] == '0') {
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
-        if($accs_row['add'] == 1) {
+        if(gw_num($accs_row['add']) == 1) {
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -59,10 +59,10 @@ if(isset($_POST['submit'])) {
       $msg = 'Error: Failed to add asset. ' . mysql_error($link);
     }
   } else {
-    if($_SESSION['login_type'] != 5) {
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
       if($accs_row = mysql_fetch_array($accs_qry)){
-        if($accs_row['edit'] == 1) {
+        if(gw_num($accs_row['edit']) == 1) {
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -94,11 +94,11 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
   }
 }
 
-if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-  if($_SESSION['login_type'] != 5) {
+if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+  if(gw_num($_SESSION['login_type']) != 5) {
     $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'PM-Asset Management'",$link);
     if($accs_row = mysql_fetch_array($accs_qry)){
-      if($accs_row['delete'] == 1) {
+      if(gw_num($accs_row['delete']) == 1) {
       } else {
         header("Location: " . WEB_URL . "dashboard.php?ad=acd");
       }
@@ -137,7 +137,7 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
           <div class="box-body">
             <div class="form-group">
               <label for="txtassettype">Asset:</label>
-              <input type="text" name="txtassettype" value="<?php echo htmlspecialchars($asset_type);?>" id="txtassettype" class="form-control" />
+              <input type="text" name="txtassettype" value="<?php echo gw_htmlspecialchars($asset_type);?>" id="txtassettype" class="form-control" />
             </div>
             <div class="form-group">
               <label for="ddlAssetType">Asset Type:</label>
@@ -147,8 +147,8 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                 $result_types = mysql_query("SELECT type_code, type_name FROM bmms_asset_types WHERE status = 1 ORDER BY type_name ASC", $link);
                 if($result_types) {
                   while($row_type = mysql_fetch_array($result_types)) {
-                    $selected = ($row_type['type_code'] == $asset_type_code) ? 'selected' : '';
-                    echo '<option value="' . htmlspecialchars($row_type['type_code']) . '" ' . $selected . '>' . htmlspecialchars($row_type['type_code']) . ' (' . htmlspecialchars($row_type['type_name']) . ')</option>';
+                    $selected = (gw_eq($row_type['type_code'] , $asset_type_code)) ? 'selected' : '';
+                    echo '<option value="' . gw_htmlspecialchars($row_type['type_code']) . '" ' . $selected . '>' . gw_htmlspecialchars($row_type['type_code']) . ' (' . gw_htmlspecialchars($row_type['type_name']) . ')</option>';
                   }
                   mysql_free_result($result_types);
                 } else {
@@ -168,11 +168,11 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
         <div class="alert alert-danger alert-dismissable" style="display:<?php echo $delinfo; ?>">
           <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
           <h4><i class="icon fa fa-ban"></i> Deleted Successfully !</h4>
-          <?php echo htmlspecialchars($msg); ?> </div>
+          <?php echo gw_htmlspecialchars($msg); ?> </div>
         <div class="alert alert-success alert-dismissable" style="display:<?php echo $addinfo; ?>">
           <button aria-hidden="true" data-dismiss="alert" class="close" type="button"><i class="fa fa-close"></i></button>
           <h4><i class="icon fa fa-check"></i> <?php echo $_data['success'];?> !</h4>
-          <?php echo htmlspecialchars($msg); ?> </div>
+          <?php echo gw_htmlspecialchars($msg); ?> </div>
         <div class="box box-info">
           <div class="box-header">
             <h3 class="box-title"><?php echo $_data['text_4'];?></h3>
@@ -194,8 +194,8 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                 } else {
                   while($row = mysql_fetch_array($result)){?>
                     <tr>
-                      <td><?php echo htmlspecialchars($row['asset_type']); ?></td>
-                      <td><?php echo $row['asset_type_code'] ? htmlspecialchars($row['asset_type_code']) : '-'; ?></td>
+                      <td><?php echo gw_htmlspecialchars($row['asset_type']); ?></td>
+                      <td><?php echo $row['asset_type_code'] ? gw_htmlspecialchars($row['asset_type_code']) : '-'; ?></td>
                       <td>
                         <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>setting/asset_setting.php?spid=<?php echo $row['asset_type_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a>
                         <?php
@@ -203,7 +203,7 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                         $user_id = $session['user_id'];
                         $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id = roles.role_id where staff_id='$user_id' ",$link);
                         $role_qu = mysql_fetch_array($role_query);
-                        if($role_qu['role_id'] != 15){ ?>
+                        if(gw_num($role_qu['role_id']) != 15){ ?>
                           <a class="btn btn-danger" data-toggle="tooltip" onclick="deletestatusType(<?php echo $row['asset_type_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>
                         <?php } ?>
                         <div id="employee_view_<?php echo $row['asset_type_id']; ?>" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
@@ -225,11 +225,11 @@ if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
                                       <tbody>
                                         <tr>
                                           <td><b>Asset:</b></td>
-                                          <td><?php echo htmlspecialchars($row['asset_type']); ?></td>
+                                          <td><?php echo gw_htmlspecialchars($row['asset_type']); ?></td>
                                         </tr>
                                         <tr>
                                           <td><b>Asset Type Code:</b></td>
-                                          <td><?php echo $row['asset_type_code'] ? htmlspecialchars($row['asset_type_code']) : '-'; ?></td>
+                                          <td><?php echo $row['asset_type_code'] ? gw_htmlspecialchars($row['asset_type_code']) : '-'; ?></td>
                                         </tr>
                                       </tbody>
                                     </table>

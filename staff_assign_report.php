@@ -1,9 +1,9 @@
-<?php
+<?php require_once __DIR__ . '/php_compat.php';
 include('header.php');
 
 error_reporting(0);
 
-if($_SESSION['login_type'] == 15){
+if(gw_num($_SESSION['login_type']) == 15){
    include('footer.php');
    
 }else{
@@ -470,7 +470,7 @@ border: 2px solid #fff;
                            {
                         
                         ?>
-                        <label style="display:flex; justify-content:flex-start; align-items:center; gap:10px;  margin-right: 10px;"><input style="color: #fff !important; font-size: 13px !important; margin:0;" type="checkbox" name="assign_reports[]" value="<?php echo $report;?>" <?php if (in_array($report, $resultReportArray)) { echo 'checked';  }  ?>><?php echo $report?></label> &nbsp; &nbsp;<br><br>
+                        <label style="display:flex; justify-content:flex-start; align-items:center; gap:10px;  margin-right: 10px;"><input style="color: #fff !important; font-size: 13px !important; margin:0;" type="checkbox" name="assign_reports[]" value="<?php echo $report;?>" <?php if (gw_in_array($report, $resultReportArray)) { echo 'checked';  }  ?>><?php echo $report?></label> &nbsp; &nbsp;<br><br>
                         <?php }?>
                     </div>
 

@@ -1,7 +1,7 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
-if (isset($_POST['developer_id']) && is_numeric($_POST['developer_id'])) {
+if (isset($_POST['developer_id']) && gw_is_numeric($_POST['developer_id'])) {
     $loogedid = intval($_POST['developer_id']); 
     $building_ids = [];
     
@@ -22,7 +22,7 @@ if (isset($_POST['developer_id']) && is_numeric($_POST['developer_id'])) {
     if (!empty($building_ids)) {
         $properties = "<option value=''>Select Property</option>";
         
-        $building_list_query = "SELECT bldid, name FROM tbl_add_building_info WHERE bldid IN (" . implode(',', $building_ids) . ")";
+        $building_list_query = "SELECT bldid, name FROM tbl_add_building_info WHERE bldid IN (" . gw_implode(',', $building_ids) . ")";
         $result = mysql_query($building_list_query, $link);
 
         while ($row = mysql_fetch_assoc($result)) {

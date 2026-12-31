@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -21,8 +21,8 @@ if ($reservation_type_column && ($reservation_type_row = mysql_fetch_assoc($rese
         $reservation_type_values = $reservation_type_matches[1];
     }
 }
-$reservation_sale_value = in_array('deal', $reservation_type_values) ? 'deal' : 'sale';
-$reservation_rental_value = in_array('rental', $reservation_type_values) ? 'rental' : 'rent';
+$reservation_sale_value = gw_in_array('deal', $reservation_type_values) ? 'deal' : 'sale';
+$reservation_rental_value = gw_in_array('rental', $reservation_type_values) ? 'rental' : 'rent';
 // Rental Amount is stored only once the reservation.rental_amount column exists.
 $gw_res_amount_col = mysql_query("SHOW COLUMNS FROM reservation LIKE 'rental_amount'", $link);
 $gw_res_has_amount = $gw_res_amount_col && mysql_num_rows($gw_res_amount_col) > 0;
@@ -34,7 +34,7 @@ if ($last_resv_no_row = mysql_fetch_array($last_resv_no_res)) {
     $last_resv_no = $last_resv_no_row['reservation_no'];
 }
 
-$year = date('Y');
+$year = gw_date('Y');
 $max_id = "000001";
 $max_st = "RES/";
 $max_st = $max_st . $year . '-';
@@ -43,10 +43,10 @@ $reservation_no = $max_st . $max_id;
 if ($last_resv_no) {
     $max = $last_resv_no;
     if (($max)) {
-        $max_no = substr($max, 9); 
-        $max_y = substr($max, 4, 4);  
+        $max_no = gw_substr($max, 9); 
+        $max_y = gw_substr($max, 4, 4);  
 
-        if ($max_y == $year) {
+        if (gw_eq($max_y , $year)) {
             $increment = (int) $max_no + 1;
             $reservation_no = $max_st . sprintf("%06d", $increment);
         }
@@ -68,7 +68,7 @@ if (isset($_GET['reserve_no']) && isset($_GET['lead_id'])) {
     $sql = "SELECT * FROM reservation WHERE reserve_id = " . mysql_real_escape_string($reserve_no) . " AND lead_id = " . mysql_real_escape_string($lead_id);
     $result = mysql_query($sql, $link);
     if ($row = mysql_fetch_assoc($result)) {
-        if (strtolower((string)$row['status']) !== 'active' || $row['history_to_date'] < date('Y-m-d')) {
+        if (strtolower((string)$row['status']) !== 'active' || gw_rel($row['history_to_date'] , '<',  gw_date('Y-m-d'))) {
             redirectTo(WEB_URL . "booking/reservation_list.php?m=locked");
             die();
         }
@@ -113,14 +113,14 @@ if (isset($_POST['submitreservation'])) {
       if(!preg_match('/ENGINE=InnoDB\b/i',$engine[1]))throw new RuntimeException('Transactional table upgrade required: reservation');
       if(empty($_POST['reserve_no']) && !empty($_POST['reservation_no'])) {
         $database=mysql_fetch_row(gateway_reservation_query('SELECT DATABASE()',$link));
-        $gatewayReservationLock='gateway-reserve-'.substr(hash('sha256',$database[0].'|'.$_POST['reservation_no']),0,40);
+        $gatewayReservationLock='gateway-reserve-'.gw_substr(hash('sha256',$database[0].'|'.$_POST['reservation_no']),0,40);
         $held=mysql_fetch_row(gateway_reservation_query("SELECT GET_LOCK('".mysql_real_escape_string($gatewayReservationLock,$link)."',5)",$link));
         if((int)$held[0]!==1)throw new RuntimeException('Reservation number lock unavailable');
       }
       gateway_reservation_query('START TRANSACTION',$link);$gatewayReservationTransaction=true;
     $editing_reservation_id = isset($_POST['reserve_no']) ? (int)$_POST['reserve_no'] : 0;
     $stored_reservation = array();
-    if ($editing_reservation_id > 0) {
+    if (gw_num($editing_reservation_id) > 0) {
         $stored_result = gateway_reservation_query(
             "SELECT * FROM reservation WHERE reserve_id=" . $editing_reservation_id . " AND lead_id=" . (int)$_POST['lead_id'] . " LIMIT 1 FOR UPDATE",
             $link
@@ -128,9 +128,9 @@ if (isset($_POST['submitreservation'])) {
         $stored_reservation = $stored_result ? mysql_fetch_assoc($stored_result) : array();
     }
 
-    if($editing_reservation_id>0) {
+    if(gw_num($editing_reservation_id)>0) {
       $converted=gateway_reservation_query('SELECT call_checklist_id FROM tbl_call_checklist WHERE reservation_id='.$editing_reservation_id.' LIMIT 1 FOR UPDATE',$link);
-      if(!$stored_reservation || strtolower((string)$stored_reservation['status'])!=='active' || $stored_reservation['history_to_date']<date('Y-m-d') || mysql_num_rows($converted))throw new InvalidArgumentException('Completed, expired or cancelled reservations cannot be edited.');
+      if(!$stored_reservation || strtolower((string)$stored_reservation['status'])!=='active' || gw_rel($stored_reservation['history_to_date'], '<', gw_date('Y-m-d')) || mysql_num_rows($converted))throw new InvalidArgumentException('Completed, expired or cancelled reservations cannot be edited.');
     }
 
     // An edit form can omit location values when the logged-in user no longer
@@ -144,18 +144,18 @@ if (isset($_POST['submitreservation'])) {
 
     $from_date = isset($_POST['historydate']) ? $_POST['historydate'] : '';
     $to_date = isset($_POST['history_to_date']) ? $_POST['history_to_date'] : '';
-    $from_timestamp = strtotime($from_date);
-    $to_timestamp = strtotime($to_date);
-    if (!$from_timestamp || !$to_timestamp || $from_timestamp > $to_timestamp) {
+    $from_timestamp = gw_strtotime($from_date);
+    $to_timestamp = gw_strtotime($to_date);
+    if (!$from_timestamp || !$to_timestamp || gw_rel($from_timestamp , '>',  $to_timestamp)) {
         $error_message = 'From Date must be earlier than or the same as To Date.';
     }
-    if (trim(isset($_POST['txtchecklisthistory_company']) ? $_POST['txtchecklisthistory_company'] : '') === '') {
+    if (gw_trim(isset($_POST['txtchecklisthistory_company']) ? $_POST['txtchecklisthistory_company'] : '') === '') {
         $error_message = 'Company is required.';
     }
 
     $unit = empty($_POST['unit']) ? "NULL" : "'" . mysql_real_escape_string($_POST['unit']) . "'";
-    $reserve_type_input = strtolower(trim(isset($_POST['reserveType']) ? $_POST['reserveType'] : ''));
-    if(!in_array($reserve_type_input,array('sale','deal','rental','rent'),true)) throw new InvalidArgumentException('Choose a valid reservation type.');
+    $reserve_type_input = strtolower(gw_trim(isset($_POST['reserveType']) ? $_POST['reserveType'] : ''));
+    if(!gw_in_array($reserve_type_input,array('sale','deal','rental','rent'),true)) throw new InvalidArgumentException('Choose a valid reservation type.');
     if ($reserve_type_input === 'sale' || $reserve_type_input === 'deal') {
         $reserve_type_value = $reservation_sale_value;
     } else {
@@ -163,11 +163,11 @@ if (isset($_POST['submitreservation'])) {
     }
     $reserve_type_value_escaped = mysql_real_escape_string($reserve_type_value);
     $reservation_history_type=$reserve_type_value===$reservation_sale_value ? 'deal' : 'rental';
-    $rental_amount = isset($_POST['rental_amount']) ? trim((string)$_POST['rental_amount']) : '';
+    $rental_amount = isset($_POST['rental_amount']) ? gw_trim((string)$_POST['rental_amount']) : '';
     $rental_amount_sql = 'NULL';
     if ($rental_amount !== '') {
         $rental_amount = str_replace(',', '', $rental_amount);
-        if (!is_numeric($rental_amount) || (float)$rental_amount < 0) throw new InvalidArgumentException('Rental Amount must be a valid amount.');
+        if (!gw_is_numeric($rental_amount) || (float)$rental_amount < 0) throw new InvalidArgumentException('Rental Amount must be a valid amount.');
         $rental_amount_sql = "'" . sprintf('%.2f', (float)$rental_amount) . "'";
     }
     $rental_amount_set = $gw_res_has_amount ? "rental_amount = " . $rental_amount_sql . ",\n" : '';
@@ -223,7 +223,7 @@ if (isset($_POST['submitreservation'])) {
                 $error_message = 'Unable to update reservation: ' . mysql_error($link);
             }
         } else {
-            $current_datetime = date('Y-m-d H:i:s');
+            $current_datetime = gw_date('Y-m-d H:i:s');
             switch ($reserve_type_input) {
                 case 'hotel':
                     $reservation_no .= 'H';
@@ -319,7 +319,7 @@ if (isset($_POST['submitreservation'])) {
                 $error_message = 'Unable to create reservation: '.mysql_error($link);
             } else {
 
-                echo "Error: The following fields are missing or empty: " . implode(', ', $missing_fields) . ".";
+                echo "Error: The following fields are missing or empty: " . gw_implode(', ', $missing_fields) . ".";
             }
         }
     }
@@ -371,7 +371,7 @@ if (isset($_POST['submitreservation'])) {
           <span style="color: red;">
             <?php echo $msg; ?>
           </span>
-          <?php if (!empty($error_message)) { ?><div class="alert alert-danger"><?php echo htmlspecialchars($error_message); ?></div><?php } ?>
+          <?php if (!empty($error_message)) { ?><div class="alert alert-danger"><?php echo gw_htmlspecialchars($error_message); ?></div><?php } ?>
           <span style="color: red;" id="reservation_error"></span>
           <div id="errobookingmessage">
           </div>
@@ -499,7 +499,7 @@ $today = new DateTime();
 
 $status = 'Available';
 
-if ($today >= $fromDate && $today <= $toDate) {
+if (gw_rel($today , '>=',  $fromDate) && gw_rel($today , '<=',  $toDate)) {
     $status = 'Tenanted';
 }
 
@@ -511,7 +511,7 @@ if ($today >= $fromDate && $today <= $toDate) {
                               </div>
                               <div class="form-group" id="rentalAmountGroup">
                                 <label for="rental_amount">Rental Amount :</label>
-                                  <input class="form-control" type="number" step="0.01" min="0" id="rental_amount" name="rental_amount" placeholder="0.00" value="<?php echo htmlspecialchars((string)$rental_amount, ENT_QUOTES, 'UTF-8'); ?>">
+                                  <input class="form-control" type="number" step="0.01" min="0" id="rental_amount" name="rental_amount" placeholder="0.00" value="<?php echo gw_htmlspecialchars((string)$rental_amount, ENT_QUOTES, 'UTF-8'); ?>">
                               </div>
 
                               <div class="form-group">
@@ -593,7 +593,7 @@ $(document).ready(function()
   $(function() {
     if($('.historytime').length && $.fn.timepicker) { $('.historytime').timepicker(); }
   });
-  $('#historydate5').val('<?= date('Y-m-d') ?>');
+  $('#historydate5').val('<?= gw_date('Y-m-d') ?>');
 
 
  

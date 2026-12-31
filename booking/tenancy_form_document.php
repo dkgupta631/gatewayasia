@@ -1,14 +1,14 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Tenancy Form (租赁意向书) document: the exact template text with the biller's values.
  * Every value is a <span class="tf-v" data-f="key" data-fmt="..."> so the fill-in page can
  * update the live preview in the browser (dist/js/gw-tenancy-form.js uses the same formats).
  * Empty values show the template placeholder (XXXX) highlighted. */
 
-function tf_e($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+function tf_e($v) { return gw_htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 
 // PDF file name: <FormName>_<Tenant Name>, e.g. TenancyForm_testing-2 Sreynit (only characters Windows forbids are removed)
 function tf_pdf_name($prefix, $tenant, $fallback) {
-    $tenant = trim(preg_replace('/\s+/u', ' ', str_replace(array('\\', '/', ':', '*', '?', '"', '<', '>', '|'), '', (string)$tenant)));
+    $tenant = gw_trim(preg_replace('/\s+/u', ' ', str_replace(array('\\', '/', ':', '*', '?', '"', '<', '>', '|'), '', (string)$tenant)));
     $tenant = rtrim($tenant, '. ');
     return $prefix . '_' . ($tenant !== '' ? $tenant : $fallback);
 }
@@ -22,7 +22,7 @@ function tf_date_parts($iso) {
 function tf_km_html($text, $data) {
     return preg_replace_callback('/\{([a-z0-9_]+)(?:\|([a-z]+))?(?:\|([^}]*))?\}/u', function ($m) use ($data) {
         return tf_v($data, $m[1], isset($m[2]) && $m[2] !== '' ? $m[2] : 'text',
-            isset($m[3]) && $m[3] !== '' ? html_entity_decode($m[3], ENT_QUOTES, 'UTF-8') : 'XXXX');
+            isset($m[3]) && $m[3] !== '' ? gw_html_entity_decode($m[3], ENT_QUOTES, 'UTF-8') : 'XXXX');
     }, tf_e($text));
 }
 
@@ -31,7 +31,7 @@ function tf_km_digits($s) {
 }
 
 function tf_format($value, $fmt) {
-    $value = trim((string)$value);
+    $value = gw_trim((string)$value);
     if ($value === '') return '';
     switch ($fmt) {
         case 'cn':   // 2026年7月1日
@@ -49,8 +49,8 @@ function tf_format($value, $fmt) {
             $p = tf_date_parts($value);
             if (!$p) return tf_e($value);
             $mn = array(1 => 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December');
-            $d = $p[2]; $v = $d % 100;
-            $suf = ($v >= 11 && $v <= 13) ? 'th' : (($d % 10 == 1) ? 'st' : (($d % 10 == 2) ? 'nd' : (($d % 10 == 3) ? 'rd' : 'th')));
+            $d = $p[2]; $v = gw_num($d) % 100;
+            $suf = (gw_num($v) >= 11 && gw_num($v) <= 13) ? 'th' : ((gw_num($d) % 10 == 1) ? 'st' : ((gw_num($d) % 10 == 2) ? 'nd' : ((gw_num($d) % 10 == 3) ? 'rd' : 'th')));
             return $fmt === 'ord' ? $d . $suf . ' ' . $mn[$p[1]] . ' ' . $p[0] : '<u>' . $d . $suf . '</u> day of ' . $mn[$p[1]] . ' ' . $p[0];
         case 'cnsp':  // 2026 年 7 月 15 日
             $p = tf_date_parts($value);
@@ -66,9 +66,9 @@ function tf_format($value, $fmt) {
             $s = strtolower($value);
             return $s === 'male' ? 'ប្រុស' : ($s === 'female' ? 'ស្រី' : tf_e($value));
         case 'money':
-            if (!is_numeric($value)) return tf_e($value);
+            if (!gw_is_numeric($value)) return tf_e($value);
             $n = (float)$value;
-            return number_format($n, (floor($n) == $n) ? 0 : 2);
+            return gw_number_format($n, (gw_floor($n) == gw_num($n)) ? 0 : 2);
         case 'multiline':
             return nl2br(tf_e($value));
         default:
@@ -195,7 +195,7 @@ function tf_render_document($data, $final = false) {
         <tr><?php echo tf_label('用途', 'Intended Use'); ?><td>
             <p><span class="tf-chk" data-use="Office"><?php echo $other ? '☐' : '☑'; ?></span> <b>办公（Office）</b></p>
             <p><span class="tf-chk" data-use="Other"><?php echo $other ? '☑' : '☐'; ?></span> <b>其他（Other：<span class="tf-other"><?php
-                echo $other && trim($data['other_use']) !== '' ? tf_e($data['other_use']) : '______________________________'; ?></span>）（需符合建筑监管要求）</b></p></td></tr>
+                echo $other && gw_trim($data['other_use']) !== '' ? tf_e($data['other_use']) : '______________________________'; ?></span>）（需符合建筑监管要求）</b></p></td></tr>
       </tbody>
     </table>
     <div class="tf-foot">Page 1 of <?php echo $total_pages; ?></div>
@@ -212,7 +212,7 @@ function tf_render_document($data, $final = false) {
             <p><?php echo $v('lease_term_months', 'text', '36'); ?> months, From <?php echo $v('lease_start_date', 'en'); ?> to <?php echo $v('lease_end_date', 'en'); ?></p></td></tr>
         <tr><?php echo tf_label('免租装修期', 'Free Fitting-out Period'); ?><td>
             <p><b><?php echo $v('fitting_out_months', 'text', '1'); ?>个月，自<?php echo $v('fitting_out_start_date', 'cn'); ?> 起 至<?php echo $v('fitting_out_end_date', 'cn'); ?>止</b></p>
-            <p><?php echo $v('fitting_out_months', 'text', '1'); ?> <span class="tf-month-word"><?php echo $months > 1 ? 'months' : 'month'; ?></span>, From <?php echo $v('fitting_out_start_date', 'en'); ?> to <?php echo $v('fitting_out_end_date', 'en'); ?></p></td></tr>
+            <p><?php echo $v('fitting_out_months', 'text', '1'); ?> <span class="tf-month-word"><?php echo gw_num($months) > 1 ? 'months' : 'month'; ?></span>, From <?php echo $v('fitting_out_start_date', 'en'); ?> to <?php echo $v('fitting_out_end_date', 'en'); ?></p></td></tr>
         <tr><?php echo tf_label('租金标准', 'Rental Standard'); ?><td>
             <p><b>每月<?php echo $v('rent_amount', 'money'); ?>美元</b>（USD<?php echo $v('rent_amount', 'money'); ?>/month）<span class="tf-blue">（$<?php echo $v('rent_per_sqm', 'money', 'XX'); ?>/sqm）</span></p></td></tr>
         <tr><td class="tf-item"><div class="tf-cn">租金支付方式<span style="font-weight:400">Rental Payment Method</span></div></td><td>

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
     header("Location: " . WEB_URL . "logout.php");
@@ -9,7 +9,7 @@ $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
 
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
     $sqlx= "DELETE FROM `advertisements` WHERE ad_id = ".$_GET['id'];
     mysql_query($sqlx,$link); 
     $delinfo = 'block';
@@ -36,10 +36,10 @@ if (isset($_GET['developer_id']) && $_GET['developer_id'] != '') {
 }
 
 $developer_options = '';
-if ($login_type == 5) {
+if (gw_num($login_type) == 5) {
     $result = mysql_query("SELECT aid, name, email FROM tbl_add_admin", $link);
     while($row = mysql_fetch_assoc($result)){
-        $selected = ($developer_filter == $row['aid']) ? 'selected' : '';
+        $selected = (gw_eq($developer_filter , $row['aid'])) ? 'selected' : '';
         $developer_options .= '<option value="'.$row['aid'].'" '.$selected.'>'.$row['name'].' ('.$row['email'].')</option>';
     }
 }
@@ -77,7 +77,7 @@ if ($login_type == 5) {
       </div>
       <!-- /.box-header -->
       <div class="box-body">
-        <?php if ($login_type == 5): ?>
+        <?php if (gw_num($login_type) == 5): ?>
         <form method="GET" action="">
           <div class="form-group">
             <label for="developer_id">Filter by Developer:</label>
@@ -110,7 +110,7 @@ if ($login_type == 5) {
               <td><?php echo $row['start_date']; ?></td>
               <td><?php echo $row['end_date']; ?></td>
             
-              <td><?php echo $row['status'] == 1 ? 'Active' : 'Expired'; ?></td>
+              <td><?php echo gw_num($row['status']) == 1 ? 'Active' : 'Expired'; ?></td>
               <td>
                 <a class="btn btn-success" data-toggle="tooltip" href="javascript:;" onclick="$('#ad_view_<?php echo $row['ad_id']; ?>').modal('show');" data-original-title="View"><i class="fa fa-eye"></i></a> 
                 <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>advertisement/create.php?id=<?php echo $row['ad_id']; ?>" data-original-title="Edit"><i class="fa fa-pencil"></i></a> 
@@ -151,7 +151,7 @@ if ($login_type == 5) {
                                 </tr>
                                 <tr>
                                   <td><b>Status: </b></td>
-                                  <td><?php echo $row['status'] == 1 ? 'Active' : 'Expired'; ?></td>
+                                  <td><?php echo gw_num($row['status']) == 1 ? 'Active' : 'Expired'; ?></td>
                                 </tr>
                                 <tr>
                   <td><b>Image: </b></td>

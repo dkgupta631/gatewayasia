@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_employee_salary_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -22,7 +22,7 @@ if(!isset($_SESSION['objLogin'])){
 
 if(isset($_POST['ddlEmpName'])){
 		if($_POST['hdnSpid'] == '0'){
-		$year = date('Y');
+		$year = gw_date('Y');
 	$sql="INSERT INTO `tbl_add_employee_salary_setup`(`emp_name`,`designation`,`month_id`,`xyear`,`amount`,`issue_date`,`branch_id`) VALUES ('$_POST[ddlEmpName]','$_POST[hdnDesg]','$_POST[ddlEmpMonth]',$year,'$_POST[txtEmpAmount]','$_POST[txtEmpIssueDate]','" . $_SESSION['objLogin']['branch_id'] . "')";	
 			mysql_query($sql, $link);
 			mysql_close($link);
@@ -87,7 +87,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
               <?php 
 				  	$result_emp = mysql_query("SELECT * FROM tbl_add_employee order by eid ASC",$link);
 					while($row_emp = mysql_fetch_array($result_emp)){?>
-              <option <?php if($emp_name == $row_emp['eid']){echo 'selected';}?> value="<?php echo $row_emp['eid'];?>"><?php echo $row_emp['e_name'];?></option>
+              <option <?php if(gw_eq($emp_name , $row_emp['eid'])){echo 'selected';}?> value="<?php echo $row_emp['eid'];?>"><?php echo $row_emp['e_name'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -103,7 +103,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
               <?php 
 			  $result_month = mysql_query("SELECT * FROM tbl_add_month_setup order by m_id ASC",$link);
 					while($row_month = mysql_fetch_array($result_month)){?>
-              <option <?php if($month_id == $row_month['m_id']){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
+              <option <?php if(gw_eq($month_id , $row_month['m_id'])){echo 'selected';}?> value="<?php echo $row_month['m_id'];?>"><?php echo $row_month['month_name'];?></option>
               <?php } ?>
             </select>
           </div>
@@ -132,7 +132,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
 		$sqlx= "DELETE FROM `tbl_add_employee_salary_setup` WHERE emp_id = ".$_GET['delid'];
 		mysql_query($sqlx,$link); 
 		$delinfo = 'block';

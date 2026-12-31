@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 include('../header.php');
 include_once get_lang_path('lang_member_type_setup.php');
 
@@ -12,7 +12,7 @@ $station_logo = WEB_URL . 'img/no_image.jpg';
 $img_track = '';
 
 if (isset($_POST['role'])) {
-    if (sizeof($_POST['complex_id']) != 0) {
+    if (gw_count($_POST['complex_id']) != 0) {
         foreach ($_POST['complex_id'] as $key => $value) {
             $sql = "INSERT INTO `user_property_privileges` (`role`, `user_id`, `complex_id`) VALUES ('$_POST[role]', '$_POST[user_id]', '$value')";
             mysql_query($sql, $link);
@@ -104,7 +104,7 @@ if (isset($_POST['role'])) {
 
                                             <td><?php echo $row_complx['b_address']; ?></td>
                                         </tr>
-                                        <?php $i = $i + 1;
+                                        <?php $i = gw_num($i) + 1;
                                     }
                                 } ?>
                                 </tbody>

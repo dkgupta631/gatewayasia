@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
   header("Location: " . WEB_URL . "logout.php");
@@ -10,7 +10,7 @@ include(ROOT_PATH.'language/'.$lang_code_global.'/lang_employee_list.php');
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
-if(isset($_GET['id']) && $_GET['id'] != '' && $_GET['id'] > 0){
+if(isset($_GET['id']) && $_GET['id'] != '' && gw_num($_GET['id']) > 0){
   $sqlx= "DELETE FROM `tbl_call_plan` WHERE call_plan_id = ".$_GET['id'];
   mysql_query($sqlx,$link); 
   $delinfo = 'block';
@@ -89,15 +89,15 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
 
         }
       }
-          $callplanidswithcomma=implode(',', $dealplanids); 
-          $stageidswithcomma = implode(',', $dealstageids);
-          if(count($dealplanids)>0){
+          $callplanidswithcomma=gw_implode(',', $dealplanids); 
+          $stageidswithcomma = gw_implode(',', $dealstageids);
+          if(gw_count($dealplanids)>0){
             $leadhistoryquery=" UNION SELECT tbl_call_plan.*,tbl_call_plan_type.* FROM tbl_call_plan LEFT JOIN tbl_call_plan_type ON tbl_call_plan_type.type_id=tbl_call_plan.call_plan_type WHERE tbl_call_plan.call_plan_checklist_id IN (".$callplanidswithcomma.") AND tbl_call_plan.call_plan_flag_choose='lead_history'";
           }else{
             $leadhistoryquery='';
           }
 
-          if(count($dealstageids)>0){
+          if(gw_count($dealstageids)>0){
             $leadstagehistoryquery=" UNION SELECT tbl_call_plan.*,tbl_call_plan_type.* FROM tbl_call_plan LEFT JOIN tbl_call_plan_type ON tbl_call_plan_type.type_id=tbl_call_plan.call_plan_type WHERE tbl_call_plan.call_plan_checklist_id IN (".$stageidswithcomma.") AND tbl_call_plan.call_plan_flag_choose='stage'";
           }else{
               $leadstagehistoryquery='';
@@ -159,7 +159,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 <option value="">
                   Select Lead Plan
                 </option>
-                <?php for($i=0;$i<count($dealplannames);$i++){ ?>
+                <?php for($i=0;gw_num($i)<gw_count($dealplannames);$i++){ ?>
                 <option value="<?php echo 'leadplan'.$dealplanids[$i] ?>">
                  <?php echo $dealplannames[$i]; ?>
                 </option>
@@ -173,7 +173,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 <option value="">
                   Select Stage
                 </option>
-                <?php for($i=0;$i<count($stagenames);$i++){ ?>
+                <?php for($i=0;gw_num($i)<gw_count($stagenames);$i++){ ?>
                 <option value="<?php echo 'stage'.$dealstageids[$i] ?>">
                  <?php echo $stagenames[$i]; ?>
                 </option>
@@ -227,7 +227,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                                                    $leadtype = mysql_query("SELECT tbl_call_plan_type.* FROM tbl_call_plan_type ORDER BY tbl_call_plan_type.type_id DESC"); 
 
                                                                           while($lead = mysql_fetch_array($leadtype)){ ?>
-                                                      <option value="<?php echo $lead['type_id']; ?>" <?php if($lead['type_id']==$row['call_plan_type']){echo "selected=selected";} ?>>
+                                                      <option value="<?php echo $lead['type_id']; ?>" <?php if(gw_eq($lead['type_id'],$row['call_plan_type'])){echo "selected=selected";} ?>>
                                                                               <?php echo $lead['type_name']; ?>
                                                                             </option>
                                                                           <?php } ?>

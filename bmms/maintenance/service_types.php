@@ -1,8 +1,8 @@
-<?php 
+<?php require_once __DIR__ . '/../../php_compat.php'; 
 include('../header.php');
-include(ROOT_PATH.'language/'.$lang_code_global.'/lang_member_type_setup.php');
+include(gw_const('ROOT_PATH').'language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
-  header("Location: " . WEB_URL . "logout.php");
+  header("Location: " . gw_const('WEB_URL') . "logout.php");
   die();
 }
  $session = $_SESSION['objLogin'];
@@ -23,26 +23,26 @@ if(!isset($_SESSION['objLogin'])){
   $service_type ='';
   $is_active =1;
   $button_text = $_data['save_button_text'];
-  $form_url = WEB_URL . "setting/service_types.php";
+  $form_url = gw_const('WEB_URL') . "setting/service_types.php";
 
   $hval = 0;
   
-  $station_logo = WEB_URL . 'img/no_image.jpg';
+  $station_logo = gw_const('WEB_URL') . 'img/no_image.jpg';
   $img_track = '';
 
 if(isset($_POST['service_type'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Service Types'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
-            redirectTo(WEB_URL . "dashboard.php?ad=acd");
+            redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
           }
         } else {
-            redirectTo(WEB_URL . "dashboard.php?ad=acd");
+            redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
         }
       }
       
@@ -51,26 +51,26 @@ if(isset($_POST['service_type'])){
       //die();
       mysql_query($sql, $link);
       mysql_close($link);
-        redirectTo(WEB_URL . 'setting/service_types.php?m=add');
+        redirectTo(gw_const('WEB_URL') . 'setting/service_types.php?m=add');
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Service Types'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
-              redirectTo(WEB_URL . "dashboard.php?ad=acd");
+              redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
           }
         } else {
-            redirectTo(WEB_URL . "dashboard.php?ad=acd");
+            redirectTo(gw_const('WEB_URL') . "dashboard.php?ad=acd");
         }
       }
 
       $sql_update="UPDATE `service_types` set service_type = '$_POST[service_type]' where serv_type_id= '" . (int)$_POST['hdnSpid'] . "'";  
       mysql_query($sql_update, $link);
       mysql_close($link);
-        redirectTo(WEB_URL . 'setting/service_types.php?m=up');
+        redirectTo(gw_const('WEB_URL') . 'setting/service_types.php?m=up');
       /*echo "<script>alert('Update Successfully');</script>";*/
     }
 
@@ -83,7 +83,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
       $service_type = $row['service_type'];
       $is_active = $row['is_active'];
       $button_text = "Update";
-      $form_url = WEB_URL . "setting/service_types.php?id=".$_GET['spid'];
+      $form_url = gw_const('WEB_URL') . "setting/service_types.php?id=".$_GET['spid'];
       $hval = $row['serv_type_id'];
     }
       
@@ -95,11 +95,11 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 <section class="content-header">
   <h1>Service Types</h1>
   <ol class="breadcrumb">
-    <li><a href="<?php echo WEB_URL?>dashboard.php"><i class="fa fa-dashboard"></i> <?php echo $_data['home_breadcam'];?></a></li>
-    <li class="active"><a href="<?php echo WEB_URL?>setting/setting.php"><?php echo $_data['setting'];?></a></li>
+    <li><a href="<?php echo gw_const('WEB_URL')?>dashboard.php"><i class="fa fa-dashboard"></i> <?php echo $_data['home_breadcam'];?></a></li>
+    <li class="active"><a href="<?php echo gw_const('WEB_URL')?>setting/setting.php"><?php echo $_data['setting'];?></a></li>
     <li class="active">Service Types</li>
   </ol>
-  <div class="topbackplusadd"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="<?php echo WEB_URL; ?>setting/setting.php" data-original-title="<?php echo $_data['back_text'];?>"><i class="fa fa-reply"></i></a> </div>
+  <div class="topbackplusadd"> <a class="btn btn-primary" title="" data-toggle="tooltip" href="<?php echo gw_const('WEB_URL'); ?>setting/setting.php" data-original-title="<?php echo $_data['back_text'];?>"><i class="fa fa-reply"></i></a> </div>
 </section>
 <!-- Main content -->
 <section class="content">
@@ -120,7 +120,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
           <div class="form-group fars pull-right">
             <input type="submit" name="submit" class="table-form-save-btn ouis ppp" value="<?php echo $button_text; ?>"/>
               &nbsp;
-            <input type="reset" onClick="javascript:window.location.href='<?php echo WEB_URL; ?>setting/service_types.php';" name="btnReset" id="btnReset" value="<?php echo $_data['reset'];?>" class="table-form-reset-btn ouis ppp ggis"/>
+            <input type="reset" onClick="javascript:window.location.href='<?php echo gw_const('WEB_URL'); ?>setting/service_types.php';" name="btnReset" id="btnReset" value="<?php echo $_data['reset'];?>" class="table-form-reset-btn ouis ppp ggis"/>
           </div>
         </div>
         <input type="hidden" name="hdnSpid" value="<?php echo $hval; ?>"/>
@@ -131,18 +131,18 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Service Types'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
-          header("Location: " . WEB_URL . "dashboard.php?ad=acd");
+          header("Location: " . gw_const('WEB_URL') . "dashboard.php?ad=acd");
         }
       } else {
-        header("Location: " . WEB_URL . "dashboard.php?ad=acd");
+        header("Location: " . gw_const('WEB_URL') . "dashboard.php?ad=acd");
       }
     }
 
@@ -190,7 +190,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
         $role_query = mysql_query("SELECT * FROM staff LEFT JOIN roles ON staff.role_id = roles.role_id where staff_id='$user_id' ",$link);
         $role_qu = mysql_fetch_array($role_query);
         
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
         $result = mysql_query("SELECT * FROM service_types where user_id='$user_id' order by serv_type_id ASC ",$link);
         }else{
         $result = mysql_query("SELECT * FROM service_types order by serv_type_id ASC ",$link);
@@ -199,7 +199,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <tr>
                     <td><?php echo $row['service_type']; ?></td>
                     <td> 
-                      <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>setting/service_types.php?spid=<?php echo $row['serv_type_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> 
+                      <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo gw_const('WEB_URL');?>setting/service_types.php?spid=<?php echo $row['serv_type_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> 
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteserviceType(<?php echo $row['serv_type_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>
                     </td>
                   </tr>
@@ -223,7 +223,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
   function deleteserviceType(Id){
     var iAnswer = confirm("Are you sure you want to delete?");
   if(iAnswer){
-    window.location = '<?php echo WEB_URL;?>setting/service_types.php?delid=' + Id;
+    window.location = '<?php echo gw_const('WEB_URL');?>setting/service_types.php?delid=' + Id;
   }
   }
   </script>

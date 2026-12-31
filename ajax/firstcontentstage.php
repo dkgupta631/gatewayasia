@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 $stagevalue = $_POST['stagevalue'];
 $historyplanid = $_POST['planhisid'];

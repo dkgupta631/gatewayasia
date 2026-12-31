@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -20,7 +20,7 @@ if(isset($_POST['submit_status'])){
    
 
   $upresult = mysql_query("UPDATE tbl_booking SET status ='".$_POST['status']."' WHERE booking_id='".$ridd."'"); 
- if($upresult == 1){
+ if(gw_num($upresult) == 1){
 
 
       if($_POST['blocktype']=='complex'){

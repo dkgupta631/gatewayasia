@@ -1,4 +1,4 @@
-<?php ob_start(); ?><style>
+<?php require_once __DIR__ . '/php_compat.php'; ob_start(); ?><style>
     .gj_sys_set_link_but {
         padding: 6px 12px !important;
         position: relative;
@@ -49,10 +49,10 @@ $_g_cmplx_qry="1=1";
 function get_complex_query($replace=""){
     $cmplx_qry="1=1";
     if(!empty($_SESSION['login_type']) && (int)$_SESSION['login_type'] == 1 && !empty($_SESSION['building_ids'])){
-        $building_ids = array_map('intval', (array)$_SESSION['building_ids']);
-        $building_ids = array_filter($building_ids);
+        $building_ids = gw_array_map('intval', (array)$_SESSION['building_ids']);
+        $building_ids = gw_array_filter($building_ids);
         $cmplx_qry = !empty($building_ids)
-            ? "tbl_add_building_info.bldid IN (" . implode(',', array_unique($building_ids)) . ")"
+            ? "tbl_add_building_info.bldid IN (" . gw_implode(',', gw_array_unique($building_ids)) . ")"
             : "tbl_add_building_info.bldid=0";
     } elseif(!empty($_SESSION['login_type']) && (int)$_SESSION['login_type'] > 5){
         if(!empty($_SESSION['building_id'])){
@@ -106,7 +106,7 @@ if (!function_exists('extract_property_codes_from_session')) {
                     continue;
                 }
 
-                $developer_property_code = trim($developer_property_code);
+                $developer_property_code = gw_trim($developer_property_code);
                 if ($developer_property_code === '') {
                     continue;
                 }
@@ -120,7 +120,7 @@ if (!function_exists('extract_property_codes_from_session')) {
         }
 
         if (!empty($_SESSION['developerProperty_code']) && is_string($_SESSION['developerProperty_code'])) {
-            $developer_property_code = trim($_SESSION['developerProperty_code']);
+            $developer_property_code = gw_trim($_SESSION['developerProperty_code']);
             if ($developer_property_code !== '' && preg_match_all('/PMS_DEV[0-9]+_[0-9]+/', $developer_property_code, $match_codes)) {
                 foreach ($match_codes[0] as $matched_code) {
                     $codes[] = $matched_code;
@@ -128,7 +128,7 @@ if (!function_exists('extract_property_codes_from_session')) {
             }
         }
 
-        return array_values(array_unique($codes));
+        return gw_array_values(gw_array_unique($codes));
     }
 }
 
@@ -141,13 +141,13 @@ if (!function_exists('extract_building_ids_from_property_codes')) {
         }
 
         foreach ((array)$property_codes as $property_code) {
-            $property_code = trim((string)$property_code);
+            $property_code = gw_trim((string)$property_code);
             if (preg_match('/^PMS_DEV[0-9]+_([0-9]+)$/', $property_code, $property_match)) {
                 $building_ids[] = (int)$property_match[1];
             }
         }
 
-        return array_values(array_unique(array_filter($building_ids)));
+        return gw_array_values(gw_array_unique(gw_array_filter($building_ids)));
     }
 }
 
@@ -188,7 +188,7 @@ if ((int)$_SESSION['login_type'] == 1) {
         if (empty($developer_property['property_code'])) {
             continue;
         }
-        $developer_property_code = trim((string)$developer_property['property_code']);
+        $developer_property_code = gw_trim((string)$developer_property['property_code']);
         if ($developer_property_code === '') {
             continue;
         }
@@ -199,19 +199,19 @@ if ((int)$_SESSION['login_type'] == 1) {
             }
         }
     }
-    $developer_property_codes = array_values(array_unique($developer_property_codes));
+    $developer_property_codes = gw_array_values(gw_array_unique($developer_property_codes));
     $building_ids = extract_building_ids_from_property_codes($developer_property_codes);
     $_SESSION['developer_property_codes'] = $developer_property_codes;
     $_SESSION['building_ids'] = $building_ids;
     $_g_cmplx_qry = !empty($building_ids)
-        ? "tbl_add_building_info.bldid IN (" . implode(',', $building_ids) . ")"
+        ? "tbl_add_building_info.bldid IN (" . gw_implode(',', $building_ids) . ")"
         : "tbl_add_building_info.bldid=0";
 } else {
     $getcomplex = mysql_query("SELECT tbl_add_building_info.bldid FROM tbl_add_building_info LEFT JOIN tbl_add_admin ON tbl_add_admin.aid = tbl_add_building_info.ownername WHERE tbl_add_building_info.bldid IS NOT NULL AND FIND_IN_SET('" . (int)$loogedid . "', tbl_add_admin.assign_complex) > 0", $link);
     while ($row = mysql_fetch_assoc($getcomplex)) {
         $building_ids[] = (int)$row['bldid'];
     }
-    $_SESSION['building_ids'] = array_values(array_unique(array_filter($building_ids)));
+    $_SESSION['building_ids'] = gw_array_values(gw_array_unique(gw_array_filter($building_ids)));
 }
 
 /* Keep the Unit badge within the same complex scope as the Unit list. */
@@ -233,9 +233,9 @@ if ($gateway_sidebar_unit_count_result && ($gateway_sidebar_unit_count_row = mys
 if (!isset($_SESSION['objLogin'])) {
     // Not signed in (or the session expired): always land on the login page, never a blank page.
     $gateway_login_url = WEB_URL . 'logout.php';
-    while (ob_get_level() > 0) { ob_end_clean(); }
+    while (gw_num(ob_get_level()) > 0) { ob_end_clean(); }
     if (!headers_sent()) { header('Location: ' . $gateway_login_url, true, 302); }
-    echo '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=' . htmlspecialchars($gateway_login_url, ENT_QUOTES) . '"><script>location.replace(' . json_encode($gateway_login_url) . ');</script>';
+    echo '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=' . gw_htmlspecialchars($gateway_login_url, ENT_QUOTES) . '"><script>location.replace(' . json_encode($gateway_login_url) . ');</script>';
     exit;
 }
 $query_ams_settings = mysql_query("SELECT * FROM tbl_settings", $link);
@@ -537,13 +537,13 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
             $minprice = 0;
             $i = 1;
             foreach ($pricenewarray as $au) {
-                if ($i == 1) {
+                if (gw_num($i) == 1) {
                     $minprice = $au;
                 }
-                if ($au < $minprice) {
+                if (gw_rel($au , '<',  $minprice)) {
                     $minprice = $au;
                 }
-                if ($au > $maxprice) {
+                if (gw_rel($au , '>',  $maxprice)) {
                     $maxprice = $au;
                 }
                 $i++;
@@ -561,7 +561,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
             $smI = 0;
             $result = mysql_query("SELECT b.*,e.* FROM tbl_contract e left join tbl_checklist_history a on a.checlist_his_id = e.contract_booking_id left join tbl_call_checklist b on b.call_checklist_id = a.checklist_forin_id WHERE e.contract_id IS NOT NULL" . $srh_not_sts_qry, $link);
             while ($row = mysql_fetch_array($result)) {
-                $smI = $smI + 1;
+                $smI = gw_num($smI) + 1;
             }
 
             ?>
@@ -588,7 +588,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     </ul>
                     <li>
                         
-                        <?php if($_SESSION['developerLogintoSuperadmin']==yes && $_SESSION['developerLogintoSubadmin']==no)
+                        <?php if($_SESSION['developerLogintoSuperadmin']=='yes' && $_SESSION['developerLogintoSubadmin']=='no')
                           {
                               
                         ?>
@@ -604,7 +604,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                         <?php
                               
                               
-                          } else if($_SESSION['developerLogintoSuperadmin']==no && $_SESSION['developerLogintoSubadmin']==yes)
+                          } else if($_SESSION['developerLogintoSuperadmin']=='no' && $_SESSION['developerLogintoSubadmin']=='yes')
                           {
                         ?>
                         <form action="<?php echo  WEB_URL . "login.php"; ?>"  method="post">
@@ -626,7 +626,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <li class="dropdown user user-menu widthadjeserfornotif gj_smart_inv_not">
                         <br>
                         
-                    <?php if ($_SESSION['login_type'] != 5) { ?>
+                    <?php if (gw_num($_SESSION['login_type']) != 5) { ?>
                     <!--<li class="dropdown user user-menu widthadjeserfornotif gj_smart_inv_not">-->
                     <!--    <br>-->
                     <!--    <a href="" data-toggle="modal" data-target="#loan_calculator"-->
@@ -667,7 +667,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 
                     <!--<li class="dropdown user user-menu dateconainerhead">-->
                     <!--    <a href="#">-->
-                    <!--      <?php echo(date("F j, Y, g:i a")); ?>-->
+                    <!--      <?php echo(gw_date("F j, Y, g:i a")); ?>-->
                     <!--    </a>-->
                     <!--</li>-->
 <?php if ($_SESSION['login_type'] != '5') {?>
@@ -678,7 +678,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <li class="header-hover-menu">
                         <a href="<?php echo WEB_URL; ?>masters.php" class="header-btn btn-master-h">Masters</a>
                         <div class="header-hover-dropdown header-masters-dropdown">
-                            <div><strong>PMS</strong><a href="<?php echo WEB_URL; ?>floor/floorlist.php">Sub Division Settings</a><a href="<?php echo WEB_URL; ?>unit_types/unittypelist.php">Unit Types List</a><a href="<?php echo WEB_URL; ?>unit/unit_profiles.php">Unit Profile Settings</a><a href="<?php echo WEB_URL; ?>tax/index.php">Tax Settings</a><?php if (in_array((int)$_SESSION['login_type'], array(1,5), true) && empty($_SESSION['objLogin']['subadmin'])) { ?><a href="<?php echo WEB_URL; ?>setting/exchange_rate.php">Exchange Rate (USD / KHR)</a><?php } ?><a href="<?php echo WEB_URL; ?>contractpayments/payment_modes.php">Payment Mode Settings</a></div>
+                            <div><strong>PMS</strong><a href="<?php echo WEB_URL; ?>floor/floorlist.php">Sub Division Settings</a><a href="<?php echo WEB_URL; ?>unit_types/unittypelist.php">Unit Types List</a><a href="<?php echo WEB_URL; ?>unit/unit_profiles.php">Unit Profile Settings</a><a href="<?php echo WEB_URL; ?>tax/index.php">Tax Settings</a><?php if (gw_in_array((int)$_SESSION['login_type'], array(1,5), true) && empty($_SESSION['objLogin']['subadmin'])) { ?><a href="<?php echo WEB_URL; ?>setting/exchange_rate.php">Exchange Rate (USD / KHR)</a><?php } ?><a href="<?php echo WEB_URL; ?>contractpayments/payment_modes.php">Payment Mode Settings</a></div>
                             <div><strong>CRM</strong><a href="<?php echo WEB_URL; ?>contract_template/contract_temp_list.php">Contract Templates</a><a href="<?php echo WEB_URL; ?>setting/leadsource.php">Lead Source</a><a href="<?php echo WEB_URL; ?>setting/lead_type_setup.php">Lead Type</a><a href="<?php echo WEB_URL; ?>setting/utility.php">Utility</a><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_main_stage.php">Lead Stage Types</a><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_sub_stage.php">Lead Sub Types</a><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_objection_types.php">Lead Objection Types</a><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_rquirement_types.php">Requirement Types</a><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_customerpurpose_types.php">Customer Purpose Types</a><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_location_types.php">Location Types</a><strong class="header-master-subheading">Concierge</strong><a href="<?php echo WEB_URL; ?>concierge/all_security_types.php">Security Types</a><a href="<?php echo WEB_URL; ?>concierge/all_action_types.php">Action Types</a><a href="<?php echo WEB_URL; ?>concierge/all_request_types.php">Request Types</a></div>
                             <div><strong>BMMS</strong><a href="<?php echo WEB_URL; ?>bmms/master/asset_types.php">Asset Type</a><a href="<?php echo WEB_URL; ?>bmms/master/vendors.php">Vendor</a><a href="<?php echo WEB_URL; ?>bmms/master/service_types.php">Type of Service</a><a href="<?php echo WEB_URL; ?>bmms/master/wo_items.php">WO Items</a><a href="<?php echo WEB_URL; ?>bmms/master/financial_year.php">Financial Year Settings</a><strong class="header-master-subheading">House Keeping</strong><a href="<?php echo WEB_URL; ?>house_keeping/hkrs_service_type_list.php">Service Type Settings</a><a href="<?php echo WEB_URL; ?>house_keeping/hkrs_timeslot_list.php">Time Slot Settings</a></div>
                         </div>
@@ -735,10 +735,10 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                             // Staff login: show the staff member's own role, not "Developer".
                                             $gw_hdr_role = 'Staff';
                                             $gw_hdr_rq = mysql_query("SELECT r.role_name FROM staff s INNER JOIN roles r ON r.role_id = s.role_id WHERE s.staff_id = " . (int)$_SESSION['objLogin']['user_id'] . " LIMIT 1", $link);
-                                            if ($gw_hdr_rq && ($gw_hdr_rr = mysql_fetch_assoc($gw_hdr_rq)) && trim($gw_hdr_rr['role_name']) !== '' && stripos($gw_hdr_rr['role_name'], 'Staff Permission - ') !== 0) {
+                                            if ($gw_hdr_rq && ($gw_hdr_rr = mysql_fetch_assoc($gw_hdr_rq)) && gw_trim($gw_hdr_rr['role_name']) !== '' && gw_stripos($gw_hdr_rr['role_name'], 'Staff Permission - ') !== 0) {
                                                 $gw_hdr_role = $gw_hdr_rr['role_name'];
                                             }
-                                            echo htmlspecialchars($gw_hdr_role, ENT_QUOTES, 'UTF-8');
+                                            echo gw_htmlspecialchars($gw_hdr_role, ENT_QUOTES, 'UTF-8');
                                         } ?>
                                         <?php //echo $_SESSION['objLogin']['branch_name']; ?></small></p>
                             </li>
@@ -748,7 +748,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                 <div class="pull-left"><a data-target="#user_profile" data-toggle="modal"
                                                           class="btn btn-success btn-flat">Profile</a></div>
                                                           <?php
-                                                                $red_type = $_SESSION['login_type'] == 5 ? 'sa' : '';
+                                                                $red_type = gw_num($_SESSION['login_type']) == 5 ? 'sa' : '';
                                                                   ?>
                                 <div class="pull-right">
     <a href="<?php echo WEB_URL; ?>logout.php?utype=<?php echo $red_type; ?>" class="btn btn-danger btn-flat">Sign out</a>
@@ -832,10 +832,10 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
             $client_menu = 0;
             $staff_management = 0;
             //echo $_SESSION['login_type']."====".$role_qu['asigned_role_id'];die;
-           if ($_SESSION['login_type'] == 15 or $role_qu['asigned_role_id'] == 15) 
+           if (gw_num($_SESSION['login_type']) == 15 or gw_num($role_qu['asigned_role_id']) == 15) 
            {
                     $resulting_ssca = mysql_query("SELECT * FROM system_setting_table WHERE sys_set_user_id='$created_user'", $link);
-                    if ($role_qu['asigned_role_id'] == 15) {
+                    if (gw_num($role_qu['asigned_role_id']) == 15) {
                         $sys_set_menus = json_decode($role_qu['access_menus'], true);
                         if ($sys_set_menus) {
                             foreach ($sys_set_menus as $ssmkey => $ssmvalue) { //die('33333='.print_r($sys_set_menus));
@@ -950,7 +950,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                 ?>
 
                 <ul class="sidebar-menu" >
-                    <?php if ($dash_mnu == 1)  { ?>
+                    <?php if (gw_num($dash_mnu) == 1)  { ?>
                         <!---dashbord starts--->
                         <li class="<?php if ($page_name != '' && $page_name == 'dashboard') {
                             echo 'active';
@@ -961,7 +961,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                         <!---dashbord Ends--->
                     <?php } ?>
 
-                    <?php if ($pro_mge_mnu == 1) { ?>
+                    <?php if (gw_num($pro_mge_mnu) == 1) { ?>
                         <!--- proprty management starts--->
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'addbuildinglist' || $page_name == 'addbuildingcatlist' || $page_name == 'landtype' || $page_name == 'managefloorlist' || $page_name == 'unitlist' || $page_name == 'parkingslot' || $page_name == 'asset_setting' || $page_name == 'floorlist' || $page_name == 'addfloor' || $page_name == 'unit_profiles' || $page_name == 'biller_profiles' || $page_name == 'unit_directions' || $page_name == 'unit_types' || $page_name == 'hk_status' || $page_name == 'fo_status' || $page_name == 'rrm_status') {
                             echo 'active';
@@ -1094,11 +1094,11 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                         <!---property management ends ---->
                     <?php } ?>
 
-                    <?php if ($crm_rental_mnu == 1) { ?>
+                    <?php if (gw_num($crm_rental_mnu) == 1) { ?>
                         <!---CRM Rental management starts  ---->
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'Bookings' || $page_name == 'booking_list' || $page_name == 'employee_target' || $page_name == 'booking_list_final' || $page_name == 'lead_type_setup' || $page_name == 'leadstatus' || $page_name == 'leadsource' || $page_name == 'contract_temp_list' || $page_name == 'contract_list' || $page_name == 'all_invoice' || $page_name == 'void_invoice' || $page_name == 'all_receipt' || $page_name == 'receipt_adjustment' || $page_name == 'utility' || $page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage' || $page_name == 'checklist' || $page_name == 'add_checklist' || $page_name == 'deposit_history' || $page_name == 'discperancy_records' || $page_name == 'other_revenue_list' || $page_name == 'all_revenue_receipt') {
                             echo 'active';
-                        } ?>"><a href="#"> <i class="fa fa-male"></i> <?php if ($role_qu['role_id'] == 15) { ?>
+                        } ?>"><a href="#"> <i class="fa fa-male"></i> <?php if (gw_num($role_qu['role_id']) == 15) { ?>
                                     <span><?php echo 'CRM'; ?></span> <?php } else { ?>
                                     <span><?php echo 'CRM - Rental'; ?></span> <?php } ?> <i
                                         class="fa fa-angle-left pull-right"></i> </a>
@@ -1280,7 +1280,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <?php } ?>
 
 
-                    <?php if ($role_qu['role_id'] == 15) { ?>
+                    <?php if (gw_num($role_qu['role_id']) == 15) { ?>
 
                         <li class="treeview"><a href="#"> <i class="fa fa-male"></i> <span><?php echo 'Deals'; ?></span>
                                 <i class="fa fa-angle-left pull-right"></i> </a>
@@ -1326,7 +1326,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <?php } ?>
 
 
-                    <?php if ($crm_hotel_mnu == 1) { ?>
+                    <?php if (gw_num($crm_hotel_mnu) == 1) { ?>
                         <!---CRM Hotel management starts ---->
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'Bookings' || $page_name == 'booking_list' || $page_name == 'employee_target' || $page_name == 'booking_list_final' || $page_name == 'lead_type_setup' || $page_name == 'leadstatus' || $page_name == 'leadsource' || $page_name == 'contract_temp_list' || $page_name == 'contract_list' || $page_name == 'all_invoice' || $page_name == 'void_invoice' || $page_name == 'all_receipt' || $page_name == 'receipt_adjustment' || $page_name == 'utility' || $page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage' || $page_name == 'checklist' || $page_name == 'add_checklist' || $page_name == 'deposit_history' || $page_name == 'discperancy_records' || $page_name == 'other_revenue_list' || $page_name == 'all_revenue_receipt') {
                             echo 'active';
@@ -1504,7 +1504,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 
                     <!---Operation Module Starts ---->
                     <?php if (!$role_qu['role_id'] == 15) { ?>
-                        <?php if ($operation_mnu == 1) { ?>
+                        <?php if (gw_num($operation_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_hk' || $page_name == 'manage_fo') {
                                 echo 'active';
                             } ?>">
@@ -1536,7 +1536,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 
                     <!---Account Module Starts ---->
                     <?php if (!$role_qu['role_id'] == 15) { ?>
-                        <?php if ($acc_mdl_mnu == 1) { ?>
+                        <?php if (gw_num($acc_mdl_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_list' || $page_name == 'bill_payment_list' || $page_name == 'maintanance_bill_list' || $page_name == 'ownerfee_bill_list' || $page_name == 'ownerfeebillgeneration' || $page_name == 'deposit_payment' || $page_name == 'contract_payment_list' || $page_name == 'paymenttypes' || $page_name == 'tax_setting' || $page_name == 'payment_modes') {
                                 echo 'active';
                             } ?>">
@@ -1589,7 +1589,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <?php } else { ?>
 
 
-                        <?php if ($acc_mdl_mnu == 1) { ?>
+                        <?php if (gw_num($acc_mdl_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_list' || $page_name == 'bill_payment_list' || $page_name == 'maintanance_bill_list' || $page_name == 'ownerfee_bill_list' || $page_name == 'ownerfeebillgeneration' || $page_name == 'deposit_payment' || $page_name == 'contract_payment_list' || $page_name == 'paymenttypes' || $page_name == 'tax_setting' || $page_name == 'payment_modes') {
                                 echo 'active';
                             } ?>">
@@ -1724,7 +1724,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---Account Module ends ---->
 
                     <!---Biller Module Starts ---->
-                    <?php if ($bill_mdl_mnu == 1) { ?>
+                    <?php if (gw_num($bill_mdl_mnu) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'biller') {
                             echo 'active';
                         } ?>">
@@ -1744,7 +1744,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---Biller Module ends ---->
 
                     <!---Agenxy Module ends ---->
-                    <?php if ($role_qu['role_id'] == 15) { ?>
+                    <?php if (gw_num($role_qu['role_id']) == 15) { ?>
                         <li class="treeview">
                             <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Agency'; ?></span> <i
                                         class="fa fa-angle-left pull-right"></i> </a>
@@ -1777,7 +1777,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                             <ul class="treeview-menu">
 
 
-                                <?php if ($operation_mnu == 1) { ?>
+                                <?php if (gw_num($operation_mnu) == 1) { ?>
                                     <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_hk' || $page_name == 'manage_fo') {
                                         echo 'active';
                                     } ?>">
@@ -1805,7 +1805,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($hk_mge_mnu == 1) { ?>
+                                <?php if (gw_num($hk_mge_mnu) == 1) { ?>
                                     <li class="treeview <?php if ($page_name != '' && $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list') {
                                         echo 'active';
                                     } ?>">
@@ -1851,7 +1851,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($ldy_mge_mnu == 1) { ?>
+                                <?php if (gw_num($ldy_mge_mnu) == 1) { ?>
                                     <li class="treeview <?php if ($page_name != '' && $page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list') {
                                         echo 'active';
                                     } ?>">
@@ -1898,7 +1898,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                 <?php } ?>
 
 
-                                <?php if ($compls_mnu == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
+                                <?php if (gw_num($compls_mnu) == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
                                     <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                                         echo 'active';
                                     } ?>">
@@ -1925,7 +1925,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                 <!---complain management ends ---->
 
                                 <!---Maintenance management starts ---->
-                                <?php if ($maintenance_mnu == 1) { ?>
+                                <?php if (gw_num($maintenance_mnu) == 1) { ?>
                                     <li class="treeview <?php if ($page_name != '' && $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list') {
                                         echo 'active';
                                     } ?>">
@@ -1953,7 +1953,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                 <!---Maintenance management ends ---->
 
                                 <!---Concierge management starts ---->
-                                <?php if ($concierge_mge_mnu == 1) { ?>
+                                <?php if (gw_num($concierge_mge_mnu) == 1) { ?>
                                     <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                         echo 'active';
                                     } ?>">
@@ -2097,7 +2097,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---Rate Plan Module Starts ---->
 
 
-                    <?php if ($rp_mdl_mnu == 1) { ?>
+                    <?php if (gw_num($rp_mdl_mnu) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'public_holidays' || $page_name == 'rate_plan_list' || $page_name == 'special_rate_plan_list') {
                             echo 'active';
                         } ?>">
@@ -2132,7 +2132,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---Rate Plan Module ends ---->
 
                     <!---User Access Starts ---->
-                    <?php if ($user_acc_set_mnu == 1) { ?>
+                    <?php if (gw_num($user_acc_set_mnu) == 1) { ?>
                   
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'roles' || $page_name == 'modules' || $page_name == 'privileges' || $page_name == 'add_edit_privileges' || $page_name == 'property_privileges' || $page_name == 'add_edit_property_privileges') {
                             echo 'active';
@@ -2166,7 +2166,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---User Access ends ---->
 
                     <!---User Account management Starts ---->
-                    <?php if ($user_acc_mge_mnu == 1) { ?>
+                    <?php if (gw_num($user_acc_mge_mnu) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'admin' || $page_name == 'employeelist' || $page_name == 'addemployee' || $page_name == 'addowner' || $page_name == 'ownerlist' || $page_name == 'addrent' || $page_name == 'rentlist' || $page_name == 'users' || $page_name == 'staff_users') {
                             echo 'active';
                         } ?>">
@@ -2252,7 +2252,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---User Account management ends ---->
 
                     <!---member management or management committy starts ---->
-                    <?php if ($mge_cmtt_mnu == 1) { ?>
+                    <?php if (gw_num($mge_cmtt_mnu) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'add_m_committee' || $page_name == 'm_committee_list') {
                             echo 'active';
                         } ?>">
@@ -2279,7 +2279,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 
                     <!---complain management starts ---->
                     <?php if (!$role_qu['role_id'] == 15) { ?>
-                        <?php if ($compls_mnu == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
+                        <?php if (gw_num($compls_mnu) == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                                 echo 'active';
                             } ?>">
@@ -2305,7 +2305,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                         <!---complain management ends ---->
 
                         <!---Maintenance management starts ---->
-                        <?php if ($maintenance_mnu == 1) { ?>
+                        <?php if (gw_num($maintenance_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list') {
                                 echo 'active';
                             } ?>">
@@ -2331,7 +2331,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                         <!---Maintenance management ends ---->
 
                         <!---Concierge management starts ---->
-                        <?php if ($concierge_mge_mnu == 1) { ?>
+                        <?php if (gw_num($concierge_mge_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                 echo 'active';
                             } ?>">
@@ -2451,7 +2451,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 
                     <?php if (!$role_qu['role_id'] == 15) { ?>
                         <!---House Keeping management starts ---->
-                        <?php if ($hk_mge_mnu == 1) { ?>
+                        <?php if (gw_num($hk_mge_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list') {
                                 echo 'active';
                             } ?>">
@@ -2500,7 +2500,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 
                     <!---Laundry management starts ---->
                     <?php if (!$role_qu['role_id'] == 15) { ?>
-                        <?php if ($ldy_mge_mnu == 1) { ?>
+                        <?php if (gw_num($ldy_mge_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list') {
                                 echo 'active';
                             } ?>">
@@ -2549,7 +2549,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 
                     <!---Construction management starts ---->
                     <?php if (!$role_qu['role_id'] == 15) { ?>
-                        <?php if ($cstn_mge_mnu == 1) { ?>
+                        <?php if (gw_num($cstn_mge_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'project_stage_list' || $page_name == 'project_task_list' || $page_name == 'contractor_list' || $page_name == 'project_staff_list' || $page_name == 'projects_list') {
                                 echo 'active';
                             } ?>">
@@ -2613,7 +2613,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---Construction management ends ---->
 
                     <!---Agency management starts ---->
-                    <?php if ($agency_mnu == 1) { ?>
+                    <?php if (gw_num($agency_mnu) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'agency' || $page_name == 'aglist') {
                             echo 'active';
                         } ?>">
@@ -2640,7 +2640,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---Agency management ends ---->
 
                     <!---Menu Settings starts ---->
-                    <?php if ($settings_mnu == 1) { ?>
+                    <?php if (gw_num($settings_mnu) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_setup' || $page_name != '' && $page_name == 'utility_bill_setup' || $page_name == 'employee_salary_setup' || $page_name == 'member_type_setup' || $page_name == 'year_setup' || $page_name == 'language' || $page_name == 'cron_job_settings' || $page_name == 'individual_cron_job_settings' || $page_name == 'language_list' || $page_name == 'string_list' || $page_name == 'payment_setting_list') {
                             echo 'active';
                         } ?>">
@@ -2692,7 +2692,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---Menu Settings ends ---->
 
                     <!---report starts ---->
-                    <?php if ($report_mnu == 1) { ?>
+                    <?php if (gw_num($report_mnu) == 1) { ?>
                     <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report' || $page_name == 'unit_history_report' || $page_name == 'unit_maintenance_report' || $page_name == 'occupancy_report' || $page_name == 'collection_report' || $page_name == 'over_due_report' || $page_name == 'revenue_report' || $page_name == 'deposit_report' || $page_name == 'employee_target_report' || $page_name == 'contract_report' || $page_name == 'revenue_contract_report' || $page_name == 'invoice_detail_report' || $page_name == 'collection_summary_report' || $page_name == 'invoice_report' || $page_name == 'deposit_collection_report' || $page_name == 'occupancy_history_report' || $page_name == 'monthly_revenue_report' || $page_name == 'invoice_summary_report' || $page_name == 'deposit_summary_report' || $page_name == 'revenue_contract_report_history') {
                         echo 'active';
                     } ?>">
@@ -3010,8 +3010,8 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                                     <?php } ?>
 								<?php } ?>
 							</ul>
-							<?php if ($role_qu['role_id'] == 15) { ?>
-                                <?php if ($staff_management == 1) { ?>
+							<?php if (gw_num($role_qu['role_id']) == 15) { ?>
+                                <?php if (gw_num($staff_management) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'dashboard') {
                                         echo 'active';
                                     } ?>">
@@ -3138,38 +3138,38 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                         </li>
                     <?php } ?>
 
-                    <?php if ($frt == 1 || $rrt == 1 || $vrt == 1 || $crt == 1 || $usrt == 1 || $fsrt == 1 || $brt == 1 || $cerp == 1 || $asrp == 1) { ?>
+                    <?php if (gw_num($frt) == 1 || gw_num($rrt) == 1 || gw_num($vrt) == 1 || gw_num($crt) == 1 || gw_num($usrt) == 1 || gw_num($fsrt) == 1 || gw_num($brt) == 1 || gw_num($cerp) == 1 || gw_num($asrp) == 1) { ?>
                         <!-- <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report') {
                             echo 'active';
                         } ?>">
                       <a href="#"> <i class="fa fa-bar-chart-o"></i> <span><?php echo $_data['menu_report']; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
 
                       <ul class="treeview-menu">
-                          <?php if ($frt == 1) { ?>
+                          <?php if (gw_num($frt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'fair_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/fair_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fair_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($rrt == 1) { ?>
+                          <?php if (gw_num($rrt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'rented_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/rented_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_rented_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($crt == 1) { ?>
+                          <?php if (gw_num($crt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'complain_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/complain_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_complain_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($fsrt == 1) { ?>
+                          <?php if (gw_num($fsrt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'fund_status') {
                             echo 'active';
                         } ?>"><a target="_blank" href="<?php echo WEB_URL; ?>report/fund_status.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fund_status']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($brt == 1) { ?>
+                          <?php if (gw_num($brt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'bill_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/bill_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_bill_report']; ?></a></li>
@@ -3181,7 +3181,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
 
                     <!---Control Module management starts ---->
                     <?php if (!$role_qu['role_id'] == 15) { ?>
-                        <?php if ($control_mdl_mnu == 1) { ?>
+                        <?php if (gw_num($control_mdl_mnu) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist') {
                                 echo 'active';
                             } ?>">
@@ -3205,7 +3205,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                     <!---Control Module management ends ---->
 
                     <!---CMS Module management starts ---->
-                    <?php if ($cms_mdl_mnu == 1) { ?>
+                    <?php if (gw_num($cms_mdl_mnu) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_banner' || $page_name == 'manage_cms' || $page_name == 'email_template_list') {
                             echo 'active';
                         } ?>">
@@ -3234,7 +3234,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                 </ul>
             <?php
            } 
-           else if($_SESSION['login_type']==1)
+           else if(gw_num($_SESSION['login_type'])==1)
            {
               
                $frt = 1;
@@ -3291,22 +3291,22 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                
                <ul class="sidebar-menu">
                      
-                   <?php if ($dash_mnu == 1) { ?>
+                   <?php if (gw_num($dash_mnu) == 1) { ?>
                        <!---dashbord starts--->
                        <li class="<?php if ($page_name != '' && $page_name == 'dashboard') {
                            echo 'active';
-                       } ?>"    <?php if (!in_array("Dashboard", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                       } ?>"    <?php if (!gw_in_array("Dashboard", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                            <a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i>
                                <span><?php echo $_data['menu_dashboard']; ?></span></a>
                        </li>
                        <!---dashbord Ends--->
                    <?php } ?>
 
-                   <?php if ($pro_mge_mnu == 1) { ?>
+                   <?php if (gw_num($pro_mge_mnu) == 1) { ?>
                        <!--- proprty management starts--->
                        <li class="treeview <?php if ($page_name != '' && $page_name == 'addbuildinglist' || $page_name == 'addbuildingcatlist' || $page_name == 'landtype' || $page_name == 'managefloorlist' || $page_name == 'unitlist' || $page_name == 'parkingslot' || $page_name == 'asset_setting' || $page_name == 'floorlist' || $page_name == 'addfloor' || $page_name == 'unit_profiles' || $page_name == 'biller_profiles' || $page_name == 'unit_directions' || $page_name == 'unit_types' || $page_name == 'hk_status' || $page_name == 'fo_status' || $page_name == 'rrm_status') {
                            echo 'active';
-                       } ?>"  <?php if (!in_array("Dashboard", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>><a href="#"> <i class="fa fa-building"></i>
+                       } ?>"  <?php if (!gw_in_array("Dashboard", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>><a href="#"> <i class="fa fa-building"></i>
                                <span><?php echo 'PMS'; ?></span> <i
                                        class="fa fa-angle-left pull-right"></i> </a>
                            <ul class="treeview-menu">
@@ -3375,41 +3375,41 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
                        </li>
                        <!---property management ends ---->
                    <?php } ?>
-                   <li id="sidebar-bmms-menu" class="treeview <?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/') !== false) { echo 'active'; } ?>">
+                   <li id="sidebar-bmms-menu" class="treeview <?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/') !== false) { echo 'active'; } ?>">
   <a href="#">
     <i class="fa fa-building"></i> <span>Building Maintenance (BMMS)</span>
     <i class="fa fa-angle-left pull-right"></i>
   </a>
   <ul class="treeview-menu">
     <!-- Master -->
-    <li class="treeview <?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/master/') !== false) { echo 'active'; } ?>">
+    <li class="treeview <?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/master/') !== false) { echo 'active'; } ?>">
       <a href="#">
         <i class="fa fa-database"></i> <span>Master</span>
         <i class="fa fa-angle-left pull-right"></i>
       </a>
       <ul class="treeview-menu">
-        <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/master/asset_types.php') !== false) { echo 'active'; } ?>">
+        <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/master/asset_types.php') !== false) { echo 'active'; } ?>">
           <a href="<?php echo WEB_URL; ?>bmms/master/asset_types.php">
             <i class="fa fa-tags"></i> Asset Type
           </a>
         </li>
         
-        <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/master/vendors.php') !== false) { echo 'active'; } ?>">
+        <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/master/vendors.php') !== false) { echo 'active'; } ?>">
           <a href="<?php echo WEB_URL; ?>bmms/master/vendors.php">
             <i class="fa fa-truck"></i> Vendor
           </a>
         </li>
-        <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/master/service_types.php') !== false) { echo 'active'; } ?>">
+        <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/master/service_types.php') !== false) { echo 'active'; } ?>">
           <a href="<?php echo WEB_URL; ?>bmms/master/service_types.php">
             <i class="fa fa-cogs"></i> Type of Service
           </a>
         </li>
-        <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/master/wo_items.php') !== false) { echo 'active'; } ?>">
+        <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/master/wo_items.php') !== false) { echo 'active'; } ?>">
           <a href="<?php echo WEB_URL; ?>bmms/master/wo_items.php">
             <i class="fa fa-tasks"></i> WO Items
           </a>
         </li>
-        <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/master/financial_year.php') !== false) { echo 'active'; } ?>">
+        <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/master/financial_year.php') !== false) { echo 'active'; } ?>">
           <a href="<?php echo WEB_URL; ?>bmms/master/financial_year.php">
             <i class="fa fa-calendar"></i> Financial Year Settings
           </a>
@@ -3418,18 +3418,18 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
     </li>
     
     <!-- Work Order -->
-    <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/work_order/work_order_list.php') !== false) { echo 'active'; } ?>">
+    <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/work_order/work_order_list.php') !== false) { echo 'active'; } ?>">
       <a href="<?php echo WEB_URL; ?>bmms/work_order/work_order_list.php">
         <i class="fa fa-clipboard"></i> Work Order
       </a>
     </li>
-    <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/master/asset_setting.php') !== false) { echo 'active'; } ?>">
+    <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/master/asset_setting.php') !== false) { echo 'active'; } ?>">
           <a href="<?php echo WEB_URL; ?>bmms/master/asset_setting.php">
             <i class="fa fa-cube"></i> Assets
           </a>
         </li>
     <!-- Complaints -->
-    <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/complaints/complainlist.php') !== false) { echo 'active'; } ?>">
+    <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/complaints/complainlist.php') !== false) { echo 'active'; } ?>">
       <a href="<?php echo WEB_URL; ?>bmms/complaints/complainlist.php">
         <i class="fa fa-exclamation-triangle"></i> Complaints
       </a>
@@ -3441,7 +3441,7 @@ include(ROOT_PATH . '/language/' . $lang_code_global . '/lang_common.php');
       </a>
     </li>
     <!-- Maintenance -->
-    <li class="<?php if (strpos($_SERVER['REQUEST_URI'], '/bmms/maintenance/ticket_list.php') !== false) { echo 'active'; } ?>">
+    <li class="<?php if (gw_strpos($_SERVER['REQUEST_URI'], '/bmms/maintenance/ticket_list.php') !== false) { echo 'active'; } ?>">
       <a href="<?php echo WEB_URL; ?>bmms/maintenance/ticket_list.php">
         <i class="fa fa-wrench"></i> Maintenance
       </a>
@@ -3516,9 +3516,9 @@ $crm_link_counts = array(
     )
 );
 ?>
-<?php if ($crm_rental_mnu == 1 || $crm_hotel_mnu == 1) { ?>
+<?php if (gw_num($crm_rental_mnu) == 1 || gw_num($crm_hotel_mnu) == 1) { ?>
     <!---CRM management starts ---->
-    <li id="sidebar-crm-menu" class="treeview <?php echo in_array($page_name, $crm_active_pages) ? 'active' : ''; ?>">
+    <li id="sidebar-crm-menu" class="treeview <?php echo gw_in_array($page_name, $crm_active_pages) ? 'active' : ''; ?>">
         <a href="#"> <i class="fa fa-male"></i> <span><?php echo 'CRM'; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
         <ul class="treeview-menu">
             <li class="<?php echo ($page_name == 'checklist') ? 'active' : ''; ?>">
@@ -3618,9 +3618,9 @@ $crm_link_counts = array(
     <?php
 include __DIR__ . '/gw_contract_menus.php';
 ?>
-<?php if ($role_qu['role_id'] == 5) { ?>
+<?php if (gw_num($role_qu['role_id']) == 5) { ?>
 <li class="">
-    <?php if ($_SESSION['login_type'] == 1) { ?>
+    <?php if (gw_num($_SESSION['login_type']) == 1) { ?>
 
         <a href="<?php echo WEB_URL; ?>complaints/index.php?developer_id=<?php echo $_SESSION['objLogin']['user_id']; ?>">
             <i class="fa fa-arrow-circle-right"></i> Complaints
@@ -3658,13 +3658,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
                    <!---Operation Module Starts ---->
                  
-                       <?php if ($operation_mnu == 1) { ?>
+                       <?php if (gw_num($operation_mnu) == 1) { ?>
     <li class="treeview <?php if ($page_name != '' && ($page_name == 'manage_hk' || $page_name == 'manage_fo' || $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list' || $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list' || $page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list')) {
         echo 'active';
-    } ?>" <?php if (!in_array("Operation", $resultDevArray)) { ?> style="display:none;" <?php } ?>>
+    } ?>" <?php if (!gw_in_array("Operation", $resultDevArray)) { ?> style="display:none;" <?php } ?>>
         <a href="#"> <i class="fa fa-money"></i> <span><?php echo 'Operation'; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
         <ul class="treeview-menu">
-            <?php if ($hk_mge_mnu == 1) { ?>
+            <?php if (gw_num($hk_mge_mnu) == 1) { ?>
                 <li class="treeview <?php if ($page_name != '' && ($page_name == 'manage_hk' || $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list')) {
                     echo 'active';
                 } ?>">
@@ -3711,10 +3711,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 <a href="<?php echo WEB_URL; ?>setting/manage_fo.php"> <i class="fa fa-money"></i>
                     <span><?php echo "Manage Front Office"; ?></span> </a>
             </li>
-            <?php if ($ldy_mge_mnu == 1) { ?>
+            <?php if (gw_num($ldy_mge_mnu) == 1) { ?>
                 <li class="treeview <?php if ($page_name != '' && ($page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list')) {
                     echo 'active';
-                } ?>" <?php if (!in_array("Laundry Management", $resultDevArray)) { ?> style="display:none;" <?php } ?>>
+                } ?>" <?php if (!gw_in_array("Laundry Management", $resultDevArray)) { ?> style="display:none;" <?php } ?>>
                     <a href="#"> <i class="fa fa-drupal"></i> <span><?php echo 'Laundry'; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
                     <ul class="treeview-menu">
                         
@@ -3774,10 +3774,10 @@ document.addEventListener('DOMContentLoaded', function () {
                    
                    
        <!---Concierge management starts ---->
-                               <?php if ($concierge_mge_mnu == 1) { ?>
+                               <?php if (gw_num($concierge_mge_mnu) == 1) { ?>
                                    <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                        echo 'active';
-                                   } ?>" <?php if (!in_array("Concierge Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                                   } ?>" <?php if (!gw_in_array("Concierge Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                        <a href="#"> <i class="fa fa-building"></i>
                                            <span><?php echo 'Concierge'; ?></span> <i
                                                    class="fa fa-angle-left pull-right"></i> </a>
@@ -3937,10 +3937,10 @@ document.addEventListener('DOMContentLoaded', function () {
                               
                         <!---Account Module Starts ---->
                    <?php if (!$role_qu['role_id'] == 15) { ?>
-                       <?php if ($acc_mdl_mnu == 1) { ?>
+                       <?php if (gw_num($acc_mdl_mnu) == 1) { ?>
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_list' || $page_name == 'bill_payment_list' || $page_name == 'maintanance_bill_list' || $page_name == 'ownerfee_bill_list' || $page_name == 'ownerfeebillgeneration' || $page_name == 'deposit_payment' || $page_name == 'contract_payment_list' || $page_name == 'paymenttypes' || $page_name == 'tax_setting' || $page_name == 'payment_modes') {
                                echo 'active';
-                           } ?>" <?php if (!in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                           } ?>" <?php if (!gw_in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                <a href="#"> <i class="fa fa fa-money"></i>
                                    <span><?php echo 'Accounts Module'; ?></span> <i
                                            class="fa fa-angle-left pull-right"></i> </a>
@@ -3990,10 +3990,10 @@ document.addEventListener('DOMContentLoaded', function () {
                    <?php } else { ?>
 
 
-                       <?php if ($acc_mdl_mnu == 1) { ?>
+                       <?php if (gw_num($acc_mdl_mnu) == 1) { ?>
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_list' || $page_name == 'bill_payment_list' || $page_name == 'maintanance_bill_list' || $page_name == 'ownerfee_bill_list' || $page_name == 'ownerfeebillgeneration' || $page_name == 'deposit_payment' || $page_name == 'contract_payment_list' || $page_name == 'paymenttypes' || $page_name == 'tax_setting' || $page_name == 'payment_modes') {
                                echo 'active';
-                           } ?>" <?php if (!in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                           } ?>" <?php if (!gw_in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                <a href="#"> <i class="fa fa fa-money"></i>
                                    <span><?php echo 'Accounts'; ?></span> <i
                                            class="fa fa-angle-left pull-right"></i> </a>
@@ -4124,10 +4124,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
                    <!---Account Module ends ---->
                    <!---Biller Module Starts ---->
-                   <?php if ($bill_mdl_mnu == 1) { ?>
+                   <?php if (gw_num($bill_mdl_mnu) == 1) { ?>
                        <li class="treeview <?php if ($page_name != '' && ($page_name == 'biller' || $page_name == 'biller_profiles')) {
                            echo 'active';
-                       } ?>" <?php if (!in_array("Biller Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                       } ?>" <?php if (!gw_in_array("Biller Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                            <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Biller'; ?></span> <i
                                        class="fa fa-angle-left pull-right"></i> </a>
 
@@ -4152,10 +4152,10 @@ document.addEventListener('DOMContentLoaded', function () {
 <!---Rate Plan Module Starts ---->
 
 
-                   <?php if ($rp_mdl_mnu == 1) { ?>
+                   <?php if (gw_num($rp_mdl_mnu) == 1) { ?>
                        <li class="treeview <?php if ($page_name != '' && $page_name == 'public_holidays' || $page_name == 'rate_plan_list' || $page_name == 'special_rate_plan_list') {
                            echo 'active';
-                       } ?>" <?php if (!in_array("Rate Plan Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                       } ?>" <?php if (!gw_in_array("Rate Plan Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                            <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Rate Plan'; ?></span>
                                <i class="fa fa-angle-left pull-right"></i> </a>
 
@@ -4189,10 +4189,10 @@ document.addEventListener('DOMContentLoaded', function () {
                    <!---User Access Starts ---->
                  
                    <!---User Account management Starts ---->
-                   <?php if ($user_acc_mge_mnu == 1) { ?>
+                   <?php if (gw_num($user_acc_mge_mnu) == 1) { ?>
                        <li class="treeview <?php if ($page_name != '' && $page_name == 'admin' || $page_name == 'employeelist' || $page_name == 'addemployee' || $page_name == 'addowner' || $page_name == 'ownerlist' || $page_name == 'addrent' || $page_name == 'rentlist' || $page_name == 'users' || $page_name == 'staff_users') {
                            echo 'active';
-                       } ?>" <?php if (!in_array("User Account Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                       } ?>" <?php if (!gw_in_array("User Account Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                            <a href="#"> <i class="fa fa-drupal"></i>
                                <span><?php echo 'Manage Staff'; ?></span> <i
                                        class="fa fa-angle-left pull-right"></i> </a>
@@ -4224,7 +4224,7 @@ document.addEventListener('DOMContentLoaded', function () {
                               <!---Control Module management starts ----> 
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist') {
                                echo 'active';
-                           } ?>" <?php if (!in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                           } ?>" <?php if (!gw_in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                <a href="#"> <i class="fa fa-building"></i> <span><?php echo 'Control Module'; ?></span>
                                    <i class="fa fa-angle-left pull-right"></i> </a>
 
@@ -4243,10 +4243,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   
                    <!---Control Module management ends ---->
  <!---complain management starts ---->
-                   <?php if ($compls_mnu == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
+                   <?php if (gw_num($compls_mnu) == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
                                    <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                                        echo 'active';
-                                   } ?>" <?php if (!in_array("Complaints", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                                   } ?>" <?php if (!gw_in_array("Complaints", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                        <a href="#"> <i class="fa fa-warning"></i>
                                            <span><?php echo "Complaints"; ?></span> <i
                                                    class="fa fa-angle-left pull-right"></i> </a>
@@ -4271,7 +4271,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                    
                    <!---Agenxy Module ends ---->
-                   <?php if ($role_qu['role_id'] == 15) { ?>
+                   <?php if (gw_num($role_qu['role_id']) == 15) { ?>
                        <li class="treeview">
                            <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Agency'; ?></span> <i
                                        class="fa fa-angle-left pull-right"></i> </a>
@@ -4304,7 +4304,7 @@ document.addEventListener('DOMContentLoaded', function () {
                            <ul class="treeview-menu">
 
 
-                               <?php if ($operation_mnu == 1) { ?>
+                               <?php if (gw_num($operation_mnu) == 1) { ?>
                                    <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_hk' || $page_name == 'manage_fo') {
                                        echo 'active';
                                    } ?>">
@@ -4334,7 +4334,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
                             
-                               <?php if ($compls_mnu == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
+                               <?php if (gw_num($compls_mnu) == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
                                    <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                                        echo 'active';
                                    } ?>">
@@ -4361,7 +4361,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                <!---complain management ends ---->
 
                                <!---Maintenance management starts ---->
-                               <?php if ($maintenance_mnu == 1) { ?>
+                               <?php if (gw_num($maintenance_mnu) == 1) { ?>
                                    <li class="treeview <?php if ($page_name != '' && $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list') {
                                        echo 'active';
                                    } ?>">
@@ -4389,7 +4389,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                <!---Maintenance management ends ---->
 
                                <!---Concierge management starts ---->
-                               <?php if ($concierge_mge_mnu == 1) { ?>
+                               <?php if (gw_num($concierge_mge_mnu) == 1) { ?>
                                    <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                        echo 'active';
                                    } ?>">
@@ -4533,10 +4533,10 @@ document.addEventListener('DOMContentLoaded', function () {
                    
 
                    <!---member management or management committy starts ---->
-                   <?php if ($mge_cmtt_mnu == 1) { ?>
+                   <?php if (gw_num($mge_cmtt_mnu) == 1) { ?>
                        <li class="treeview <?php if ($page_name != '' && $page_name == 'add_m_committee' || $page_name == 'm_committee_list') {
                            echo 'active';
-                       } ?>" <?php if (!in_array("Management Committee", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                       } ?>" <?php if (!gw_in_array("Management Committee", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                            <a href="#"> <i class="fa fa-user"></i>
                                <span><?php echo $_data['menu_management_committee']; ?></span> <i
                                        class="fa fa-angle-left pull-right"></i> </a>
@@ -4560,7 +4560,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                    <!---complain management starts ---->
                    <?php if (!$role_qu['role_id'] == 15) { ?>
-                       <?php if ($compls_mnu == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
+                       <?php if (gw_num($compls_mnu) == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                                echo 'active';
                            } ?>">
@@ -4586,7 +4586,7 @@ document.addEventListener('DOMContentLoaded', function () {
                        <!---complain management ends ---->
 
                        <!---Maintenance management starts ---->
-                       <?php if ($maintenance_mnu == 1) { ?>
+                       <?php if (gw_num($maintenance_mnu) == 1) { ?>
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list') {
                                echo 'active';
                            } ?>">
@@ -4612,7 +4612,7 @@ document.addEventListener('DOMContentLoaded', function () {
                        <!---Maintenance management ends ---->
 
                        <!---Concierge management starts ---->
-                       <?php if ($concierge_mge_mnu == 1) { ?>
+                       <?php if (gw_num($concierge_mge_mnu) == 1) { ?>
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                echo 'active';
                            } ?>">
@@ -4732,7 +4732,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                    <?php if (!$role_qu['role_id'] == 15) { ?>
                        <!---House Keeping management starts ---->
-                       <?php if ($hk_mge_mnu == 1) { ?>
+                       <?php if (gw_num($hk_mge_mnu) == 1) { ?>
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list') {
                                echo 'active';
                            } ?>">
@@ -4781,7 +4781,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                    <!---Laundry management starts ---->
                    <?php if (!$role_qu['role_id'] == 15) { ?>
-                       <?php if ($ldy_mge_mnu == 1) { ?>
+                       <?php if (gw_num($ldy_mge_mnu) == 1) { ?>
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list') {
                                echo 'active';
                            } ?>">
@@ -4832,7 +4832,7 @@ document.addEventListener('DOMContentLoaded', function () {
                  
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'project_stage_list' || $page_name == 'project_task_list' || $page_name == 'contractor_list' || $page_name == 'project_staff_list' || $page_name == 'projects_list') {
                                echo 'active';
-                           } ?>" <?php if (!in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                           } ?>" <?php if (!gw_in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                <a href="#"> <i class="fa fa-drupal"></i>
                                    <span><?php echo 'Construction-Module'; ?></span> <i
                                            class="fa fa-angle-left pull-right"></i> </a>
@@ -4892,10 +4892,10 @@ document.addEventListener('DOMContentLoaded', function () {
                    <!---Construction management ends ---->
 
                    <!---Agency management starts ---->
-                   <?php if ($agency_mnu == 1) { ?>
+                   <?php if (gw_num($agency_mnu) == 1) { ?>
                        <li class="treeview <?php if ($page_name != '' && $page_name == 'agency' || $page_name == 'aglist') {
                            echo 'active';
-                       } ?>" <?php if (!in_array("Agency", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                       } ?>" <?php if (!gw_in_array("Agency", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                            <a href="#"> <i class="fa fa-drupal"></i> <span><?php echo 'Agency'; ?></span> <i
                                        class="fa fa-angle-left pull-right"></i> </a>
 
@@ -4919,10 +4919,10 @@ document.addEventListener('DOMContentLoaded', function () {
                    <!---Agency management ends ---->
 
                    <!---report starts ---->
-                   <?php if ($report_mnu == 1) { ?>
+                   <?php if (gw_num($report_mnu) == 1) { ?>
                    <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report' || $page_name == 'unit_history_report' || $page_name == 'unit_maintenance_report' || $page_name == 'occupancy_report' || $page_name == 'collection_report' || $page_name == 'over_due_report' || $page_name == 'revenue_report' || $page_name == 'deposit_report' || $page_name == 'employee_target_report' || $page_name == 'contract_report' || $page_name == 'revenue_contract_report' || $page_name == 'invoice_detail_report' || $page_name == 'collection_summary_report' || $page_name == 'invoice_report' || $page_name == 'deposit_collection_report' || $page_name == 'occupancy_history_report' || $page_name == 'monthly_revenue_report' || $page_name == 'invoice_summary_report' || $page_name == 'deposit_summary_report' || $page_name == 'revenue_contract_report_history') {
                        echo 'active';
-                   } ?>" <?php if (!in_array("Report", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                   } ?>" <?php if (!gw_in_array("Report", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                        <a href="#"> <i class="fa fa-bar-chart-o"></i> <span><?php echo $_data['menu_report']; ?></span>
                            <i class="fa fa-angle-left pull-right"></i> </a>
                             <?php
@@ -4942,154 +4942,154 @@ document.addEventListener('DOMContentLoaded', function () {
                             ?>
                            <ul class="treeview-menu">
                                
-                                      <li class="<?php if ($page_name != '' && $page_name == 'asset_report') { echo 'active'; } ?>" <?php if (!in_array("Asset Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
+                                      <li class="<?php if ($page_name != '' && $page_name == 'asset_report') { echo 'active'; } ?>" <?php if (!gw_in_array("Asset Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
                                         <a href="<?php echo WEB_URL; ?>new_reports/asset_report.php"><i class="fa fa-arrow-circle-right"></i>Asset Report</a>
                                        </li>
                                 
                                        <li class="<?php if ($page_name != '' && $page_name == 'collection_report') {
                                            echo 'active';
-                                       } ?>"  <?php if (!in_array("Collection Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/collection_report.php"><i
+                                       } ?>"  <?php if (!gw_in_array("Collection Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/collection_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Collection Report</a></li>
                                 
                                        <li class="<?php if ($page_name != '' && $page_name == 'collection_summary_report') {
                                            echo 'active';
-                                       } ?>"  <?php if (!in_array("Collection Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/collection_summary_report.php"><i
+                                       } ?>"  <?php if (!gw_in_array("Collection Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/collection_summary_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Collection Summary
                                                Report</a></li>
                                  
                                        <li class="<?php if ($page_name != '' && $page_name == 'contract_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/contract_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/contract_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Contract Report</a></li>
                                  
                                        <li class="<?php if ($page_name != '' && $page_name == 'contract_expiry_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Contract Expiry Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/contract_expiry_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Contract Expiry Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/contract_expiry_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Contract Expiry Report</a>
                                        </li>
                                 
                                        <li class="<?php if ($page_name != '' && $page_name == 'employee_target_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Employee Target Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/employee_target_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Employee Target Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/employee_target_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Employee Target Report</a>
                                        </li>
                                 
                                        <li class="<?php if ($page_name != '' && $page_name == 'deposit_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Deposit Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Deposit Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Deposit Report</a></li>
                                    
                                        <li class="<?php if ($page_name != '' && $page_name == 'deposit_collection_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Deposit Collection Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_collection_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Deposit Collection Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_collection_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Deposit Collection
                                                Report</a></li>
                                  
                                        <li class="<?php if ($page_name != '' && $page_name == 'deposit_summary_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Deposit Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_summary_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Deposit Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_summary_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Deposit Summary Report</a>
                                        </li>
                                   
                                        <li class="<?php if ($page_name != '' && $page_name == 'invoice_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Invoice Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Invoice Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Invoice Report</a></li>
                                 
                                        <li class="<?php if ($page_name != '' && $page_name == 'invoice_detail_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Invoice Detail Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_detail_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Invoice Detail Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_detail_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Invoice Detail Report</a>
                                        </li>
                                   
                                        <li class="<?php if ($page_name != '' && $page_name == 'invoice_summary_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Invoice Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_summary_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Invoice Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_summary_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Invoice Summary Report</a>
                                        </li>
                                   
                                        <li class="<?php if ($page_name != '' && $page_name == 'occupancy_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Occupancy Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/occupancy_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Occupancy Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/occupancy_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Occupancy Report</a></li>
                                   
                                        <li class="<?php if ($page_name != '' && $page_name == 'occupancy_history_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Occupancy History Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
+                                       } ?>" <?php if (!gw_in_array("Occupancy History Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
                                            <a href="<?php echo WEB_URL; ?>new_reports/occupancy_history_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Occupancy History
                                                Report</a></li>
                                   
                                        <li class="<?php if ($page_name != '' && $page_name == 'over_due_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Over Due Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/over_due_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Over Due Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/over_due_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Over Due Report</a></li>
                                  
                                        <li class="<?php if ($page_name != '' && $page_name == 'monthly_revenue_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Monthly Revenue Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/monthly_revenue_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Monthly Revenue Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/monthly_revenue_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Monthly Revenue Report</a>
                                        </li>
                                    
                                        <li class="<?php if ($page_name != '' && $page_name == 'revenue_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Revenue Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/revenue_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Revenue Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/revenue_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Revenue Report</a></li>
                                   
                                        <li class="<?php if ($page_name != '' && $page_name == 'revenue_contract_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Revenue Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/revenue_contract_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Revenue Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/revenue_contract_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Revenue Contract Report</a>
                                        </li>
                                   
                                        <li class="<?php if ($page_name != '' && $page_name == 'revenue_contract_report_history') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Revenue Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
+                                       } ?>" <?php if (!gw_in_array("Revenue Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
                                            <a href="<?php echo WEB_URL; ?>new_reports/revenue_contract_report_history.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Revenue Contract Report
                                                History</a></li>
                                  
                                        <li class="<?php if ($page_name != '' && $page_name == 'unit_history_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Unit History Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_history_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Unit History Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_history_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Unit History Report</a>
                                        </li>
                                 
                                        <li class="<?php if ($page_name != '' && $page_name == 'unit_maintenance_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Unit Maintenance Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_maintenance_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Unit Maintenance Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_maintenance_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Unit Maintenance Report</a>
                                        </li>
                                    
                                        <li class="<?php if ($page_name != '' && $page_name == 'unit_status_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Unit Status Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_status_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Unit Status Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_status_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i>Unit Status Report</a></li>
                                 
                                        <li class="<?php if ($page_name != '' && $page_name == 'visitors_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Visitors Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/visitors_report.php"><i
+                                       } ?>" <?php if (!gw_in_array("Visitors Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/visitors_report.php"><i
                                                        class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_visitors_report']; ?>
                                            </a></li>
                                 
                                        <li class="<?php if ($page_name != '' && $page_name == 'collection_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Financial Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Financial
+                                       } ?>" <?php if (!gw_in_array("Financial Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Financial
                                                Report</a></li>
                                   
                                        <li class="<?php if ($page_name != '' && $page_name == 'over_due_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Access Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Access
+                                       } ?>" <?php if (!gw_in_array("Access Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Access
                                                Report</a></li>
                                  
                                        <li class="<?php if ($page_name != '' && $page_name == 'revenue_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Notification Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Notification
+                                       } ?>" <?php if (!gw_in_array("Notification Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Notification
                                                Report</a></li>
                                  
                                        <li class="<?php if ($page_name != '' && $page_name == 'employee_target_report') {
                                            echo 'active';
-                                       } ?>" <?php if (!in_array("Commission Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Agency
+                                       } ?>" <?php if (!gw_in_array("Commission Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Agency
                                                Commission Report</a></li>
 
                                 
@@ -5404,8 +5404,8 @@ document.addEventListener('DOMContentLoaded', function () {
                                    <?php } ?>
                                <?php } ?>
                            </ul>
-							<?php if ($role_qu['role_id'] == 15) { ?>
-                               <?php if ($staff_management == 1) { ?>
+							<?php if (gw_num($role_qu['role_id']) == 15) { ?>
+                               <?php if (gw_num($staff_management) == 1) { ?>
                                    <li class="<?php if ($page_name != '' && $page_name == 'dashboard') {
                                        echo 'active';
                                    } ?>">
@@ -5532,38 +5532,38 @@ document.addEventListener('DOMContentLoaded', function () {
                        </li>
                    <?php } ?>
 
-                   <?php if ($frt == 1 || $rrt == 1 || $vrt == 1 || $crt == 1 || $usrt == 1 || $fsrt == 1 || $brt == 1 || $cerp == 1 || $asrp == 1) { ?>
+                   <?php if (gw_num($frt) == 1 || gw_num($rrt) == 1 || gw_num($vrt) == 1 || gw_num($crt) == 1 || gw_num($usrt) == 1 || gw_num($fsrt) == 1 || gw_num($brt) == 1 || gw_num($cerp) == 1 || gw_num($asrp) == 1) { ?>
                        <!-- <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report') {
                            echo 'active';
                        } ?>">
                       <a href="#"> <i class="fa fa-bar-chart-o"></i> <span><?php echo $_data['menu_report']; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
 
                       <ul class="treeview-menu">
-                          <?php if ($frt == 1) { ?>
+                          <?php if (gw_num($frt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'fair_report') {
                            echo 'active';
                        } ?>"><a href="<?php echo WEB_URL; ?>report/fair_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fair_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($rrt == 1) { ?>
+                          <?php if (gw_num($rrt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'rented_report') {
                            echo 'active';
                        } ?>"><a href="<?php echo WEB_URL; ?>report/rented_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_rented_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($crt == 1) { ?>
+                          <?php if (gw_num($crt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'complain_report') {
                            echo 'active';
                        } ?>"><a href="<?php echo WEB_URL; ?>report/complain_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_complain_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($fsrt == 1) { ?>
+                          <?php if (gw_num($fsrt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'fund_status') {
                            echo 'active';
                        } ?>"><a target="_blank" href="<?php echo WEB_URL; ?>report/fund_status.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fund_status']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($brt == 1) { ?>
+                          <?php if (gw_num($brt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'bill_report') {
                            echo 'active';
                        } ?>"><a href="<?php echo WEB_URL; ?>report/bill_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_bill_report']; ?></a></li>
@@ -5577,7 +5577,7 @@ document.addEventListener('DOMContentLoaded', function () {
                  
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_banner' || $page_name == 'manage_event' || $page_name == 'email_template_list') {
                             echo 'active';
-                        } ?>"  <?php if (!in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                        } ?>"  <?php if (!gw_in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                             <a href="#"> <i class="fa-solid fa-star"></i>
                                 <span><?php echo 'Events & Announcements'; ?></span> <i
                                         class="fa fa-angle-left pull-right"></i> </a>
@@ -5607,10 +5607,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
                    <!---Control Module management starts ---->
                    <?php if (!$role_qu['role_id'] == 15) { ?>
-                       <?php if ($control_mdl_mnu == 1) { ?>
+                       <?php if (gw_num($control_mdl_mnu) == 1) { ?>
                            <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist') {
                                echo 'active';
-                           } ?>" <?php if (!in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                           } ?>" <?php if (!gw_in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                <a href="#"> <i class="fa fa-building"></i> <span><?php echo 'Control Module'; ?></span>
                                    <i class="fa fa-angle-left pull-right"></i> </a>
 
@@ -5638,10 +5638,10 @@ document.addEventListener('DOMContentLoaded', function () {
            else 
            {   
             
-             if($_SESSION['login_type']==5)
+             if(gw_num($_SESSION['login_type'])==5)
              {
                
-               if($_SESSION['login_type']==5)
+               if(gw_num($_SESSION['login_type'])==5)
                {
               ?>
               
@@ -5657,7 +5657,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     </li>
                     <!---dashbord Ends--->
                     <!---profie starts--->
-                    <?php if($_SESSION['objLogin']['subadmin']==1){ ?>
+                    <?php if(gw_num($_SESSION['objLogin']['subadmin'])==1){ ?>
                     <li class="<?php if ($page_name != '' && $page_name == 'profile') {
                         echo 'active';
                     } ?>">
@@ -5673,9 +5673,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php
                         $emp_pos = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Employee Position",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Employee Position",$dev_modules)){
                                     $emp_pos = 1;
                                 }
                             }else{
@@ -5684,7 +5684,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($emp_pos_accs_row = mysql_fetch_array($emp_pos_accs_qry)) {
                                     // print_r($emp_pos_accs_row);die();
-                                    if ($emp_pos_accs_row['list'] == 1) {
+                                    if (gw_num($emp_pos_accs_row['list']) == 1) {
                                         $emp_pos = 1;
                                     }
                                 }
@@ -5696,9 +5696,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $cron_jb_set = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Cron Job Settings",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Cron Job Settings",$dev_modules)){
                                      $cron_jb_set = 1;
                                  }
                              }else{
@@ -5707,7 +5707,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($cron_jb_set_accs_row = mysql_fetch_array($cron_jb_set_accs_qry)) {
                                      // print_r($cron_jb_set_accs_row);die();
-                                     if ($cron_jb_set_accs_row['list'] == 1) {
+                                     if (gw_num($cron_jb_set_accs_row['list']) == 1) {
                                          $cron_jb_set = 1;
                                      }
                                  }
@@ -5718,9 +5718,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $ind_cron_jb_set = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Cron Job Settings",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Cron Job Settings",$dev_modules)){
                                      $ind_cron_jb_set = 1;
                                  }
                              }else{
@@ -5729,7 +5729,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($ind_cron_jb_set_accs_row = mysql_fetch_array($ind_cron_jb_set_accs_qry)) {
                                      // print_r($ind_cron_jb_set_accs_row);die();
-                                     if ($ind_cron_jb_set_accs_row['list'] == 1) {
+                                     if (gw_num($ind_cron_jb_set_accs_row['list']) == 1) {
                                          $ind_cron_jb_set = 1;
                                      }
                                  }
@@ -5740,9 +5740,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $mge_lang = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Manage Language",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Manage Language",$dev_modules)){
                                     $mge_lang = 1;
                                 }
                             }else{
@@ -5751,7 +5751,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mge_lang_accs_row = mysql_fetch_array($mge_lang_accs_qry)) {
                                     // print_r($mge_lang_accs_row);die();
-                                    if ($mge_lang_accs_row['list'] == 1) {
+                                    if (gw_num($mge_lang_accs_row['list']) == 1) {
                                         $mge_lang = 1;
                                     }
                                 }
@@ -5763,9 +5763,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $pay_sets = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Payment Settings",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Payment Settings",$dev_modules)){
                                      $pay_sets = 1;
                                  }
                              }else{
@@ -5774,7 +5774,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($pay_sets_accs_row = mysql_fetch_array($pay_sets_accs_qry)) {
                                      // print_r($pay_sets_accs_row);die();
-                                     if ($pay_sets_accs_row['list'] == 1) {
+                                     if (gw_num($pay_sets_accs_row['list']) == 1) {
                                          $pay_sets = 1;
                                      }
                                  }
@@ -5785,9 +5785,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $mge_strs = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Manage Strings",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Manage Strings",$dev_modules)){
                                     $mge_strs = 1;
                                 }
                             }else{
@@ -5796,7 +5796,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mge_strs_accs_row = mysql_fetch_array($mge_strs_accs_qry)) {
                                     // print_r($mge_strs_accs_row);die();
-                                    if ($mge_strs_accs_row['list'] == 1) {
+                                    if (gw_num($mge_strs_accs_row['list']) == 1) {
                                         $mge_strs = 1;
                                     }
                                 }
@@ -5807,7 +5807,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Menu Settings starts ---->
-                        <?php if ($emp_pos == 1 || $cron_jb_set == 1 || $ind_cron_jb_set == 1 || $mge_lang == 1 || $mge_strs == 1 || $pay_sets == 1) { ?>
+                        <?php if (gw_num($emp_pos) == 1 || gw_num($cron_jb_set) == 1 || gw_num($ind_cron_jb_set) == 1 || gw_num($mge_lang) == 1 || gw_num($mge_strs) == 1 || gw_num($pay_sets) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_setup' || $page_name != '' && $page_name == 'utility_bill_setup' || $page_name == 'employee_salary_setup' || $page_name == 'member_type_setup' || $page_name == 'year_setup' || $page_name == 'language' || $page_name == 'cron_job_settings' || $page_name == 'individual_cron_job_settings' || $page_name == 'language_list' || $page_name == 'string_list' || $page_name == 'payment_setting_list' || $page_name == 'leadsource' || $page_name == 'leadstatus' || $page_name == 'lead_type_setup' || $page_name == 'utility') {
                                 echo 'active';
                             } ?>">
@@ -5818,14 +5818,14 @@ document.addEventListener('DOMContentLoaded', function () {
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'addbuildingcatlist' || $page_name == 'landtype' || $page_name == 'parkingslot' || $page_name == 'asset_setting' || $page_name == 'unit_profiles' || $page_name == 'biller_profiles' || $page_name == 'unit_directions' || $page_name == 'unit_types' || $page_name == 'hk_status' || $page_name == 'fo_status' || $page_name == 'rrm_status' || $page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage') {
                                 echo 'active';
                             } ?>">
-                                <?php if($_SESSION['objLogin']['subadmin']==0){ ?>
+                                <?php if(gw_num($_SESSION['objLogin']['subadmin'])==0){ ?>
                                 
                                
                                 <a href="#"> <i class="fa fa-building"></i> <span><?php echo 'PMS Settings'; ?></span>
                                     <i class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($pm_cat == 1) { ?>
+                                    <?php if (gw_num($pm_cat) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'addbuildingcatlist') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>building/addbuildingcatlist.php"><i
@@ -5833,7 +5833,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($pm_s_cat == 1) { ?>
+                                    <?php if (gw_num($pm_s_cat) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'landtype') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>building/landtype.php"><i
@@ -5841,7 +5841,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($pm_ps == 1) { ?>
+                                    <?php if (gw_num($pm_ps) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'parkingslot') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/parkingslot.php"><i
@@ -5849,7 +5849,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($pm_am == 1) { ?>
+                                    <?php if (gw_num($pm_am) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'asset_setting') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/asset_setting.php"><i
@@ -5857,7 +5857,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($ups == 1) { ?>
+                                    <?php if (gw_num($ups) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'unit_profiles') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>unit/unit_profiles.php"><i
@@ -5865,7 +5865,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($bps == 1) { ?>
+                                    <?php if (gw_num($bps) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'biller_profiles') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>unit/biller_profiles.php"><i
@@ -5873,7 +5873,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($udir == 1) { ?>
+                                    <?php if (gw_num($udir) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'unit_directions') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/unit_directions.php"><i
@@ -5881,7 +5881,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($utpe == 1) { ?>
+                                    <?php if (gw_num($utpe) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'unit_types') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/unit_types.php"><i
@@ -5889,7 +5889,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($hks == 1) { ?>
+                                    <?php if (gw_num($hks) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'hk_status') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/hk_status.php"><i
@@ -5897,7 +5897,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($fos == 1) { ?>
+                                    <?php if (gw_num($fos) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'fo_status') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/fo_status.php"><i
@@ -5905,7 +5905,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($rrms == 1) { ?>
+                                    <?php if (gw_num($rrms) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'rrm_status') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/rrm_status.php"><i
@@ -5918,20 +5918,20 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php } ?>
 
 
-                        <?php if ($emp_pos == 1) { ?>
+                        <?php if (gw_num($emp_pos) == 1) { ?>
                             <!-- <li class="<?php if ($page_name != '' && $page_name == 'member_type_setup') {
                                 echo 'active';
                             } ?>"><a href="<?php echo WEB_URL; ?>setting/member_type_setup.php"><i class="fa fa-arrow-circle-right"></i>Employee Position</a></li> -->
                         <?php } ?>
 
-                        <?php if ($cron_jb_set == 1) { ?>
+                        <?php if (gw_num($cron_jb_set) == 1) { ?>
                             <li class="<?php if ($page_name != '' && $page_name == 'cron_job_settings') {
                                 echo 'active';
                             } ?>"><a href="<?php echo WEB_URL; ?>setting/cron_job_settings.php"><i
                                             class="fa fa-arrow-circle-right"></i>Cron Job Settings</a></li>
                         <?php } ?>
 
-                        <?php if ($ind_cron_jb_set == 1) { ?>
+                        <?php if (gw_num($ind_cron_jb_set) == 1) { ?>
                             <li class="<?php if ($page_name != '' && $page_name == 'individual_cron_job_settings') {
                                 echo 'active';
                             } ?>"><a href="<?php echo WEB_URL; ?>setting/individual_cron_job_settings.php"><i
@@ -6008,7 +6008,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                </li>
             
 
-                        <?php if ($mge_lang == 1 || $mge_strs == 1) { ?>
+                        <?php if (gw_num($mge_lang) == 1 || gw_num($mge_strs) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'language_list' || $page_name == 'string_list') {
                                 echo 'active';
                             } ?>">
@@ -6016,14 +6016,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($mge_lang == 1) { ?>
+                                    <?php if (gw_num($mge_lang) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'language_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>lang_trans/language_list.php"><i
                                                         class="fa fa-arrow-circle-right"></i>Language Settings</a></li>
                                     <?php } ?>
 
-                                    <?php if ($mge_strs == 1) { ?>
+                                    <?php if (gw_num($mge_strs) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'string_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>lang_trans/string_list.php"><i
@@ -6033,7 +6033,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </li>
                         <?php } ?>
 
-                        <?php if ($pay_sets == 1) { ?>
+                        <?php if (gw_num($pay_sets) == 1) { ?>
                             <li class="<?php if ($page_name != '' && $page_name == 'payment_setting_list') {
                                 echo 'active';
                             } ?>"><a href="<?php echo WEB_URL; ?>setting/payment_setting_list.php"><i
@@ -6053,7 +6053,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     $pm_ps = 0;
                     $pm_am = 0;
                     $dev_modules = [];
-                    if ($_SESSION['login_type'] == 1) {
+                    if (gw_num($_SESSION['login_type']) == 1) {
                         $assign_modules =  mysql_fetch_assoc(mysql_query('select * from tbl_add_admin where aid='.$_SESSION['objLogin']['user_id'],$link));
                         if(!empty($assign_modules)){
                             $modules_qry = mysql_query("SELECT module_name FROM modules where module_id in ($assign_modules[assign_modules])", $link);
@@ -6064,9 +6064,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("PM-Category",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("PM-Category",$dev_modules)){
                                 $pm_cat = 1;
                             }
                         }
@@ -6074,7 +6074,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         if ($accs_row = mysql_fetch_array($accs_qry)) {
                             // print_r($accs_row);die();
-                            if ($accs_row['list'] == 1) {
+                            if (gw_num($accs_row['list']) == 1) {
                                 $pm_cat = 1;
                             }
                         }
@@ -6082,9 +6082,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $pm_cat = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("PM-Sub Category",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("PM-Sub Category",$dev_modules)){
                                 $pm_s_cat = 1;
                             }
                         }else{
@@ -6093,7 +6093,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($sc_accs_row = mysql_fetch_array($sc_accs_qry)) {
                                 // print_r($sc_accs_row);die();
-                                if ($sc_accs_row['list'] == 1) {
+                                if (gw_num($sc_accs_row['list']) == 1) {
                                     $pm_s_cat = 1;
                                 }
                             }
@@ -6102,9 +6102,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $pm_s_cat = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("PM-Parking Slot",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("PM-Parking Slot",$dev_modules)){
                                 $pm_ps = 1;
                             }
                         }else{
@@ -6114,7 +6114,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ps_accs_row = mysql_fetch_array($ps_accs_qry)) {
                                 // print_r($ps_accs_row);die();
-                                if ($ps_accs_row['list'] == 1) {
+                                if (gw_num($ps_accs_row['list']) == 1) {
                                     $pm_ps = 1;
                                 }
                             }
@@ -6123,9 +6123,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $pm_ps = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("PM-Asset Management",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("PM-Asset Management",$dev_modules)){
                                 $pm_am = 1;
                             }
                         }else{
@@ -6135,7 +6135,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($pm_accs_row = mysql_fetch_array($pm_accs_qry)) {
                                 // print_r($pm_accs_row);die();
-                                if ($pm_accs_row['list'] == 1) {
+                                if (gw_num($pm_accs_row['list']) == 1) {
                                     $pm_am = 1;
                                 }
                             }
@@ -6145,9 +6145,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $ups = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit Profiles",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit Profiles",$dev_modules)){
                                 $ups = 1;
                             }
                         }else{
@@ -6157,7 +6157,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ups_accs_row = mysql_fetch_array($ups_accs_qry)) {
                                 // print_r($ups_accs_row);die();
-                                if ($ups_accs_row['list'] == 1) {
+                                if (gw_num($ups_accs_row['list']) == 1) {
                                     $ups = 1;
                                 }
                             }
@@ -6167,9 +6167,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $bps = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Biller Profiles",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Biller Profiles",$dev_modules)){
                                 $bps = 1;
                             }
                         }else{
@@ -6179,7 +6179,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($bps_accs_row = mysql_fetch_array($bps_accs_qry)) {
                                 // print_r($bps_accs_row);die();
-                                if ($bps_accs_row['list'] == 1) {
+                                if (gw_num($bps_accs_row['list']) == 1) {
                                     $bps = 1;
                                 }
                             }
@@ -6189,9 +6189,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $udir = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit Directions",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit Directions",$dev_modules)){
                                 $udir = 1;
                             }
                         }else{
@@ -6201,7 +6201,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($udir_accs_row = mysql_fetch_array($udir_accs_qry)) {
                                 // print_r($udir_accs_row);die();
-                                if ($udir_accs_row['list'] == 1) {
+                                if (gw_num($udir_accs_row['list']) == 1) {
                                     $udir = 1;
                                 }
                             }
@@ -6211,9 +6211,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $utpe = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit Types",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit Types",$dev_modules)){
                                 $utpe = 1;
                             }
                         }else{
@@ -6222,7 +6222,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($utpe_accs_row = mysql_fetch_array($utpe_accs_qry)) {
                                 // print_r($utpe_accs_row);die();
-                                if ($utpe_accs_row['list'] == 1) {
+                                if (gw_num($utpe_accs_row['list']) == 1) {
                                     $utpe = 1;
                                 }
                             }
@@ -6233,9 +6233,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $hks = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("House Keeping Status",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("House Keeping Status",$dev_modules)){
                                 $hks = 1;
                             }
                         }else{
@@ -6244,7 +6244,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($hks_accs_row = mysql_fetch_array($hks_accs_qry)) {
                                 // print_r($hks_accs_row);die();
-                                if ($hks_accs_row['list'] == 1) {
+                                if (gw_num($hks_accs_row['list']) == 1) {
                                     $hks = 1;
                                 }
                             }
@@ -6254,9 +6254,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $fos = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Front Office Status",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Front Office Status",$dev_modules)){
                                 $fos = 1;
                             }
                         }else{
@@ -6265,7 +6265,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($fos_accs_row = mysql_fetch_array($fos_accs_qry)) {
                                 // print_r($fos_accs_row);die();
-                                if ($fos_accs_row['list'] == 1) {
+                                if (gw_num($fos_accs_row['list']) == 1) {
                                     $fos = 1;
                                 }
                             }
@@ -6275,9 +6275,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $rrms = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Room Remark Status",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Room Remark Status",$dev_modules)){
                                 $rrms = 1;
                             }
                         }else{
@@ -6285,7 +6285,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($rrms_accs_row = mysql_fetch_array($rrms_accs_qry)) {
                                 // print_r($rrms_accs_row);die();
-                                if ($rrms_accs_row['list'] == 1) {
+                                if (gw_num($rrms_accs_row['list']) == 1) {
                                     $rrms = 1;
                                 }
                             }
@@ -6300,9 +6300,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     $sds = 0;
                     $sdsa = 0;
                     $ut = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Complex",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Complex",$dev_modules)){
                                 $cx = 1;
                             }
                         }else{
@@ -6310,7 +6310,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($cx_accs_row = mysql_fetch_array($cx_accs_qry)) {
                                 // print_r($cx_accs_row);die();
-                                if ($cx_accs_row['list'] == 1) {
+                                if (gw_num($cx_accs_row['list']) == 1) {
                                     $cx = 1;
                                 }
                             }
@@ -6319,9 +6319,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $cx = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Sub Division",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Sub Division",$dev_modules)){
                                 $sd = 1;
                             }
                         }else{
@@ -6330,7 +6330,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($sd_accs_row = mysql_fetch_array($sd_accs_qry)) {
                                 // print_r($sd_accs_row);die();
-                                if ($sd_accs_row['list'] == 1) {
+                                if (gw_num($sd_accs_row['list']) == 1) {
                                     $sd = 1;
                                 }
                             }
@@ -6339,9 +6339,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $sd = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Sub Division Settings",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Sub Division Settings",$dev_modules)){
                                 $sds = 1;
                             }
                         }else{
@@ -6350,7 +6350,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($sdsl = mysql_fetch_array($sdsl_accs_qry)) {
                                 // print_r($sdsl);die();
-                                if ($sdsl['list'] == 1) {
+                                if (gw_num($sdsl['list']) == 1) {
                                     $sds = 1;
                                 }
                             }
@@ -6359,9 +6359,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $sds = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Sub Division Settings",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Sub Division Settings",$dev_modules)){
                                 $sdsa = 1;
                             }
                         }else{
@@ -6370,7 +6370,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($sdsa = mysql_fetch_array($sdsa_accs_qry)) {
                                 // print_r($sdsa);die();
-                                if ($sdsa['add'] == 1) {
+                                if (gw_num($sdsa['add']) == 1) {
                                     $sdsa = 1;
                                 }
                             }
@@ -6379,9 +6379,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $sdsa = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit",$dev_modules)){
                                 $ut = 1;
                             }
                         }else{
@@ -6390,7 +6390,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ut_accs_row = mysql_fetch_array($ut_accs_qry)) {
                                 // print_r($ut_accs_row);die();
-                                if ($ut_accs_row['list'] == 1) {
+                                if (gw_num($ut_accs_row['list']) == 1) {
                                     $ut = 1;
                                 }
                             }
@@ -6401,17 +6401,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     ?>
                          <!--- proprty management starts--->
-                    <?php if ($pm_cat == 1 || $pm_s_cat == 1 || $pm_ps == 1 || $pm_am == 1 || $cx == 1 || $sd == 1 || $sds == 1 || $sdsa == 1 || $ut == 1 || $ups == 1 || $bps == 1 || $udir == 1 || $utpe == 1 || $hks == 1 || $fos == 1 || $rrms == 1) { ?>
+                    <?php if (gw_num($pm_cat) == 1 || gw_num($pm_s_cat) == 1 || gw_num($pm_ps) == 1 || gw_num($pm_am) == 1 || gw_num($cx) == 1 || gw_num($sd) == 1 || gw_num($sds) == 1 || gw_num($sdsa) == 1 || gw_num($ut) == 1 || gw_num($ups) == 1 || gw_num($bps) == 1 || gw_num($udir) == 1 || gw_num($utpe) == 1 || gw_num($hks) == 1 || gw_num($fos) == 1 || gw_num($rrms) == 1) { ?>
                     <ul class="sidebar-menu">
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'addbuildinglist' || $page_name == 'addbuildingcatlist' || $page_name == 'landtype' || $page_name == 'managefloorlist' || $page_name == 'unitlist' || $page_name == 'parkingslot' || $page_name == 'asset_setting' || $page_name == 'floorlist' || $page_name == 'addfloor' || $page_name == 'unit_profiles' || $page_name == 'biller_profiles' || $page_name == 'unit_directions' || $page_name == 'unit_types' || $page_name == 'hk_status' || $page_name == 'fo_status' || $page_name == 'rrm_status') {
                         echo 'active';
                     } ?>"> <a href="#"> <i class="fa fa-building"></i> <span><?php echo 'PMS'; ?></span> <i
                                     class="fa fa-angle-left pull-right"></i> </a>
                         <ul class="treeview-menu">
-                        <?php if ($pm_cat == 1 || $pm_s_cat == 1 || $pm_ps == 1 || $pm_am == 1 || $ups == 1 || $bps == 1 || $udir == 1 || $utpe == 1 || $hks == 1 || $fos == 1 || $rrms == 1) { ?>
+                        <?php if (gw_num($pm_cat) == 1 || gw_num($pm_s_cat) == 1 || gw_num($pm_ps) == 1 || gw_num($pm_am) == 1 || gw_num($ups) == 1 || gw_num($bps) == 1 || gw_num($udir) == 1 || gw_num($utpe) == 1 || gw_num($hks) == 1 || gw_num($fos) == 1 || gw_num($rrms) == 1) { ?>
 
 
-                            <?php if ($cx == 1 || $sd == 1 || $sds == 1 || $sdsa == 1 || $ut == 1) { ?>
+                            <?php if (gw_num($cx) == 1 || gw_num($sd) == 1 || gw_num($sds) == 1 || gw_num($sdsa) == 1 || gw_num($ut) == 1) { ?>
                                 <li class="treeview <?php if ($page_name != '' && $page_name == 'addbuildinglist' || $page_name == 'addbuilding' || $page_name == 'managefloorlist' || $page_name == 'unitlist' || $page_name == 'floorlist' || $page_name == 'addfloor') {
                                     echo 'active';
                                 } ?>">
@@ -6419,7 +6419,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                 class="fa fa-angle-left pull-right"></i> </a>
 
                                     <ul class="treeview-menu">
-                                        <?php if ($cx == 1) { ?>
+                                        <?php if (gw_num($cx) == 1) { ?>
                                             <li class="<?php if ($page_name != '' && $page_name == 'addbuildinglist') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>building/addbuildinglist.php"><i
@@ -6427,7 +6427,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                 </a></li>
                                         <?php } ?>
 
-                                        <?php if ($sd == 1) { ?>
+                                        <?php if (gw_num($sd) == 1) { ?>
                                             <li class="<?php if ($page_name != '' && $page_name == 'managefloorlist') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>building/managefloorlist.php"><i
@@ -6435,14 +6435,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                                 </a></li>
                                         <?php } ?>
 
-                                        <?php if ($sds == 1 || $sdsa == 1) { ?>
+                                        <?php if (gw_num($sds) == 1 || gw_num($sdsa) == 1) { ?>
                                             <li class="treeview <?php if ($page_name != '' && $page_name == 'addfloor' || $page_name == 'floorlist') {
                                                 echo 'active';
                                             } ?>"><a href="#"> <i class="fa fa-drupal"></i>
                                                     <span>Sub Division Settings</span> <i
                                                             class="fa fa-angle-left pull-right"></i> </a>
                                                 <ul class="treeview-menu">
-                                                    <?php if ($sds == 1) { ?>
+                                                    <?php if (gw_num($sds) == 1) { ?>
                                                         <li class="<?php if ($page_name != '' && $page_name == 'floorlist') {
                                                             echo 'active';
                                                         } ?>"><a href="<?php echo WEB_URL; ?>floor/floorlist.php"><i
@@ -6450,7 +6450,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </li>
                                                     <?php } ?>
 
-                                                    <?php if ($sdsa == 1) { ?>
+                                                    <?php if (gw_num($sdsa) == 1) { ?>
                                                         <li class="<?php if ($page_name != '' && $page_name == 'addfloor') {
                                                             echo 'active';
                                                         } ?>"><a href="<?php echo WEB_URL; ?>floor/addfloor.php"><i
@@ -6461,7 +6461,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </li>
                                         <?php } ?>
 
-                                        <?php if ($ut == 1) { ?>
+                                        <?php if (gw_num($ut) == 1) { ?>
                                             <li class="<?php if ($page_name != '' && $page_name == 'unitlist') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>unit/unitlist.php"><i
@@ -6485,9 +6485,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $prvs = 0;
                         $pro_prvz = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Roles",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Roles",$dev_modules)){
                                      $role = 1;
                                  }
                              }else{
@@ -6496,7 +6496,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($role_accs_row = mysql_fetch_array($role_accs_qry)) {
                                      // print_r($role_accs_row);die();
-                                     if ($role_accs_row['list'] == 1) {
+                                     if (gw_num($role_accs_row['list']) == 1) {
                                          $role = 1;
                                      }
                                  }
@@ -6505,9 +6505,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $role = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Modules",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Modules",$dev_modules)){
                                     $mods = 1;
                                 }
                             }else{
@@ -6517,7 +6517,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mods_accs_row = mysql_fetch_array($mods_accs_qry)) {
                                     // print_r($mods_accs_row);die();
-                                    if ($mods_accs_row['list'] == 1) {
+                                    if (gw_num($mods_accs_row['list']) == 1) {
                                         $mods = 1;
                                     }
                                 }
@@ -6526,9 +6526,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $mods = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Privileges",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Privileges",$dev_modules)){
                                     $prvs = 1;
                                 }
                             }else{
@@ -6538,7 +6538,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($prvs_accs_row = mysql_fetch_array($prvs_accs_qry)) {
                                     // print_r($prvs_accs_row);die();
-                                    if ($prvs_accs_row['list'] == 1) {
+                                    if (gw_num($prvs_accs_row['list']) == 1) {
                                         $prvs = 1;
                                     }
                                 }
@@ -6547,9 +6547,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $prvs = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Property Privileges",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Property Privileges",$dev_modules)){
                                      $pro_prvz = 1;
                                  }
                              }else{
@@ -6558,7 +6558,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($pro_prvz_accs_row = mysql_fetch_array($pro_prvz_accs_qry)) {
                                      // print_r($pro_prvz_accs_row);die();
-                                     if ($pro_prvz_accs_row['list'] == 1) {
+                                     if (gw_num($pro_prvz_accs_row['list']) == 1) {
                                          $pro_prvz = 1;
                                      }
                                  }
@@ -6570,7 +6570,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         
                       <?php 
-                          if($_SESSION['login_type']==5)
+                          if(gw_num($_SESSION['login_type'])==5)
                           {
                       
                       ?>
@@ -6604,9 +6604,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     $bana = 0;
                     $cmsa = 0;
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Manage Banners",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Manage Banners",$dev_modules)){
                                 $bana = 1;
                             }
                         }else{
@@ -6615,7 +6615,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($bana_accs_row = mysql_fetch_array($bana_accs_qry)) {
                                 // print_r($bana_accs_row);die();
-                                if ($bana_accs_row['list'] == 1) {
+                                if (gw_num($bana_accs_row['list']) == 1) {
                                     $bana = 1;
                                 }
                             }
@@ -6624,9 +6624,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $bana = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Manage CMS",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Manage CMS",$dev_modules)){
                                 $cmsa = 1;
                             }
                         }else{
@@ -6636,7 +6636,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($cmsa_accs_row = mysql_fetch_array($cmsa_accs_qry)) {
                                 // print_r($cmsa_accs_row);die();
-                                if ($cmsa_accs_row['list'] == 1) {
+                                if (gw_num($cmsa_accs_row['list']) == 1) {
                                     $cmsa = 1;
                                 }
                             }
@@ -6646,9 +6646,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $etc_mge = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Email Template",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Email Template",$dev_modules)){
                                 $etc_mge = 1;
                             }
                         }else{
@@ -6658,7 +6658,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($etc_mge_accs_row = mysql_fetch_array($etc_mge_accs_qry)) {
                                 // print_r($etc_mge_accs_row);die();
-                                if ($etc_mge_accs_row['list'] == 1) {
+                                if (gw_num($etc_mge_accs_row['list']) == 1) {
                                     $etc_mge = 1;
                                 }
                             }
@@ -6668,30 +6668,30 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                     ?>
                     <!---Module management starts ---->
-                    <?php if ($bana == 1 || $cmsa == 1 || $etc_mge == 1) { ?>
+                    <?php if (gw_num($bana) == 1 || gw_num($cmsa) == 1 || gw_num($etc_mge) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_banner' || $page_name == 'manage_cms' || $page_name == 'email_template_list') {
                             echo 'active';
                         } ?>">
-                            <?php if($_SESSION['objLogin']['subadmin']==0){ ?>
+                            <?php if(gw_num($_SESSION['objLogin']['subadmin'])==0){ ?>
                             <a href="#"> <i class="fa fa-building"></i> <span><?php echo 'CMS Module'; ?></span> <i
                                         class="fa fa-angle-left pull-right"></i> </a>
 
                             <ul class="treeview-menu">
-                                <?php if ($bana == 1) { ?>
+                                <?php if (gw_num($bana) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'manage_banner') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>cms/manage_banner.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Manage Banner</a></li>
                                 <?php } ?>
 
-                                <?php if ($cmsa == 1) { ?>
+                                <?php if (gw_num($cmsa) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'manage_cms') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>cms/manage_cms.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Manage CMS</a></li>
                                 <?php } ?>
 
-                                <?php if ($etc_mge == 1) { ?>
+                                <?php if (gw_num($etc_mge) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'email_template_list') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>setting/email_template_list.php"><i
@@ -6708,7 +6708,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <a href="<?php echo WEB_URL; ?>advertisement"><i class="fa fa-dashboard"></i>
                             <span>Advertisement</span></a>
                     </li>
-                    <?php if ($role_qu['role_id'] != 5) { ?>
+                    <?php if (gw_num($role_qu['role_id']) != 5) { ?>
                     <li class=""><a href="<?php echo WEB_URL; ?>complaints"><i
                                                            class="fa fa-arrow-circle-right"></i>Complaints</a>
                                            </li>
@@ -6722,9 +6722,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     $fsrt = 0;
                     $brt = 0;
 
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Fare Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Fare Report",$dev_modules)){
                                  $frt = 1;
                              }
                          }else{
@@ -6733,7 +6733,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($frt_accs_row = mysql_fetch_array($frt_accs_qry)) {
                                  // print_r($frt_accs_row);die();
-                                 if ($frt_accs_row['list'] == 1) {
+                                 if (gw_num($frt_accs_row['list']) == 1) {
                                      $frt = 1;
                                  }
                              }
@@ -6743,9 +6743,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $frt = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Rented Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Rented Report",$dev_modules)){
                                 $rrt = 1;
                             }
                         }else{
@@ -6754,7 +6754,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($rrt_accs_row = mysql_fetch_array($rrt_accs_qry)) {
                                 // print_r($rrt_accs_row);die();
-                                if ($rrt_accs_row['list'] == 1) {
+                                if (gw_num($rrt_accs_row['list']) == 1) {
                                     $rrt = 1;
                                 }
                             }
@@ -6763,9 +6763,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $rrt = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Visitors Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Visitors Report",$dev_modules)){
                                 $vrt = 1;
                             }
                         }else{
@@ -6774,7 +6774,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($vrt_accs_row = mysql_fetch_array($vrt_accs_qry)) {
                                 // print_r($vrt_accs_row);die();
-                                if ($vrt_accs_row['list'] == 1) {
+                                if (gw_num($vrt_accs_row['list']) == 1) {
                                     $vrt = 1;
                                 }
                             }
@@ -6784,9 +6784,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $vrt = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Complaints Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Complaints Report",$dev_modules)){
                                 $crt = 1;
                             }
                         }else{
@@ -6796,7 +6796,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($crt_accs_row = mysql_fetch_array($crt_accs_qry)) {
                                 // print_r($crt_accs_row);die();
-                                if ($crt_accs_row['list'] == 1) {
+                                if (gw_num($crt_accs_row['list']) == 1) {
                                     $crt = 1;
                                 }
                             }
@@ -6805,9 +6805,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $crt = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit Status Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit Status Report",$dev_modules)){
                                 $usrt = 1;
                             }
                         }else{
@@ -6817,7 +6817,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($usrt_accs_row = mysql_fetch_array($usrt_accs_qry)) {
                                 // print_r($usrt_accs_row);die();
-                                if ($usrt_accs_row['list'] == 1) {
+                                if (gw_num($usrt_accs_row['list']) == 1) {
                                     $usrt = 1;
                                 }
                             }
@@ -6826,9 +6826,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $usrt = 1;
                     }
 
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Fund Status Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Fund Status Report",$dev_modules)){
                                  $fsrt = 1;
                              }
                          }else{
@@ -6838,7 +6838,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($fsrt_accs_row = mysql_fetch_array($fsrt_accs_qry)) {
                                  // print_r($fsrt_accs_row);die();
-                                 if ($fsrt_accs_row['list'] == 1) {
+                                 if (gw_num($fsrt_accs_row['list']) == 1) {
                                      $fsrt = 1;
                                  }
                              }
@@ -6847,9 +6847,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $fsrt = 1;
                     }
 
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Bill Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Bill Report",$dev_modules)){
                                  $brt = 1;
                              }
                          }else{
@@ -6858,7 +6858,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($brt_accs_row = mysql_fetch_array($brt_accs_qry)) {
                                  // print_r($brt_accs_row);die();
-                                 if ($brt_accs_row['list'] == 1) {
+                                 if (gw_num($brt_accs_row['list']) == 1) {
                                      $brt = 1;
                                  }
                              }
@@ -6868,9 +6868,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $cerp = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Contract Expiry Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Contract Expiry Report",$dev_modules)){
                                  $cerp = 1;
                              }
                          }else{
@@ -6879,7 +6879,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($cerp_accs_row = mysql_fetch_array($cerp_accs_qry)) {
                                  // print_r($cerp_accs_row);die();
-                                 if ($cerp_accs_row['list'] == 1) {
+                                 if (gw_num($cerp_accs_row['list']) == 1) {
                                      $cerp = 1;
                                  }
                              }
@@ -6889,9 +6889,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $asrp = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Asset Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Asset Report",$dev_modules)){
                                  $asrp = 1;
                              }
                          }else{
@@ -6900,7 +6900,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($asrp_accs_row = mysql_fetch_array($asrp_accs_qry)) {
                                  // print_r($asrp_accs_row);die();
-                                 if ($asrp_accs_row['list'] == 1) {
+                                 if (gw_num($asrp_accs_row['list']) == 1) {
                                      $asrp = 1;
                                  }
                              }
@@ -6910,9 +6910,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $unhrp = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit History Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit History Report",$dev_modules)){
                                 $unhrp = 1;
                             }
                         }else{
@@ -6921,7 +6921,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($unhrp_accs_row = mysql_fetch_array($unhrp_accs_qry)) {
                                 // print_r($unhrp_accs_row);die();
-                                if ($unhrp_accs_row['list'] == 1) {
+                                if (gw_num($unhrp_accs_row['list']) == 1) {
                                     $unhrp = 1;
                                 }
                             }
@@ -6932,9 +6932,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $unnrp = 0;
-                   if ($_SESSION['login_type'] != 5) {
-                       if ($_SESSION['login_type'] == 1){
-                           if(in_array("Unit Maintenance Report",$dev_modules)){
+                   if (gw_num($_SESSION['login_type']) != 5) {
+                       if (gw_num($_SESSION['login_type']) == 1){
+                           if(gw_in_array("Unit Maintenance Report",$dev_modules)){
                                $unnrp = 1;
                            }
                        }else{
@@ -6943,7 +6943,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                            if ($unnrp_accs_row = mysql_fetch_array($unnrp_accs_qry)) {
                                // print_r($unnrp_accs_row);die();
-                               if ($unnrp_accs_row['list'] == 1) {
+                               if (gw_num($unnrp_accs_row['list']) == 1) {
                                    $unnrp = 1;
                                }
                            }
@@ -6953,9 +6953,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $ocpr = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Occupancy Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Occupancy Report",$dev_modules)){
                                 $ocpr = 1;
                             }
                         }else{
@@ -6964,7 +6964,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ocpr_accs_row = mysql_fetch_array($ocpr_accs_qry)) {
                                 // print_r($ocpr_accs_row);die();
-                                if ($ocpr_accs_row['list'] == 1) {
+                                if (gw_num($ocpr_accs_row['list']) == 1) {
                                     $ocpr = 1;
                                 }
                             }
@@ -6974,9 +6974,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $ocpr_his = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Occupancy Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Occupancy Report",$dev_modules)){
                                 $ocpr_his = 1;
                             }
                         }else{
@@ -6985,7 +6985,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ocpr_his_accs_row = mysql_fetch_array($ocpr_his_accs_qry)) {
                                 // print_r($ocpr_his_accs_row);die();
-                                if ($ocpr_his_accs_row['list'] == 1) {
+                                if (gw_num($ocpr_his_accs_row['list']) == 1) {
                                     $ocpr_his = 1;
                                 }
                             }
@@ -6995,9 +6995,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $colrp = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Collection Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Collection Report",$dev_modules)){
                                 $colrp = 1;
                             }
                         }else{
@@ -7006,7 +7006,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($colrp_accs_row = mysql_fetch_array($colrp_accs_qry)) {
                                 // print_r($colrp_accs_row);die();
-                                if ($colrp_accs_row['list'] == 1) {
+                                if (gw_num($colrp_accs_row['list']) == 1) {
                                     $colrp = 1;
                                 }
                             }
@@ -7016,9 +7016,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $duerp = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Over Due Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Over Due Report",$dev_modules)){
                                 $duerp = 1;
                             }
                         }else{
@@ -7027,7 +7027,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($duerp_accs_row = mysql_fetch_array($duerp_accs_qry)) {
                                 // print_r($duerp_accs_row);die();
-                                if ($duerp_accs_row['list'] == 1) {
+                                if (gw_num($duerp_accs_row['list']) == 1) {
                                     $duerp = 1;
                                 }
                             }
@@ -7037,9 +7037,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $renurp = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Revenue Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Revenue Report",$dev_modules)){
                                 $renurp = 1;
                             }
                         }else{
@@ -7048,7 +7048,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($renurp_accs_row = mysql_fetch_array($renurp_accs_qry)) {
                                 // print_r($renurp_accs_row);die();
-                                if ($renurp_accs_row['list'] == 1) {
+                                if (gw_num($renurp_accs_row['list']) == 1) {
                                     $renurp = 1;
                                 }
                             }
@@ -7058,9 +7058,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $m_renurp = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Monthly Revenue Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Monthly Revenue Report",$dev_modules)){
                                  $m_renurp = 1;
                              }
                          }else{
@@ -7069,7 +7069,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($m_renurp_accs_row = mysql_fetch_array($m_renurp_accs_qry)) {
                                  // print_r($m_renurp_accs_row);die();
-                                 if ($m_renurp_accs_row['list'] == 1) {
+                                 if (gw_num($m_renurp_accs_row['list']) == 1) {
                                      $m_renurp = 1;
                                  }
                              }
@@ -7079,9 +7079,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $inv_sum_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Invoice Summary Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Invoice Summary Report",$dev_modules)){
                                 $inv_sum_rep = 1;
                             }
                         }else{
@@ -7090,7 +7090,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($inv_sum_rep_accs_row = mysql_fetch_array($inv_sum_rep_accs_qry)) {
                                 // print_r($inv_sum_rep_accs_row);die();
-                                if ($inv_sum_rep_accs_row['list'] == 1) {
+                                if (gw_num($inv_sum_rep_accs_row['list']) == 1) {
                                     $inv_sum_rep = 1;
                                 }
                             }
@@ -7101,9 +7101,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $dep_sum_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Deposit Summary Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Deposit Summary Report",$dev_modules)){
                                 $dep_sum_rep = 1;
                             }
                         }else{
@@ -7112,7 +7112,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($dep_sum_rep_accs_row = mysql_fetch_array($dep_sum_rep_accs_qry)) {
                                 // print_r($dep_sum_rep_accs_row);die();
-                                if ($dep_sum_rep_accs_row['list'] == 1) {
+                                if (gw_num($dep_sum_rep_accs_row['list']) == 1) {
                                     $dep_sum_rep = 1;
                                 }
                             }
@@ -7123,9 +7123,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $emptar_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Employee Target Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Employee Target Report",$dev_modules)){
                                 $emptar_rep = 1;
                             }
                         }else{
@@ -7134,7 +7134,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($emptar_rep_accs_row = mysql_fetch_array($emptar_rep_accs_qry)) {
                                 // print_r($emptar_rep_accs_row);die();
-                                if ($emptar_rep_accs_row['list'] == 1) {
+                                if (gw_num($emptar_rep_accs_row['list']) == 1) {
                                     $emptar_rep = 1;
                                 }
                             }
@@ -7145,9 +7145,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $fin_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Financial Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Financial Report",$dev_modules)){
                                 $fin_rep = 1;
                             }
                         }else{
@@ -7156,7 +7156,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($fin_rep_accs_row = mysql_fetch_array($fin_rep_accs_qry)) {
                                 // print_r($fin_rep_accs_row);die();
-                                if ($fin_rep_accs_row['list'] == 1) {
+                                if (gw_num($fin_rep_accs_row['list']) == 1) {
                                     $fin_rep = 1;
                                 }
                             }
@@ -7166,9 +7166,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $acs_rep = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Access Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Access Report",$dev_modules)){
                                  $acs_rep = 1;
                              }
                          }else{
@@ -7177,7 +7177,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($acs_rep_accs_row = mysql_fetch_array($acs_rep_accs_qry)) {
                                  // print_r($acs_rep_accs_row);die();
-                                 if ($acs_rep_accs_row['list'] == 1) {
+                                 if (gw_num($acs_rep_accs_row['list']) == 1) {
                                      $acs_rep = 1;
                                  }
                              }
@@ -7188,9 +7188,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $notf_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Notification Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Notification Report",$dev_modules)){
                                 $notf_rep = 1;
                             }
                         }else{
@@ -7199,7 +7199,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($notf_rep_accs_row = mysql_fetch_array($notf_rep_accs_qry)) {
                                 // print_r($notf_rep_accs_row);die();
-                                if ($notf_rep_accs_row['list'] == 1) {
+                                if (gw_num($notf_rep_accs_row['list']) == 1) {
                                     $notf_rep = 1;
                                 }
                             }
@@ -7210,9 +7210,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $agy_com_rep = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Agency Commission Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Agency Commission Report",$dev_modules)){
                                  $agy_com_rep = 1;
                              }
                          }else{
@@ -7221,7 +7221,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($agy_com_rep_accs_row = mysql_fetch_array($agy_com_rep_accs_qry)) {
                                  // print_r($agy_com_rep_accs_row);die();
-                                 if ($agy_com_rep_accs_row['list'] == 1) {
+                                 if (gw_num($agy_com_rep_accs_row['list']) == 1) {
                                      $agy_com_rep = 1;
                                  }
                              }
@@ -7231,9 +7231,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $depos_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Deposit Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Deposit Report",$dev_modules)){
                                 $depos_rep = 1;
                             }
                         }else{
@@ -7242,7 +7242,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($depos_rep_accs_row = mysql_fetch_array($depos_rep_accs_qry)) {
                                 // print_r($depos_rep_accs_row);die();
-                                if ($depos_rep_accs_row['list'] == 1) {
+                                if (gw_num($depos_rep_accs_row['list']) == 1) {
                                     $depos_rep = 1;
                                 }
                             }
@@ -7253,9 +7253,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $contrct_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Contract Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Contract Report",$dev_modules)){
                                 $contrct_rep = 1;
                             }
                         }else{
@@ -7264,7 +7264,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($contrct_rep_accs_row = mysql_fetch_array($contrct_rep_accs_qry)) {
                                 // print_r($contrct_rep_accs_row);die();
-                                if ($contrct_rep_accs_row['list'] == 1) {
+                                if (gw_num($contrct_rep_accs_row['list']) == 1) {
                                     $contrct_rep = 1;
                                 }
                             }
@@ -7274,9 +7274,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $rev_cont_rep = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Revenue Contract Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Revenue Contract Report",$dev_modules)){
                                  $rev_cont_rep = 1;
                              }
                          }else{
@@ -7285,7 +7285,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($rev_cont_rep_accs_row = mysql_fetch_array($rev_cont_rep_accs_qry)) {
                                  // print_r($rev_cont_rep_accs_row);die();
-                                 if ($rev_cont_rep_accs_row['list'] == 1) {
+                                 if (gw_num($rev_cont_rep_accs_row['list']) == 1) {
                                      $rev_cont_rep = 1;
                                  }
                              }
@@ -7295,9 +7295,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $rev_his_cont_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Revenue Contract Report History",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Revenue Contract Report History",$dev_modules)){
                                 $rev_his_cont_rep = 1;
                             }
                         }else{
@@ -7306,7 +7306,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($rev_his_cont_rep_accs_row = mysql_fetch_array($rev_his_cont_rep_accs_qry)) {
                                 // print_r($rev_his_cont_rep_accs_row);die();
-                                if ($rev_his_cont_rep_accs_row['list'] == 1) {
+                                if (gw_num($rev_his_cont_rep_accs_row['list']) == 1) {
                                     $rev_his_cont_rep = 1;
                                 }
                             }
@@ -7316,9 +7316,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $inv_det_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Invoice Detail Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Invoice Detail Report",$dev_modules)){
                                 $inv_det_rep = 1;
                             }
                         }else{
@@ -7327,7 +7327,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($inv_det_rep_accs_row = mysql_fetch_array($inv_det_rep_accs_qry)) {
                                 // print_r($inv_det_rep_accs_row);die();
-                                if ($inv_det_rep_accs_row['list'] == 1) {
+                                if (gw_num($inv_det_rep_accs_row['list']) == 1) {
                                     $inv_det_rep = 1;
                                 }
                             }
@@ -7337,9 +7337,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $col_summ_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Collection Summary Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Collection Summary Report",$dev_modules)){
                                 $col_summ_rep = 1;
                             }
                         }else{
@@ -7348,7 +7348,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($col_summ_rep_accs_row = mysql_fetch_array($col_summ_rep_accs_qry)) {
                                 // print_r($col_summ_rep_accs_row);die();
-                                if ($col_summ_rep_accs_row['list'] == 1) {
+                                if (gw_num($col_summ_rep_accs_row['list']) == 1) {
                                     $col_summ_rep = 1;
                                 }
                             }
@@ -7358,9 +7358,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $invo_rep = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Invoice Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Invoice Report",$dev_modules)){
                                  $invo_rep = 1;
                              }
                          }else{
@@ -7369,7 +7369,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($invo_rep_accs_row = mysql_fetch_array($invo_rep_accs_qry)) {
                                  // print_r($invo_rep_accs_row);die();
-                                 if ($invo_rep_accs_row['list'] == 1) {
+                                 if (gw_num($invo_rep_accs_row['list']) == 1) {
                                      $invo_rep = 1;
                                  }
                              }
@@ -7379,9 +7379,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $dep_col_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Invoice Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Invoice Report",$dev_modules)){
                                 $dep_col_rep = 1;
                             }
                         }else{
@@ -7390,7 +7390,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($dep_col_rep_accs_row = mysql_fetch_array($dep_col_rep_accs_qry)) {
                                 // print_r($dep_col_rep_accs_row);die();
-                                if ($dep_col_rep_accs_row['list'] == 1) {
+                                if (gw_num($dep_col_rep_accs_row['list']) == 1) {
                                     $dep_col_rep = 1;
                                 }
                             }
@@ -7408,7 +7408,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     
 
                     <!---report starts ---->
-                    <?php if ($frt == 1 || $rrt == 1 || $vrt == 1 || $crt == 1 || $usrt == 1 || $fsrt == 1 || $brt == 1 || $cerp == 1 || $asrp == 1 || $unhrp == 1 || $unnrp == 1 || $ocpr == 1 || $colrp == 1 || $duerp == 1 || $renurp == 1 || $emptar_rep == 1 || $fin_rep == 1 || $acs_rep == 1 || $notf_rep == 1 || $agy_com_rep == 1 || $depos_rep == 1 || $contrct_rep == 1 || $rev_cont_rep == 1 || $rev_his_cont_rep == 1 || $inv_det_rep == 1 || $col_summ_rep == 1 || $invo_rep == 1 || $dep_col_rep == 1 || $ocpr_his == 1 || $m_renurp == 1 || $inv_sum_rep == 1 || $dep_sum_rep == 1) { ?>
+                    <?php if (gw_num($frt) == 1 || gw_num($rrt) == 1 || gw_num($vrt) == 1 || gw_num($crt) == 1 || gw_num($usrt) == 1 || gw_num($fsrt) == 1 || gw_num($brt) == 1 || gw_num($cerp) == 1 || gw_num($asrp) == 1 || gw_num($unhrp) == 1 || gw_num($unnrp) == 1 || gw_num($ocpr) == 1 || gw_num($colrp) == 1 || gw_num($duerp) == 1 || gw_num($renurp) == 1 || gw_num($emptar_rep) == 1 || gw_num($fin_rep) == 1 || gw_num($acs_rep) == 1 || gw_num($notf_rep) == 1 || gw_num($agy_com_rep) == 1 || gw_num($depos_rep) == 1 || gw_num($contrct_rep) == 1 || gw_num($rev_cont_rep) == 1 || gw_num($rev_his_cont_rep) == 1 || gw_num($inv_det_rep) == 1 || gw_num($col_summ_rep) == 1 || gw_num($invo_rep) == 1 || gw_num($dep_col_rep) == 1 || gw_num($ocpr_his) == 1 || gw_num($m_renurp) == 1 || gw_num($inv_sum_rep) == 1 || gw_num($dep_sum_rep) == 1) { ?>
                        <ul class="sidebar-menu">
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report' || $page_name == 'unit_history_report' || $page_name == 'unit_maintenance_report' || $page_name == 'occupancy_report' || $page_name == 'collection_report' || $page_name == 'over_due_report' || $page_name == 'revenue_report' || $page_name == 'deposit_report' || $page_name == 'employee_target_report' || $page_name == 'contract_report' || $page_name == 'revenue_contract_report' || $page_name == 'invoice_detail_report' || $page_name == 'collection_summary_report' || $page_name == 'invoice_report' || $page_name == 'deposit_collection_report' || $page_name == 'occupancy_history_report' || $page_name == 'monthly_revenue_report' || $page_name == 'invoice_summary_report' || $page_name == 'deposit_summary_report' || $page_name == 'revenue_contract_report_history') {
                             echo 'active';
@@ -7418,21 +7418,21 @@ document.addEventListener('DOMContentLoaded', function () {
                                         class="fa fa-angle-left pull-right"></i> </a>
 
                             <ul class="treeview-menu">
-                                <?php if ($asrp == 1) { ?>
+                                <?php if (gw_num($asrp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'asset_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/asset_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Asset Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($colrp == 1) { ?>
+                                <?php if (gw_num($colrp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'collection_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/collection_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Collection Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($col_summ_rep == 1) { ?>
+                                <?php if (gw_num($col_summ_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'collection_summary_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/collection_summary_report.php"><i
@@ -7440,35 +7440,35 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($contrct_rep == 1) { ?>
+                                <?php if (gw_num($contrct_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'contract_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/contract_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Contract Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($cerp == 1) { ?>
+                                <?php if (gw_num($cerp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'contract_expiry_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/contract_expiry_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Contract Expiry Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($emptar_rep == 1) { ?>
+                                <?php if (gw_num($emptar_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'employee_target_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/employee_target_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Employee Target Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($depos_rep == 1) { ?>
+                                <?php if (gw_num($depos_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'deposit_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/deposit_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Deposit Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($dep_col_rep == 1) { ?>
+                                <?php if (gw_num($dep_col_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'deposit_collection_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/deposit_collection_report.php"><i
@@ -7476,42 +7476,42 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($dep_sum_rep == 1) { ?>
+                                <?php if (gw_num($dep_sum_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'deposit_summary_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/deposit_summary_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Deposit Summary Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($invo_rep == 1) { ?>
+                                <?php if (gw_num($invo_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'invoice_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/invoice_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Invoice Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($inv_det_rep == 1) { ?>
+                                <?php if (gw_num($inv_det_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'invoice_detail_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/invoice_detail_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Invoice Detail Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($inv_sum_rep == 1) { ?>
+                                <?php if (gw_num($inv_sum_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'invoice_summary_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/invoice_summary_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Invoice Summary Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($ocpr == 1) { ?>
+                                <?php if (gw_num($ocpr) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'occupancy_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/occupancy_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Occupancy Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($ocpr_his == 1) { ?>
+                                <?php if (gw_num($ocpr_his) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'occupancy_history_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/occupancy_history_report.php"><i
@@ -7519,28 +7519,28 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($duerp == 1) { ?>
+                                <?php if (gw_num($duerp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'over_due_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/over_due_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Over Due Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($m_renurp == 1) { ?>
+                                <?php if (gw_num($m_renurp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'monthly_revenue_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/monthly_revenue_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Monthly Revenue Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($renurp == 1) { ?>
+                                <?php if (gw_num($renurp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'revenue_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/revenue_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Revenue Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($rev_cont_rep == 1) { ?>
+                                <?php if (gw_num($rev_cont_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'revenue_contract_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/revenue_contract_report.php"><i
@@ -7548,7 +7548,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($rev_his_cont_rep == 1) { ?>
+                                <?php if (gw_num($rev_his_cont_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'revenue_contract_report_history') {
                                         echo 'active';
                                     } ?>">
@@ -7557,14 +7557,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($unhrp == 1) { ?>
+                                <?php if (gw_num($unhrp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'unit_history_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/unit_history_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Unit History Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($unnrp == 1) { ?>
+                                <?php if (gw_num($unnrp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'unit_maintenance_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/unit_maintenance_report.php"><i
@@ -7572,14 +7572,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($usrt == 1) { ?>
+                                <?php if (gw_num($usrt) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'unit_status_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/unit_status_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Unit Status Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($vrt == 1) { ?>
+                                <?php if (gw_num($vrt) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'visitors_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/visitors_report.php"><i
@@ -7595,38 +7595,38 @@ document.addEventListener('DOMContentLoaded', function () {
                        
                     <?php } ?>
 
-                    <?php if ($frt == 1 || $rrt == 1 || $vrt == 1 || $crt == 1 || $usrt == 1 || $fsrt == 1 || $brt == 1 || $cerp == 1 || $asrp == 1) { ?>
+                    <?php if (gw_num($frt) == 1 || gw_num($rrt) == 1 || gw_num($vrt) == 1 || gw_num($crt) == 1 || gw_num($usrt) == 1 || gw_num($fsrt) == 1 || gw_num($brt) == 1 || gw_num($cerp) == 1 || gw_num($asrp) == 1) { ?>
                         <!-- <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report') {
                             echo 'active';
                         } ?>">
                       <a href="#"> <i class="fa fa-bar-chart-o"></i> <span><?php echo $_data['menu_report']; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
 
                       <ul class="treeview-menu">
-                          <?php if ($frt == 1) { ?>
+                          <?php if (gw_num($frt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'fair_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/fair_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fair_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($rrt == 1) { ?>
+                          <?php if (gw_num($rrt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'rented_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/rented_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_rented_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($crt == 1) { ?>
+                          <?php if (gw_num($crt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'complain_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/complain_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_complain_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($fsrt == 1) { ?>
+                          <?php if (gw_num($fsrt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'fund_status') {
                             echo 'active';
                         } ?>"><a target="_blank" href="<?php echo WEB_URL; ?>report/fund_status.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fund_status']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($brt == 1) { ?>
+                          <?php if (gw_num($brt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'bill_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/bill_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_bill_report']; ?></a></li>
@@ -7637,10 +7637,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     <!---report ends ---->
                     
                   <?php
-                      if($_SESSION['login_type']== 5)
+                      if(gw_num($_SESSION['login_type'])== 5)
                       {
                   ?>
-                  <?php if($_SESSION['objLogin']['subadmin']==0){ ?>
+                  <?php if(gw_num($_SESSION['objLogin']['subadmin'])==0){ ?>
                     <ul class="sidebar-menu"> 
                        <li class="treeview">
                         <a href="<?php echo WEB_URL; ?>subadmin.php"> <i class="fa fa-bell"></i>
@@ -7703,7 +7703,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     $pm_ps = 0;
                     $pm_am = 0;
                     $dev_modules = [];
-                    if ($_SESSION['login_type'] == 1) {
+                    if (gw_num($_SESSION['login_type']) == 1) {
                         $assign_modules =  mysql_fetch_assoc(mysql_query('select * from tbl_add_admin where aid='.$_SESSION['objLogin']['user_id'],$link));
                         if(!empty($assign_modules)){
                             $modules_qry = mysql_query("SELECT module_name FROM modules where module_id in ($assign_modules[assign_modules])", $link);
@@ -7714,9 +7714,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("PM-Category",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("PM-Category",$dev_modules)){
                                 $pm_cat = 1;
                             }
                         }
@@ -7724,7 +7724,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         if ($accs_row = mysql_fetch_array($accs_qry)) {
                             // print_r($accs_row);die();
-                            if ($accs_row['list'] == 1) {
+                            if (gw_num($accs_row['list']) == 1) {
                                 $pm_cat = 1;
                             }
                         }
@@ -7732,9 +7732,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $pm_cat = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("PM-Sub Category",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("PM-Sub Category",$dev_modules)){
                                 $pm_s_cat = 1;
                             }
                         }else{
@@ -7743,7 +7743,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($sc_accs_row = mysql_fetch_array($sc_accs_qry)) {
                                 // print_r($sc_accs_row);die();
-                                if ($sc_accs_row['list'] == 1) {
+                                if (gw_num($sc_accs_row['list']) == 1) {
                                     $pm_s_cat = 1;
                                 }
                             }
@@ -7752,9 +7752,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $pm_s_cat = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("PM-Parking Slot",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("PM-Parking Slot",$dev_modules)){
                                 $pm_ps = 1;
                             }
                         }else{
@@ -7764,7 +7764,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ps_accs_row = mysql_fetch_array($ps_accs_qry)) {
                                 // print_r($ps_accs_row);die();
-                                if ($ps_accs_row['list'] == 1) {
+                                if (gw_num($ps_accs_row['list']) == 1) {
                                     $pm_ps = 1;
                                 }
                             }
@@ -7773,9 +7773,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $pm_ps = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("PM-Asset Management",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("PM-Asset Management",$dev_modules)){
                                 $pm_am = 1;
                             }
                         }else{
@@ -7785,7 +7785,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($pm_accs_row = mysql_fetch_array($pm_accs_qry)) {
                                 // print_r($pm_accs_row);die();
-                                if ($pm_accs_row['list'] == 1) {
+                                if (gw_num($pm_accs_row['list']) == 1) {
                                     $pm_am = 1;
                                 }
                             }
@@ -7795,9 +7795,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $ups = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit Profiles",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit Profiles",$dev_modules)){
                                 $ups = 1;
                             }
                         }else{
@@ -7807,7 +7807,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ups_accs_row = mysql_fetch_array($ups_accs_qry)) {
                                 // print_r($ups_accs_row);die();
-                                if ($ups_accs_row['list'] == 1) {
+                                if (gw_num($ups_accs_row['list']) == 1) {
                                     $ups = 1;
                                 }
                             }
@@ -7817,9 +7817,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $bps = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Biller Profiles",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Biller Profiles",$dev_modules)){
                                 $bps = 1;
                             }
                         }else{
@@ -7829,7 +7829,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($bps_accs_row = mysql_fetch_array($bps_accs_qry)) {
                                 // print_r($bps_accs_row);die();
-                                if ($bps_accs_row['list'] == 1) {
+                                if (gw_num($bps_accs_row['list']) == 1) {
                                     $bps = 1;
                                 }
                             }
@@ -7839,9 +7839,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $udir = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit Directions",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit Directions",$dev_modules)){
                                 $udir = 1;
                             }
                         }else{
@@ -7851,7 +7851,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($udir_accs_row = mysql_fetch_array($udir_accs_qry)) {
                                 // print_r($udir_accs_row);die();
-                                if ($udir_accs_row['list'] == 1) {
+                                if (gw_num($udir_accs_row['list']) == 1) {
                                     $udir = 1;
                                 }
                             }
@@ -7861,9 +7861,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $utpe = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit Types",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit Types",$dev_modules)){
                                 $utpe = 1;
                             }
                         }else{
@@ -7872,7 +7872,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($utpe_accs_row = mysql_fetch_array($utpe_accs_qry)) {
                                 // print_r($utpe_accs_row);die();
-                                if ($utpe_accs_row['list'] == 1) {
+                                if (gw_num($utpe_accs_row['list']) == 1) {
                                     $utpe = 1;
                                 }
                             }
@@ -7883,9 +7883,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $hks = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("House Keeping Status",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("House Keeping Status",$dev_modules)){
                                 $hks = 1;
                             }
                         }else{
@@ -7894,7 +7894,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($hks_accs_row = mysql_fetch_array($hks_accs_qry)) {
                                 // print_r($hks_accs_row);die();
-                                if ($hks_accs_row['list'] == 1) {
+                                if (gw_num($hks_accs_row['list']) == 1) {
                                     $hks = 1;
                                 }
                             }
@@ -7904,9 +7904,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $fos = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Front Office Status",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Front Office Status",$dev_modules)){
                                 $fos = 1;
                             }
                         }else{
@@ -7915,7 +7915,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($fos_accs_row = mysql_fetch_array($fos_accs_qry)) {
                                 // print_r($fos_accs_row);die();
-                                if ($fos_accs_row['list'] == 1) {
+                                if (gw_num($fos_accs_row['list']) == 1) {
                                     $fos = 1;
                                 }
                             }
@@ -7925,9 +7925,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $rrms = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Room Remark Status",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Room Remark Status",$dev_modules)){
                                 $rrms = 1;
                             }
                         }else{
@@ -7935,7 +7935,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($rrms_accs_row = mysql_fetch_array($rrms_accs_qry)) {
                                 // print_r($rrms_accs_row);die();
-                                if ($rrms_accs_row['list'] == 1) {
+                                if (gw_num($rrms_accs_row['list']) == 1) {
                                     $rrms = 1;
                                 }
                             }
@@ -7950,9 +7950,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     $sds = 0;
                     $sdsa = 0;
                     $ut = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Complex",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Complex",$dev_modules)){
                                 $cx = 1;
                             }
                         }else{
@@ -7960,7 +7960,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($cx_accs_row = mysql_fetch_array($cx_accs_qry)) {
                                 // print_r($cx_accs_row);die();
-                                if ($cx_accs_row['list'] == 1) {
+                                if (gw_num($cx_accs_row['list']) == 1) {
                                     $cx = 1;
                                 }
                             }
@@ -7969,9 +7969,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $cx = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Sub Division",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Sub Division",$dev_modules)){
                                 $sd = 1;
                             }
                         }else{
@@ -7980,7 +7980,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($sd_accs_row = mysql_fetch_array($sd_accs_qry)) {
                                 // print_r($sd_accs_row);die();
-                                if ($sd_accs_row['list'] == 1) {
+                                if (gw_num($sd_accs_row['list']) == 1) {
                                     $sd = 1;
                                 }
                             }
@@ -7989,9 +7989,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $sd = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Sub Division Settings",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Sub Division Settings",$dev_modules)){
                                 $sds = 1;
                             }
                         }else{
@@ -8000,7 +8000,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($sdsl = mysql_fetch_array($sdsl_accs_qry)) {
                                 // print_r($sdsl);die();
-                                if ($sdsl['list'] == 1) {
+                                if (gw_num($sdsl['list']) == 1) {
                                     $sds = 1;
                                 }
                             }
@@ -8009,9 +8009,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $sds = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Sub Division Settings",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Sub Division Settings",$dev_modules)){
                                 $sdsa = 1;
                             }
                         }else{
@@ -8020,7 +8020,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($sdsa = mysql_fetch_array($sdsa_accs_qry)) {
                                 // print_r($sdsa);die();
-                                if ($sdsa['add'] == 1) {
+                                if (gw_num($sdsa['add']) == 1) {
                                     $sdsa = 1;
                                 }
                             }
@@ -8029,9 +8029,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $sdsa = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit",$dev_modules)){
                                 $ut = 1;
                             }
                         }else{
@@ -8040,7 +8040,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ut_accs_row = mysql_fetch_array($ut_accs_qry)) {
                                 // print_r($ut_accs_row);die();
-                                if ($ut_accs_row['list'] == 1) {
+                                if (gw_num($ut_accs_row['list']) == 1) {
                                     $ut = 1;
                                 }
                             }
@@ -8051,16 +8051,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     ?>
                     <!--- proprty management starts--->
-                    <?php if ($pm_cat == 1 || $pm_s_cat == 1 || $pm_ps == 1 || $pm_am == 1 || $cx == 1 || $sd == 1 || $sds == 1 || $sdsa == 1 || $ut == 1 || $ups == 1 || $bps == 1 || $udir == 1 || $utpe == 1 || $hks == 1 || $fos == 1 || $rrms == 1) { ?>
+                    <?php if (gw_num($pm_cat) == 1 || gw_num($pm_s_cat) == 1 || gw_num($pm_ps) == 1 || gw_num($pm_am) == 1 || gw_num($cx) == 1 || gw_num($sd) == 1 || gw_num($sds) == 1 || gw_num($sdsa) == 1 || gw_num($ut) == 1 || gw_num($ups) == 1 || gw_num($bps) == 1 || gw_num($udir) == 1 || gw_num($utpe) == 1 || gw_num($hks) == 1 || gw_num($fos) == 1 || gw_num($rrms) == 1) { ?>
                     <li class="treeview <?php if ($page_name != '' && $page_name == 'addbuildinglist' || $page_name == 'addbuildingcatlist' || $page_name == 'landtype' || $page_name == 'managefloorlist' || $page_name == 'unitlist' || $page_name == 'parkingslot' || $page_name == 'asset_setting' || $page_name == 'floorlist' || $page_name == 'addfloor' || $page_name == 'unit_profiles' || $page_name == 'biller_profiles' || $page_name == 'unit_directions' || $page_name == 'unit_types' || $page_name == 'hk_status' || $page_name == 'fo_status' || $page_name == 'rrm_status') {
                         echo 'active';
                     } ?>"> <a href="#"> <i class="fa fa-building"></i> <span><?php echo 'PMS'; ?></span> <i
                                     class="fa fa-angle-left pull-right"></i> </a>
                         <ul class="treeview-menu">
-                        <?php if ($pm_cat == 1 || $pm_s_cat == 1 || $pm_ps == 1 || $pm_am == 1 || $ups == 1 || $bps == 1 || $udir == 1 || $utpe == 1 || $hks == 1 || $fos == 1 || $rrms == 1) { ?>
+                        <?php if (gw_num($pm_cat) == 1 || gw_num($pm_s_cat) == 1 || gw_num($pm_ps) == 1 || gw_num($pm_am) == 1 || gw_num($ups) == 1 || gw_num($bps) == 1 || gw_num($udir) == 1 || gw_num($utpe) == 1 || gw_num($hks) == 1 || gw_num($fos) == 1 || gw_num($rrms) == 1) { ?>
 
 
-                            <?php if ($cx == 1 || $sd == 1 || $sds == 1 || $sdsa == 1 || $ut == 1) { ?>
+                            <?php if (gw_num($cx) == 1 || gw_num($sd) == 1 || gw_num($sds) == 1 || gw_num($sdsa) == 1 || gw_num($ut) == 1) { ?>
                                 <li class="treeview <?php if ($page_name != '' && $page_name == 'addbuildinglist' || $page_name == 'addbuilding' || $page_name == 'managefloorlist' || $page_name == 'unitlist' || $page_name == 'floorlist' || $page_name == 'addfloor') {
                                     echo 'active';
                                 } ?>">
@@ -8068,7 +8068,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                 class="fa fa-angle-left pull-right"></i> </a>
 
                                     <ul class="treeview-menu">
-                                        <?php if ($cx == 1) { ?>
+                                        <?php if (gw_num($cx) == 1) { ?>
                                             <li class="<?php if ($page_name != '' && $page_name == 'addbuildinglist') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>building/addbuildinglist.php"><i
@@ -8076,7 +8076,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                 </a></li>
                                         <?php } ?>
 
-                                        <?php if ($sd == 1) { ?>
+                                        <?php if (gw_num($sd) == 1) { ?>
                                             <li class="<?php if ($page_name != '' && $page_name == 'managefloorlist') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>building/managefloorlist.php"><i
@@ -8084,14 +8084,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                                 </a></li>
                                         <?php } ?>
 
-                                        <?php if ($sds == 1 || $sdsa == 1) { ?>
+                                        <?php if (gw_num($sds) == 1 || gw_num($sdsa) == 1) { ?>
                                             <li class="treeview <?php if ($page_name != '' && $page_name == 'addfloor' || $page_name == 'floorlist') {
                                                 echo 'active';
                                             } ?>"><a href="#"> <i class="fa fa-drupal"></i>
                                                     <span>Sub Division Settings</span> <i
                                                             class="fa fa-angle-left pull-right"></i> </a>
                                                 <ul class="treeview-menu">
-                                                    <?php if ($sds == 1) { ?>
+                                                    <?php if (gw_num($sds) == 1) { ?>
                                                         <li class="<?php if ($page_name != '' && $page_name == 'floorlist') {
                                                             echo 'active';
                                                         } ?>"><a href="<?php echo WEB_URL; ?>floor/floorlist.php"><i
@@ -8099,7 +8099,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </li>
                                                     <?php } ?>
 
-                                                    <?php if ($sdsa == 1) { ?>
+                                                    <?php if (gw_num($sdsa) == 1) { ?>
                                                         <li class="<?php if ($page_name != '' && $page_name == 'addfloor') {
                                                             echo 'active';
                                                         } ?>"><a href="<?php echo WEB_URL; ?>floor/addfloor.php"><i
@@ -8110,7 +8110,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </li>
                                         <?php } ?>
 
-                                        <?php if ($ut == 1) { ?>
+                                        <?php if (gw_num($ut) == 1) { ?>
                                             <li class="<?php if ($page_name != '' && $page_name == 'unitlist') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>unit/unitlist.php"><i
@@ -8133,16 +8133,16 @@ document.addEventListener('DOMContentLoaded', function () {
                         $ctx_tep = 0;
                         $eto = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Leads",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Leads",$dev_modules)){
                                     $ld = 1;
                                 }
                             }else{
                                 $ld_accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Leads'", $link);
                                 if ($ld_accs_row = mysql_fetch_array($ld_accs_qry)) {
                                     // print_r($ld_accs_row);die();
-                                    if ($ld_accs_row['list'] == 1) {
+                                    if (gw_num($ld_accs_row['list']) == 1) {
                                         $ld = 1;
                                     }
                                 }
@@ -8151,9 +8151,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $ld = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Invoice",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Invoice",$dev_modules)){
                                     $inv_lst = 1;
                                 }
                             }else{
@@ -8162,7 +8162,7 @@ document.addEventListener('DOMContentLoaded', function () {
          where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Invoice'", $link);
                                 if ($inv_lst_accs_row = mysql_fetch_array($inv_lst_accs_qry)) {
                                     // print_r($inv_lst_accs_row);die();
-                                    if ($inv_lst_accs_row['list'] == 1) {
+                                    if (gw_num($inv_lst_accs_row['list']) == 1) {
                                         $inv_lst = 1;
                                     }
                                 }
@@ -8172,9 +8172,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $v_inv_lst = 0;
-                          if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Invoice",$dev_modules)){
+                          if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Invoice",$dev_modules)){
                                     $v_inv_lst = 1;
                                 }
                             }else{
@@ -8183,7 +8183,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($v_inv_lst_accs_row = mysql_fetch_array($v_inv_lst_accs_qry)) {
                                     // print_r($v_inv_lst_accs_row);die();
-                                    if ($v_inv_lst_accs_row['list'] == 1) {
+                                    if (gw_num($v_inv_lst_accs_row['list']) == 1) {
                                         $v_inv_lst = 1;
                                     }
                                 }
@@ -8192,9 +8192,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $v_inv_lst = 1;
                         }
 
-                          if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Receipt",$dev_modules)){
+                          if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Receipt",$dev_modules)){
                                     $rec_lst = 1;
                                 }
                             }else{
@@ -8202,7 +8202,7 @@ document.addEventListener('DOMContentLoaded', function () {
          where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Receipt'", $link);
                                 if ($rec_lst_accs_row = mysql_fetch_array($rec_lst_accs_qry)) {
                                     // print_r($rec_lst_accs_row);die();
-                                    if ($rec_lst_accs_row['list'] == 1) {
+                                    if (gw_num($rec_lst_accs_row['list']) == 1) {
                                         $rec_lst = 1;
                                     }
                                 }
@@ -8213,9 +8213,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $adj_rp = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Adjustment Receipt",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Adjustment Receipt",$dev_modules)){
                                     $adj_rp = 1;
                                 }
                             }else{
@@ -8223,7 +8223,7 @@ document.addEventListener('DOMContentLoaded', function () {
          where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Adjustment Receipt'", $link);
                                 if ($adj_rp_accs_row = mysql_fetch_array($adj_rp_accs_qry)) {
                                     // print_r($adj_rp_accs_row);die();
-                                    if ($adj_rp_accs_row['list'] == 1) {
+                                    if (gw_num($adj_rp_accs_row['list']) == 1) {
                                         $adj_rp = 1;
                                     }
                                 }
@@ -8233,9 +8233,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $ori = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Other Revenues",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Other Revenues",$dev_modules)){
                                     $ori = 1;
                                 }
                             }else{
@@ -8245,7 +8245,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ori_accs_row = mysql_fetch_array($ori_accs_qry)) {
                                     // print_r($ori_accs_row);die();
-                                    if ($ori_accs_row['list'] == 1) {
+                                    if (gw_num($ori_accs_row['list']) == 1) {
                                         $ori = 1;
                                     }
                                 }
@@ -8255,9 +8255,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $orr = 0;
-                           if ($_SESSION['login_type'] != 5) {
-                               if ($_SESSION['login_type'] == 1){
-                                   if(in_array("Other Revenue Receipt",$dev_modules)){
+                           if (gw_num($_SESSION['login_type']) != 5) {
+                               if (gw_num($_SESSION['login_type']) == 1){
+                                   if(gw_in_array("Other Revenue Receipt",$dev_modules)){
                                        $orr = 1;
                                    }
                                }else{
@@ -8266,7 +8266,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                    if ($orr_accs_row = mysql_fetch_array($orr_accs_qry)) {
                                        // print_r($orr_accs_row);die();
-                                       if ($orr_accs_row['list'] == 1) {
+                                       if (gw_num($orr_accs_row['list']) == 1) {
                                            $orr = 1;
                                        }
                                    }
@@ -8277,9 +8277,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $dep_his_lst = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Deposit History",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Deposit History",$dev_modules)){
                                      $dep_his_lst = 1;
                                  }
                              }else{
@@ -8288,7 +8288,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($dep_his_lst_accs_row = mysql_fetch_array($dep_his_lst_accs_qry)) {
                                      // print_r($dep_his_lst_accs_row);die();
-                                     if ($dep_his_lst_accs_row['list'] == 1) {
+                                     if (gw_num($dep_his_lst_accs_row['list']) == 1) {
                                          $dep_his_lst = 1;
                                      }
                                  }
@@ -8298,9 +8298,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $dip_rec_lst = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Discperancy  Records",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Discperancy  Records",$dev_modules)){
                                     $dip_rec_lst = 1;
                                 }
                             }else{
@@ -8309,7 +8309,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($dip_rec_lst_accs_row = mysql_fetch_array($dip_rec_lst_accs_qry)) {
                                     // print_r($dip_rec_lst_accs_row);die();
-                                    if ($dip_rec_lst_accs_row['list'] == 1) {
+                                    if (gw_num($dip_rec_lst_accs_row['list']) == 1) {
                                         $dip_rec_lst = 1;
                                     }
                                 }
@@ -8318,9 +8318,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $dip_rec_lst = 1;
                         }
 
-                          if ($_SESSION['login_type'] != 5) {
-                              if ($_SESSION['login_type'] == 1){
-                                  if(in_array("Contract",$dev_modules)){
+                          if (gw_num($_SESSION['login_type']) != 5) {
+                              if (gw_num($_SESSION['login_type']) == 1){
+                                  if(gw_in_array("Contract",$dev_modules)){
                                       $ctx = 1;
                                   }
                               }else{
@@ -8329,7 +8329,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                   if ($ctx_accs_row = mysql_fetch_array($ctx_accs_qry)) {
                                       // print_r($ctx_accs_row);die();
-                                      if ($ctx_accs_row['list'] == 1) {
+                                      if (gw_num($ctx_accs_row['list']) == 1) {
                                           $ctx = 1;
                                       }
                                   }
@@ -8338,9 +8338,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $ctx = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Contract Templates",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Contract Templates",$dev_modules)){
                                     $ctx_tep = 1;
                                 }
                             }else{
@@ -8350,7 +8350,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ctx_tep_accs_row = mysql_fetch_array($ctx_tep_accs_qry)) {
                                     // print_r($ctx_tep_accs_row);die();
-                                    if ($ctx_tep_accs_row['list'] == 1) {
+                                    if (gw_num($ctx_tep_accs_row['list']) == 1) {
                                         $ctx_tep = 1;
                                     }
                                 }
@@ -8359,9 +8359,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $ctx_tep = 1;
                         }
 
-                          if ($_SESSION['login_type'] != 5) {
-                              if ($_SESSION['login_type'] == 1){
-                                  if(in_array("Employee Target Overview",$dev_modules)){
+                          if (gw_num($_SESSION['login_type']) != 5) {
+                              if (gw_num($_SESSION['login_type']) == 1){
+                                  if(gw_in_array("Employee Target Overview",$dev_modules)){
                                       $eto = 1;
                                   }
                               }else{
@@ -8371,7 +8371,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                   if ($eto_accs_row = mysql_fetch_array($eto_accs_qry)) {
                                       // print_r($eto_accs_row);die();
-                                      if ($eto_accs_row['list'] == 1) {
+                                      if (gw_num($eto_accs_row['list']) == 1) {
                                           $eto = 1;
                                       }
                                   }
@@ -8385,9 +8385,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $ldt = 0;
                         $uty = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Lead Source",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Lead Source",$dev_modules)){
                                      $lds = 1;
                                  }
                              }else{
@@ -8395,7 +8395,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                  where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Source'", $link);
                                  if ($lds_accs_row = mysql_fetch_array($lds_accs_qry)) {
                                      // print_r($lds_accs_row);die();
-                                     if ($lds_accs_row['list'] == 1) {
+                                     if (gw_num($lds_accs_row['list']) == 1) {
                                          $lds = 1;
                                      }
                                  }
@@ -8404,9 +8404,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $lds = 1;
                         }
 
-                       if ($_SESSION['login_type'] != 5) {
-                           if ($_SESSION['login_type'] == 1){
-                               if(in_array("Lead Status",$dev_modules)){
+                       if (gw_num($_SESSION['login_type']) != 5) {
+                           if (gw_num($_SESSION['login_type']) == 1){
+                               if(gw_in_array("Lead Status",$dev_modules)){
                                    $ldss = 1;
                                }
                            }else{
@@ -8415,7 +8415,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Lead Status'", $link);
                                if ($ldss_accs_row = mysql_fetch_array($ldss_accs_qry)) {
                                    // print_r($ldss_accs_row);die();
-                                   if ($ldss_accs_row['list'] == 1) {
+                                   if (gw_num($ldss_accs_row['list']) == 1) {
                                        $ldss = 1;
                                    }
                                }
@@ -8424,9 +8424,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $ldss = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Lead Type",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Lead Type",$dev_modules)){
                                      $ldt = 1;
                                  }
                              }else{
@@ -8435,7 +8435,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($ldt_accs_row = mysql_fetch_array($ldt_accs_qry)) {
                                      // print_r($ldt_accs_row);die();
-                                     if ($ldt_accs_row['list'] == 1) {
+                                     if (gw_num($ldt_accs_row['list']) == 1) {
                                          $ldt = 1;
                                      }
                                  }
@@ -8445,9 +8445,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $ldt = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Utility",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Utility",$dev_modules)){
                                      $uty = 1;
                                  }
                              }else{
@@ -8456,7 +8456,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($uty_accs_row = mysql_fetch_array($uty_accs_qry)) {
                                      // print_r($uty_accs_row);die();
-                                     if ($uty_accs_row['list'] == 1) {
+                                     if (gw_num($uty_accs_row['list']) == 1) {
                                          $uty = 1;
                                      }
                                  }
@@ -8472,9 +8472,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $lcpt = 0;
                         $llot = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Lead Stage Types",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Lead Stage Types",$dev_modules)){
                                      $lsgt = 1;
                                  }
                              }else{
@@ -8483,7 +8483,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($lsgt_accs_row = mysql_fetch_array($lsgt_accs_qry)) {
                                      // print_r($lsgt_accs_row);die();
-                                     if ($lsgt_accs_row['list'] == 1) {
+                                     if (gw_num($lsgt_accs_row['list']) == 1) {
                                          $lsgt = 1;
                                      }
                                  }
@@ -8492,9 +8492,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $lsgt = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Lead Sub Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Lead Sub Types",$dev_modules)){
                                     $lsut = 1;
                                 }
                             }else{
@@ -8503,7 +8503,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($lsut_accs_row = mysql_fetch_array($lsut_accs_qry)) {
                                     // print_r($lsut_accs_row);die();
-                                    if ($lsut_accs_row['list'] == 1) {
+                                    if (gw_num($lsut_accs_row['list']) == 1) {
                                         $lsut = 1;
                                     }
                                 }
@@ -8512,9 +8512,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $lsut = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Lead Objection Types",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Lead Objection Types",$dev_modules)){
                                      $lot = 1;
                                  }
                              }else{
@@ -8524,7 +8524,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($lot_accs_row = mysql_fetch_array($lot_accs_qry)) {
                                      // print_r($lot_accs_row);die();
-                                     if ($lot_accs_row['list'] == 1) {
+                                     if (gw_num($lot_accs_row['list']) == 1) {
                                          $lot = 1;
                                      }
                                  }
@@ -8533,9 +8533,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $lot = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Lead Requirement Types",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Lead Requirement Types",$dev_modules)){
                                      $lrqt = 1;
                                  }
                              }else{
@@ -8544,7 +8544,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($lrqt_accs_row = mysql_fetch_array($lrqt_accs_qry)) {
                                      // print_r($lrqt_accs_row);die();
-                                     if ($lrqt_accs_row['list'] == 1) {
+                                     if (gw_num($lrqt_accs_row['list']) == 1) {
                                          $lrqt = 1;
                                      }
                                  }
@@ -8553,9 +8553,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $lrqt = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Lead Customer Purpose Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Lead Customer Purpose Types",$dev_modules)){
                                     $lcpt = 1;
                                 }
                             }else{
@@ -8565,7 +8565,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($lcpt_accs_row = mysql_fetch_array($lcpt_accs_qry)) {
                                     // print_r($lcpt_accs_row);die();
-                                    if ($lcpt_accs_row['list'] == 1) {
+                                    if (gw_num($lcpt_accs_row['list']) == 1) {
                                         $lcpt = 1;
                                     }
                                 }
@@ -8574,9 +8574,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $lcpt = 1;
                         }
 
-                          if ($_SESSION['login_type'] != 5) {
-                              if ($_SESSION['login_type'] == 1){
-                                  if(in_array("Lead Location Types",$dev_modules)){
+                          if (gw_num($_SESSION['login_type']) != 5) {
+                              if (gw_num($_SESSION['login_type']) == 1){
+                                  if(gw_in_array("Lead Location Types",$dev_modules)){
                                       $llot = 1;
                                   }
                               }else{
@@ -8585,7 +8585,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                   if ($llot_accs_row = mysql_fetch_array($llot_accs_qry)) {
                                       // print_r($llot_accs_row);die();
-                                      if ($llot_accs_row['list'] == 1) {
+                                      if (gw_num($llot_accs_row['list']) == 1) {
                                           $llot = 1;
                                       }
                                   }
@@ -8596,7 +8596,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---CRM Rental management starts ---->
-                        <?php if ($lsgt == 1 || $lsut == 1 || $lot == 1 || $lrqt == 1 || $lcpt == 1 || $llot == 1 || $lds == 1 || $ldss == 1 || $ldt == 1 || $uty == 1 || $ld == 1 || $ctx == 1 || $inv_lst == 1 || $v_inv_lst == 1 || $rec_lst == 1 || $ctx_tep == 1 || $eto == 1 || $adj_rp == 1 || $dep_his_lst == 1 || $dip_rec_lst == 1 || $ori == 1 || $orr == 1) { ?>
+                        <?php if (gw_num($lsgt) == 1 || gw_num($lsut) == 1 || gw_num($lot) == 1 || gw_num($lrqt) == 1 || gw_num($lcpt) == 1 || gw_num($llot) == 1 || gw_num($lds) == 1 || gw_num($ldss) == 1 || gw_num($ldt) == 1 || gw_num($uty) == 1 || gw_num($ld) == 1 || gw_num($ctx) == 1 || gw_num($inv_lst) == 1 || gw_num($v_inv_lst) == 1 || gw_num($rec_lst) == 1 || gw_num($ctx_tep) == 1 || gw_num($eto) == 1 || gw_num($adj_rp) == 1 || gw_num($dep_his_lst) == 1 || gw_num($dip_rec_lst) == 1 || gw_num($ori) == 1 || gw_num($orr) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'Bookings' || $page_name == 'booking_list' || $page_name == 'employee_target' || $page_name == 'booking_list_final' || $page_name == 'lead_type_setup' || $page_name == 'leadstatus' || $page_name == 'leadsource' || $page_name == 'contract_temp_list' || $page_name == 'contract_list' || $page_name == 'all_invoice' || $page_name == 'void_invoice' || $page_name == 'all_receipt' || $page_name == 'receipt_adjustment' || $page_name == 'utility' || $page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage' || $page_name == 'checklist' || $page_name == 'add_checklist' || $page_name == 'deposit_history' || $page_name == 'discperancy_records' || $page_name == 'other_revenue_list' || $page_name == 'all_revenue_receipt') {
                                 echo 'active';
                             } ?>"><a href="#"> <i class="fa fa-male"></i> <span><?php echo 'CRM'; ?></span> <i
@@ -8604,7 +8604,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <ul class="treeview-menu">
 
 
-                                    <?php if ($ld == 1) { ?>
+                                    <?php if (gw_num($ld) == 1) { ?>
                                         <li class="<?php if ($page_name == 'checklist' || $page_name == 'add_checklist') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>booking/checklist.php"><i
@@ -8612,11 +8612,11 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($ld == 1) { ?>
+                                    <?php if (gw_num($ld) == 1) { ?>
                                         
                                     <?php } ?>
 
-                                    <?php if ($ctx_tep == 1) { ?>
+                                    <?php if (gw_num($ctx_tep) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'contract_temp_list') {
                                             echo 'active';
                                         } ?>">
@@ -8625,7 +8625,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($eto == 1) { ?>
+                                    <?php if (gw_num($eto) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'employee_target') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>employee/employee_target.php"><i
@@ -8634,7 +8634,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <?php } ?>
 
 
-                                    <?php if ($lds == 1 || $ldss == 1 || $ldt == 1 || $uty == 1) { ?>
+                                    <?php if (gw_num($lds) == 1 || gw_num($ldss) == 1 || gw_num($ldt) == 1 || gw_num($uty) == 1) { ?>
                                         <li class="treeview <?php if ($page_name == 'leadsource' || $page_name == 'leadstatus' || $page_name == 'lead_type_setup' || $page_name == 'utility') {
                                             echo 'active';
                                         } ?>"><a href="#"> <i class="fa fa-building"></i>
@@ -8642,7 +8642,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         class="fa fa-angle-left pull-right"></i> </a>
                                             <ul class="treeview-menu">
 
-                                                <?php if ($lds == 1) { ?>
+                                                <?php if (gw_num($lds) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'leadsource') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>setting/leadsource.php"><i
@@ -8650,7 +8650,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($ldss == 1) { ?>
+                                                <?php if (gw_num($ldss) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'leadstatus') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>setting/leadstatus.php"><i
@@ -8658,7 +8658,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($ldt == 1) { ?>
+                                                <?php if (gw_num($ldt) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'lead_type_setup') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>setting/lead_type_setup.php"><i
@@ -8666,7 +8666,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                     </li>
                                                 <?php } ?>
 
-                                                <?php if ($uty == 1) { ?>
+                                                <?php if (gw_num($uty) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'utility') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>setting/utility.php"><i
@@ -8690,14 +8690,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-                                    <?php if ($lsgt == 1 || $lsut == 1 || $lot == 1 || $lrqt == 1 || $lcpt == 1 || $llot == 1) { ?>
+                                    <?php if (gw_num($lsgt) == 1 || gw_num($lsut) == 1 || gw_num($lot) == 1 || gw_num($lrqt) == 1 || gw_num($lcpt) == 1 || gw_num($llot) == 1) { ?>
                                         <li class="treeview <?php if ($page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage') {
                                             echo 'active';
                                         } ?>"><a href="#"> <i class="fa fa-building"></i>
                                                 <span>Lead History settings</span> <i
                                                         class="fa fa-angle-left pull-right"></i> </a>
                                             <ul class="treeview-menu">
-                                                <?php if ($lsgt == 1) { ?>
+                                                <?php if (gw_num($lsgt) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_main_stage') {
                                                         echo 'active';
                                                     } ?>">
@@ -8706,7 +8706,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($lsut == 1) { ?>
+                                                <?php if (gw_num($lsut) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_sub_stage') {
                                                         echo 'active';
                                                     } ?>">
@@ -8715,7 +8715,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($lot == 1) { ?>
+                                                <?php if (gw_num($lot) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_objection_types') {
                                                         echo 'active';
                                                     } ?>">
@@ -8724,7 +8724,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($lrqt == 1) { ?>
+                                                <?php if (gw_num($lrqt) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_rquirement_types') {
                                                         echo 'active';
                                                     } ?>">
@@ -8733,7 +8733,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                             Types </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($lcpt == 1) { ?>
+                                                <?php if (gw_num($lcpt) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_customerpurpose_types') {
                                                         echo 'active';
                                                     } ?>">
@@ -8742,7 +8742,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                             Purpose Types </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($llot == 1) { ?>
+                                                <?php if (gw_num($llot) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_location_types') {
                                                         echo 'active';
                                                     } ?>">
@@ -8761,14 +8761,14 @@ document.addEventListener('DOMContentLoaded', function () {
                         <!---CRM Rental ends ---->
 
 
-                        <?php if ($lsgt == 1 || $lsut == 1 || $lot == 1 || $lrqt == 1 || $lcpt == 1 || $llot == 1 || $lds == 1 || $ldss == 1 || $ldt == 1 || $uty == 1 || $ld == 1 || $ctx == 1 || $inv_lst == 1 || $v_inv_lst == 1 || $rec_lst == 1 || $ctx_tep == 1 || $eto == 1 || $adj_rp == 1 || $dep_his_lst == 1 || $dip_rec_lst == 1 || $ori == 1 || $orr == 1) { ?>
+                        <?php if (gw_num($lsgt) == 1 || gw_num($lsut) == 1 || gw_num($lot) == 1 || gw_num($lrqt) == 1 || gw_num($lcpt) == 1 || gw_num($llot) == 1 || gw_num($lds) == 1 || gw_num($ldss) == 1 || gw_num($ldt) == 1 || gw_num($uty) == 1 || gw_num($ld) == 1 || gw_num($ctx) == 1 || gw_num($inv_lst) == 1 || gw_num($v_inv_lst) == 1 || gw_num($rec_lst) == 1 || gw_num($ctx_tep) == 1 || gw_num($eto) == 1 || gw_num($adj_rp) == 1 || gw_num($dep_his_lst) == 1 || gw_num($dip_rec_lst) == 1 || gw_num($ori) == 1 || gw_num($orr) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'Bookings' || $page_name == 'booking_list' || $page_name == 'employee_target' || $page_name == 'booking_list_final' || $page_name == 'lead_type_setup' || $page_name == 'leadstatus' || $page_name == 'leadsource' || $page_name == 'contract_temp_list' || $page_name == 'contract_list' || $page_name == 'all_invoice' || $page_name == 'void_invoice' || $page_name == 'all_receipt' || $page_name == 'receipt_adjustment' || $page_name == 'utility' || $page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage' || $page_name == 'checklist' || $page_name == 'add_checklist' || $page_name == 'deposit_history' || $page_name == 'discperancy_records' || $page_name == 'other_revenue_list' || $page_name == 'all_revenue_receipt') {
                                 echo 'active';
                             } ?>"><a href="#"> <i class="fa fa-male"></i> <span><?php echo 'Rentals / Deals '; ?></span>
                                     <i class="fa fa-angle-left pull-right"></i> </a>
                                 <ul class="treeview-menu">
 
-                                    <?php if ($ld == 1) { ?>
+                                    <?php if (gw_num($ld) == 1) { ?>
                                         <li><a href="<?php echo WEB_URL; ?>booking/checklist.php?srh_show_type=Deal&type=rental"><i class="fa fa-arrow-circle-right"></i> Rentals<small class="label pull-right bg-blue"><?php echo $deal_menu_counts['rental']; ?></small></a></li>
 <li class="<?php if ($page_name == 'checklist' || $page_name == 'add_checklist') {
                                             echo 'active';
@@ -8778,7 +8778,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ctx == 1) { ?>
+                                    <?php if (gw_num($ctx) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
                                             echo 'active';
                                         } ?>">
@@ -8787,7 +8787,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ctx == 1) { ?>
+                                    <?php if (gw_num($ctx) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
                                             echo 'active';
                                         } ?>">
@@ -8796,7 +8796,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ctx == 1) { ?>
+                                    <?php if (gw_num($ctx) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
                                             echo 'active';
                                         } ?>">
@@ -8805,7 +8805,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($inv_lst == 1) { ?>
+                                    <?php if (gw_num($inv_lst) == 1) { ?>
 
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'all_invoice') {
                                             echo 'active';
@@ -8828,7 +8828,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($v_inv_lst == 1) { ?>
+                                    <?php if (gw_num($v_inv_lst) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'void_invoice') {
                                             echo 'active';
                                         } ?>"><a href="#"> <i class="fa fa-building"></i>
@@ -8851,7 +8851,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($rec_lst == 1) { ?>
+                                    <?php if (gw_num($rec_lst) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'all_receipt') {
                                             echo 'active';
                                         } ?>"><a href="#"> <i class="fa fa-building"></i>
@@ -8874,7 +8874,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($adj_rp == 1) { ?>
+                                    <?php if (gw_num($adj_rp) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'receipt_adjustment') {
                                             echo 'active';
                                         } ?>"><a href="#"> <i class="fa fa-building"></i>
@@ -8896,7 +8896,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ori == 1) { ?>
+                                    <?php if (gw_num($ori) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'other_revenue_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/other_revenue_list.php"><i
@@ -8904,7 +8904,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($orr == 1) { ?>
+                                    <?php if (gw_num($orr) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'all_revenue_receipt') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/all_revenue_receipt.php"><i
@@ -8912,7 +8912,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($dep_his_lst == 1) { ?>
+                                    <?php if (gw_num($dep_his_lst) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'deposit_history') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/deposit_history.php"><i
@@ -8920,7 +8920,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($dip_rec_lst == 1) { ?>
+                                    <?php if (gw_num($dip_rec_lst) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'discperancy_records') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/discperancy_records.php"><i
@@ -8933,14 +8933,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
                         <!---CRM Hotel management starts ---->
-                        <?php if ($lsgt == 1 || $lsut == 1 || $lot == 1 || $lrqt == 1 || $lcpt == 1 || $llot == 1 || $lds == 1 || $ldss == 1 || $ldt == 1 || $uty == 1 || $ld == 1 || $ctx == 1 || $inv_lst == 1 || $v_inv_lst == 1 || $rec_lst == 1 || $ctx_tep == 1 || $eto == 1 || $adj_rp == 1 || $dep_his_lst == 1 || $dip_rec_lst == 1 || $ori == 1 || $orr == 1) { ?>
+                        <?php if (gw_num($lsgt) == 1 || gw_num($lsut) == 1 || gw_num($lot) == 1 || gw_num($lrqt) == 1 || gw_num($lcpt) == 1 || gw_num($llot) == 1 || gw_num($lds) == 1 || gw_num($ldss) == 1 || gw_num($ldt) == 1 || gw_num($uty) == 1 || gw_num($ld) == 1 || gw_num($ctx) == 1 || gw_num($inv_lst) == 1 || gw_num($v_inv_lst) == 1 || gw_num($rec_lst) == 1 || gw_num($ctx_tep) == 1 || gw_num($eto) == 1 || gw_num($adj_rp) == 1 || gw_num($dep_his_lst) == 1 || gw_num($dip_rec_lst) == 1 || gw_num($ori) == 1 || gw_num($orr) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'Bookings' || $page_name == 'booking_list' || $page_name == 'employee_target' || $page_name == 'booking_list_final' || $page_name == 'lead_type_setup' || $page_name == 'leadstatus' || $page_name == 'leadsource' || $page_name == 'contract_temp_list' || $page_name == 'contract_list' || $page_name == 'all_invoice' || $page_name == 'void_invoice' || $page_name == 'all_receipt' || $page_name == 'receipt_adjustment' || $page_name == 'utility' || $page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage' || $page_name == 'checklist' || $page_name == 'add_checklist' || $page_name == 'deposit_history' || $page_name == 'discperancy_records' || $page_name == 'other_revenue_list' || $page_name == 'all_revenue_receipt') {
                                 echo 'active';
                             } ?>"><a href="#"> <i class="fa fa-male"></i> <span><?php echo 'Hotels'; ?></span> <i
                                             class="fa fa-angle-left pull-right"></i> </a>
                                 <ul class="treeview-menu">
 
-                                    <?php if ($ld == 1) { ?>
+                                    <?php if (gw_num($ld) == 1) { ?>
                                         <li><a href="<?php echo WEB_URL; ?>booking/checklist.php?srh_show_type=Deal&type=rental"><i class="fa fa-arrow-circle-right"></i> Rentals<small class="label pull-right bg-blue"><?php echo $deal_menu_counts['rental']; ?></small></a></li>
 <li class="<?php if ($page_name == 'checklist' || $page_name == 'add_checklist') {
                                             echo 'active';
@@ -8950,7 +8950,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ctx == 1) { ?>
+                                    <?php if (gw_num($ctx) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
                                             echo 'active';
                                         } ?>">
@@ -8959,13 +8959,13 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ctx == 1) { ?>
+                                    <?php if (gw_num($ctx) == 1) { ?>
                                         <!--<li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>booking/booking_list_final.php?his_type=deal"><i class="fa fa-arrow-circle-right"></i><?php echo 'Sale Contracts'; ?></a></li>-->
                                     <?php } ?>
 
-                                    <?php if ($ctx == 1) { ?>
+                                    <?php if (gw_num($ctx) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'booking_list_final') {
                                             echo 'active';
                                         } ?>">
@@ -8974,7 +8974,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($inv_lst == 1) { ?>
+                                    <?php if (gw_num($inv_lst) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'all_invoice') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/all_invoice.php?dealtype=hotel"><i
@@ -8982,7 +8982,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($v_inv_lst == 1) { ?>
+                                    <?php if (gw_num($v_inv_lst) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'void_invoice') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/void_invoice.php?dealtype=hotel"><i
@@ -8990,7 +8990,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($rec_lst == 1) { ?>
+                                    <?php if (gw_num($rec_lst) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'all_receipt') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/all_receipt.php?dealtype=hotel"><i
@@ -8998,7 +8998,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($adj_rp == 1) { ?>
+                                    <?php if (gw_num($adj_rp) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'receipt_adjustment') {
                                             echo 'active';
                                         } ?>">
@@ -9007,7 +9007,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($ori == 1) { ?>
+                                    <?php if (gw_num($ori) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'other_revenue_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/other_revenue_list.php"><i
@@ -9015,7 +9015,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($orr == 1) { ?>
+                                    <?php if (gw_num($orr) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'all_revenue_receipt') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/all_revenue_receipt.php"><i
@@ -9023,7 +9023,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($dep_his_lst == 1) { ?>
+                                    <?php if (gw_num($dep_his_lst) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'deposit_history') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/deposit_history.php"><i
@@ -9031,7 +9031,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($dip_rec_lst == 1) { ?>
+                                    <?php if (gw_num($dip_rec_lst) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'discperancy_records') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>invoice/discperancy_records.php"><i
@@ -9041,30 +9041,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-                                    <?php if ($lds == 1 || $ldss == 1 || $ldt == 1 || $uty == 1) { ?>
+                                    <?php if (gw_num($lds) == 1 || gw_num($ldss) == 1 || gw_num($ldt) == 1 || gw_num($uty) == 1) { ?>
                                         <!--<li class="treeview <?php if ($page_name == 'leadsource' || $page_name == 'leadstatus' || $page_name == 'lead_type_setup' || $page_name == 'utility') {
                                             echo 'active';
                                         } ?>"> <a href="#"> <i class="fa fa-building"></i> <span><?php echo 'Setting'; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>-->
                                         <!--    <ul class="treeview-menu">-->
-                                            <!--        <?php if ($lds == 1) { ?>-->
+                                            <!--        <?php if (gw_num($lds) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'leadsource') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>setting/leadsource.php"><i class="fa fa-arrow-circle-right"></i><?php echo "Lead Source"; ?></a></li>-->
                                             <!--        <?php } ?>                   -->
 
-                                            <!--        <?php if ($ldss == 1) { ?>-->
+                                            <!--        <?php if (gw_num($ldss) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'leadstatus') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>setting/leadstatus.php"><i class="fa fa-arrow-circle-right"></i><?php echo 'Lead Status'; ?></a></li>-->
                                             <!--        <?php } ?>                   -->
 
-                                            <!--        <?php if ($ldt == 1) { ?>-->
+                                            <!--        <?php if (gw_num($ldt) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'lead_type_setup') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>setting/lead_type_setup.php"><i class="fa fa-arrow-circle-right"></i>Lead Type </a></li>-->
                                             <!--        <?php } ?>                   -->
 
-                                            <!--        <?php if ($uty == 1) { ?>-->
+                                            <!--        <?php if (gw_num($uty) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'utility') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>setting/utility.php"><i class="fa fa-arrow-circle-right"></i> Utility </a></li>-->
@@ -9073,42 +9073,42 @@ document.addEventListener('DOMContentLoaded', function () {
                                         <!--</li>   -->
                                     <?php } ?>
 
-                                    <?php if ($lsgt == 1 || $lsut == 1 || $lot == 1 || $lrqt == 1 || $lcpt == 1 || $llot == 1) { ?>
+                                    <?php if (gw_num($lsgt) == 1 || gw_num($lsut) == 1 || gw_num($lot) == 1 || gw_num($lrqt) == 1 || gw_num($lcpt) == 1 || gw_num($llot) == 1) { ?>
                                         <!--<li class="treeview <?php if ($page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage') {
                                             echo 'active';
                                         } ?>"> <a href="#"> <i class="fa fa-building"></i> <span>Lead History settings</span> <i class="fa fa-angle-left pull-right"></i> </a>-->
                                         <!--    <ul class="treeview-menu">-->
-                                            <!--        <?php if ($lsgt == 1) { ?>-->
+                                            <!--        <?php if (gw_num($lsgt) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_main_stage') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_main_stage.php"><i class="fa fa-arrow-circle-right"></i><?php echo "Stage Types"; ?></a></li>-->
                                             <!--        <?php } ?>-->
 
-                                            <!--        <?php if ($lsut == 1) { ?>-->
+                                            <!--        <?php if (gw_num($lsut) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_sub_stage') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_sub_stage.php"><i class="fa fa-arrow-circle-right"></i><?php echo 'Sub Types'; ?></a></li>-->
                                             <!--        <?php } ?>-->
 
-                                            <!--        <?php if ($lot == 1) { ?>-->
+                                            <!--        <?php if (gw_num($lot) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_objection_types') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_objection_types.php"><i class="fa fa-arrow-circle-right"></i>Objection Types </a></li>-->
                                             <!--        <?php } ?>-->
 
-                                            <!--        <?php if ($lrqt == 1) { ?>-->
+                                            <!--        <?php if (gw_num($lrqt) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_rquirement_types') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_rquirement_types.php"><i class="fa fa-arrow-circle-right"></i> Requirement Types </a></li>-->
                                             <!--        <?php } ?>-->
 
-                                            <!--        <?php if ($lcpt == 1) { ?>-->
+                                            <!--        <?php if (gw_num($lcpt) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_customerpurpose_types') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_customerpurpose_types.php"><i class="fa fa-arrow-circle-right"></i> Customer Purpose Types </a></li>-->
                                             <!--        <?php } ?>-->
 
-                                            <!--        <?php if ($llot == 1) { ?>-->
+                                            <!--        <?php if (gw_num($llot) == 1) { ?>-->
                                             <!--            <li class="<?php if ($page_name != '' && $page_name == 'leadhistory_location_types') {
                                                 echo 'active';
                                             } ?>"><a href="<?php echo WEB_URL; ?>leadhistorysetting/leadhistory_location_types.php"><i class="fa fa-arrow-circle-right"></i> Location Types </a></li>-->
@@ -9125,9 +9125,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $mhk = 0;
                         $mfo = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("House Keeping",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("House Keeping",$dev_modules)){
                                     $mhk = 1;
                                 }
                             }else{
@@ -9136,7 +9136,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mhk_accs_row = mysql_fetch_array($mhk_accs_qry)) {
                                     // print_r($mhk_accs_row);die();
-                                    if ($mhk_accs_row['list'] == 1) {
+                                    if (gw_num($mhk_accs_row['list']) == 1) {
                                         $mhk = 1;
                                     }
                                 }
@@ -9145,9 +9145,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $mhk = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Front Office",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Front Office",$dev_modules)){
                                      $mfo = 1;
                                  }
                              }else{
@@ -9156,7 +9156,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($mfo_accs_row = mysql_fetch_array($mfo_accs_qry)) {
                                      // print_r($mfo_accs_row);die();
-                                     if ($mfo_accs_row['list'] == 1) {
+                                     if (gw_num($mfo_accs_row['list']) == 1) {
                                          $mfo = 1;
                                      }
                                  }
@@ -9167,7 +9167,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Operation Module Starts ---->
-                        <?php if ($mhk == 1 || $mfo == 1) { ?>
+                        <?php if (gw_num($mhk) == 1 || gw_num($mfo) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_hk' || $page_name == 'manage_fo') {
                                 echo 'active';
                             } ?>">
@@ -9175,7 +9175,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($mhk == 1) { ?>
+                                    <?php if (gw_num($mhk) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'manage_hk') {
                                             echo 'active';
                                         } ?>">
@@ -9185,7 +9185,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($mfo == 1) { ?>
+                                    <?php if (gw_num($mfo) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'manage_fo') {
                                             echo 'active';
                                         } ?>">
@@ -9204,9 +9204,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $pay_tpe = 0;
                         $vus = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Contract Payments",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Contract Payments",$dev_modules)){
                                     $cx_pay = 1;
                                 }
                             }else{
@@ -9215,7 +9215,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($cx_pay_accs_row = mysql_fetch_array($cx_pay_accs_qry)) {
                                     // print_r($cx_pay_accs_row);die();
-                                    if ($cx_pay_accs_row['list'] == 1) {
+                                    if (gw_num($cx_pay_accs_row['list']) == 1) {
                                         $cx_pay = 1;
                                     }
                                 }
@@ -9224,9 +9224,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $cx_pay = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Variable Utility Service",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Variable Utility Service",$dev_modules)){
                                     $vus = 1;
                                 }
                             }else{
@@ -9235,7 +9235,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($vus_accs_row = mysql_fetch_array($vus_accs_qry)) {
                                     // print_r($vus_accs_row);die();
-                                    if ($vus_accs_row['list'] == 1) {
+                                    if (gw_num($vus_accs_row['list']) == 1) {
                                         $vus = 1;
                                     }
                                 }
@@ -9244,9 +9244,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $vus = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Payment Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Payment Types",$dev_modules)){
                                     $pay_tpe = 1;
                                 }
                             }else{
@@ -9255,7 +9255,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($pay_tpe_accs_row = mysql_fetch_array($pay_tpe_accs_qry)) {
                                     // print_r($pay_tpe_accs_row);die();
-                                    if ($pay_tpe_accs_row['list'] == 1) {
+                                    if (gw_num($pay_tpe_accs_row['list']) == 1) {
                                         $pay_tpe = 1;
                                     }
                                 }
@@ -9265,9 +9265,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $pay_mod = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Payment Modes",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Payment Modes",$dev_modules)){
                                      $pay_mod = 1;
                                  }
                              }else{
@@ -9277,7 +9277,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($pay_mod_accs_row = mysql_fetch_array($pay_mod_accs_qry)) {
                                      // print_r($pay_mod_accs_row);die();
-                                     if ($pay_mod_accs_row['list'] == 1) {
+                                     if (gw_num($pay_mod_accs_row['list']) == 1) {
                                          $pay_mod = 1;
                                      }
                                  }
@@ -9287,9 +9287,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $tax_s = 0;
-                          if ($_SESSION['login_type'] != 5) {
-                              if ($_SESSION['login_type'] == 1){
-                                  if(in_array("Tax Settings",$dev_modules)){
+                          if (gw_num($_SESSION['login_type']) != 5) {
+                              if (gw_num($_SESSION['login_type']) == 1){
+                                  if(gw_in_array("Tax Settings",$dev_modules)){
                                       $tax_s = 1;
                                   }
                               }else{
@@ -9298,7 +9298,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                   if ($tax_accs_row = mysql_fetch_array($tax_qry)) {
                                       // print_r($tax_accs_row);die();
-                                      if ($tax_accs_row['list'] == 1) {
+                                      if (gw_num($tax_accs_row['list']) == 1) {
                                           $tax_s = 1;
                                       }
                                   }
@@ -9309,7 +9309,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Account Module Starts ---->
-                        <?php if ($cx_pay == 1 || $vus == 1 || $pay_tpe == 1 || $tax_s == 1 || $pay_mod == 1) { ?>
+                        <?php if (gw_num($cx_pay) == 1 || gw_num($vus) == 1 || gw_num($pay_tpe) == 1 || gw_num($tax_s) == 1 || gw_num($pay_mod) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_list' || $page_name == 'bill_payment_list' || $page_name == 'maintanance_bill_list' || $page_name == 'ownerfee_bill_list' || $page_name == 'ownerfeebillgeneration' || $page_name == 'deposit_payment' || $page_name == 'contract_payment_list' || $page_name == 'paymenttypes' || $page_name == 'tax_setting' || $page_name == 'payment_modes') {
                                 echo 'active';
                             } ?>">
@@ -9318,7 +9318,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($cx_pay == 1) { ?>
+                                    <?php if (gw_num($cx_pay) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'contract_payment_list') {
                                             echo 'active';
                                         } ?>">
@@ -9328,7 +9328,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($vus == 1) { ?>
+                                    <?php if (gw_num($vus) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'variable_utility_payment') {
                                             echo 'active';
                                         } ?>">
@@ -9338,7 +9338,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($pay_tpe == 1) { ?>
+                                    <?php if (gw_num($pay_tpe) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'paymenttypes') {
                                             echo 'active';
                                         } ?>">
@@ -9348,7 +9348,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($pay_mod == 1) { ?>
+                                    <?php if (gw_num($pay_mod) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'payment_modes') {
                                             echo 'active';
                                         } ?>">
@@ -9358,7 +9358,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($tax_s == 1) { ?>
+                                    <?php if (gw_num($tax_s) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'tax_setting') {
                                             echo 'active';
                                         } ?>">
@@ -9373,9 +9373,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         <?php
                         $blr = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Biller",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Biller",$dev_modules)){
                                     $blr = 1;
                                 }
                             }else{
@@ -9383,7 +9383,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                  where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Biller'", $link);
                                 if ($biller_accs_row = mysql_fetch_array($biller_qry)) {
                                     // print_r($biller_accs_row);die();
-                                    if ($biller_accs_row['list'] == 1) {
+                                    if (gw_num($biller_accs_row['list']) == 1) {
                                         $blr = 1;
                                     }
                                 }
@@ -9394,7 +9394,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Biller Module Starts ---->
-                        <?php if ($blr == 1) { ?>
+                        <?php if (gw_num($blr) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'biller') {
                                 echo 'active';
                             } ?>">
@@ -9402,7 +9402,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <i class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($blr == 1) { ?>
+                                    <?php if (gw_num($blr) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'biller') {
                                             echo 'active';
                                         } ?>">
@@ -9417,9 +9417,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         <?php
                         $rt_plan = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Rate Plan",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Rate Plan",$dev_modules)){
                                      $rt_plan = 1;
                                  }
                              }else{
@@ -9427,7 +9427,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                  where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Rate Plan'", $link);
 
                                  if ($rt_plan_accs_row = mysql_fetch_array($rt_plan_qry)) {
-                                     if ($rt_plan_accs_row['list'] == 1) {
+                                     if (gw_num($rt_plan_accs_row['list']) == 1) {
                                          $rt_plan = 1;
                                      }
                                  }
@@ -9437,16 +9437,16 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $srt_plan = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Special Rate Plan",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Special Rate Plan",$dev_modules)){
                                      $srt_plan = 1;
                                  }
                              }else{
                                  $srt_plan_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module 
                                  where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Special Rate Plan'", $link);
                                  if ($srt_plan_accs_row = mysql_fetch_array($srt_plan_qry)) {
-                                     if ($srt_plan_accs_row['list'] == 1) {
+                                     if (gw_num($srt_plan_accs_row['list']) == 1) {
                                          $srt_plan = 1;
                                      }
                                  }
@@ -9456,16 +9456,16 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $phdy = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Public Holidays",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Public Holidays",$dev_modules)){
                                     $phdy = 1;
                                 }
                             }else{
                                 $phdy_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module 
                                 where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Public Holidays'", $link);
                                 if ($phdy_accs_row = mysql_fetch_array($phdy_qry)) {
-                                    if ($phdy_accs_row['list'] == 1) {
+                                    if (gw_num($phdy_accs_row['list']) == 1) {
                                         $phdy = 1;
                                     }
                                 }
@@ -9476,7 +9476,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Rate Plan Module Starts ---->
-                        <?php if ($rt_plan == 1 || $srt_plan == 1 || $phdy == 1) { ?>
+                        <?php if (gw_num($rt_plan) == 1 || gw_num($srt_plan) == 1 || gw_num($phdy) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'public_holidays' || $page_name == 'rate_plan_list' || $page_name == 'special_rate_plan_list') {
                                 echo 'active';
                             } ?>">
@@ -9485,7 +9485,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($rt_plan == 1) { ?>
+                                    <?php if (gw_num($rt_plan) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'rate_plan_list') {
                                             echo 'active';
                                         } ?>">
@@ -9495,7 +9495,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($srt_plan == 1) { ?>
+                                    <?php if (gw_num($srt_plan) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'special_rate_plan_list') {
                                             echo 'active';
                                         } ?>">
@@ -9505,7 +9505,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($phdy == 1) { ?>
+                                    <?php if (gw_num($phdy) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'public_holidays') {
                                             echo 'active';
                                         } ?>">
@@ -9525,9 +9525,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $prvs = 0;
                         $pro_prvz = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Roles",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Roles",$dev_modules)){
                                      $role = 1;
                                  }
                              }else{
@@ -9536,7 +9536,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($role_accs_row = mysql_fetch_array($role_accs_qry)) {
                                      // print_r($role_accs_row);die();
-                                     if ($role_accs_row['list'] == 1) {
+                                     if (gw_num($role_accs_row['list']) == 1) {
                                          $role = 1;
                                      }
                                  }
@@ -9545,9 +9545,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $role = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Modules",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Modules",$dev_modules)){
                                     $mods = 1;
                                 }
                             }else{
@@ -9557,7 +9557,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mods_accs_row = mysql_fetch_array($mods_accs_qry)) {
                                     // print_r($mods_accs_row);die();
-                                    if ($mods_accs_row['list'] == 1) {
+                                    if (gw_num($mods_accs_row['list']) == 1) {
                                         $mods = 1;
                                     }
                                 }
@@ -9566,9 +9566,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $mods = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Privileges",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Privileges",$dev_modules)){
                                     $prvs = 1;
                                 }
                             }else{
@@ -9578,7 +9578,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($prvs_accs_row = mysql_fetch_array($prvs_accs_qry)) {
                                     // print_r($prvs_accs_row);die();
-                                    if ($prvs_accs_row['list'] == 1) {
+                                    if (gw_num($prvs_accs_row['list']) == 1) {
                                         $prvs = 1;
                                     }
                                 }
@@ -9587,9 +9587,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $prvs = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Property Privileges",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Property Privileges",$dev_modules)){
                                      $pro_prvz = 1;
                                  }
                              }else{
@@ -9598,7 +9598,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($pro_prvz_accs_row = mysql_fetch_array($pro_prvz_accs_qry)) {
                                      // print_r($pro_prvz_accs_row);die();
-                                     if ($pro_prvz_accs_row['list'] == 1) {
+                                     if (gw_num($pro_prvz_accs_row['list']) == 1) {
                                          $pro_prvz = 1;
                                      }
                                  }
@@ -9609,7 +9609,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---User Access Starts ---->
-                        <?php if ($role == 1 || $mods == 1 || $prvs == 1 || $pro_prvz == 1) { ?>
+                        <?php if (gw_num($role) == 1 || gw_num($mods) == 1 || gw_num($prvs) == 1 || gw_num($pro_prvz) == 1) { ?>
                               <ul class="sidebar-menu">
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'roles' || $page_name == 'modules' || $page_name == 'privileges' || $page_name == 'add_edit_privileges' || $page_name == 'property_privileges' || $page_name == 'add_edit_property_privileges') {
                                 echo 'active';
@@ -9619,28 +9619,28 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($role == 1) { ?>
+                                    <?php if (gw_num($role) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'roles') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/roles.php"><i
                                                         class="fa fa-arrow-circle-right"></i>Roles</a></li>
                                     <?php } ?>
 
-                                    <?php if ($mods == 1) { ?>
+                                    <?php if (gw_num($mods) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'modules') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/modules.php"><i
                                                         class="fa fa-arrow-circle-right"></i>Modules</a></li>
                                     <?php } ?>
 
-                                    <?php if ($prvs == 1) { ?>
+                                    <?php if (gw_num($prvs) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'privileges' || $page_name == 'add_edit_privileges') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/privileges.php"><i
                                                         class="fa fa-arrow-circle-right"></i>Privileges</a></li>
                                     <?php } ?>
 
-                                    <?php if ($pro_prvz == 1) { ?>
+                                    <?php if (gw_num($pro_prvz) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'property_privileges' || $page_name == 'add_edit_property_privileges') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/property_privileges.php"><i
@@ -9664,9 +9664,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $ren_ma = 0;
                         $stf_ma = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Developer Management",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Developer Management",$dev_modules)){
                                     $dev_m = 1;
                                 }
                             }else{
@@ -9675,7 +9675,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($dev_m_accs_row = mysql_fetch_array($dev_m_accs_qry)) {
                                     // print_r($dev_m_accs_row);die();
-                                    if ($dev_m_accs_row['list'] == 1) {
+                                    if (gw_num($dev_m_accs_row['list']) == 1) {
                                         $dev_m = 1;
                                     }
                                 }
@@ -9684,9 +9684,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $dev_m = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Employee Management",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Employee Management",$dev_modules)){
                                     $emp_ml = 1;
                                 }
                             }else{
@@ -9696,7 +9696,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($emp_ml_accs_row = mysql_fetch_array($emp_ml_accs_qry)) {
                                     // print_r($emp_ml_accs_row);die();
-                                    if ($emp_ml_accs_row['list'] == 1) {
+                                    if (gw_num($emp_ml_accs_row['list']) == 1) {
                                         $emp_ml = 1;
                                     }
                                 }
@@ -9705,9 +9705,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $emp_ml = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Employee Management",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Employee Management",$dev_modules)){
                                     $emp_ma = 1;
                                 }
                             }else{
@@ -9716,7 +9716,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($emp_ma_accs_row = mysql_fetch_array($emp_ma_accs_qry)) {
                                     // print_r($emp_ma_accs_row);die();
-                                    if ($emp_ma_accs_row['add'] == 1) {
+                                    if (gw_num($emp_ma_accs_row['add']) == 1) {
                                         $emp_ma = 1;
                                     }
                                 }
@@ -9725,9 +9725,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $emp_ma = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Owner Management",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Owner Management",$dev_modules)){
                                      $own_ml = 1;
                                  }
                              }else{
@@ -9737,7 +9737,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($own_ml_accs_row = mysql_fetch_array($own_ml_accs_qry)) {
                                      // print_r($own_ml_accs_row);die();
-                                     if ($own_ml_accs_row['list'] == 1) {
+                                     if (gw_num($own_ml_accs_row['list']) == 1) {
                                          $own_ml = 1;
                                      }
                                  }
@@ -9746,9 +9746,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $own_ml = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Owner Management",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Owner Management",$dev_modules)){
                                     $own_ma = 1;
                                 }
                             }else{
@@ -9758,7 +9758,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($own_ma_accs_row = mysql_fetch_array($own_ma_accs_qry)) {
                                     // print_r($own_ma_accs_row);die();
-                                    if ($own_ma_accs_row['add'] == 1) {
+                                    if (gw_num($own_ma_accs_row['add']) == 1) {
                                         $own_ma = 1;
                                     }
                                 }
@@ -9767,9 +9767,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $own_ma = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Renter Management",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Renter Management",$dev_modules)){
                                     $ren_ml = 1;
                                 }
                             }else{
@@ -9778,7 +9778,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ren_ml_accs_row = mysql_fetch_array($ren_ml_accs_qry)) {
                                     // print_r($ren_ml_accs_row);die();
-                                    if ($ren_ml_accs_row['list'] == 1) {
+                                    if (gw_num($ren_ml_accs_row['list']) == 1) {
                                         $ren_ml = 1;
                                     }
                                 }
@@ -9787,9 +9787,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $ren_ml = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Renter Management",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Renter Management",$dev_modules)){
                                     $ren_ma = 1;
                                 }
                             }else{
@@ -9798,7 +9798,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ren_ma_accs_row = mysql_fetch_array($ren_ma_accs_qry)) {
                                     // print_r($ren_ma_accs_row);die();
-                                    if ($ren_ma_accs_row['add'] == 1) {
+                                    if (gw_num($ren_ma_accs_row['add']) == 1) {
                                         $ren_ma = 1;
                                     }
                                 }
@@ -9807,9 +9807,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $ren_ma = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Developer Management",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Developer Management",$dev_modules)){
                                     $stf_ma = 1;
                                 }
                             }else{
@@ -9817,7 +9817,7 @@ document.addEventListener('DOMContentLoaded', function () {
          where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Developer Management'", $link);
 
                                 if ($stf_ma_accs_row = mysql_fetch_array($stf_ma_accs_qry)) {
-                                    if ($stf_ma_accs_row['list'] == 1) {
+                                    if (gw_num($stf_ma_accs_row['list']) == 1) {
                                         $stf_ma = 1;
                                     }
                                 }
@@ -9828,7 +9828,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---User Account management Starts ---->
-                        <?php if ($dev_m == 1 || $emp_ml == 1 || $emp_ma == 1 || $own_ml == 1 || $own_ma == 1 || $ren_ml == 1 || $ren_ma == 1 || $stf_ma == 1) { ?>
+                        <?php if (gw_num($dev_m) == 1 || gw_num($emp_ml) == 1 || gw_num($emp_ma) == 1 || gw_num($own_ml) == 1 || gw_num($own_ma) == 1 || gw_num($ren_ml) == 1 || gw_num($ren_ma) == 1 || gw_num($stf_ma) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'admin' || $page_name == 'employeelist' || $page_name == 'addemployee' || $page_name == 'addowner' || $page_name == 'ownerlist' || $page_name == 'addrent' || $page_name == 'rentlist' || $page_name == 'users' || $page_name == 'staff_users') {
                                 echo 'active';
                             } ?>">
@@ -9837,21 +9837,21 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($dev_m == 1) { ?>
+                                    <?php if (gw_num($dev_m) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'admin') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/admin.php"><i
                                                         class="fa fa-arrow-circle-right"></i>Developer</a></li>
                                     <?php } ?>
 
-                                    <?php if ($emp_ml == 1 || $emp_ma == 1) { ?>
+                                    <?php if (gw_num($emp_ml) == 1 || gw_num($emp_ma) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'addemployee' || $page_name == 'employeelist') {
                                             echo 'active';
                                         } ?>"><a href="#"> <i class="fa fa-user"></i>
                                                 <span><?php echo 'Employee'; ?></span> <i
                                                         class="fa fa-angle-left pull-right"></i> </a>
                                             <ul class="treeview-menu">
-                                                <?php if ($emp_ml == 1) { ?>
+                                                <?php if (gw_num($emp_ml) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'employeelist') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>employee/employeelist.php"><i
@@ -9859,7 +9859,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($emp_ma == 1) { ?>
+                                                <?php if (gw_num($emp_ma) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'addemployee') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>employee/addemployee.php"><i
@@ -9870,7 +9870,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($own_ml == 1 || $own_ma == 1) { ?>
+                                    <?php if (gw_num($own_ml) == 1 || gw_num($own_ma) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'addowner' || $page_name == 'ownerlist') {
                                             echo 'active';
                                         } ?>">
@@ -9878,7 +9878,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                 <i class="fa fa-angle-left pull-right"></i> </a>
 
                                             <ul class="treeview-menu">
-                                                <?php if ($own_ml == 1) { ?>
+                                                <?php if (gw_num($own_ml) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'ownerlist') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>owner/ownerlist.php"><i
@@ -9886,7 +9886,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($own_ma == 1) { ?>
+                                                <?php if (gw_num($own_ma) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'addowner') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>owner/addowner.php"><i
@@ -9897,7 +9897,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ren_ml == 1 || $ren_ma == 1) { ?>
+                                    <?php if (gw_num($ren_ml) == 1 || gw_num($ren_ma) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'addrent' || $page_name == 'rentlist') {
                                             echo 'active';
                                         } ?>">
@@ -9906,7 +9906,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         class="fa fa-angle-left pull-right"></i> </a>
 
                                             <ul class="treeview-menu">
-                                                <?php if ($ren_ml == 1) { ?>
+                                                <?php if (gw_num($ren_ml) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'rentlist') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>rent/rentlist.php"><i
@@ -9914,7 +9914,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         </a></li>
                                                 <?php } ?>
 
-                                                <?php if ($ren_ma == 1) { ?>
+                                                <?php if (gw_num($ren_ma) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'addrent') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>rent/addrent.php"><i
@@ -9925,7 +9925,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($stf_ma == 1) { ?>
+                                    <?php if (gw_num($stf_ma) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'staff_users') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/staff_users.php"><i
@@ -9940,9 +9940,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $mem_ml = 0;
                         $mem_ma = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Member Management",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Member Management",$dev_modules)){
                                      $mem_ml = 1;
                                      $mem_ma = 1;
                                  }
@@ -9951,11 +9951,11 @@ document.addEventListener('DOMContentLoaded', function () {
                                  where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Member Management'", $link);
                                  if ($mem_ml_accs_row = mysql_fetch_array($mem_ml_accs_qry)) {
                                      // print_r($mem_ml_accs_row);die();
-                                     if ($mem_ml_accs_row['list'] == 1) {
+                                     if (gw_num($mem_ml_accs_row['list']) == 1) {
                                          $mem_ml = 1;
                                      }
 
-                                     if ($mem_ml_accs_row['add'] == 1) {
+                                     if (gw_num($mem_ml_accs_row['add']) == 1) {
                                          $mem_ma = 1;
                                      }
                                  }
@@ -9968,7 +9968,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---member management or management committy starts ---->
-                        <?php if ($mem_ml == 1 || $mem_ma == 1) {  ?>
+                        <?php if (gw_num($mem_ml) == 1 || gw_num($mem_ma) == 1) {  ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'add_m_committee' || $page_name == 'm_committee_list') {
                                 echo 'active';
                             } ?>">
@@ -9978,7 +9978,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($mem_ml == 1) { ?>
+                                    <?php if (gw_num($mem_ml) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'm_committee_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>management/m_committee_list.php"><i
@@ -9986,7 +9986,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($mem_ma == 1) { ?>
+                                    <?php if (gw_num($mem_ma) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'add_m_committee') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>management/add_m_committee.php"><i
@@ -10002,9 +10002,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $compt_l = 0;
                         $compt_a = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Complaints",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Complaints",$dev_modules)){
                                      $compt_l = 1;
                                      $compt_a = 1;
                                  }
@@ -10014,11 +10014,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($compt_l_accs_row = mysql_fetch_array($compt_l_accs_qry)) {
                                      // print_r($compt_l_accs_row);die();
-                                     if ($compt_l_accs_row['list'] == 1) {
+                                     if (gw_num($compt_l_accs_row['list']) == 1) {
                                          $compt_l = 1;
                                      }
 
-                                     if ($compt_l_accs_row['add'] == 1) {
+                                     if (gw_num($compt_l_accs_row['add']) == 1) {
                                          $compt_a = 1;
                                      }
                                  }
@@ -10031,7 +10031,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---complain management starts ---->
-                        <?php if ($compt_l == 1 || $compt_a == 1) { ?>
+                        <?php if (gw_num($compt_l) == 1 || gw_num($compt_a) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                                 echo 'active';
                             } ?>">
@@ -10039,7 +10039,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($compt_l == 1) { ?>
+                                    <?php if (gw_num($compt_l) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'complainlist') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>complain/complainlist.php"><i
@@ -10047,7 +10047,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($compt_a == 1) { ?>
+                                    <?php if (gw_num($compt_a) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'addcomplain') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>complain/addcomplain.php"><i
@@ -10064,9 +10064,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $mge_serv_tp = 0;
                         $mge_tck = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Maintenance Staff Users",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Maintenance Staff Users",$dev_modules)){
                                     $mge_stf = 1;
                                 }
                             }else{
@@ -10075,7 +10075,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mge_stf_accs_row = mysql_fetch_array($mge_stf_accs_qry)) {
                                     // print_r($mge_stf_accs_row);die();
-                                    if ($mge_stf_accs_row['list'] == 1) {
+                                    if (gw_num($mge_stf_accs_row['list']) == 1) {
                                         $mge_stf = 1;
                                     }
                                 }
@@ -10085,9 +10085,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $mge_stf = 1;
                         }
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Service Types",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Service Types",$dev_modules)){
                                      $mge_serv_tp = 1;
                                  }
                              }else{
@@ -10096,7 +10096,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($mge_serv_tp_accs_row = mysql_fetch_array($mge_serv_tp_accs_qry)) {
                                      // print_r($mge_serv_tp_accs_row);die();
-                                     if ($mge_serv_tp_accs_row['list'] == 1) {
+                                     if (gw_num($mge_serv_tp_accs_row['list']) == 1) {
                                          $mge_serv_tp = 1;
                                      }
                                  }
@@ -10106,9 +10106,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             $mge_serv_tp = 1;
                         }
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Tickets",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Tickets",$dev_modules)){
                                     $mge_tck = 1;
                                 }
                             }else{
@@ -10117,7 +10117,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mge_tck_accs_row = mysql_fetch_array($mge_tck_accs_qry)) {
                                     // print_r($mge_tck_accs_row);die();
-                                    if ($mge_tck_accs_row['list'] == 1) {
+                                    if (gw_num($mge_tck_accs_row['list']) == 1) {
                                         $mge_tck = 1;
                                     }
                                 }
@@ -10128,7 +10128,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Maintenance management starts ---->
-                        <?php if ($mge_stf == 1 || $mge_serv_tp == 1 || $mge_tck == 1) { ?>
+                        <?php if (gw_num($mge_stf) == 1 || gw_num($mge_serv_tp) == 1 || gw_num($mge_tck) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list') {
                                 echo 'active';
                             } ?>">
@@ -10138,7 +10138,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <ul class="treeview-menu">
                                  
 
-                                    <?php if ($mge_serv_tp == 1) { ?>
+                                    <?php if (gw_num($mge_serv_tp) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'service_types') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/service_types.php"><i
@@ -10146,7 +10146,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($mge_tck == 1) { ?>
+                                    <?php if (gw_num($mge_tck) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'ticket_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>ticket/ticket_list.php"><i
@@ -10172,9 +10172,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $vstl = 0;
                         $vsta = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Visitors Management",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Visitors Management",$dev_modules)){
                                     $vstl = 1;
                                     $vsta = 1;
                                 }
@@ -10184,11 +10184,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($vstl_accs_row = mysql_fetch_array($vstl_accs_qry)) {
                                     // print_r($vstl_accs_row);die();
-                                    if ($vstl_accs_row['list'] == 1) {
+                                    if (gw_num($vstl_accs_row['list']) == 1) {
                                         $vstl = 1;
                                     }
 
-                                    if ($vstl_accs_row['add'] == 1) {
+                                    if (gw_num($vstl_accs_row['add']) == 1) {
                                         $vsta = 1;
                                     }
                                 }
@@ -10200,9 +10200,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $stpe = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Security Types",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Security Types",$dev_modules)){
                                      $stpe = 1;
                                  }
                              }else{
@@ -10211,7 +10211,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($stpe_accs_row = mysql_fetch_array($stpe_accs_qry)) {
                                      // print_r($stpe_accs_row);die();
-                                     if ($stpe_accs_row['list'] == 1) {
+                                     if (gw_num($stpe_accs_row['list']) == 1) {
                                          $stpe = 1;
                                      }
                                  }
@@ -10222,9 +10222,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $ctpe = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Security Action Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Security Action Types",$dev_modules)){
                                     $ctpe = 1;
                                 }
                             }else{
@@ -10233,7 +10233,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ctpe_accs_row = mysql_fetch_array($ctpe_accs_qry)) {
                                     // print_r($ctpe_accs_row);die();
-                                    if ($ctpe_accs_row['list'] == 1) {
+                                    if (gw_num($ctpe_accs_row['list']) == 1) {
                                         $ctpe = 1;
                                     }
                                 }
@@ -10244,9 +10244,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $rtpe = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Security Action Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Security Action Types",$dev_modules)){
                                     $rtpe = 1;
                                 }
                             }else{
@@ -10255,7 +10255,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($rtpe_accs_row = mysql_fetch_array($rtpe_accs_qry)) {
                                     // print_r($rtpe_accs_row);die();
-                                    if ($rtpe_accs_row['list'] == 1) {
+                                    if (gw_num($rtpe_accs_row['list']) == 1) {
                                         $rtpe = 1;
                                     }
                                 }
@@ -10266,9 +10266,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $seq_mod = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Security Module",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Security Module",$dev_modules)){
                                     $seq_mod = 1;
                                 }
                             }else{
@@ -10277,7 +10277,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($seq_mod_accs_row = mysql_fetch_array($seq_mod_accs_qry)) {
                                     // print_r($seq_mod_accs_row);die();
-                                    if ($seq_mod_accs_row['list'] == 1) {
+                                    if (gw_num($seq_mod_accs_row['list']) == 1) {
                                         $seq_mod = 1;
                                     }
                                 }
@@ -10288,9 +10288,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $mge_seq_stf = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Security Staff Users",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Security Staff Users",$dev_modules)){
                                     $mge_seq_stf = 1;
                                 }
                             }else{
@@ -10299,7 +10299,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mge_seq_stf_accs_row = mysql_fetch_array($mge_seq_stf_accs_qry)) {
                                     // print_r($mge_seq_stf_accs_row);die();
-                                    if ($mge_seq_stf_accs_row['list'] == 1) {
+                                    if (gw_num($mge_seq_stf_accs_row['list']) == 1) {
                                         $mge_seq_stf = 1;
                                     }
                                 }
@@ -10310,9 +10310,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $qs_req = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Guest Request",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Guest Request",$dev_modules)){
                                     $qs_req = 1;
                                 }
                             }else{
@@ -10321,7 +10321,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($qs_req_accs_row = mysql_fetch_array($qs_req_accs_qry)) {
                                     // print_r($qs_req_accs_row);die();
-                                    if ($qs_req_accs_row['list'] == 1) {
+                                    if (gw_num($qs_req_accs_row['list']) == 1) {
                                         $qs_req = 1;
                                     }
                                 }
@@ -10331,9 +10331,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $prk_tye = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Parking Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Parking Types",$dev_modules)){
                                     $prk_tye = 1;
                                 }
                             }else{
@@ -10342,7 +10342,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($prk_tye_accs_row = mysql_fetch_array($prk_tye_accs_qry)) {
                                     // print_r($prk_tye_accs_row);die();
-                                    if ($prk_tye_accs_row['list'] == 1) {
+                                    if (gw_num($prk_tye_accs_row['list']) == 1) {
                                         $prk_tye = 1;
                                     }
                                 }
@@ -10352,9 +10352,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $prk_rte = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Parking Rates",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Parking Rates",$dev_modules)){
                                      $prk_rte = 1;
                                  }
                              }else{
@@ -10363,7 +10363,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($prk_rte_accs_row = mysql_fetch_array($prk_rte_accs_qry)) {
                                      // print_r($prk_rte_accs_row);die();
-                                     if ($prk_rte_accs_row['list'] == 1) {
+                                     if (gw_num($prk_rte_accs_row['list']) == 1) {
                                          $prk_rte = 1;
                                      }
                                  }
@@ -10373,9 +10373,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $prk_spt = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Concierge Parking Slots",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Concierge Parking Slots",$dev_modules)){
                                      $prk_spt = 1;
                                  }
                              }else{
@@ -10384,7 +10384,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($prk_spt_accs_row = mysql_fetch_array($prk_spt_accs_qry)) {
                                      // print_r($prk_spt_accs_row);die();
-                                     if ($prk_spt_accs_row['list'] == 1) {
+                                     if (gw_num($prk_spt_accs_row['list']) == 1) {
                                          $prk_spt = 1;
                                      }
                                  }
@@ -10394,9 +10394,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $mge_prk = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Parkings",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Parkings",$dev_modules)){
                                      $mge_prk = 1;
                                  }
                              }else{
@@ -10405,7 +10405,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($mge_prk_accs_row = mysql_fetch_array($mge_prk_accs_qry)) {
                                      // print_r($mge_prk_accs_row);die();
-                                     if ($mge_prk_accs_row['list'] == 1) {
+                                     if (gw_num($mge_prk_accs_row['list']) == 1) {
                                          $mge_prk = 1;
                                      }
                                  }
@@ -10415,9 +10415,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $con_prm = 0;
-                       if ($_SESSION['login_type'] != 5) {
-                           if ($_SESSION['login_type'] == 1){
-                               if(in_array("Private Messages",$dev_modules)){
+                       if (gw_num($_SESSION['login_type']) != 5) {
+                           if (gw_num($_SESSION['login_type']) == 1){
+                               if(gw_in_array("Private Messages",$dev_modules)){
                                    $con_prm = 1;
                                }
                            }else{
@@ -10426,7 +10426,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                if ($con_prm_accs_row = mysql_fetch_array($con_prm_accs_qry)) {
                                    // print_r($con_prm_accs_row);die();
-                                   if ($con_prm_accs_row['list'] == 1) {
+                                   if (gw_num($con_prm_accs_row['list']) == 1) {
                                        $con_prm = 1;
                                    }
                                }
@@ -10437,9 +10437,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $con_nlr = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Newsletter",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Newsletter",$dev_modules)){
                                     $con_nlr = 1;
                                 }
                             }else{
@@ -10448,7 +10448,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($con_nlr_accs_row = mysql_fetch_array($con_nlr_accs_qry)) {
                                     // print_r($con_nlr_accs_row);die();
-                                    if ($con_nlr_accs_row['list'] == 1) {
+                                    if (gw_num($con_nlr_accs_row['list']) == 1) {
                                         $con_nlr = 1;
                                     }
                                 }
@@ -10458,9 +10458,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $con_ann = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Alerts and Notification",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Alerts and Notification",$dev_modules)){
                                     $con_ann = 1;
                                 }
                             }else{
@@ -10469,7 +10469,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($con_ann_accs_row = mysql_fetch_array($con_ann_accs_qry)) {
                                     // print_r($con_ann_accs_row);die();
-                                    if ($con_ann_accs_row['list'] == 1) {
+                                    if (gw_num($con_ann_accs_row['list']) == 1) {
                                         $con_ann = 1;
                                     }
                                 }
@@ -10481,7 +10481,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Concierge management starts ---->
-                        <?php if ($vstl == 1 || $vsta == 1 || $stpe == 1 || $ctpe == 1 || $rtpe == 1 || $seq_mod == 1 || $mge_seq_stf == 1 || $qs_req == 1 || $prk_tye == 1 || $prk_rte == 1 || $prk_spt == 1 || $mge_prk == 1 || $con_prm == 1 || $con_nlr == 1 || $con_ann == 1) { ?>
+                        <?php if (gw_num($vstl) == 1 || gw_num($vsta) == 1 || gw_num($stpe) == 1 || gw_num($ctpe) == 1 || gw_num($rtpe) == 1 || gw_num($seq_mod) == 1 || gw_num($mge_seq_stf) == 1 || gw_num($qs_req) == 1 || gw_num($prk_tye) == 1 || gw_num($prk_rte) == 1 || gw_num($prk_spt) == 1 || gw_num($mge_prk) == 1 || gw_num($con_prm) == 1 || gw_num($con_nlr) == 1 || gw_num($con_ann) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                 echo 'active';
                             } ?>">
@@ -10490,7 +10490,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($stpe == 1 || $ctpe == 1 || $rtpe == 1) { ?>
+                                    <?php if (gw_num($stpe) == 1 || gw_num($ctpe) == 1 || gw_num($rtpe) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types') {
                                             echo 'active';
                                         } ?>">
@@ -10499,7 +10499,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         class="fa fa-angle-left pull-right"></i> </a>
 
                                             <ul class="treeview-menu">
-                                                <?php if ($stpe == 1) { ?>
+                                                <?php if (gw_num($stpe) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'all_security_types') {
                                                         echo 'active';
                                                     } ?>">
@@ -10508,7 +10508,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                     </li>
                                                 <?php } ?>
 
-                                                <?php if ($ctpe == 1) { ?>
+                                                <?php if (gw_num($ctpe) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'all_action_types') {
                                                         echo 'active';
                                                     } ?>">
@@ -10517,7 +10517,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                             Types</a></li>
                                                 <?php } ?>
 
-                                                <?php if ($rtpe == 1) { ?>
+                                                <?php if (gw_num($rtpe) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'all_request_types') {
                                                         echo 'active';
                                                     } ?>">
@@ -10531,14 +10531,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 
 
-                                    <?php if ($seq_mod == 1) { ?>
+                                    <?php if (gw_num($seq_mod) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'security_module') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>concierge/security_module.php"><i
                                                         class="fa fa-arrow-circle-right"></i>Security Module</a></li>
                                     <?php } ?>
 
-                                    <?php if ($vstl == 1) { ?>
+                                    <?php if (gw_num($vstl) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'visitorlist') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>visitor/visitorlist.php"><i
@@ -10549,7 +10549,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         class="fa fa-arrow-circle-right"></i>Visitor Log</a></li>
                                     <?php } ?>
 
-                                    <?php if ($prk_tye == 1 || $prk_rte == 1 || $prk_spt == 1 || $mge_prk == 1) { ?>
+                                    <?php if (gw_num($prk_tye) == 1 || gw_num($prk_rte) == 1 || gw_num($prk_spt) == 1 || gw_num($mge_prk) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list') {
                                             echo 'active';
                                         } ?>">
@@ -10558,7 +10558,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         class="fa fa-angle-left pull-right"></i> </a>
 
                                             <ul class="treeview-menu">
-                                                <?php if ($prk_tye == 1) { ?>
+                                                <?php if (gw_num($prk_tye) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'parking_type_list') {
                                                         echo 'active';
                                                     } ?>">
@@ -10567,7 +10567,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                             Types</a></li>
                                                 <?php } ?>
 
-                                                <?php if ($prk_rte == 1) { ?>
+                                                <?php if (gw_num($prk_rte) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'parking_rate_list') {
                                                         echo 'active';
                                                     } ?>">
@@ -10576,7 +10576,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                             Rates</a></li>
                                                 <?php } ?>
 
-                                                <?php if ($prk_spt == 1) { ?>
+                                                <?php if (gw_num($prk_spt) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'parking_spot_list') {
                                                         echo 'active';
                                                     } ?>">
@@ -10585,7 +10585,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                             Slots</a></li>
                                                 <?php } ?>
 
-                                                <?php if ($mge_prk == 1) { ?>
+                                                <?php if (gw_num($mge_prk) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'parking_list') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>concierge/parking_list.php"><i
@@ -10596,14 +10596,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($qs_req == 1) { ?>
+                                    <?php if (gw_num($qs_req) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'quest_request_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>concierge/quest_request_list.php"><i
                                                         class="fa fa-arrow-circle-right"></i>Guest Request</a></li>
                                     <?php } ?>
 
-                                    <?php if ($con_prm == 1 || $con_nlr == 1 || $con_ann == 1) { ?>
+                                    <?php if (gw_num($con_prm) == 1 || gw_num($con_nlr) == 1 || gw_num($con_ann) == 1) { ?>
                                         <li class="treeview <?php if ($page_name != '' && $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                             echo 'active';
                                         } ?>">
@@ -10612,7 +10612,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                         class="fa fa-angle-left pull-right"></i> </a>
 
                                             <ul class="treeview-menu">
-                                                <?php if ($con_prm == 1) { ?>
+                                                <?php if (gw_num($con_prm) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'private_messages_list') {
                                                         echo 'active';
                                                     } ?>">
@@ -10621,7 +10621,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                     </li>
                                                 <?php } ?>
 
-                                                <?php if ($con_nlr == 1) { ?>
+                                                <?php if (gw_num($con_nlr) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'newsletter_list') {
                                                         echo 'active';
                                                     } ?>"><a href="<?php echo WEB_URL; ?>concierge/newsletter_list.php"><i
@@ -10629,7 +10629,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                     </li>
                                                 <?php } ?>
 
-                                                <?php if ($con_ann == 1) { ?>
+                                                <?php if (gw_num($con_ann) == 1) { ?>
                                                     <li class="<?php if ($page_name != '' && $page_name == 'alert_notification_list') {
                                                         echo 'active';
                                                     } ?>">
@@ -10648,9 +10648,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php
                         $hks_usr = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("House Keeping Staff Users",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("House Keeping Staff Users",$dev_modules)){
                                     $hks_usr = 1;
                                 }
                             }else{
@@ -10659,7 +10659,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($hks_usr_accs_row = mysql_fetch_array($hks_usr_accs_qry)) {
                                     // print_r($hks_usr_accs_row);die();
-                                    if ($hks_usr_accs_row['list'] == 1) {
+                                    if (gw_num($hks_usr_accs_row['list']) == 1) {
                                         $hks_usr = 1;
                                     }
                                 }
@@ -10670,9 +10670,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $hkrs_stp = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("HKRS Service Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("HKRS Service Types",$dev_modules)){
                                     $hkrs_stp = 1;
                                 }
                             }else{
@@ -10681,7 +10681,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($hkrs_stp_accs_row = mysql_fetch_array($hkrs_stp_accs_qry)) {
                                     // print_r($hkrs_stp_accs_row);die();
-                                    if ($hkrs_stp_accs_row['list'] == 1) {
+                                    if (gw_num($hkrs_stp_accs_row['list']) == 1) {
                                         $hkrs_stp = 1;
                                     }
                                 }
@@ -10692,9 +10692,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $hkrs_sam = 0;
 
-                       if ($_SESSION['login_type'] != 5) {
-                           if ($_SESSION['login_type'] == 1){
-                               if(in_array("House Keeping Staff Users",$dev_modules)){
+                       if (gw_num($_SESSION['login_type']) != 5) {
+                           if (gw_num($_SESSION['login_type']) == 1){
+                               if(gw_in_array("House Keeping Staff Users",$dev_modules)){
                                    $hkrs_sam = 1;
                                }
                            }else{
@@ -10703,7 +10703,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                if ($hkrs_sam_accs_row = mysql_fetch_array($hkrs_sam_accs_qry)) {
                                    // print_r($hkrs_sam_accs_row);die();
-                                   if ($hkrs_sam_accs_row['list'] == 1) {
+                                   if (gw_num($hkrs_sam_accs_row['list']) == 1) {
                                        $hkrs_sam = 1;
                                    }
                                }
@@ -10714,9 +10714,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $hkrs_cal = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("HKRS Service Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("HKRS Service Types",$dev_modules)){
                                     $hkrs_cal = 1;
                                 }
                             }else{
@@ -10725,7 +10725,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($hkrs_cal_accs_row = mysql_fetch_array($hkrs_cal_accs_qry)) {
                                     // print_r($hkrs_cal_accs_row);die();
-                                    if ($hkrs_cal_accs_row['list'] == 1) {
+                                    if (gw_num($hkrs_cal_accs_row['list']) == 1) {
                                         $hkrs_cal = 1;
                                     }
                                 }
@@ -10736,9 +10736,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $hkrs_tis = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("HKRS Service Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("HKRS Service Types",$dev_modules)){
                                     $hkrs_tis = 1;
                                 }
                             }else{
@@ -10747,7 +10747,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($hkrs_tis_accs_row = mysql_fetch_array($hkrs_tis_accs_qry)) {
                                     // print_r($hkrs_tis_accs_row);die();
-                                    if ($hkrs_tis_accs_row['list'] == 1) {
+                                    if (gw_num($hkrs_tis_accs_row['list']) == 1) {
                                         $hkrs_tis = 1;
                                     }
                                 }
@@ -10758,7 +10758,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---House Keeping management starts ---->
-                        <?php if ($hks_usr == 1 || $hkrs_stp == 1 || $hkrs_sam == 1 || $hkrs_cal == 1 || $hkrs_tis == 1) { ?>
+                        <?php if (gw_num($hks_usr) == 1 || gw_num($hkrs_stp) == 1 || gw_num($hkrs_sam) == 1 || gw_num($hkrs_cal) == 1 || gw_num($hkrs_tis) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list') {
                                 echo 'active';
                             } ?>">
@@ -10769,7 +10769,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <ul class="treeview-menu">
                                
 
-                                    <?php if ($hkrs_stp == 1) { ?>
+                                    <?php if (gw_num($hkrs_stp) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'hkrs_service_type_list') {
                                             echo 'active';
                                         } ?>">
@@ -10779,7 +10779,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($hkrs_tis == 1) { ?>
+                                    <?php if (gw_num($hkrs_tis) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'hkrs_timeslot_list') {
                                             echo 'active';
                                         } ?>">
@@ -10789,7 +10789,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($hkrs_sam == 1) { ?>
+                                    <?php if (gw_num($hkrs_sam) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'hkrs_staff_assign_list') {
                                             echo 'active';
                                         } ?>">
@@ -10799,7 +10799,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($hkrs_cal == 1) { ?>
+                                    <?php if (gw_num($hkrs_cal) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'hkrs_calender_view') {
                                             echo 'active';
                                         } ?>">
@@ -10816,9 +10816,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php
                         $ldy_usr = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Laundry Staff Users",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Laundry Staff Users",$dev_modules)){
                                     $ldy_usr = 1;
                                 }
                             }else{
@@ -10827,7 +10827,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ldy_usr_accs_row = mysql_fetch_array($ldy_usr_accs_qry)) {
                                     // print_r($ldy_usr_accs_row);die();
-                                    if ($ldy_usr_accs_row['list'] == 1) {
+                                    if (gw_num($ldy_usr_accs_row['list']) == 1) {
                                         $ldy_usr = 1;
                                     }
                                 }
@@ -10839,9 +10839,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $ldy_lst = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Laundry Service Types",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Laundry Service Types",$dev_modules)){
                                     $ldy_lst = 1;
                                 }
                             }else{
@@ -10850,7 +10850,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ldy_lst_accs_row = mysql_fetch_array($ldy_lst_accs_qry)) {
                                     // print_r($ldy_lst_accs_row);die();
-                                    if ($ldy_lst_accs_row['list'] == 1) {
+                                    if (gw_num($ldy_lst_accs_row['list']) == 1) {
                                         $ldy_lst = 1;
                                     }
                                 }
@@ -10861,9 +10861,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $ldy_itm = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Laundry Items",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Laundry Items",$dev_modules)){
                                      $ldy_itm = 1;
                                  }
                              }else{
@@ -10872,7 +10872,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($ldy_itm_accs_row = mysql_fetch_array($ldy_itm_accs_qry)) {
                                      // print_r($ldy_itm_accs_row);die();
-                                     if ($ldy_itm_accs_row['list'] == 1) {
+                                     if (gw_num($ldy_itm_accs_row['list']) == 1) {
                                          $ldy_itm = 1;
                                      }
                                  }
@@ -10883,9 +10883,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $ldy_lip = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Laundry Item Pricing",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Laundry Item Pricing",$dev_modules)){
                                     $ldy_lip = 1;
                                 }
                             }else{
@@ -10894,7 +10894,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ldy_lip_accs_row = mysql_fetch_array($ldy_lip_accs_qry)) {
                                     // print_r($ldy_lip_accs_row);die();
-                                    if ($ldy_lip_accs_row['list'] == 1) {
+                                    if (gw_num($ldy_lip_accs_row['list']) == 1) {
                                         $ldy_lip = 1;
                                     }
                                 }
@@ -10904,9 +10904,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $ldy_mge = 0;
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Manage Laundry",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Manage Laundry",$dev_modules)){
                                     $ldy_mge = 1;
                                 }
                             }else{
@@ -10915,7 +10915,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($ldy_mge_accs_row = mysql_fetch_array($ldy_mge_accs_qry)) {
                                     // print_r($ldy_mge_accs_row);die();
-                                    if ($ldy_mge_accs_row['list'] == 1) {
+                                    if (gw_num($ldy_mge_accs_row['list']) == 1) {
                                         $ldy_mge = 1;
                                     }
                                 }
@@ -10926,7 +10926,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Laundry management starts ---->
-                        <?php if ($ldy_usr == 1 || $ldy_lst == 1 || $ldy_itm == 1 || $ldy_lip == 1 || $ldy_mge == 1) { ?>
+                        <?php if (gw_num($ldy_usr) == 1 || gw_num($ldy_lst) == 1 || gw_num($ldy_itm) == 1 || gw_num($ldy_lip) == 1 || gw_num($ldy_mge) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list') {
                                 echo 'active';
                             } ?>">
@@ -10937,7 +10937,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <ul class="treeview-menu">
                                    
 
-                                    <?php if ($ldy_lst == 1) { ?>
+                                    <?php if (gw_num($ldy_lst) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'laundry_service_type_list') {
                                             echo 'active';
                                         } ?>">
@@ -10947,7 +10947,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ldy_itm == 1) { ?>
+                                    <?php if (gw_num($ldy_itm) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'laundry_items_list') {
                                             echo 'active';
                                         } ?>">
@@ -10957,7 +10957,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ldy_lip == 1) { ?>
+                                    <?php if (gw_num($ldy_lip) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'laundry_item_pricing_list') {
                                             echo 'active';
                                         } ?>">
@@ -10967,7 +10967,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($ldy_mge == 1) { ?>
+                                    <?php if (gw_num($ldy_mge) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'laundry_list') {
                                             echo 'active';
                                         } ?>">
@@ -10984,9 +10984,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php
                         $proj_stg = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Project Stage",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Project Stage",$dev_modules)){
                                     $proj_stg = 1;
                                 }
                             }else{
@@ -10995,7 +10995,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($proj_stg_accs_row = mysql_fetch_array($proj_stg_accs_qry)) {
                                     // print_r($proj_stg_accs_row);die();
-                                    if ($proj_stg_accs_row['list'] == 1) {
+                                    if (gw_num($proj_stg_accs_row['list']) == 1) {
                                         $proj_stg = 1;
                                     }
                                 }
@@ -11006,9 +11006,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $proj_tsk = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Project Task",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Project Task",$dev_modules)){
                                      $proj_tsk = 1;
                                  }
                              }else{
@@ -11017,7 +11017,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($proj_tsk_accs_row = mysql_fetch_array($proj_tsk_accs_qry)) {
                                      // print_r($proj_tsk_accs_row);die();
-                                     if ($proj_tsk_accs_row['list'] == 1) {
+                                     if (gw_num($proj_tsk_accs_row['list']) == 1) {
                                          $proj_tsk = 1;
                                      }
                                  }
@@ -11028,9 +11028,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $p_contt = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Contractor",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Contractor",$dev_modules)){
                                      $p_contt = 1;
                                  }
                              }else{
@@ -11039,7 +11039,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($p_contt_accs_row = mysql_fetch_array($p_contt_accs_qry)) {
                                      // print_r($p_contt_accs_row);die();
-                                     if ($p_contt_accs_row['list'] == 1) {
+                                     if (gw_num($p_contt_accs_row['list']) == 1) {
                                          $p_contt = 1;
                                      }
                                  }
@@ -11050,9 +11050,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $proj_stf = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Project Staff",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Project Staff",$dev_modules)){
                                     $proj_stf = 1;
                                 }
                             }else{
@@ -11061,7 +11061,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($proj_stf_accs_row = mysql_fetch_array($proj_stf_accs_qry)) {
                                     // print_r($proj_stf_accs_row);die();
-                                    if ($proj_stf_accs_row['list'] == 1) {
+                                    if (gw_num($proj_stf_accs_row['list']) == 1) {
                                         $proj_stf = 1;
                                     }
                                 }
@@ -11071,9 +11071,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         $projs = 0;
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Projects",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Projects",$dev_modules)){
                                      $projs = 1;
                                  }
                              }else{
@@ -11082,7 +11082,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($projs_accs_row = mysql_fetch_array($projs_accs_qry)) {
                                      // print_r($projs_accs_row);die();
-                                     if ($projs_accs_row['list'] == 1) {
+                                     if (gw_num($projs_accs_row['list']) == 1) {
                                          $projs = 1;
                                      }
                                  }
@@ -11093,7 +11093,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Laundry management starts ---->
-                        <?php if ($proj_stg == 1 || $proj_tsk == 1 || $p_contt == 1 || $proj_stf == 1 || $projs == 1) { ?>
+                        <?php if (gw_num($proj_stg) == 1 || gw_num($proj_tsk) == 1 || gw_num($p_contt) == 1 || gw_num($proj_stf) == 1 || gw_num($projs) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'project_stage_list' || $page_name == 'project_task_list' || $page_name == 'project_staff_list' || $page_name == 'projects_list' || $page_name == 'contractor_list') {
                                 echo 'active';
                             } ?>">
@@ -11102,7 +11102,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($projs == 1) { ?>
+                                    <?php if (gw_num($projs) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'projects_list') {
                                             echo 'active';
                                         } ?>">
@@ -11112,7 +11112,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($proj_stf == 1) { ?>
+                                    <?php if (gw_num($proj_stf) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'project_staff_list') {
                                             echo 'active';
                                         } ?>">
@@ -11122,7 +11122,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($proj_stg == 1) { ?>
+                                    <?php if (gw_num($proj_stg) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'project_stage_list') {
                                             echo 'active';
                                         } ?>">
@@ -11132,7 +11132,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($proj_tsk == 1) { ?>
+                                    <?php if (gw_num($proj_tsk) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'project_task_list') {
                                             echo 'active';
                                         } ?>">
@@ -11142,7 +11142,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($p_contt == 1) { ?>
+                                    <?php if (gw_num($p_contt) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'contractor_list') {
                                             echo 'active';
                                         } ?>">
@@ -11152,7 +11152,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($p_contt == 1) { ?>
+                                    <?php if (gw_num($p_contt) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == '') {
                                             echo 'active';
                                         } ?>">
@@ -11171,9 +11171,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $agy_l = 0;
                         $agy_a = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Agency",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Agency",$dev_modules)){
                                     $agy_a = 1;
                                     $agy_l = 1;
                                 }
@@ -11183,11 +11183,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($agy_l_accs_row = mysql_fetch_array($agy_l_accs_qry)) {
                                     // print_r($agy_l_accs_row);die();
-                                    if ($agy_l_accs_row['list'] == 1) {
+                                    if (gw_num($agy_l_accs_row['list']) == 1) {
                                         $agy_l = 1;
                                     }
 
-                                    if ($agy_l_accs_row['add'] == 1) {
+                                    if (gw_num($agy_l_accs_row['add']) == 1) {
                                         $agy_a = 1;
                                     }
                                 }
@@ -11199,7 +11199,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Agency management starts ---->
-                        <?php if ($agy_l == 1 || $agy_a == 1) { ?>
+                        <?php if (gw_num($agy_l) == 1 || gw_num($agy_a) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'agency' || $page_name == 'aglist') {
                                 echo 'active';
                             } ?>">
@@ -11207,7 +11207,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($agy_l == 1) { ?>
+                                    <?php if (gw_num($agy_l) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'aglist') {
                                             echo 'active';
                                         } ?>">
@@ -11217,7 +11217,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </li>
                                     <?php } ?>
 
-                                    <?php if ($agy_a == 1) { ?>
+                                    <?php if (gw_num($agy_a) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'agency') {
                                             echo 'active';
                                         } ?>">
@@ -11234,9 +11234,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php
                         $emp_pos = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Employee Position",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Employee Position",$dev_modules)){
                                     $emp_pos = 1;
                                 }
                             }else{
@@ -11245,7 +11245,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($emp_pos_accs_row = mysql_fetch_array($emp_pos_accs_qry)) {
                                     // print_r($emp_pos_accs_row);die();
-                                    if ($emp_pos_accs_row['list'] == 1) {
+                                    if (gw_num($emp_pos_accs_row['list']) == 1) {
                                         $emp_pos = 1;
                                     }
                                 }
@@ -11257,9 +11257,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $cron_jb_set = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Cron Job Settings",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Cron Job Settings",$dev_modules)){
                                      $cron_jb_set = 1;
                                  }
                              }else{
@@ -11268,7 +11268,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($cron_jb_set_accs_row = mysql_fetch_array($cron_jb_set_accs_qry)) {
                                      // print_r($cron_jb_set_accs_row);die();
-                                     if ($cron_jb_set_accs_row['list'] == 1) {
+                                     if (gw_num($cron_jb_set_accs_row['list']) == 1) {
                                          $cron_jb_set = 1;
                                      }
                                  }
@@ -11279,9 +11279,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $ind_cron_jb_set = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Cron Job Settings",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Cron Job Settings",$dev_modules)){
                                      $ind_cron_jb_set = 1;
                                  }
                              }else{
@@ -11290,7 +11290,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($ind_cron_jb_set_accs_row = mysql_fetch_array($ind_cron_jb_set_accs_qry)) {
                                      // print_r($ind_cron_jb_set_accs_row);die();
-                                     if ($ind_cron_jb_set_accs_row['list'] == 1) {
+                                     if (gw_num($ind_cron_jb_set_accs_row['list']) == 1) {
                                          $ind_cron_jb_set = 1;
                                      }
                                  }
@@ -11301,9 +11301,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $mge_lang = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Manage Language",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Manage Language",$dev_modules)){
                                     $mge_lang = 1;
                                 }
                             }else{
@@ -11312,7 +11312,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mge_lang_accs_row = mysql_fetch_array($mge_lang_accs_qry)) {
                                     // print_r($mge_lang_accs_row);die();
-                                    if ($mge_lang_accs_row['list'] == 1) {
+                                    if (gw_num($mge_lang_accs_row['list']) == 1) {
                                         $mge_lang = 1;
                                     }
                                 }
@@ -11324,9 +11324,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $pay_sets = 0;
 
-                         if ($_SESSION['login_type'] != 5) {
-                             if ($_SESSION['login_type'] == 1){
-                                 if(in_array("Payment Settings",$dev_modules)){
+                         if (gw_num($_SESSION['login_type']) != 5) {
+                             if (gw_num($_SESSION['login_type']) == 1){
+                                 if(gw_in_array("Payment Settings",$dev_modules)){
                                      $pay_sets = 1;
                                  }
                              }else{
@@ -11335,7 +11335,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                  if ($pay_sets_accs_row = mysql_fetch_array($pay_sets_accs_qry)) {
                                      // print_r($pay_sets_accs_row);die();
-                                     if ($pay_sets_accs_row['list'] == 1) {
+                                     if (gw_num($pay_sets_accs_row['list']) == 1) {
                                          $pay_sets = 1;
                                      }
                                  }
@@ -11346,9 +11346,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         $mge_strs = 0;
 
-                        if ($_SESSION['login_type'] != 5) {
-                            if ($_SESSION['login_type'] == 1){
-                                if(in_array("Manage Strings",$dev_modules)){
+                        if (gw_num($_SESSION['login_type']) != 5) {
+                            if (gw_num($_SESSION['login_type']) == 1){
+                                if(gw_in_array("Manage Strings",$dev_modules)){
                                     $mge_strs = 1;
                                 }
                             }else{
@@ -11357,7 +11357,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                                 if ($mge_strs_accs_row = mysql_fetch_array($mge_strs_accs_qry)) {
                                     // print_r($mge_strs_accs_row);die();
-                                    if ($mge_strs_accs_row['list'] == 1) {
+                                    if (gw_num($mge_strs_accs_row['list']) == 1) {
                                         $mge_strs = 1;
                                     }
                                 }
@@ -11368,7 +11368,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ?>
 
                         <!---Menu Settings starts ---->
-                        <?php if ($emp_pos == 1 || $cron_jb_set == 1 || $ind_cron_jb_set == 1 || $mge_lang == 1 || $mge_strs == 1 || $pay_sets == 1) { ?>
+                        <?php if (gw_num($emp_pos) == 1 || gw_num($cron_jb_set) == 1 || gw_num($ind_cron_jb_set) == 1 || gw_num($mge_lang) == 1 || gw_num($mge_strs) == 1 || gw_num($pay_sets) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_setup' || $page_name != '' && $page_name == 'utility_bill_setup' || $page_name == 'employee_salary_setup' || $page_name == 'member_type_setup' || $page_name == 'year_setup' || $page_name == 'language' || $page_name == 'cron_job_settings' || $page_name == 'individual_cron_job_settings' || $page_name == 'language_list' || $page_name == 'string_list' || $page_name == 'payment_setting_list') {
                                 echo 'active';
                             } ?>">
@@ -11384,7 +11384,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <i class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($pm_cat == 1) { ?>
+                                    <?php if (gw_num($pm_cat) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'addbuildingcatlist') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>building/addbuildingcatlist.php"><i
@@ -11392,7 +11392,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($pm_s_cat == 1) { ?>
+                                    <?php if (gw_num($pm_s_cat) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'landtype') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>building/landtype.php"><i
@@ -11400,7 +11400,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($pm_ps == 1) { ?>
+                                    <?php if (gw_num($pm_ps) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'parkingslot') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/parkingslot.php"><i
@@ -11408,7 +11408,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($pm_am == 1) { ?>
+                                    <?php if (gw_num($pm_am) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'asset_setting') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/asset_setting.php"><i
@@ -11416,7 +11416,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($ups == 1) { ?>
+                                    <?php if (gw_num($ups) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'unit_profiles') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>unit/unit_profiles.php"><i
@@ -11424,7 +11424,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($bps == 1) { ?>
+                                    <?php if (gw_num($bps) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'biller_profiles') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>unit/biller_profiles.php"><i
@@ -11432,7 +11432,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($udir == 1) { ?>
+                                    <?php if (gw_num($udir) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'unit_directions') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/unit_directions.php"><i
@@ -11440,7 +11440,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($utpe == 1) { ?>
+                                    <?php if (gw_num($utpe) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'unit_types') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/unit_types.php"><i
@@ -11448,7 +11448,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($hks == 1) { ?>
+                                    <?php if (gw_num($hks) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'hk_status') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/hk_status.php"><i
@@ -11456,7 +11456,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($fos == 1) { ?>
+                                    <?php if (gw_num($fos) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'fo_status') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/fo_status.php"><i
@@ -11464,7 +11464,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </a></li>
                                     <?php } ?>
 
-                                    <?php if ($rrms == 1) { ?>
+                                    <?php if (gw_num($rrms) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'rrm_status') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>setting/rrm_status.php"><i
@@ -11476,27 +11476,27 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php } ?>
 
 
-                        <?php if ($emp_pos == 1) { ?>
+                        <?php if (gw_num($emp_pos) == 1) { ?>
                             <!-- <li class="<?php if ($page_name != '' && $page_name == 'member_type_setup') {
                                 echo 'active';
                             } ?>"><a href="<?php echo WEB_URL; ?>setting/member_type_setup.php"><i class="fa fa-arrow-circle-right"></i>Employee Position</a></li> -->
                         <?php } ?>
 
-                        <?php if ($cron_jb_set == 1) { ?>
+                        <?php if (gw_num($cron_jb_set) == 1) { ?>
                             <li class="<?php if ($page_name != '' && $page_name == 'cron_job_settings') {
                                 echo 'active';
                             } ?>"><a href="<?php echo WEB_URL; ?>setting/cron_job_settings.php"><i
                                             class="fa fa-arrow-circle-right"></i>Cron Job Settings</a></li>
                         <?php } ?>
 
-                        <?php if ($ind_cron_jb_set == 1) { ?>
+                        <?php if (gw_num($ind_cron_jb_set) == 1) { ?>
                             <li class="<?php if ($page_name != '' && $page_name == 'individual_cron_job_settings') {
                                 echo 'active';
                             } ?>"><a href="<?php echo WEB_URL; ?>setting/individual_cron_job_settings.php"><i
                                             class="fa fa-arrow-circle-right"></i>Individual Cron Job Settings</a></li>
                         <?php } ?>
 
-                        <?php if ($mge_lang == 1 || $mge_strs == 1) { ?>
+                        <?php if (gw_num($mge_lang) == 1 || gw_num($mge_strs) == 1) { ?>
                             <li class="treeview <?php if ($page_name != '' && $page_name == 'language_list' || $page_name == 'string_list') {
                                 echo 'active';
                             } ?>">
@@ -11504,14 +11504,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                             class="fa fa-angle-left pull-right"></i> </a>
 
                                 <ul class="treeview-menu">
-                                    <?php if ($mge_lang == 1) { ?>
+                                    <?php if (gw_num($mge_lang) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'language_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>lang_trans/language_list.php"><i
                                                         class="fa fa-arrow-circle-right"></i>Language Settings</a></li>
                                     <?php } ?>
 
-                                    <?php if ($mge_strs == 1) { ?>
+                                    <?php if (gw_num($mge_strs) == 1) { ?>
                                         <li class="<?php if ($page_name != '' && $page_name == 'string_list') {
                                             echo 'active';
                                         } ?>"><a href="<?php echo WEB_URL; ?>lang_trans/string_list.php"><i
@@ -11521,7 +11521,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </li>
                         <?php } ?>
 
-                        <?php if ($pay_sets == 1) { ?>
+                        <?php if (gw_num($pay_sets) == 1) { ?>
                             <li class="<?php if ($page_name != '' && $page_name == 'payment_setting_list') {
                                 echo 'active';
                             } ?>"><a href="<?php echo WEB_URL; ?>setting/payment_setting_list.php"><i
@@ -11541,9 +11541,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     $fsrt = 0;
                     $brt = 0;
 
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Fare Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Fare Report",$dev_modules)){
                                  $frt = 1;
                              }
                          }else{
@@ -11552,7 +11552,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($frt_accs_row = mysql_fetch_array($frt_accs_qry)) {
                                  // print_r($frt_accs_row);die();
-                                 if ($frt_accs_row['list'] == 1) {
+                                 if (gw_num($frt_accs_row['list']) == 1) {
                                      $frt = 1;
                                  }
                              }
@@ -11562,9 +11562,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $frt = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Rented Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Rented Report",$dev_modules)){
                                 $rrt = 1;
                             }
                         }else{
@@ -11573,7 +11573,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($rrt_accs_row = mysql_fetch_array($rrt_accs_qry)) {
                                 // print_r($rrt_accs_row);die();
-                                if ($rrt_accs_row['list'] == 1) {
+                                if (gw_num($rrt_accs_row['list']) == 1) {
                                     $rrt = 1;
                                 }
                             }
@@ -11582,9 +11582,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $rrt = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Visitors Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Visitors Report",$dev_modules)){
                                 $vrt = 1;
                             }
                         }else{
@@ -11593,7 +11593,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($vrt_accs_row = mysql_fetch_array($vrt_accs_qry)) {
                                 // print_r($vrt_accs_row);die();
-                                if ($vrt_accs_row['list'] == 1) {
+                                if (gw_num($vrt_accs_row['list']) == 1) {
                                     $vrt = 1;
                                 }
                             }
@@ -11603,9 +11603,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $vrt = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Complaints Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Complaints Report",$dev_modules)){
                                 $crt = 1;
                             }
                         }else{
@@ -11615,7 +11615,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($crt_accs_row = mysql_fetch_array($crt_accs_qry)) {
                                 // print_r($crt_accs_row);die();
-                                if ($crt_accs_row['list'] == 1) {
+                                if (gw_num($crt_accs_row['list']) == 1) {
                                     $crt = 1;
                                 }
                             }
@@ -11624,9 +11624,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $crt = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit Status Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit Status Report",$dev_modules)){
                                 $usrt = 1;
                             }
                         }else{
@@ -11636,7 +11636,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($usrt_accs_row = mysql_fetch_array($usrt_accs_qry)) {
                                 // print_r($usrt_accs_row);die();
-                                if ($usrt_accs_row['list'] == 1) {
+                                if (gw_num($usrt_accs_row['list']) == 1) {
                                     $usrt = 1;
                                 }
                             }
@@ -11645,9 +11645,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $usrt = 1;
                     }
 
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Fund Status Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Fund Status Report",$dev_modules)){
                                  $fsrt = 1;
                              }
                          }else{
@@ -11657,7 +11657,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($fsrt_accs_row = mysql_fetch_array($fsrt_accs_qry)) {
                                  // print_r($fsrt_accs_row);die();
-                                 if ($fsrt_accs_row['list'] == 1) {
+                                 if (gw_num($fsrt_accs_row['list']) == 1) {
                                      $fsrt = 1;
                                  }
                              }
@@ -11666,9 +11666,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $fsrt = 1;
                     }
 
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Bill Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Bill Report",$dev_modules)){
                                  $brt = 1;
                              }
                          }else{
@@ -11677,7 +11677,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($brt_accs_row = mysql_fetch_array($brt_accs_qry)) {
                                  // print_r($brt_accs_row);die();
-                                 if ($brt_accs_row['list'] == 1) {
+                                 if (gw_num($brt_accs_row['list']) == 1) {
                                      $brt = 1;
                                  }
                              }
@@ -11687,9 +11687,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $cerp = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Contract Expiry Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Contract Expiry Report",$dev_modules)){
                                  $cerp = 1;
                              }
                          }else{
@@ -11698,7 +11698,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($cerp_accs_row = mysql_fetch_array($cerp_accs_qry)) {
                                  // print_r($cerp_accs_row);die();
-                                 if ($cerp_accs_row['list'] == 1) {
+                                 if (gw_num($cerp_accs_row['list']) == 1) {
                                      $cerp = 1;
                                  }
                              }
@@ -11708,9 +11708,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $asrp = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Asset Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Asset Report",$dev_modules)){
                                  $asrp = 1;
                              }
                          }else{
@@ -11719,7 +11719,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($asrp_accs_row = mysql_fetch_array($asrp_accs_qry)) {
                                  // print_r($asrp_accs_row);die();
-                                 if ($asrp_accs_row['list'] == 1) {
+                                 if (gw_num($asrp_accs_row['list']) == 1) {
                                      $asrp = 1;
                                  }
                              }
@@ -11729,9 +11729,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $unhrp = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Unit History Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Unit History Report",$dev_modules)){
                                 $unhrp = 1;
                             }
                         }else{
@@ -11740,7 +11740,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($unhrp_accs_row = mysql_fetch_array($unhrp_accs_qry)) {
                                 // print_r($unhrp_accs_row);die();
-                                if ($unhrp_accs_row['list'] == 1) {
+                                if (gw_num($unhrp_accs_row['list']) == 1) {
                                     $unhrp = 1;
                                 }
                             }
@@ -11751,9 +11751,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $unnrp = 0;
-                   if ($_SESSION['login_type'] != 5) {
-                       if ($_SESSION['login_type'] == 1){
-                           if(in_array("Unit Maintenance Report",$dev_modules)){
+                   if (gw_num($_SESSION['login_type']) != 5) {
+                       if (gw_num($_SESSION['login_type']) == 1){
+                           if(gw_in_array("Unit Maintenance Report",$dev_modules)){
                                $unnrp = 1;
                            }
                        }else{
@@ -11762,7 +11762,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                            if ($unnrp_accs_row = mysql_fetch_array($unnrp_accs_qry)) {
                                // print_r($unnrp_accs_row);die();
-                               if ($unnrp_accs_row['list'] == 1) {
+                               if (gw_num($unnrp_accs_row['list']) == 1) {
                                    $unnrp = 1;
                                }
                            }
@@ -11772,9 +11772,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $ocpr = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Occupancy Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Occupancy Report",$dev_modules)){
                                 $ocpr = 1;
                             }
                         }else{
@@ -11783,7 +11783,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ocpr_accs_row = mysql_fetch_array($ocpr_accs_qry)) {
                                 // print_r($ocpr_accs_row);die();
-                                if ($ocpr_accs_row['list'] == 1) {
+                                if (gw_num($ocpr_accs_row['list']) == 1) {
                                     $ocpr = 1;
                                 }
                             }
@@ -11793,9 +11793,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $ocpr_his = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Occupancy Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Occupancy Report",$dev_modules)){
                                 $ocpr_his = 1;
                             }
                         }else{
@@ -11804,7 +11804,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($ocpr_his_accs_row = mysql_fetch_array($ocpr_his_accs_qry)) {
                                 // print_r($ocpr_his_accs_row);die();
-                                if ($ocpr_his_accs_row['list'] == 1) {
+                                if (gw_num($ocpr_his_accs_row['list']) == 1) {
                                     $ocpr_his = 1;
                                 }
                             }
@@ -11814,9 +11814,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $colrp = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Collection Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Collection Report",$dev_modules)){
                                 $colrp = 1;
                             }
                         }else{
@@ -11825,7 +11825,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($colrp_accs_row = mysql_fetch_array($colrp_accs_qry)) {
                                 // print_r($colrp_accs_row);die();
-                                if ($colrp_accs_row['list'] == 1) {
+                                if (gw_num($colrp_accs_row['list']) == 1) {
                                     $colrp = 1;
                                 }
                             }
@@ -11835,9 +11835,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $duerp = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Over Due Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Over Due Report",$dev_modules)){
                                 $duerp = 1;
                             }
                         }else{
@@ -11846,7 +11846,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($duerp_accs_row = mysql_fetch_array($duerp_accs_qry)) {
                                 // print_r($duerp_accs_row);die();
-                                if ($duerp_accs_row['list'] == 1) {
+                                if (gw_num($duerp_accs_row['list']) == 1) {
                                     $duerp = 1;
                                 }
                             }
@@ -11856,9 +11856,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $renurp = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Revenue Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Revenue Report",$dev_modules)){
                                 $renurp = 1;
                             }
                         }else{
@@ -11867,7 +11867,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($renurp_accs_row = mysql_fetch_array($renurp_accs_qry)) {
                                 // print_r($renurp_accs_row);die();
-                                if ($renurp_accs_row['list'] == 1) {
+                                if (gw_num($renurp_accs_row['list']) == 1) {
                                     $renurp = 1;
                                 }
                             }
@@ -11877,9 +11877,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $m_renurp = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Monthly Revenue Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Monthly Revenue Report",$dev_modules)){
                                  $m_renurp = 1;
                              }
                          }else{
@@ -11888,7 +11888,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($m_renurp_accs_row = mysql_fetch_array($m_renurp_accs_qry)) {
                                  // print_r($m_renurp_accs_row);die();
-                                 if ($m_renurp_accs_row['list'] == 1) {
+                                 if (gw_num($m_renurp_accs_row['list']) == 1) {
                                      $m_renurp = 1;
                                  }
                              }
@@ -11898,9 +11898,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $inv_sum_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Invoice Summary Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Invoice Summary Report",$dev_modules)){
                                 $inv_sum_rep = 1;
                             }
                         }else{
@@ -11909,7 +11909,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($inv_sum_rep_accs_row = mysql_fetch_array($inv_sum_rep_accs_qry)) {
                                 // print_r($inv_sum_rep_accs_row);die();
-                                if ($inv_sum_rep_accs_row['list'] == 1) {
+                                if (gw_num($inv_sum_rep_accs_row['list']) == 1) {
                                     $inv_sum_rep = 1;
                                 }
                             }
@@ -11920,9 +11920,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $dep_sum_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Deposit Summary Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Deposit Summary Report",$dev_modules)){
                                 $dep_sum_rep = 1;
                             }
                         }else{
@@ -11931,7 +11931,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($dep_sum_rep_accs_row = mysql_fetch_array($dep_sum_rep_accs_qry)) {
                                 // print_r($dep_sum_rep_accs_row);die();
-                                if ($dep_sum_rep_accs_row['list'] == 1) {
+                                if (gw_num($dep_sum_rep_accs_row['list']) == 1) {
                                     $dep_sum_rep = 1;
                                 }
                             }
@@ -11942,9 +11942,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $emptar_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Employee Target Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Employee Target Report",$dev_modules)){
                                 $emptar_rep = 1;
                             }
                         }else{
@@ -11953,7 +11953,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($emptar_rep_accs_row = mysql_fetch_array($emptar_rep_accs_qry)) {
                                 // print_r($emptar_rep_accs_row);die();
-                                if ($emptar_rep_accs_row['list'] == 1) {
+                                if (gw_num($emptar_rep_accs_row['list']) == 1) {
                                     $emptar_rep = 1;
                                 }
                             }
@@ -11964,9 +11964,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $fin_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Financial Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Financial Report",$dev_modules)){
                                 $fin_rep = 1;
                             }
                         }else{
@@ -11975,7 +11975,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($fin_rep_accs_row = mysql_fetch_array($fin_rep_accs_qry)) {
                                 // print_r($fin_rep_accs_row);die();
-                                if ($fin_rep_accs_row['list'] == 1) {
+                                if (gw_num($fin_rep_accs_row['list']) == 1) {
                                     $fin_rep = 1;
                                 }
                             }
@@ -11985,9 +11985,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $acs_rep = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Access Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Access Report",$dev_modules)){
                                  $acs_rep = 1;
                              }
                          }else{
@@ -11996,7 +11996,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($acs_rep_accs_row = mysql_fetch_array($acs_rep_accs_qry)) {
                                  // print_r($acs_rep_accs_row);die();
-                                 if ($acs_rep_accs_row['list'] == 1) {
+                                 if (gw_num($acs_rep_accs_row['list']) == 1) {
                                      $acs_rep = 1;
                                  }
                              }
@@ -12007,9 +12007,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $notf_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Notification Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Notification Report",$dev_modules)){
                                 $notf_rep = 1;
                             }
                         }else{
@@ -12018,7 +12018,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($notf_rep_accs_row = mysql_fetch_array($notf_rep_accs_qry)) {
                                 // print_r($notf_rep_accs_row);die();
-                                if ($notf_rep_accs_row['list'] == 1) {
+                                if (gw_num($notf_rep_accs_row['list']) == 1) {
                                     $notf_rep = 1;
                                 }
                             }
@@ -12029,9 +12029,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $agy_com_rep = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Agency Commission Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Agency Commission Report",$dev_modules)){
                                  $agy_com_rep = 1;
                              }
                          }else{
@@ -12040,7 +12040,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($agy_com_rep_accs_row = mysql_fetch_array($agy_com_rep_accs_qry)) {
                                  // print_r($agy_com_rep_accs_row);die();
-                                 if ($agy_com_rep_accs_row['list'] == 1) {
+                                 if (gw_num($agy_com_rep_accs_row['list']) == 1) {
                                      $agy_com_rep = 1;
                                  }
                              }
@@ -12050,9 +12050,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $depos_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Deposit Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Deposit Report",$dev_modules)){
                                 $depos_rep = 1;
                             }
                         }else{
@@ -12061,7 +12061,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($depos_rep_accs_row = mysql_fetch_array($depos_rep_accs_qry)) {
                                 // print_r($depos_rep_accs_row);die();
-                                if ($depos_rep_accs_row['list'] == 1) {
+                                if (gw_num($depos_rep_accs_row['list']) == 1) {
                                     $depos_rep = 1;
                                 }
                             }
@@ -12072,9 +12072,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $contrct_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Contract Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Contract Report",$dev_modules)){
                                 $contrct_rep = 1;
                             }
                         }else{
@@ -12083,7 +12083,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($contrct_rep_accs_row = mysql_fetch_array($contrct_rep_accs_qry)) {
                                 // print_r($contrct_rep_accs_row);die();
-                                if ($contrct_rep_accs_row['list'] == 1) {
+                                if (gw_num($contrct_rep_accs_row['list']) == 1) {
                                     $contrct_rep = 1;
                                 }
                             }
@@ -12093,9 +12093,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $rev_cont_rep = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Revenue Contract Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Revenue Contract Report",$dev_modules)){
                                  $rev_cont_rep = 1;
                              }
                          }else{
@@ -12104,7 +12104,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($rev_cont_rep_accs_row = mysql_fetch_array($rev_cont_rep_accs_qry)) {
                                  // print_r($rev_cont_rep_accs_row);die();
-                                 if ($rev_cont_rep_accs_row['list'] == 1) {
+                                 if (gw_num($rev_cont_rep_accs_row['list']) == 1) {
                                      $rev_cont_rep = 1;
                                  }
                              }
@@ -12114,9 +12114,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $rev_his_cont_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Revenue Contract Report History",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Revenue Contract Report History",$dev_modules)){
                                 $rev_his_cont_rep = 1;
                             }
                         }else{
@@ -12125,7 +12125,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($rev_his_cont_rep_accs_row = mysql_fetch_array($rev_his_cont_rep_accs_qry)) {
                                 // print_r($rev_his_cont_rep_accs_row);die();
-                                if ($rev_his_cont_rep_accs_row['list'] == 1) {
+                                if (gw_num($rev_his_cont_rep_accs_row['list']) == 1) {
                                     $rev_his_cont_rep = 1;
                                 }
                             }
@@ -12135,9 +12135,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $inv_det_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Invoice Detail Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Invoice Detail Report",$dev_modules)){
                                 $inv_det_rep = 1;
                             }
                         }else{
@@ -12146,7 +12146,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($inv_det_rep_accs_row = mysql_fetch_array($inv_det_rep_accs_qry)) {
                                 // print_r($inv_det_rep_accs_row);die();
-                                if ($inv_det_rep_accs_row['list'] == 1) {
+                                if (gw_num($inv_det_rep_accs_row['list']) == 1) {
                                     $inv_det_rep = 1;
                                 }
                             }
@@ -12156,9 +12156,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $col_summ_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Collection Summary Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Collection Summary Report",$dev_modules)){
                                 $col_summ_rep = 1;
                             }
                         }else{
@@ -12167,7 +12167,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($col_summ_rep_accs_row = mysql_fetch_array($col_summ_rep_accs_qry)) {
                                 // print_r($col_summ_rep_accs_row);die();
-                                if ($col_summ_rep_accs_row['list'] == 1) {
+                                if (gw_num($col_summ_rep_accs_row['list']) == 1) {
                                     $col_summ_rep = 1;
                                 }
                             }
@@ -12177,9 +12177,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $invo_rep = 0;
-                     if ($_SESSION['login_type'] != 5) {
-                         if ($_SESSION['login_type'] == 1){
-                             if(in_array("Invoice Report",$dev_modules)){
+                     if (gw_num($_SESSION['login_type']) != 5) {
+                         if (gw_num($_SESSION['login_type']) == 1){
+                             if(gw_in_array("Invoice Report",$dev_modules)){
                                  $invo_rep = 1;
                              }
                          }else{
@@ -12188,7 +12188,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                              if ($invo_rep_accs_row = mysql_fetch_array($invo_rep_accs_qry)) {
                                  // print_r($invo_rep_accs_row);die();
-                                 if ($invo_rep_accs_row['list'] == 1) {
+                                 if (gw_num($invo_rep_accs_row['list']) == 1) {
                                      $invo_rep = 1;
                                  }
                              }
@@ -12198,9 +12198,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $dep_col_rep = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Invoice Report",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Invoice Report",$dev_modules)){
                                 $dep_col_rep = 1;
                             }
                         }else{
@@ -12209,7 +12209,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($dep_col_rep_accs_row = mysql_fetch_array($dep_col_rep_accs_qry)) {
                                 // print_r($dep_col_rep_accs_row);die();
-                                if ($dep_col_rep_accs_row['list'] == 1) {
+                                if (gw_num($dep_col_rep_accs_row['list']) == 1) {
                                     $dep_col_rep = 1;
                                 }
                             }
@@ -12220,7 +12220,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     ?>
 
                     <!---report starts ---->
-                    <?php if ($frt == 1 || $rrt == 1 || $vrt == 1 || $crt == 1 || $usrt == 1 || $fsrt == 1 || $brt == 1 || $cerp == 1 || $asrp == 1 || $unhrp == 1 || $unnrp == 1 || $ocpr == 1 || $colrp == 1 || $duerp == 1 || $renurp == 1 || $emptar_rep == 1 || $fin_rep == 1 || $acs_rep == 1 || $notf_rep == 1 || $agy_com_rep == 1 || $depos_rep == 1 || $contrct_rep == 1 || $rev_cont_rep == 1 || $rev_his_cont_rep == 1 || $inv_det_rep == 1 || $col_summ_rep == 1 || $invo_rep == 1 || $dep_col_rep == 1 || $ocpr_his == 1 || $m_renurp == 1 || $inv_sum_rep == 1 || $dep_sum_rep == 1) { ?>
+                    <?php if (gw_num($frt) == 1 || gw_num($rrt) == 1 || gw_num($vrt) == 1 || gw_num($crt) == 1 || gw_num($usrt) == 1 || gw_num($fsrt) == 1 || gw_num($brt) == 1 || gw_num($cerp) == 1 || gw_num($asrp) == 1 || gw_num($unhrp) == 1 || gw_num($unnrp) == 1 || gw_num($ocpr) == 1 || gw_num($colrp) == 1 || gw_num($duerp) == 1 || gw_num($renurp) == 1 || gw_num($emptar_rep) == 1 || gw_num($fin_rep) == 1 || gw_num($acs_rep) == 1 || gw_num($notf_rep) == 1 || gw_num($agy_com_rep) == 1 || gw_num($depos_rep) == 1 || gw_num($contrct_rep) == 1 || gw_num($rev_cont_rep) == 1 || gw_num($rev_his_cont_rep) == 1 || gw_num($inv_det_rep) == 1 || gw_num($col_summ_rep) == 1 || gw_num($invo_rep) == 1 || gw_num($dep_col_rep) == 1 || gw_num($ocpr_his) == 1 || gw_num($m_renurp) == 1 || gw_num($inv_sum_rep) == 1 || gw_num($dep_sum_rep) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report' || $page_name == 'unit_history_report' || $page_name == 'unit_maintenance_report' || $page_name == 'occupancy_report' || $page_name == 'collection_report' || $page_name == 'over_due_report' || $page_name == 'revenue_report' || $page_name == 'deposit_report' || $page_name == 'employee_target_report' || $page_name == 'contract_report' || $page_name == 'revenue_contract_report' || $page_name == 'invoice_detail_report' || $page_name == 'collection_summary_report' || $page_name == 'invoice_report' || $page_name == 'deposit_collection_report' || $page_name == 'occupancy_history_report' || $page_name == 'monthly_revenue_report' || $page_name == 'invoice_summary_report' || $page_name == 'deposit_summary_report' || $page_name == 'revenue_contract_report_history') {
                             echo 'active';
                         } ?>">
@@ -12229,21 +12229,21 @@ document.addEventListener('DOMContentLoaded', function () {
                                         class="fa fa-angle-left pull-right"></i> </a>
 
                             <ul class="treeview-menu">
-                                <?php if ($asrp == 1) { ?>
+                                <?php if (gw_num($asrp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'asset_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/asset_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Asset Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($colrp == 1) { ?>
+                                <?php if (gw_num($colrp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'collection_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/collection_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Collection Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($col_summ_rep == 1) { ?>
+                                <?php if (gw_num($col_summ_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'collection_summary_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/collection_summary_report.php"><i
@@ -12251,35 +12251,35 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($contrct_rep == 1) { ?>
+                                <?php if (gw_num($contrct_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'contract_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/contract_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Contract Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($cerp == 1) { ?>
+                                <?php if (gw_num($cerp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'contract_expiry_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/contract_expiry_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Contract Expiry Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($emptar_rep == 1) { ?>
+                                <?php if (gw_num($emptar_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'employee_target_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/employee_target_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Employee Target Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($depos_rep == 1) { ?>
+                                <?php if (gw_num($depos_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'deposit_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/deposit_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Deposit Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($dep_col_rep == 1) { ?>
+                                <?php if (gw_num($dep_col_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'deposit_collection_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/deposit_collection_report.php"><i
@@ -12287,42 +12287,42 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($dep_sum_rep == 1) { ?>
+                                <?php if (gw_num($dep_sum_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'deposit_summary_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/deposit_summary_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Deposit Summary Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($invo_rep == 1) { ?>
+                                <?php if (gw_num($invo_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'invoice_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/invoice_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Invoice Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($inv_det_rep == 1) { ?>
+                                <?php if (gw_num($inv_det_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'invoice_detail_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/invoice_detail_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Invoice Detail Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($inv_sum_rep == 1) { ?>
+                                <?php if (gw_num($inv_sum_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'invoice_summary_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/invoice_summary_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Invoice Summary Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($ocpr == 1) { ?>
+                                <?php if (gw_num($ocpr) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'occupancy_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/occupancy_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Occupancy Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($ocpr_his == 1) { ?>
+                                <?php if (gw_num($ocpr_his) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'occupancy_history_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/occupancy_history_report.php"><i
@@ -12330,28 +12330,28 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($duerp == 1) { ?>
+                                <?php if (gw_num($duerp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'over_due_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/over_due_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Over Due Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($m_renurp == 1) { ?>
+                                <?php if (gw_num($m_renurp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'monthly_revenue_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/monthly_revenue_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Monthly Revenue Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($renurp == 1) { ?>
+                                <?php if (gw_num($renurp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'revenue_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/revenue_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Revenue Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($rev_cont_rep == 1) { ?>
+                                <?php if (gw_num($rev_cont_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'revenue_contract_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/revenue_contract_report.php"><i
@@ -12359,7 +12359,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($rev_his_cont_rep == 1) { ?>
+                                <?php if (gw_num($rev_his_cont_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'revenue_contract_report_history') {
                                         echo 'active';
                                     } ?>">
@@ -12368,14 +12368,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($unhrp == 1) { ?>
+                                <?php if (gw_num($unhrp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'unit_history_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/unit_history_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Unit History Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($unnrp == 1) { ?>
+                                <?php if (gw_num($unnrp) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'unit_maintenance_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/unit_maintenance_report.php"><i
@@ -12383,14 +12383,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($usrt == 1) { ?>
+                                <?php if (gw_num($usrt) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'unit_status_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/unit_status_report.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Unit Status Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($vrt == 1) { ?>
+                                <?php if (gw_num($vrt) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'visitors_report') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>new_reports/visitors_report.php"><i
@@ -12398,28 +12398,28 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </a></li>
                                 <?php } ?>
 
-                                <?php if ($fin_rep == 1) { ?>
+                                <?php if (gw_num($fin_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'collection_report') {
                                         echo 'active';
                                     } ?>"><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Financial
                                             Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($acs_rep == 1) { ?>
+                                <?php if (gw_num($acs_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'over_due_report') {
                                         echo 'active';
                                     } ?>"><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Access
                                             Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($notf_rep == 1) { ?>
+                                <?php if (gw_num($notf_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'revenue_report') {
                                         echo 'active';
                                     } ?>"><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Notification
                                             Report</a></li>
                                 <?php } ?>
 
-                                <?php if ($agy_com_rep == 1) { ?>
+                                <?php if (gw_num($agy_com_rep) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'employee_target_report') {
                                         echo 'active';
                                     } ?>"><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Agency
@@ -12429,38 +12429,38 @@ document.addEventListener('DOMContentLoaded', function () {
                         </li>
                     <?php } ?>
 
-                    <?php if ($frt == 1 || $rrt == 1 || $vrt == 1 || $crt == 1 || $usrt == 1 || $fsrt == 1 || $brt == 1 || $cerp == 1 || $asrp == 1) { ?>
+                    <?php if (gw_num($frt) == 1 || gw_num($rrt) == 1 || gw_num($vrt) == 1 || gw_num($crt) == 1 || gw_num($usrt) == 1 || gw_num($fsrt) == 1 || gw_num($brt) == 1 || gw_num($cerp) == 1 || gw_num($asrp) == 1) { ?>
                         <!-- <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report') {
                             echo 'active';
                         } ?>">
                       <a href="#"> <i class="fa fa-bar-chart-o"></i> <span><?php echo $_data['menu_report']; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
 
                       <ul class="treeview-menu">
-                          <?php if ($frt == 1) { ?>
+                          <?php if (gw_num($frt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'fair_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/fair_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fair_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($rrt == 1) { ?>
+                          <?php if (gw_num($rrt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'rented_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/rented_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_rented_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($crt == 1) { ?>
+                          <?php if (gw_num($crt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'complain_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/complain_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_complain_report']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($fsrt == 1) { ?>
+                          <?php if (gw_num($fsrt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'fund_status') {
                             echo 'active';
                         } ?>"><a target="_blank" href="<?php echo WEB_URL; ?>report/fund_status.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fund_status']; ?></a></li>
                           <?php } ?>
 
-                          <?php if ($brt == 1) { ?>
+                          <?php if (gw_num($brt) == 1) { ?>
                               <li class="<?php if ($page_name != '' && $page_name == 'bill_report') {
                             echo 'active';
                         } ?>"><a href="<?php echo WEB_URL; ?>report/bill_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_bill_report']; ?></a></li>
@@ -12475,7 +12475,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     $wcmodl = 1;
                     ?>
                     <!---Module management starts ---->
-                    <?php if ($acmodl == 1 || $wcmodl == 1) { ?>
+                    <?php if (gw_num($acmodl) == 1 || gw_num($wcmodl) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist') {
                             echo 'active';
                         } ?>">
@@ -12483,14 +12483,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                         class="fa fa-angle-left pull-right"></i> </a>
 
                             <ul class="treeview-menu">
-                                <?php if ($acmodl == 1) { ?>
+                                <?php if (gw_num($acmodl) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'visitorlist') {
                                         echo 'active';
                                     } ?>"><a href="#"><i class="fa fa-arrow-circle-right"></i>Access Control Module</a>
                                     </li>
                                 <?php } ?>
 
-                                <?php if ($wcmodl == 1) { ?>
+                                <?php if (gw_num($wcmodl) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'addvisitor') {
                                         echo 'active';
                                     } ?>"><a href="#"><i class="fa fa-arrow-circle-right"></i>Web Control Module</a>
@@ -12505,9 +12505,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     $bana = 0;
                     $cmsa = 0;
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Manage Banners",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Manage Banners",$dev_modules)){
                                 $bana = 1;
                             }
                         }else{
@@ -12516,7 +12516,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($bana_accs_row = mysql_fetch_array($bana_accs_qry)) {
                                 // print_r($bana_accs_row);die();
-                                if ($bana_accs_row['list'] == 1) {
+                                if (gw_num($bana_accs_row['list']) == 1) {
                                     $bana = 1;
                                 }
                             }
@@ -12525,9 +12525,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         $bana = 1;
                     }
 
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Manage CMS",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Manage CMS",$dev_modules)){
                                 $cmsa = 1;
                             }
                         }else{
@@ -12537,7 +12537,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($cmsa_accs_row = mysql_fetch_array($cmsa_accs_qry)) {
                                 // print_r($cmsa_accs_row);die();
-                                if ($cmsa_accs_row['list'] == 1) {
+                                if (gw_num($cmsa_accs_row['list']) == 1) {
                                     $cmsa = 1;
                                 }
                             }
@@ -12547,9 +12547,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     $etc_mge = 0;
-                    if ($_SESSION['login_type'] != 5) {
-                        if ($_SESSION['login_type'] == 1){
-                            if(in_array("Email Template",$dev_modules)){
+                    if (gw_num($_SESSION['login_type']) != 5) {
+                        if (gw_num($_SESSION['login_type']) == 1){
+                            if(gw_in_array("Email Template",$dev_modules)){
                                 $etc_mge = 1;
                             }
                         }else{
@@ -12559,7 +12559,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             if ($etc_mge_accs_row = mysql_fetch_array($etc_mge_accs_qry)) {
                                 // print_r($etc_mge_accs_row);die();
-                                if ($etc_mge_accs_row['list'] == 1) {
+                                if (gw_num($etc_mge_accs_row['list']) == 1) {
                                     $etc_mge = 1;
                                 }
                             }
@@ -12569,7 +12569,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                     ?>
                     <!---Module management starts ---->
-                    <?php if ($bana == 1 || $cmsa == 1 || $etc_mge == 1) { ?>
+                    <?php if (gw_num($bana) == 1 || gw_num($cmsa) == 1 || gw_num($etc_mge) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_banner' || $page_name == 'manage_cms' || $page_name == 'email_template_list') {
                             echo 'active';
                         } ?>">
@@ -12577,21 +12577,21 @@ document.addEventListener('DOMContentLoaded', function () {
                                         class="fa fa-angle-left pull-right"></i> </a>
 
                             <ul class="treeview-menu">
-                                <?php if ($bana == 1) { ?>
+                                <?php if (gw_num($bana) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'manage_banner') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>cms/manage_banner.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Manage Banner</a></li>
                                 <?php } ?>
 
-                                <?php if ($cmsa == 1) { ?>
+                                <?php if (gw_num($cmsa) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'manage_cms') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>cms/manage_cms.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Manage CMS</a></li>
                                 <?php } ?>
 
-                                <?php if ($etc_mge == 1) { ?>
+                                <?php if (gw_num($etc_mge) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'email_template_list') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>setting/email_template_list.php"><i
@@ -12604,7 +12604,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <!---Module management ends ---->
 
                     <!---Ads management starts ---->
-                    <?php if ($bana == 1 || $cmsa == 1 || $etc_mge == 1) { ?>
+                    <?php if (gw_num($bana) == 1 || gw_num($cmsa) == 1 || gw_num($etc_mge) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_banner' || $page_name == 'manage_ads' || $page_name == 'email_template_list') {
                             echo 'active';
                         } ?>">
@@ -12612,21 +12612,21 @@ document.addEventListener('DOMContentLoaded', function () {
                                         class="fa fa-angle-left pull-right"></i> </a>
 
                             <ul class="treeview-menu">
-                                <?php if ($bana == 1) { ?>
+                                <?php if (gw_num($bana) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'add_ads') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>cms/ads_category.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Add Category</a></li>
                                 <?php } ?>
 
-                                <?php if ($cmsa == 1) { ?>
+                                <?php if (gw_num($cmsa) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'add_ads') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL; ?>cms/add_ads.php"><i
                                                     class="fa fa-arrow-circle-right"></i>Add Ads</a></li>
                                 <?php } ?>
 
-                                <?php if ($cmsa == 1) { ?>
+                                <?php if (gw_num($cmsa) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'add_ads') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL ?>cms/advertisements.php"><i
@@ -12640,7 +12640,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <!-- Event management starts -->
 
-                    <?php if ($bana == 1 || $cmsa == 1 || $etc_mge == 1) { ?>
+                    <?php if (gw_num($bana) == 1 || gw_num($cmsa) == 1 || gw_num($etc_mge) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_banner' || $page_name == 'manage_event' || $page_name == 'email_template_list') {
                             echo 'active';
                         } ?>">
@@ -12649,7 +12649,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         class="fa fa-angle-left pull-right"></i> </a>
 
                             <ul class="treeview-menu">
-                                <?php if ($bana == 1) { ?>
+                                <?php if (gw_num($bana) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'add_events') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL . 'cms/events.php'; ?>"><i
@@ -12659,7 +12659,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </ul>
 
                             <ul class="treeview-menu">
-                                <?php if ($bana == 1) { ?>
+                                <?php if (gw_num($bana) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'add_anouncement') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL . 'cms/announcement.php'; ?>"><i
@@ -12673,7 +12673,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
                     <!-- mailbox management starts -->
-                    <?php if ($bana == 1 || $cmsa == 1 || $etc_mge == 1) { ?>
+                    <?php if (gw_num($bana) == 1 || gw_num($cmsa) == 1 || gw_num($etc_mge) == 1) { ?>
                         <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_banner' || $page_name == 'manage_mail' || $page_name == 'email_template_list') {
                             echo 'active';
                         } ?>">
@@ -12681,14 +12681,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <span><?php echo 'Mailbox'; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
 
                             <ul class="treeview-menu">
-                                <?php if ($bana == 1) { ?>
+                                <?php if (gw_num($bana) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'manage_mail') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL . 'mails/manage_mail.php'; ?>"><i
                                                     class="fa fa-arrow-circle-right"></i>Manage Mails</a></li>
                                 <?php } ?>
 
-                                <?php if ($bana == 1) { ?>
+                                <?php if (gw_num($bana) == 1) { ?>
                                     <li class="<?php if ($page_name != '' && $page_name == 'enquiries') {
                                         echo 'active';
                                     } ?>"><a href="<?php echo WEB_URL . 'mails/website_enquiries.php'; ?>"><i
@@ -12766,22 +12766,22 @@ document.addEventListener('DOMContentLoaded', function () {
                   <?php if (!$resultDevArray) { /* staff with no assigned modules (2026-12-17) */ ?>
                       <li class="gw-no-modules" style="padding:16px 14px;margin:10px;border-radius:10px;background:rgba(255,255,255,.08);color:#dfe6f5;font-size:12.5px;line-height:1.5;white-space:normal;"><i class="fa fa-info-circle" style="color:#f5c26b;margin-right:6px;"></i><b style="color:#fff;">No menus assigned yet.</b><br>Please ask your administrator to assign modules to your account (Office Staff &rsaquo; Modules).</li>
                   <?php } ?>
-                  <?php if ($dash_mnu == 1) { ?>
+                  <?php if (gw_num($dash_mnu) == 1) { ?>
                       <!---dashbord starts--->
                       <li class="<?php if ($page_name != '' && $page_name == 'dashboard') {
                           echo 'active';
-                      } ?>"    <?php if (!in_array("Dashboard", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                      } ?>"    <?php if (!gw_in_array("Dashboard", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                           <a href="<?php echo WEB_URL; ?>dashboard.php"><i class="fa fa-dashboard"></i>
                               <span><?php echo $_data['menu_dashboard']; ?></span></a>
                       </li>
                       <!---dashbord Ends--->
                   <?php } ?>
 
-                  <?php if ($pro_mge_mnu == 1) { ?>
+                  <?php if (gw_num($pro_mge_mnu) == 1) { ?>
                       <!--- proprty management starts--->
                       <li class="treeview <?php if ($page_name != '' && $page_name == 'addbuildinglist' || $page_name == 'addbuildingcatlist' || $page_name == 'landtype' || $page_name == 'managefloorlist' || $page_name == 'unitlist' || $page_name == 'parkingslot' || $page_name == 'asset_setting' || $page_name == 'floorlist' || $page_name == 'addfloor' || $page_name == 'unit_profiles' || $page_name == 'biller_profiles' || $page_name == 'unit_directions' || $page_name == 'unit_types' || $page_name == 'hk_status' || $page_name == 'fo_status' || $page_name == 'rrm_status') {
                           echo 'active';
-                      } ?>"  <?php if (!in_array("PM(Property Management)", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>><a href="#"> <i class="fa fa-building"></i>
+                      } ?>"  <?php if (!gw_in_array("PM(Property Management)", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>><a href="#"> <i class="fa fa-building"></i>
                               <span><?php echo 'PMS'; ?></span> <i
                                       class="fa fa-angle-left pull-right"></i> </a>
                           <ul class="treeview-menu">
@@ -12838,7 +12838,7 @@ document.addEventListener('DOMContentLoaded', function () {
                       <!---property management ends ---->
                   <?php } ?>
 
-                  <?php if ($crm_rental_mnu == 1) { ?>
+                  <?php if (gw_num($crm_rental_mnu) == 1) { ?>
                       <!---CRM Rental management starts ---->
                       <?php
                       // Staff CRM shows the same 4 links as the admin CRM menu (2026-12-21).
@@ -12853,7 +12853,7 @@ document.addEventListener('DOMContentLoaded', function () {
                           $crm_link_counts = array('leads' => $gw_crm_leads, 'reservations' => $gw_crm_res);
                       }
                       ?>
-                      <li class="treeview <?php echo in_array($page_name, array('checklist', 'add_checklist', 'reservation_list', 'add_reservation', 'add_deal')) ? 'active' : ''; ?>" <?php if (!in_array("CRM - Rental", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                      <li class="treeview <?php echo gw_in_array($page_name, array('checklist', 'add_checklist', 'reservation_list', 'add_reservation', 'add_deal')) ? 'active' : ''; ?>" <?php if (!gw_in_array("CRM - Rental", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                           <a href="#"> <i class="fa fa-male"></i> <span><?php echo 'CRM'; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
                           <ul class="treeview-menu">
                               <li class="<?php echo ($page_name == 'checklist' && !isset($_GET['srh_show_type'])) ? 'active' : ''; ?>">
@@ -12871,13 +12871,13 @@ document.addEventListener('DOMContentLoaded', function () {
                   <?php
                   // Staff: Rental / Sales Contracts menus, one module each (2026-12-21).
                   $gw_contract_menu_types = array();
-                  if (in_array('Rental Contracts (RCON)', $resultDevArray)) $gw_contract_menu_types[] = 'RCON';
-                  if (in_array('Sales Contracts (SCON)', $resultDevArray)) $gw_contract_menu_types[] = 'SCON';
+                  if (gw_in_array('Rental Contracts (RCON)', $resultDevArray)) $gw_contract_menu_types[] = 'RCON';
+                  if (gw_in_array('Sales Contracts (SCON)', $resultDevArray)) $gw_contract_menu_types[] = 'SCON';
                   if ($gw_contract_menu_types) { include __DIR__ . '/gw_contract_menus.php'; } else { unset($gw_contract_menu_types); }
                   ?>
 
 
-                  <?php if ($role_qu['role_id'] == 15) { ?>
+                  <?php if (gw_num($role_qu['role_id']) == 15) { ?>
 
                       <li class="treeview"><a href="#"> <i class="fa fa-male"></i> <span><?php echo 'Deals'; ?></span>
                               <i class="fa fa-angle-left pull-right"></i> </a>
@@ -12923,11 +12923,11 @@ document.addEventListener('DOMContentLoaded', function () {
                   <?php } ?>
 
 
-                  <?php if ($crm_hotel_mnu == 1) { ?>
+                  <?php if (gw_num($crm_hotel_mnu) == 1) { ?>
                       <!---CRM Hotel management starts ---->
                       <li class="treeview <?php if ($page_name != '' && $page_name == 'Bookings' || $page_name == 'booking_list' || $page_name == 'employee_target' || $page_name == 'booking_list_final' || $page_name == 'lead_type_setup' || $page_name == 'leadstatus' || $page_name == 'leadsource' || $page_name == 'contract_temp_list' || $page_name == 'contract_list' || $page_name == 'all_invoice' || $page_name == 'void_invoice' || $page_name == 'all_receipt' || $page_name == 'receipt_adjustment' || $page_name == 'utility' || $page_name == 'leadhistory_customerpurpose_types' || $page_name == 'leadhistory_location_types' || $page_name == 'leadhistory_main_stage' || $page_name == 'leadhistory_objection_types' || $page_name == 'leadhistory_rquirement_types' || $page_name == 'leadhistory_sub_stage' || $page_name == 'checklist' || $page_name == 'add_checklist' || $page_name == 'deposit_history' || $page_name == 'discperancy_records' || $page_name == 'other_revenue_list' || $page_name == 'all_revenue_receipt') {
                           echo 'active';
-                      } ?>" <?php if (!in_array("CRM - Hotel", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>><a href="#"> <i class="fa fa-male"></i> <span><?php echo 'CRM - Hotel'; ?></span> <i
+                      } ?>" <?php if (!gw_in_array("CRM - Hotel", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>><a href="#"> <i class="fa fa-male"></i> <span><?php echo 'CRM - Hotel'; ?></span> <i
                                       class="fa fa-angle-left pull-right"></i> </a>
                           <ul class="treeview-menu">
                               <li class="<?php if ($page_name == 'checklist' || $page_name == 'add_checklist') {
@@ -13101,10 +13101,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   <!---Operation Module Starts ---->
                 
-                      <?php if ($operation_mnu == 1) { ?>
+                      <?php if (gw_num($operation_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_hk' || $page_name == 'manage_fo') {
                               echo 'active';
-                          } ?>" <?php if (!in_array("Operation", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                          } ?>" <?php if (!gw_in_array("Operation", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                               <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Operation'; ?></span> <i
                                           class="fa fa-angle-left pull-right"></i> </a>
 
@@ -13131,10 +13131,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---Operation Module ends ---->
                   
                   
-                                         <?php if ($hk_mge_mnu == 1) { ?>
+                                         <?php if (gw_num($hk_mge_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list') {
                                       echo 'active';
-                                  } ?>" <?php if (!in_array("House Keeping Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                                  } ?>" <?php if (!gw_in_array("House Keeping Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                       <a href="#"> <i class="fa fa-drupal"></i>
                                           <span><?php echo 'House Keeping Management'; ?></span> <i
                                                   class="fa fa-angle-left pull-right"></i> </a>
@@ -13177,10 +13177,10 @@ document.addEventListener('DOMContentLoaded', function () {
                                   </li>
                               <?php } ?>
 
-                              <?php if ($ldy_mge_mnu == 1) { ?>
+                              <?php if (gw_num($ldy_mge_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list') {
                                       echo 'active';
-                                  } ?>"  <?php if (!in_array("Laundry Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                                  } ?>"  <?php if (!gw_in_array("Laundry Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                       <a href="#"> <i class="fa fa-drupal"></i>
                                           <span><?php echo 'Laundry Management'; ?></span> <i
                                                   class="fa fa-angle-left pull-right"></i> </a>
@@ -13223,10 +13223,10 @@ document.addEventListener('DOMContentLoaded', function () {
                               <?php } ?>
 
 
-                              <?php if ($compls_mnu == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
+                              <?php if (gw_num($compls_mnu) == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                                       echo 'active';
-                                  } ?>" <?php if (!in_array("Complaints", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                                  } ?>" <?php if (!gw_in_array("Complaints", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                       <a href="#"> <i class="fa fa-warning"></i>
                                           <span><?php echo "Complaints"; ?></span> <i
                                                   class="fa fa-angle-left pull-right"></i> </a>
@@ -13250,10 +13250,10 @@ document.addEventListener('DOMContentLoaded', function () {
                               <!---complain management ends ---->
 
                               <!---Maintenance management starts ---->
-                              <?php if ($maintenance_mnu == 1) { ?>
+                              <?php if (gw_num($maintenance_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list') {
                                       echo 'active';
-                                  } ?>" <?php if (!in_array("Maintenance", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                                  } ?>" <?php if (!gw_in_array("Maintenance", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                       <a href="#"> <i class="fa fa-warning"></i>
                                           <span><?php echo "Maintenance"; ?></span> <i
                                                   class="fa fa-angle-left pull-right"></i> </a>
@@ -13276,10 +13276,10 @@ document.addEventListener('DOMContentLoaded', function () {
                               <?php } ?>
                               <!---Maintenance management ends ---->
                                           <!---Concierge management starts ---->
-                              <?php if ($concierge_mge_mnu == 1) { ?>
+                              <?php if (gw_num($concierge_mge_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                       echo 'active';
-                                  } ?>" <?php if (!in_array("Concierge Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                                  } ?>" <?php if (!gw_in_array("Concierge Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                                       <a href="#"> <i class="fa fa-building"></i>
                                           <span><?php echo 'Concierge Management'; ?></span> <i
                                                   class="fa fa-angle-left pull-right"></i> </a>
@@ -13415,7 +13415,7 @@ document.addEventListener('DOMContentLoaded', function () {
                               
                           <!---Control Module management starts ---->
                   <?php if (!$role_qu['role_id'] == 15) { ?>
-                      <?php if ($control_mdl_mnu == 1) { ?>
+                      <?php if (gw_num($control_mdl_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist') {
                               echo 'active';
                           } ?>">
@@ -13440,10 +13440,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   <!---Account Module Starts ---->
                   <?php if (!$role_qu['role_id'] == 15) { ?>
-                      <?php if ($acc_mdl_mnu == 1) { ?>
+                      <?php if (gw_num($acc_mdl_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_list' || $page_name == 'bill_payment_list' || $page_name == 'maintanance_bill_list' || $page_name == 'ownerfee_bill_list' || $page_name == 'ownerfeebillgeneration' || $page_name == 'deposit_payment' || $page_name == 'contract_payment_list' || $page_name == 'paymenttypes' || $page_name == 'tax_setting' || $page_name == 'payment_modes') {
                               echo 'active';
-                          } ?>" <?php if (!in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                          } ?>" <?php if (!gw_in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                               <a href="#"> <i class="fa fa fa-money"></i>
                                   <span><?php echo 'Accounts Module'; ?></span> <i
                                           class="fa fa-angle-left pull-right"></i> </a>
@@ -13493,10 +13493,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   <?php } else { ?>
 
 
-                      <?php if ($acc_mdl_mnu == 1) { ?>
+                      <?php if (gw_num($acc_mdl_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'bill_list' || $page_name == 'bill_payment_list' || $page_name == 'maintanance_bill_list' || $page_name == 'ownerfee_bill_list' || $page_name == 'ownerfeebillgeneration' || $page_name == 'deposit_payment' || $page_name == 'contract_payment_list' || $page_name == 'paymenttypes' || $page_name == 'tax_setting' || $page_name == 'payment_modes') {
                               echo 'active';
-                          } ?>" <?php if (!in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                          } ?>" <?php if (!gw_in_array("Accounts Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                               <a href="#"> <i class="fa fa fa-money"></i>
                                   <span><?php echo 'Accounts Module'; ?></span> <i
                                           class="fa fa-angle-left pull-right"></i> </a>
@@ -13628,10 +13628,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---Account Module ends ---->
 
                   <!---Biller Module Starts ---->
-                  <?php if ($bill_mdl_mnu == 1) { // same Biller menu as the developer sidebar ?>
+                  <?php if (gw_num($bill_mdl_mnu) == 1) { // same Biller menu as the developer sidebar ?>
                       <li class="treeview <?php if ($page_name != '' && ($page_name == 'biller' || $page_name == 'biller_profiles')) {
                           echo 'active';
-                      } ?>" <?php if (!in_array("Biller Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                      } ?>" <?php if (!gw_in_array("Biller Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                           <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Biller'; ?></span> <i
                                       class="fa fa-angle-left pull-right"></i> </a>
 
@@ -13654,7 +13654,7 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---Biller Module ends ---->
 
                   <!---Agenxy Module ends ---->
-                  <?php if ($role_qu['role_id'] == 15) { ?>
+                  <?php if (gw_num($role_qu['role_id']) == 15) { ?>
                       <li class="treeview">
                           <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Agency'; ?></span> <i
                                       class="fa fa-angle-left pull-right"></i> </a>
@@ -13687,7 +13687,7 @@ document.addEventListener('DOMContentLoaded', function () {
                           <ul class="treeview-menu">
 
 
-                              <?php if ($operation_mnu == 1) { ?>
+                              <?php if (gw_num($operation_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'manage_hk' || $page_name == 'manage_fo') {
                                       echo 'active';
                                   } ?>">
@@ -13715,7 +13715,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                   </li>
                               <?php } ?>
 
-                              <?php if ($hk_mge_mnu == 1) { ?>
+                              <?php if (gw_num($hk_mge_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list') {
                                       echo 'active';
                                   } ?>">
@@ -13760,7 +13760,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                   </li>
                               <?php } ?>
 
-                              <?php if ($ldy_mge_mnu == 1) { ?>
+                              <?php if (gw_num($ldy_mge_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list') {
                                       echo 'active';
                                   } ?>">
@@ -13806,7 +13806,7 @@ document.addEventListener('DOMContentLoaded', function () {
                               <?php } ?>
 
 
-                              <?php if ($compls_mnu == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
+                              <?php if (gw_num($compls_mnu) == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                                       echo 'active';
                                   } ?>">
@@ -13833,7 +13833,7 @@ document.addEventListener('DOMContentLoaded', function () {
                               <!---complain management ends ---->
 
                               <!---Maintenance management starts ---->
-                              <?php if ($maintenance_mnu == 1) { ?>
+                              <?php if (gw_num($maintenance_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list') {
                                       echo 'active';
                                   } ?>">
@@ -13861,7 +13861,7 @@ document.addEventListener('DOMContentLoaded', function () {
                               <!---Maintenance management ends ---->
 
                               <!---Concierge management starts ---->
-                              <?php if ($concierge_mge_mnu == 1) { ?>
+                              <?php if (gw_num($concierge_mge_mnu) == 1) { ?>
                                   <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                                       echo 'active';
                                   } ?>">
@@ -14005,10 +14005,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---Rate Plan Module Starts ---->
 
 
-                  <?php if ($rp_mdl_mnu == 1) { ?>
+                  <?php if (gw_num($rp_mdl_mnu) == 1) { ?>
                       <li class="treeview <?php if ($page_name != '' && $page_name == 'public_holidays' || $page_name == 'rate_plan_list' || $page_name == 'special_rate_plan_list') {
                           echo 'active';
-                      } ?>" <?php if (!in_array("Rate Plan Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                      } ?>" <?php if (!gw_in_array("Rate Plan Module", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                           <a href="#"> <i class="fa fa fa-money"></i> <span><?php echo 'Rate Plan Module'; ?></span>
                               <i class="fa fa-angle-left pull-right"></i> </a>
 
@@ -14042,10 +14042,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---User Access Starts ---->
                 
                   <!---User Account management Starts ---->
-                  <?php if ($user_acc_mge_mnu == 1) { ?>
+                  <?php if (gw_num($user_acc_mge_mnu) == 1) { ?>
                       <li class="treeview <?php if ($page_name != '' && $page_name == 'admin' || $page_name == 'employeelist' || $page_name == 'addemployee' || $page_name == 'addowner' || $page_name == 'ownerlist' || $page_name == 'addrent' || $page_name == 'rentlist' || $page_name == 'users' || $page_name == 'staff_users') {
                           echo 'active';
-                      } ?>" <?php if (!in_array("User Account Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                      } ?>" <?php if (!gw_in_array("User Account Management", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                           <a href="#"> <i class="fa fa-drupal"></i>
                               <span><?php echo 'User Account Management'; ?></span> <i
                                       class="fa fa-angle-left pull-right"></i> </a>
@@ -14062,10 +14062,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---User Account management ends ---->
 
                   <!---member management or management committy starts ---->
-                  <?php if ($mge_cmtt_mnu == 1) { ?>
+                  <?php if (gw_num($mge_cmtt_mnu) == 1) { ?>
                       <li class="treeview <?php if ($page_name != '' && $page_name == 'add_m_committee' || $page_name == 'm_committee_list') {
                           echo 'active';
-                      } ?>" <?php if (!in_array("Management Committee", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                      } ?>" <?php if (!gw_in_array("Management Committee", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                           <a href="#"> <i class="fa fa-user"></i>
                               <span><?php echo $_data['menu_management_committee']; ?></span> <i
                                       class="fa fa-angle-left pull-right"></i> </a>
@@ -14089,7 +14089,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   <!---complain management starts ---->
                   <?php if (!$role_qu['role_id'] == 15) { ?>
-                      <?php if ($compls_mnu == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
+                      <?php if (gw_num($compls_mnu) == 1 && empty($gatewayComplaintsMenuShown)) { $gatewayComplaintsMenuShown=true; ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'addcomplain' || $page_name == 'complainlist') {
                               echo 'active';
                           } ?>">
@@ -14115,7 +14115,7 @@ document.addEventListener('DOMContentLoaded', function () {
                       <!---complain management ends ---->
 
                       <!---Maintenance management starts ---->
-                      <?php if ($maintenance_mnu == 1) { ?>
+                      <?php if (gw_num($maintenance_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'maintenance_staff_users' || $page_name == 'service_types' || $page_name == 'ticket_list') {
                               echo 'active';
                           } ?>">
@@ -14141,7 +14141,7 @@ document.addEventListener('DOMContentLoaded', function () {
                       <!---Maintenance management ends ---->
 
                       <!---Concierge management starts ---->
-                      <?php if ($concierge_mge_mnu == 1) { ?>
+                      <?php if (gw_num($concierge_mge_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist' || $page_name == 'all_security_types' || $page_name == 'all_action_types' || $page_name == 'all_request_types' || $page_name == 'security_module' || $page_name == 'security_staff_user' || $page_name == 'quest_request_list' || $page_name == 'parking_type_list' || $page_name == 'parking_rate_list' || $page_name == 'parking_spot_list' || $page_name == 'parking_list' || $page_name == 'private_messages_list' || $page_name == 'newsletter_list' || $page_name == 'alert_notification_list') {
                               echo 'active';
                           } ?>">
@@ -14261,7 +14261,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   <?php if (!$role_qu['role_id'] == 15) { ?>
                       <!---House Keeping management starts ---->
-                      <?php if ($hk_mge_mnu == 1) { ?>
+                      <?php if (gw_num($hk_mge_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'house_keeping_staff' || $page_name == 'hkrs_service_type_list' || $page_name == 'hkrs_staff_assign_list' || $page_name == 'hkrs_calender_view' || $page_name == 'hkrs_timeslot_list') {
                               echo 'active';
                           } ?>">
@@ -14310,7 +14310,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   <!---Laundry management starts ---->
                   <?php if (!$role_qu['role_id'] == 15) { ?>
-                      <?php if ($ldy_mge_mnu == 1) { ?>
+                      <?php if (gw_num($ldy_mge_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'laundry_staff_users' || $page_name == 'laundry_service_type_list' || $page_name == 'laundry_item_pricing_list' || $page_name == 'laundry_list' || $page_name == 'laundry_items_list') {
                               echo 'active';
                           } ?>">
@@ -14359,7 +14359,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   <!---Construction management starts ---->
                   <?php if (!$role_qu['role_id'] == 15) { ?>
-                      <?php if ($cstn_mge_mnu == 1) { ?>
+                      <?php if (gw_num($cstn_mge_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'project_stage_list' || $page_name == 'project_task_list' || $page_name == 'contractor_list' || $page_name == 'project_staff_list' || $page_name == 'projects_list') {
                               echo 'active';
                           } ?>">
@@ -14423,10 +14423,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---Construction management ends ---->
 
                   <!---Agency management starts ---->
-                  <?php if ($agency_mnu == 1) { ?>
+                  <?php if (gw_num($agency_mnu) == 1) { ?>
                       <li class="treeview <?php if ($page_name != '' && $page_name == 'agency' || $page_name == 'aglist') {
                           echo 'active';
-                      } ?>" <?php if (!in_array("Agency", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                      } ?>" <?php if (!gw_in_array("Agency", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                           <a href="#"> <i class="fa fa-drupal"></i> <span><?php echo 'Agency'; ?></span> <i
                                       class="fa fa-angle-left pull-right"></i> </a>
 
@@ -14450,10 +14450,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   <!---Agency management ends ---->
 
                   <!---report starts ---->
-                  <?php if ($report_mnu == 1) { ?>
+                  <?php if (gw_num($report_mnu) == 1) { ?>
                   <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report' || $page_name == 'unit_history_report' || $page_name == 'unit_maintenance_report' || $page_name == 'occupancy_report' || $page_name == 'collection_report' || $page_name == 'over_due_report' || $page_name == 'revenue_report' || $page_name == 'deposit_report' || $page_name == 'employee_target_report' || $page_name == 'contract_report' || $page_name == 'revenue_contract_report' || $page_name == 'invoice_detail_report' || $page_name == 'collection_summary_report' || $page_name == 'invoice_report' || $page_name == 'deposit_collection_report' || $page_name == 'occupancy_history_report' || $page_name == 'monthly_revenue_report' || $page_name == 'invoice_summary_report' || $page_name == 'deposit_summary_report' || $page_name == 'revenue_contract_report_history') {
                       echo 'active';
-                  } ?>" <?php if (!in_array("Report", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
+                  } ?>" <?php if (!gw_in_array("Report", $resultDevArray)) { ?> style="display:none;"  <?php }  ?>>
                       <a href="#"> <i class="fa fa-bar-chart-o"></i> <span><?php echo $_data['menu_report']; ?></span>
                           <i class="fa fa-angle-left pull-right"></i> </a>
                            <?php
@@ -14473,154 +14473,154 @@ document.addEventListener('DOMContentLoaded', function () {
                            ?>
                           <ul class="treeview-menu">
                               
-                                     <li class="<?php if ($page_name != '' && $page_name == 'asset_report') { echo 'active'; } ?>" <?php if (!in_array("Asset Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
+                                     <li class="<?php if ($page_name != '' && $page_name == 'asset_report') { echo 'active'; } ?>" <?php if (!gw_in_array("Asset Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
                                        <a href="<?php echo WEB_URL; ?>new_reports/asset_report.php"><i class="fa fa-arrow-circle-right"></i>Asset Report</a>
                                       </li>
                                
                                       <li class="<?php if ($page_name != '' && $page_name == 'collection_report') {
                                           echo 'active';
-                                      } ?>"  <?php if (!in_array("Collection Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/collection_report.php"><i
+                                      } ?>"  <?php if (!gw_in_array("Collection Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/collection_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Collection Report</a></li>
                                
                                       <li class="<?php if ($page_name != '' && $page_name == 'collection_summary_report') {
                                           echo 'active';
-                                      } ?>"  <?php if (!in_array("Collection Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/collection_summary_report.php"><i
+                                      } ?>"  <?php if (!gw_in_array("Collection Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/collection_summary_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Collection Summary
                                               Report</a></li>
                                 
                                       <li class="<?php if ($page_name != '' && $page_name == 'contract_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/contract_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/contract_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Contract Report</a></li>
                                 
                                       <li class="<?php if ($page_name != '' && $page_name == 'contract_expiry_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Contract Expiry Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/contract_expiry_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Contract Expiry Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/contract_expiry_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Contract Expiry Report</a>
                                       </li>
                                
                                       <li class="<?php if ($page_name != '' && $page_name == 'employee_target_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Employee Target Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/employee_target_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Employee Target Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/employee_target_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Employee Target Report</a>
                                       </li>
                                
                                       <li class="<?php if ($page_name != '' && $page_name == 'deposit_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Deposit Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Deposit Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Deposit Report</a></li>
                                   
                                       <li class="<?php if ($page_name != '' && $page_name == 'deposit_collection_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Deposit Collection Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_collection_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Deposit Collection Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_collection_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Deposit Collection
                                               Report</a></li>
                                 
                                       <li class="<?php if ($page_name != '' && $page_name == 'deposit_summary_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Deposit Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_summary_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Deposit Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/deposit_summary_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Deposit Summary Report</a>
                                       </li>
                                  
                                       <li class="<?php if ($page_name != '' && $page_name == 'invoice_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Invoice Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Invoice Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Invoice Report</a></li>
                                
                                       <li class="<?php if ($page_name != '' && $page_name == 'invoice_detail_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Invoice Detail Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_detail_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Invoice Detail Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_detail_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Invoice Detail Report</a>
                                       </li>
                                  
                                       <li class="<?php if ($page_name != '' && $page_name == 'invoice_summary_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Invoice Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_summary_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Invoice Summary Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/invoice_summary_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Invoice Summary Report</a>
                                       </li>
                                  
                                       <li class="<?php if ($page_name != '' && $page_name == 'occupancy_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Occupancy Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/occupancy_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Occupancy Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/occupancy_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Occupancy Report</a></li>
                                  
                                       <li class="<?php if ($page_name != '' && $page_name == 'occupancy_history_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Occupancy History Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
+                                      } ?>" <?php if (!gw_in_array("Occupancy History Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
                                           <a href="<?php echo WEB_URL; ?>new_reports/occupancy_history_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Occupancy History
                                               Report</a></li>
                                  
                                       <li class="<?php if ($page_name != '' && $page_name == 'over_due_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Over Due Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/over_due_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Over Due Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/over_due_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Over Due Report</a></li>
                                 
                                       <li class="<?php if ($page_name != '' && $page_name == 'monthly_revenue_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Monthly Revenue Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/monthly_revenue_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Monthly Revenue Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/monthly_revenue_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Monthly Revenue Report</a>
                                       </li>
                                   
                                       <li class="<?php if ($page_name != '' && $page_name == 'revenue_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Revenue Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/revenue_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Revenue Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/revenue_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Revenue Report</a></li>
                                  
                                       <li class="<?php if ($page_name != '' && $page_name == 'revenue_contract_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Revenue Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/revenue_contract_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Revenue Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/revenue_contract_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Revenue Contract Report</a>
                                       </li>
                                  
                                       <li class="<?php if ($page_name != '' && $page_name == 'revenue_contract_report_history') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Revenue Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
+                                      } ?>" <?php if (!gw_in_array("Revenue Contract Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>>
                                           <a href="<?php echo WEB_URL; ?>new_reports/revenue_contract_report_history.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Revenue Contract Report
                                               History</a></li>
                                 
                                       <li class="<?php if ($page_name != '' && $page_name == 'unit_history_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Unit History Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_history_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Unit History Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_history_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Unit History Report</a>
                                       </li>
                                
                                       <li class="<?php if ($page_name != '' && $page_name == 'unit_maintenance_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Unit Maintenance Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_maintenance_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Unit Maintenance Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_maintenance_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Unit Maintenance Report</a>
                                       </li>
                                   
                                       <li class="<?php if ($page_name != '' && $page_name == 'unit_status_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Unit Status Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_status_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Unit Status Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/unit_status_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i>Unit Status Report</a></li>
                                
                                       <li class="<?php if ($page_name != '' && $page_name == 'visitors_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Visitors Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/visitors_report.php"><i
+                                      } ?>" <?php if (!gw_in_array("Visitors Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="<?php echo WEB_URL; ?>new_reports/visitors_report.php"><i
                                                       class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_visitors_report']; ?>
                                           </a></li>
                                
                                       <li class="<?php if ($page_name != '' && $page_name == 'collection_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Financial Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Financial
+                                      } ?>" <?php if (!gw_in_array("Financial Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Financial
                                               Report</a></li>
                                  
                                       <li class="<?php if ($page_name != '' && $page_name == 'over_due_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Access Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Access
+                                      } ?>" <?php if (!gw_in_array("Access Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Access
                                               Report</a></li>
                                 
                                       <li class="<?php if ($page_name != '' && $page_name == 'revenue_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Notification Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Notification
+                                      } ?>" <?php if (!gw_in_array("Notification Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Notification
                                               Report</a></li>
                                 
                                       <li class="<?php if ($page_name != '' && $page_name == 'employee_target_report') {
                                           echo 'active';
-                                      } ?>" <?php if (!in_array("Commission Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Agency
+                                      } ?>" <?php if (!gw_in_array("Commission Report", $resultArrayReport)) { ?> style="display:none" <?php } ?>><a href="#" style="color: red;"><i class="fa fa-arrow-circle-right"></i>Agency
                                               Commission Report</a></li>
 
                                
@@ -14935,8 +14935,8 @@ document.addEventListener('DOMContentLoaded', function () {
                                   <?php } ?>
                               <?php } ?>
                           </ul>
-                          <?php if ($role_qu['role_id'] == 15) { ?>
-                              <?php if ($staff_management == 1) { ?>
+                          <?php if (gw_num($role_qu['role_id']) == 15) { ?>
+                              <?php if (gw_num($staff_management) == 1) { ?>
                                   <li class="<?php if ($page_name != '' && $page_name == 'dashboard') {
                                       echo 'active';
                                   } ?>">
@@ -15063,38 +15063,38 @@ document.addEventListener('DOMContentLoaded', function () {
                       </li>
                   <?php } ?>
 
-                  <?php if ($frt == 1 || $rrt == 1 || $vrt == 1 || $crt == 1 || $usrt == 1 || $fsrt == 1 || $brt == 1 || $cerp == 1 || $asrp == 1) { ?>
+                  <?php if (gw_num($frt) == 1 || gw_num($rrt) == 1 || gw_num($vrt) == 1 || gw_num($crt) == 1 || gw_num($usrt) == 1 || gw_num($fsrt) == 1 || gw_num($brt) == 1 || gw_num($cerp) == 1 || gw_num($asrp) == 1) { ?>
                       <!-- <li class="treeview <?php if ($page_name != '' && $page_name == 'fair_report' || $page_name == 'rented_report' || $page_name == 'visitors_report' || $page_name == 'complain_report' || $page_name == 'unit_status_report' || $page_name == 'fund_status' || $page_name == 'bill_report' || $page_name == 'contract_expiry_report' || $page_name == 'asset_report') {
                           echo 'active';
                       } ?>">
                      <a href="#"> <i class="fa fa-bar-chart-o"></i> <span><?php echo $_data['menu_report']; ?></span> <i class="fa fa-angle-left pull-right"></i> </a>
 
                      <ul class="treeview-menu">
-                         <?php if ($frt == 1) { ?>
+                         <?php if (gw_num($frt) == 1) { ?>
                              <li class="<?php if ($page_name != '' && $page_name == 'fair_report') {
                           echo 'active';
                       } ?>"><a href="<?php echo WEB_URL; ?>report/fair_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fair_report']; ?></a></li>
                          <?php } ?>
 
-                         <?php if ($rrt == 1) { ?>
+                         <?php if (gw_num($rrt) == 1) { ?>
                              <li class="<?php if ($page_name != '' && $page_name == 'rented_report') {
                           echo 'active';
                       } ?>"><a href="<?php echo WEB_URL; ?>report/rented_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_rented_report']; ?></a></li>
                          <?php } ?>
 
-                         <?php if ($crt == 1) { ?>
+                         <?php if (gw_num($crt) == 1) { ?>
                              <li class="<?php if ($page_name != '' && $page_name == 'complain_report') {
                           echo 'active';
                       } ?>"><a href="<?php echo WEB_URL; ?>report/complain_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_complain_report']; ?></a></li>
                          <?php } ?>
 
-                         <?php if ($fsrt == 1) { ?>
+                         <?php if (gw_num($fsrt) == 1) { ?>
                              <li class="<?php if ($page_name != '' && $page_name == 'fund_status') {
                           echo 'active';
                       } ?>"><a target="_blank" href="<?php echo WEB_URL; ?>report/fund_status.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_fund_status']; ?></a></li>
                          <?php } ?>
 
-                         <?php if ($brt == 1) { ?>
+                         <?php if (gw_num($brt) == 1) { ?>
                              <li class="<?php if ($page_name != '' && $page_name == 'bill_report') {
                           echo 'active';
                       } ?>"><a href="<?php echo WEB_URL; ?>report/bill_report.php"><i class="fa fa-arrow-circle-right"></i><?php echo $_data['menu_bill_report']; ?></a></li>
@@ -15106,7 +15106,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   <!---Control Module management starts ---->
                   <?php if (!$role_qu['role_id'] == 15) { ?>
-                      <?php if ($control_mdl_mnu == 1) { ?>
+                      <?php if (gw_num($control_mdl_mnu) == 1) { ?>
                           <li class="treeview <?php if ($page_name != '' && $page_name == 'addvisitor' || $page_name == 'visitorlist') {
                               echo 'active';
                           } ?>">
@@ -15180,7 +15180,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <h4 align="center"><?php echo $_SESSION['objLogin']['name']; ?></h4>
                             <h4 align="center">
 
-                                <?php if ($_SESSION['login_type'] == 15) { ?>
+                                <?php if (gw_num($_SESSION['login_type']) == 15) { ?>
                                     <?php
                                     $user_id = $_SESSION['objLogin']['user_id'];
                                     //echo $user_id;
@@ -15219,7 +15219,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                        name="txtProfilePassword"
                                        value="<?php echo $_SESSION['objLogin']['password']; ?>">
                             </div>
-                            <?php if ($_SESSION['login_type'] == 15) { ?>
+                            <?php if (gw_num($_SESSION['login_type']) == 15) { ?>
                                 <div class="form-group">
                                     <label class="control-label">Phone no:&nbsp;&nbsp;</label>
                                     <input type="text" class="form-control" id="txtProfilePassword"

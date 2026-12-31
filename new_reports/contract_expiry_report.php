@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../header.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_visitors_report.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,10 +12,10 @@ if(!isset($_SESSION['objLogin'])){
       $role_qu = mysql_fetch_array($role_query);
 
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Contract Expiry Report'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       header("Location: " . WEB_URL . "dashboard.php?ad=acd");
     }
@@ -45,7 +45,7 @@ $sr = 0;
 $addinfo = 'none';
 $msg = '';
 
-if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
+if(isset($_POST['call_chk_id']) && gw_count($_POST['call_chk_id']) != 0) {
   foreach ($_POST['call_chk_id'] as $key => $value) {
     $resulting = mysql_query("SELECT * FROM tbl_call_checklist WHERE call_checklist_id='$value'",$link);
     $rowcheck = mysql_fetch_array($resulting);
@@ -75,7 +75,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
     }
   }
   
-  if($sr == 0) {
+  if(gw_num($sr) == 0) {
     $addinfo = 'block';
     $msg = 'Remind successfully';
   }
@@ -381,24 +381,24 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
 
         <div class="gj_filter_brd_crmb">
           <ol class="breadcrumb">
-            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
+            <li><a href="<?php echo WEB_URL?>dashboard.php"><?php echo gw_htmlspecialchars(gateway_report_company_name(),ENT_QUOTES,'UTF-8'); ?></a></li>
             <li class="active"><a href="<?php echo WEB_URL?>new_reports/contract_expiry_report.php">Contract Expiry Report</a></li>
 
             <?php  
               if(isset($_GET['srh_complex']) && $_GET['srh_complex']){
                 $buildings_res = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                 while($buildrow_se = mysql_fetch_array($buildings_res)){ 
-                  if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow_se['bldid']){
+                  if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow_se['bldid'])){
                     echo '<li class="active">'.$buildrow_se['name'].'</li>';
                   }
                 }
               }
 
               if(isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry']){
-                echo '<li class="active">'.date('d-m-Y', strtotime($_GET['hs_edate_qry'])).'</li>';                
+                echo '<li class="active">'.gw_date('d-m-Y', gw_strtotime($_GET['hs_edate_qry'])).'</li>';                
               } else {
-                echo '<li class="active">'.date('d-m-Y').'</li>';
-                $_GET['hs_edate_qry'] = date('Y-m-d');
+                echo '<li class="active">'.gw_date('d-m-Y').'</li>';
+                $_GET['hs_edate_qry'] = gw_date('Y-m-d');
               }
             ?>
           </ol>
@@ -418,7 +418,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
                   <?php
                   $buildings = mysql_query("SELECT bldid, name FROM tbl_add_building_info where $_g_cmplx_qry order by name asc");
                     while($buildrow = mysql_fetch_array($buildings)){ 
-                      if(isset($_GET['srh_complex']) && $_GET['srh_complex']==$buildrow['bldid']){ ?>
+                      if(isset($_GET['srh_complex']) && gw_eq($_GET['srh_complex'],$buildrow['bldid'])){ ?>
                         <option selected value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
                       <?php } else { ?>
                         <option value="<?= $buildrow['bldid'] ?>"><?= $buildrow['name'] ?></option>
@@ -448,7 +448,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
                 <option value="">Select Unit Profile</option>
                   <?php $un_pf = mysql_query("SELECT * FROM unit_profiles order by profile_name asc");
                   while($u_p_row = mysql_fetch_array($un_pf)){ 
-                    if(isset($_GET['srh_unit_profile']) && $_GET['srh_unit_profile']==$u_p_row['unit_profile_id']){ ?>
+                    if(isset($_GET['srh_unit_profile']) && gw_eq($_GET['srh_unit_profile'],$u_p_row['unit_profile_id'])){ ?>
                       <option selected value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
                     <?php } else { ?>
                       <option value="<?= $u_p_row['unit_profile_id'] ?>"><?= $u_p_row['profile_name'] ?></option>
@@ -536,7 +536,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
         }
 
         if(isset($_GET['hs_edate_qry']) && $_GET['hs_edate_qry']){
-          $e_date = date("Y-m-d", strtotime($_GET['hs_edate_qry']));
+          $e_date = gw_date("Y-m-d", gw_strtotime($_GET['hs_edate_qry']));
           $hs_sdate_qry=" AND tbl_contract.contract_check_out <='".$e_date."'";
         } 
 
@@ -548,11 +548,11 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
         }*/
         
         $user = '';
-        if($role_qu['role_id'] == 15){
+        if(gw_num($role_qu['role_id']) == 15){
         $user = " AND tbl_call_checklist.user_id= '".$user_id."'";
         }
                 
-        if($role_qu['asigned_role_id'] == 15){
+        if(gw_num($role_qu['asigned_role_id']) == 15){
         $user = " AND tbl_call_checklist.user_id= '".$role_qu['user_id']."'";
         }
         $result = mysql_query("SELECT tbl_contract.*, tbl_add_owner.o_name, tbl_call_checklist.checklist_salutation, tbl_call_checklist.checklist_name, tbl_call_checklist.lead_address, tbl_call_checklist.checklist_contact_no, tbl_call_checklist.checklist__email, tbl_call_checklist.call_checklist_id as call_chk_id, tbl_add_building_info.name as complex, tbl_add_floor.floor_no as flr_no, tbl_add_unit.unit_no FROM tbl_contract LEFT JOIN tbl_add_unit ON tbl_add_unit.uid = tbl_contract.contract_entity_id LEFT JOIN tbl_building_floor ON tbl_building_floor.building_floor_id = tbl_add_unit.building_floor_id LEFT JOIN tbl_add_floor ON tbl_add_floor.fid = tbl_building_floor.floor_id LEFT JOIN tbl_add_building_info ON tbl_add_building_info.bldid = tbl_add_unit.building_id LEFT JOIN tbl_add_owner ON tbl_add_owner.ownid = tbl_add_unit.unit_owner_id LEFT JOIN tbl_checklist_history ON tbl_checklist_history.checlist_his_id = tbl_contract.contract_booking_id LEFT JOIN tbl_call_checklist ON tbl_call_checklist.call_checklist_id = tbl_checklist_history.checklist_forin_id WHERE tbl_contract.contract_id IS NOT NULL".$user.$hs_clx_qry.$hs_flr_qry.$hs_unt_qry.$hs_sdate_qry.$hs_edate_qry.$hs_unt_pfl_qry." Order By tbl_contract.contract_check_out ASC");
@@ -586,16 +586,16 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
                 <?php $i = 1; ?>
                 <?php while($row = mysql_fetch_array($result)){ 
                    // die(json_encode($row));
-                  $now = date('Y-m-d');
-                  $now_7 = date('Y-m-d',strtotime('-7 days',strtotime($row['contract_check_out'])));
-                  $con_exp_date = date('Y-m-d',strtotime($row['contract_check_out']));
+                  $now = gw_date('Y-m-d');
+                  $now_7 = gw_date('Y-m-d',gw_strtotime('-7 days',gw_strtotime($row['contract_check_out'])));
+                  $con_exp_date = gw_date('Y-m-d',gw_strtotime($row['contract_check_out']));
                   ?>
                     <tr>
                         <td><input type="checkbox" name="call_chk_id" value="<?php echo $row['call_chk_id']; ?>" class="gj_call_chk_id"></td>
                         <td><?php echo $i; ?></td>
                         <td>
                           <?php  
-                            if($now >= $row['contract_check_out']) {
+                            if(gw_rel($now , '>=',  $row['contract_check_out'])) {
                               echo '<span class="gj_exp_date d_flex w_100 mg-top15" style="color:red;">'.$row['contreact_ref_no'].'</span>';
 
                               echo '<span class="badge badge-pill badge-warning label-warning d_flex w_100 mg-top15">Expired</span>';
@@ -604,7 +604,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
                             }
                           ?>
 
-                          <?php if($row['contract_extension'] == 2){echo '<span class="badge badge-pill badge-danger label-danger gj_terminate_badge d_flex w_100 mg-top15">Contract Terminated</span>';} ?>
+                          <?php if(gw_num($row['contract_extension']) == 2){echo '<span class="badge badge-pill badge-danger label-danger gj_terminate_badge d_flex w_100 mg-top15">Contract Terminated</span>';} ?>
                         </td>
 
                         <td><?php echo $row['complex']; ?></td>
@@ -614,7 +614,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
                         <td><?php echo $row['checklist_name']; ?></td>
                         <td><?php echo $row['checklist_contact_no']; ?></td>
                         <td><?php echo $row['checklist__email']; ?></td>
-                        <td><?php echo date('d-m-Y', strtotime($row['contract_check_out'])); ?></td>
+                        <td><?php echo gw_date('d-m-Y', gw_strtotime($row['contract_check_out'])); ?></td>
                         <td style="padding:15px !important;">
                           <?php  
                             if($row['c_status']=='1'){
@@ -628,7 +628,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
                         </td>
                     </tr>
 
-                    <?php $i = $i+1; ?>
+                    <?php $i = gw_num($i)+1; ?>
                 <?php } ?>
             </tbody>
         </table>
@@ -705,7 +705,7 @@ if(isset($_POST['call_chk_id']) && sizeof($_POST['call_chk_id']) != 0) {
   });
 
   var ttttt = "";
-  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo date("l jS \of F Y h:i:s A") ?> ";
+  var bot_msg = "\n Report Printed By : <?php echo $_SESSION['objLogin']['name'] ?>   \n Report Print Date : <?php echo gw_date("l jS \of F Y h:i:s A") ?> ";
 
   $(".gj_filter_brd_crmb li").each(function(){
     ttttt+=$(this).text()+' / ';

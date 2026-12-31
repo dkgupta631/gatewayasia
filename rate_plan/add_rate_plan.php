@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 
 include('../header.php');
 if(!isset($_SESSION['objLogin'])){
@@ -29,7 +29,7 @@ $offer_code='';
 $status=1;
 $rate_period=0;
 $rate_plan_type='';
-$start_date=date("Y-m-d");
+$start_date=gw_date("Y-m-d");
 $end_date='';
 $priority=2;
 $base_rate=0.00;
@@ -76,10 +76,10 @@ if(isset($_POST['unit_profile_id'])){
 
     if($_POST['rate_plan_id']==''){
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Rate Plan'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
           if($accs_row = mysql_fetch_array($accs_qry)){
             // print_r($accs_row);die();
-            if($accs_row['add'] == 1) {      
+            if(gw_num($accs_row['add']) == 1) {      
             } else {
               header("Location: " . WEB_URL . "dashboard.php?ad=acd");
             }
@@ -95,13 +95,13 @@ if(isset($_POST['unit_profile_id'])){
         if($query) {
             $last_id = mysql_insert_id();  
 
-            $count_wk_rt = count($_POST['week_day']);
-            if(sizeof($count_wk_rt) != 0) {
+            $count_wk_rt = gw_count($_POST['week_day']);
+            if(gw_count($count_wk_rt) != 0) {
               $sql_bill_d ="DELETE FROM `weekly_rates` WHERE rate_plan_id='".$last_id."'";
               mysql_query($sql_bill_d,$link);
 
 
-              for($i=0;$i<$count_wk_rt;$i++){     
+              for($i=0;gw_rel($i, '<', $count_wk_rt);$i++){     
                 $week_day = $_POST['week_day'][$i];
                 $week_base_rate = $_POST['week_base_rate'][$i];
                 $week_adult_rate = $_POST['week_adult_rate'][$i];
@@ -116,14 +116,14 @@ if(isset($_POST['unit_profile_id'])){
               }
             }  
 
-            $count_bl_dt = count($_POST['block_date']);
-            if(sizeof($count_bl_dt) != 0) {
+            $count_bl_dt = gw_count($_POST['block_date']);
+            if(gw_count($count_bl_dt) != 0) {
               $sql_bldt ="DELETE FROM `block_dates` WHERE rate_plan_id='".$last_id."'";
               mysql_query($sql_bldt,$link);
 
 
-              for($i=0;$i<$count_bl_dt;$i++){     
-                $block_date = date('Y-m-d', strtotime($_POST['block_date'][$i]));
+              for($i=0;gw_rel($i, '<', $count_bl_dt);$i++){     
+                $block_date = gw_date('Y-m-d', gw_strtotime($_POST['block_date'][$i]));
                 $block_date_id = $_POST['block_date_id'][$i];
                 
                 $sqlnew_dt_bl = "INSERT INTO block_dates(rate_plan_id,block_date) values ('$last_id','$block_date')";
@@ -139,10 +139,10 @@ if(isset($_POST['unit_profile_id'])){
         }
     } else {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Rate Plan'",$link);
-        if($_SESSION['login_type'] != 5) {
+        if(gw_num($_SESSION['login_type']) != 5) {
             if($accs_row = mysql_fetch_array($accs_qry)){
                 // print_r($accs_row);die();
-                if($accs_row['edit'] == 1) {      
+                if(gw_num($accs_row['edit']) == 1) {      
                 } else {
                     redirectTo( WEB_URL . "dashboard.php?ad=acd");
                 }
@@ -155,13 +155,13 @@ if(isset($_POST['unit_profile_id'])){
         // echo $sqlupdate;die();
         $query= mysql_query($sqlupdate,$link);
         if($query) {
-            $count_wk_rt = count($_POST['week_day']);
-            if(sizeof($count_wk_rt) != 0) {
+            $count_wk_rt = gw_count($_POST['week_day']);
+            if(gw_count($count_wk_rt) != 0) {
               $sql_bill_d ="DELETE FROM `weekly_rates` WHERE rate_plan_id='".$_POST['rate_plan_id']."'";
               mysql_query($sql_bill_d,$link);
 
 
-              for($i=0;$i<$count_wk_rt;$i++){     
+              for($i=0;gw_rel($i, '<', $count_wk_rt);$i++){     
                 $week_day = $_POST['week_day'][$i];
                 $week_base_rate = $_POST['week_base_rate'][$i];
                 $week_adult_rate = $_POST['week_adult_rate'][$i];
@@ -176,14 +176,14 @@ if(isset($_POST['unit_profile_id'])){
               }
             }
 
-            $count_bl_dt = count($_POST['block_date']);
-            if(sizeof($count_bl_dt) != 0) {
+            $count_bl_dt = gw_count($_POST['block_date']);
+            if(gw_count($count_bl_dt) != 0) {
               $sql_bldt ="DELETE FROM `block_dates` WHERE rate_plan_id='".$_POST['rate_plan_id']."'";
               mysql_query($sql_bldt,$link);
 
 
-              for($i=0;$i<$count_bl_dt;$i++){     
-                $block_date = date('Y-m-d', strtotime($_POST['block_date'][$i]));
+              for($i=0;gw_rel($i, '<', $count_bl_dt);$i++){     
+                $block_date = gw_date('Y-m-d', gw_strtotime($_POST['block_date'][$i]));
                 $block_date_id = $_POST['block_date_id'][$i];
                 
                 $sqlnew_dt_bl = "INSERT INTO block_dates(rate_plan_id,block_date) values ('$_POST[rate_plan_id]','$block_date')";
@@ -283,7 +283,7 @@ if(isset($_GET['id']) && $_GET['id']){
                                 <option value="0"> Select Profile</option>
                                 <?php $res_pfs = mysql_query("SELECT * FROM unit_profiles ORDER BY unit_profile_id DESC",$link);
                                 while($pfs = mysql_fetch_array($res_pfs)) { ?>
-                                    <option value="<?php echo $pfs['unit_profile_id'] ?>" <?php if($unit_profile_id == $pfs['unit_profile_id']){echo 'selected';}?> > <?php echo $pfs['profile_name']; ?> </option>
+                                    <option value="<?php echo $pfs['unit_profile_id'] ?>" <?php if(gw_eq($unit_profile_id , $pfs['unit_profile_id'])){echo 'selected';}?> > <?php echo $pfs['profile_name']; ?> </option>
                                 <?php } ?>
                             </select>                    
                         </div>
@@ -319,8 +319,8 @@ if(isset($_GET['id']) && $_GET['id']){
                         <select class="form-control" name="status" id="status" required>
                           <option value="">---Select Status---</option>
 
-                          <option <?php if($status == 1) { echo "selected"; } ?> value="1">Active</option>
-                          <option <?php if($status == 2) { echo "selected"; } ?> value="2">Inactive</option>
+                          <option <?php if(gw_num($status) == 1) { echo "selected"; } ?> value="1">Active</option>
+                          <option <?php if(gw_num($status) == 2) { echo "selected"; } ?> value="2">Inactive</option>
                         </select>         
                       </div>
                     </div>
@@ -340,7 +340,7 @@ if(isset($_GET['id']) && $_GET['id']){
                               <option value="0">---Select Rate Period---</option>
 
                               <?php foreach ($rp_array as $rpkey => $rpvalue) {
-                                if($rate_period == $rpkey) {
+                                if(gw_eq($rate_period , $rpkey)) {
                                   echo '<option selected value="'.$rpkey.'">'.$rpvalue.'</option>';
                                 } else {
                                   echo '<option value="'.$rpkey.'">'.$rpvalue.'</option>';
@@ -371,7 +371,7 @@ if(isset($_GET['id']) && $_GET['id']){
                               <option value="0">---Select Rate Plan Type---</option>
 
                               <?php foreach ($rpt_array as $rptk => $rptv) {
-                                if($rate_plan_type == $rptk) {
+                                if(gw_eq($rate_plan_type , $rptk)) {
                                   echo '<option selected value="'.$rptk.'">'.$rptv.'</option>';
                                 } else {
                                   echo '<option value="'.$rptk.'">'.$rptv.'</option>';
@@ -385,7 +385,7 @@ if(isset($_GET['id']) && $_GET['id']){
                         <div class="form-group">
                             <label for="start_date">Start Date :</label>
 
-                            <input type="date" name="start_date" id="start_date" value="<?php echo $start_date; ?>" <?php if($start_date) { echo 'min="'.date('Y-m-d', strtotime($start_date)).'"'; } else { echo 'min="'.date('Y-m-d').'"'; } ?> class="" required>
+                            <input type="date" name="start_date" id="start_date" value="<?php echo $start_date; ?>" <?php if($start_date) { echo 'min="'.gw_date('Y-m-d', gw_strtotime($start_date)).'"'; } else { echo 'min="'.gw_date('Y-m-d').'"'; } ?> class="" required>
                         </div>
                     </div>
 
@@ -403,8 +403,8 @@ if(isset($_GET['id']) && $_GET['id']){
                         <select class="form-control" name="priority" id="priority" required>
                           <option value="0">---Select Priority---</option>
 
-                          <option <?php if($priority == 1) { echo "selected"; } ?> value="1">Yes</option>
-                          <option <?php if($priority == 2) { echo "selected"; } ?> value="2">No</option>
+                          <option <?php if(gw_num($priority) == 1) { echo "selected"; } ?> value="1">Yes</option>
+                          <option <?php if(gw_num($priority) == 2) { echo "selected"; } ?> value="2">No</option>
                         </select>         
                       </div>
                     </div>
@@ -473,7 +473,7 @@ if(isset($_GET['id']) && $_GET['id']){
                               while($phol = mysql_fetch_array($res_phol)) { ?>
                                 <?php if($public_holiday){
                                   $phds = json_decode($public_holiday, true);
-                                  if(in_array($phol['pub_holid_id'], $phds)) {
+                                  if(gw_in_array($phol['pub_holid_id'], $phds)) {
                                     echo '<span><input type="checkbox" name="public_holiday[]" checked value="'.$phol['pub_holid_id'].'" class="gj_public_holiday"> '.$phol['pub_title'].' </span>';
                                   } else {
                                     echo '<span><input type="checkbox" name="public_holiday[]" value="'.$phol['pub_holid_id'].'" class="gj_public_holiday"> '.$phol['pub_title'].' </span>';
@@ -505,7 +505,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
                               $bldt = 0;
                               while($bl_dt_row = mysql_fetch_array($selectbd)){ 
-                                $bldt = $bldt + 1; ?>
+                                $bldt = gw_num($bldt) + 1; ?>
                                 <div class="gj_rowsforbl_dt_row">
                                   <div class="col-xs-8">
                                     <label>Block Date</label>
@@ -546,7 +546,7 @@ if(isset($_GET['id']) && $_GET['id']){
 
                           $dh_i = 0;
                           while($week_rt = mysql_fetch_array($selectdep)){ 
-                            $dh_i = $dh_i + 1; ?>
+                            $dh_i = gw_num($dh_i) + 1; ?>
                             <div class="gj_rowsforweek_rt">
                               <div class="col-xs-2">
                                 <label>Day</label>

@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include('../utility/common.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_add_rented.php');
@@ -54,7 +54,7 @@ if(isset($_POST['txtbookingid'])){
 	//	$sql = "INSERT INTO tbl_add_contract(r_name,rm_name,rl_name,r_email,r_contact,r_address,r_ee,r_ecn,r_nid,r_visa,r_notes,r_dependence,r_file_name,r_rent_pm,r_date,r_password,r_status,image,branch_id,r_month) values('$_POST[txtRName]','$_POST[txtRMName]','$_POST[txtRLName]','$_POST[txtREmail]','$_POST[txtRContact]','$_POST[txtRAddress]','$_POST[txtEMP]','$_POST[txtECN]','$_POST[txtEE]','$_POST[txtRentedNID]','$_POST[txtRentedVISA]','$_POST[txtRentedNOTES]','$_POST[dependence]','$_POST[file_name]','$_POST[ddlFloorNo]','$_POST[txtRDate]','$r_password','$r_status','$image_url','" . $_SESSION['objLogin']['branch_id'] . "','$_POST[ddlMonth]')";
 		
 		$date = str_replace('/', '-', $_POST['contract_date']);
-		$contract_date = date('Y-m-d', strtotime($date));
+		$contract_date = gw_date('Y-m-d', gw_strtotime($date));
 		
 		//upload attachments
 		if(isset($_FILES['witness_document'])){
@@ -116,7 +116,7 @@ if(mysql_query($sql,$link)){
 		}
 		
 		$date = str_replace('/', '-', $_POST['contract_date']);
-		$contract_date = date('Y-m-d', strtotime($date));
+		$contract_date = gw_date('Y-m-d', gw_strtotime($date));
 		
 		$sql = "UPDATE `tbl_add_contract` SET `r_contract_from`='".$_POST['cfrom']."',`r_contract_to`='".$_POST['cto']."',`r_address`='".$_POST['cdes']."',`r_emp`='".$_POST['cbill']."',`r_ee`='".$_POST['crent']."',`r_ecn`='".$_POST['celec']."',`r_nid`='".$_POST['cwater']."',`r_visa`='".$_POST['cint']."',`r_notes`='".$_POST['cservice']."',`r_dependence`='".$_POST['claundary']."',`r_file_name`='".$_POST['cdeposit']."',`r_rent_pm`='".$_POST['cot1']."',`r_date`='".$_POST['cd1']."',`r_password`='".$_POST['cot2']."',`r_reference`='".$_POST['cd2']."',`contract_date`='".$contract_date."',`contract_no`='".$_POST['contract_no']."',`witness_name`='".$_POST['witness_name']."',`witness_tel`='".$_POST['witness_tel']."',`witness_doc_details`='".$_POST['witness_doc_details']."',`memo`='".$_POST['memo']."',`others_1`='".$_POST['others_1']."',`others_2`='".$_POST['others_2']."',`owner_id`='".$_POST['txtowner']."',`agent_id`='".$_POST['agent_id']."',`agent_rep_name`='".$_POST['agent_rep_name']."',`agent_tel`='".$_POST['agent_tel']."',`agent_email`='".$_POST['agent_email']."',`contract_place`='".$_POST['contract_place']."',`contract_type`='".$_POST['contract_type']."',`rent_per_peroid`='".$_POST['rent_per_peroid']."',`tax`='".$_POST['tax']."',`status`='".$_POST['status']."',`electric_indexmeter`='".$_POST['txtREle_indexmeter']."',`water_indexmeter`='".$_POST['txtWater_index']."',`clean_charge`='".$_POST['txtClean_charge']."',`carpark_charge`='".$_POST['txtCarparking_charge']."',`gym_charge`='".$_POST['txtgym_charge']."',`security_charge`='".$_POST['txtsecurity_charge']."',`cable_tv`='".$_POST['txtcabletv']."' WHERE rid='".$_GET['id']."'";
 
@@ -186,7 +186,7 @@ $result = mysql_query("SELECT * FROM tbl_add_contract AS a INNER JOIN tbl_bookin
 		$r_status = $row['r_status'];
 		$r_password = $row['r_password'];
 
-		$contract_date = date('d/m/Y',strtotime($row['contract_date']));
+		$contract_date = gw_date('d/m/Y',gw_strtotime($row['contract_date']));
 		$contract_no = $row['contract_no'];
 		$witness_name = $row['witness_name'];
 		$witness_tel = $row['witness_tel'];
@@ -231,11 +231,11 @@ $result = mysql_query("SELECT * FROM tbl_add_contract AS a INNER JOIN tbl_bookin
 function NewGuid() { 
     $s = strtoupper(md5(uniqid(rand(),true))); 
     $guidText = 
-        substr($s,0,8) . '-' . 
-        substr($s,8,4) . '-' . 
-        substr($s,12,4). '-' . 
-        substr($s,16,4). '-' . 
-        substr($s,20); 
+        gw_substr($s,0,8) . '-' . 
+        gw_substr($s,8,4) . '-' . 
+        gw_substr($s,12,4). '-' . 
+        gw_substr($s,16,4). '-' . 
+        gw_substr($s,20); 
     return $guidText;
 }
 
@@ -253,7 +253,7 @@ function add_attachments($files = null, $related_type = '', $related_id = 0, $de
 		$file_tmp 	=	$files['tmp_name'][$key];
 		$file_type	=	$files['type'][$key];
 
-		if($file_size > 2097152){
+		if(gw_num($file_size) > 2097152){
 			$errors[]='File size must be less than 2 MB';
 		}   
 				
@@ -286,7 +286,7 @@ function upload_file($file = null, $desired_dir = null) {
 		$file_tmp 	=	$files['tmp_name'];
 		$file_type	=	$files['type'];
 
-		if($file_size > 5097152){
+		if(gw_num($file_size) > 5097152){
 			$errors[]='File size must be less than 5 MB';
 		}
 
@@ -486,7 +486,7 @@ $sql1= mysql_query("SELECT * FROM tbl_add_rent_dependencies
             <label for="txtPassword">Billing Cycle (Daily /Weekly/ Bi Weekly / Monthly) :</label>
 			<select name="cbill" id="txtPassword" class="form-control">
 				<?php foreach($cbills as $bill): ?>
-					<option value="<?= $bill ?>" <?php if($bill == $r_emp) echo 'selected'; ?>><?= $bill ?></option>
+					<option value="<?= $bill ?>" <?php if(gw_eq($bill , $r_emp)) echo 'selected'; ?>><?= $bill ?></option>
 				<?php endforeach; ?>
 			</select>
           </div>

@@ -1,8 +1,8 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 $error = 0;
 $his_ststs = ['confirmed', 'reserved'];
-$his_ststs = implode("','", $his_ststs);
+$his_ststs = gw_implode("','", $his_ststs);
 
 $_g_cmplx_qry="1=1";
 if(!empty($_SESSION['login_type'])&&((int)$_SESSION['login_type']>5||(int)$_SESSION['login_type']==1)){
@@ -71,7 +71,7 @@ if(isset($_POST['type']) && $_POST['type'] == "send_mail") {
                     <td style="font-size: 14px;font-weight: bold;color: white;">$ '.$value['invoice_item_total'].'</td>
                 </tr>';
                 
-                $i = $i + 1;
+                $i = gw_num($i) + 1;
             }
 
             $txt = '<div class="gj_mail" style="border: 10px solid #ffd600ab;width: 600px;margin: auto;position: relative;background-color: white;">
@@ -81,8 +81,8 @@ if(isset($_POST['type']) && $_POST['type'] == "send_mail") {
                     '.$vat_c.'
 
                     <p>Invoice No : '.$row["invoice_no"].'</p>
-                    <p>Invoice Issue Date : '.date('d F Y', strtotime($row["invoice_date"])).'</p>
-                    <p>Invoice Due Date : '.date('d F Y', strtotime($row["invoice_due_date"])).'</p>
+                    <p>Invoice Issue Date : '.gw_date('d F Y', gw_strtotime($row["invoice_date"])).'</p>
+                    <p>Invoice Due Date : '.gw_date('d F Y', gw_strtotime($row["invoice_due_date"])).'</p>
 
                     <p class="gj_vwinv_cus_names">Company Name/Customer Name : '.$row["invoice_customer_name"].'</p>
                     <p class="gj_vwinv_cus_addrs">Company/Customer Address : '.$row["invoice_customer_address"].'</p>

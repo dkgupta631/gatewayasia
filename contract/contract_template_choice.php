@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 /* Contract template choice (2026-12-24), shown under Unit Details on contract/edit_contract.php.
  *
  * Lists the contract templates the contract's owner biller profile offers (Biller Profiles → Templates →
@@ -47,7 +47,7 @@ function gateway_ct_choice_role_label($type) {
 }
 
 function gateway_ct_choice_date($datetime) {
-    return $datetime ? date('d M Y, h:i A', strtotime($datetime)) : '';
+    return $datetime ? gw_date('d M Y, h:i A', gw_strtotime($datetime)) : '';
 }
 
 /* The contract's change history, newest first (empty when the log table does not exist yet). */
@@ -121,7 +121,7 @@ function gateway_ct_choice_state($contract_id, $biller, $link) {
                 'role' => $out['saved']['role'], 'at' => $out['saved']['at']);
         }
         $out['saved']['from'] = $out['history'][0]['from'];
-        $out['saved']['changes'] = count($out['history']);
+        $out['saved']['changes'] = gw_count($out['history']);
         if ((int)$saved['biller_profile_id'] !== $out['billerId']) {
             $r = mysql_query('SELECT company_name FROM biller_profiles WHERE biller_profile_id=' . (int)$saved['biller_profile_id'] . ' LIMIT 1', $link);
             $b = $r ? mysql_fetch_assoc($r) : false;
@@ -136,8 +136,8 @@ function gateway_ct_choice_verify_login($email, $password, $link) {
     $type = isset($_SESSION['login_type']) ? (int)$_SESSION['login_type'] : 0;
     $user_id = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
     $session_email = isset($_SESSION['objLogin']['email']) ? (string)$_SESSION['objLogin']['email'] : '';
-    if ($user_id <= 0 || $email === '' || $password === '') return false;
-    if (strtolower(trim($email)) !== strtolower(trim($session_email))) return false;
+    if (gw_num($user_id) <= 0 || $email === '' || $password === '') return false;
+    if (strtolower(gw_trim($email)) !== strtolower(gw_trim($session_email))) return false;
     $map = array(
         5 => array('tblsuper_admin', 'user_id', 'email', 'password'),
         1 => array('tbl_add_admin', 'aid', 'email', 'password'),
@@ -149,7 +149,7 @@ function gateway_ct_choice_verify_login($email, $password, $link) {
     $result = mysql_query("SELECT `$email_col` AS e, `$pass_col` AS p FROM `$table` WHERE `$id_col`=$user_id LIMIT 1", $link);
     $row = $result ? mysql_fetch_assoc($result) : false;
     if (!$row) return false;
-    return strtolower(trim((string)$row['e'])) === strtolower(trim($email)) && hash_equals((string)$row['p'], (string)$password);
+    return strtolower(gw_trim((string)$row['e'])) === strtolower(gw_trim($email)) && hash_equals((string)$row['p'], (string)$password);
 }
 
 /* AJAX entry point: edit_contract.php?ct_choice=1&contractid=N (POST, JSON).
@@ -176,7 +176,7 @@ function gateway_ct_choice_ajax($link, $unit_scope, $can_change_biller) {
         $reply(403, array('message' => 'This contract’s unit is outside your complex access.'));
     }
     $biller_id = isset($_POST['biller']) && is_scalar($_POST['biller']) ? (int)$_POST['biller'] : 0;
-    if ($biller_id <= 0) $reply(422, array('message' => 'Choose the biller profile first.'));
+    if (gw_num($biller_id) <= 0) $reply(422, array('message' => 'Choose the biller profile first.'));
     try {
         $state = gateway_contract_unit_biller_state($unit_id, $contract['contract_type'], $link, $biller_id, false, false, $can_change_biller);
     } catch (InvalidArgumentException $e) {
@@ -193,20 +193,20 @@ function gateway_ct_choice_ajax($link, $unit_scope, $can_change_biller) {
 
     // Too many wrong passwords: wait a few minutes.
     $fails = isset($_SESSION['ct_choice_fails']) && is_array($_SESSION['ct_choice_fails']) ? $_SESSION['ct_choice_fails'] : array('n' => 0, 't' => 0);
-    if ($fails['n'] >= 5 && time() - $fails['t'] < 300) {
-        $reply(429, array('message' => 'Too many wrong attempts. Wait ' . ceil((300 - (time() - $fails['t'])) / 60) . ' minute(s) and try again.', 'field' => 'password'));
+    if (gw_num($fails['n']) >= 5 && time() - gw_num($fails['t']) < 300) {
+        $reply(429, array('message' => 'Too many wrong attempts. Wait ' . gw_ceil((300 - (time() - gw_num($fails['t']))) / 60) . ' minute(s) and try again.', 'field' => 'password'));
     }
 
     $key = isset($_POST['template']) && is_string($_POST['template']) ? $_POST['template'] : '';
     $offered = array();
     foreach (gateway_ct_choice_biller_templates($biller, $link) as $t) $offered[] = $t['key'];
-    if (!in_array($key, $offered, true)) $reply(422, array('message' => 'Choose one of this biller’s contract templates.'));
+    if (!gw_in_array($key, $offered, true)) $reply(422, array('message' => 'Choose one of this biller’s contract templates.'));
 
-    $email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
+    $email = isset($_POST['email']) && is_string($_POST['email']) ? gw_trim($_POST['email']) : '';
     $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
     if ($email === '' || $password === '') $reply(422, array('message' => 'Enter your login email and password.', 'field' => $email === '' ? 'email' : 'password'));
     if (!gateway_ct_choice_verify_login($email, $password, $link)) {
-        $fails = array('n' => ($fails['n'] >= 5 ? 0 : $fails['n']) + 1, 't' => time());
+        $fails = array('n' => (gw_num(gw_num($fails['n']) >= 5 ? 0 : $fails['n'])) + 1, 't' => time());
         $_SESSION['ct_choice_fails'] = $fails;
         $reply(401, array('message' => 'The email or password is not correct for the account you are logged in with.', 'field' => 'password'));
     }
@@ -218,9 +218,9 @@ function gateway_ct_choice_ajax($link, $unit_scope, $can_change_biller) {
     }
     $user_id = isset($_SESSION['objLogin']['user_id']) ? (int)$_SESSION['objLogin']['user_id'] : 0;
     $user_type = isset($_SESSION['login_type']) ? (int)$_SESSION['login_type'] : 0;
-    $display_name = isset($_SESSION['objLogin']['name']) ? trim((string)$_SESSION['objLogin']['name']) : '';
+    $display_name = isset($_SESSION['objLogin']['name']) ? gw_trim((string)$_SESSION['objLogin']['name']) : '';
     if ($display_name === '') $display_name = isset($_SESSION['objLogin']['email']) ? (string)$_SESSION['objLogin']['email'] : 'User #' . $user_id;
-    $name = mysql_real_escape_string(substr($display_name, 0, 191), $link);
+    $name = mysql_real_escape_string(gw_substr($display_name, 0, 191), $link);
     $key_sql = mysql_real_escape_string($key, $link);
 
     // Template saved before: keep it in the log (the first save may predate the log table).
@@ -260,7 +260,7 @@ function gateway_ct_choice_render($contract_id, $biller, $link) {
     $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     ?>
 <div class="col-xs-12">
-  <div class="gwct" id="gwct" data-endpoint="<?php echo htmlspecialchars($endpoint, ENT_QUOTES, 'UTF-8'); ?>">
+  <div class="gwct" id="gwct" data-endpoint="<?php echo gw_htmlspecialchars($endpoint, ENT_QUOTES, 'UTF-8'); ?>">
     <div class="gwct-head">
       <div class="gwct-head-icon"><i class="fa fa-file-text-o"></i></div>
       <div class="gwct-head-text">
@@ -290,7 +290,7 @@ function gateway_ct_choice_render($contract_id, $biller, $link) {
       <p class="gwct-login-lead">Save <strong class="gwct-login-template"></strong> as this contract’s template.</p>
       <div class="gwct-field">
         <label for="gwct-email">Email</label>
-        <input type="email" id="gwct-email" autocomplete="username" value="<?php echo htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>">
+        <input type="email" id="gwct-email" autocomplete="username" value="<?php echo gw_htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>">
       </div>
       <div class="gwct-field">
         <label for="gwct-password">Password</label>

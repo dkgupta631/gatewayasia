@@ -1,4 +1,4 @@
-<?php include('header_emp.php');
+<?php require_once __DIR__ . '/php_compat.php'; include('header_emp.php');
 include(ROOT_PATH.'language/'.$lang_code_global.'/lang_admin_dashboard.php');
 ?>
 <?php

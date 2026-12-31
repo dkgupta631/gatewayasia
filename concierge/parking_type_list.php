@@ -1,4 +1,4 @@
-<?php 
+<?php require_once __DIR__ . '/../php_compat.php'; 
 include('../header.php');
 include(ROOT_PATH.'/language/'.$lang_code_global.'/lang_member_type_setup.php');
 if(!isset($_SESSION['objLogin'])){
@@ -12,10 +12,10 @@ $session = $_SESSION['objLogin'];
  
  
 $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parking Types'",$link);
-if($_SESSION['login_type'] != 5) {
+if(gw_num($_SESSION['login_type']) != 5) {
   if($accs_row = mysql_fetch_array($accs_qry)){
     // print_r($accs_row);die();
-    if($accs_row['list'] == 1) {      
+    if(gw_num($accs_row['list']) == 1) {      
     } else {
       redirectTo(WEB_URL . "dashboard.php?ad=acd");
     }
@@ -37,12 +37,12 @@ if($_SESSION['login_type'] != 5) {
 
 if(isset($_POST['pt_type'])){
     if($_POST['hdnSpid'] == '0'){
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parking Types'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['add'] == 1) {      
+          if(gw_num($accs_row['add']) == 1) {      
           } else {
               redirectTo(WEB_URL . "dashboard.php?ad=acd");
           }
@@ -54,7 +54,7 @@ if(isset($_POST['pt_type'])){
       $res_n_code = mysql_query("SELECT * FROM parking_types ORDER BY pt_id DESC LIMIT 1",$link);
       $n_code = mysql_fetch_array($res_n_code);
       
-      $year = date('Y');
+      $year = gw_date('Y');
       $max_id = "000001";
       $m_no = 1;
       $max_st = "PT/";
@@ -63,7 +63,7 @@ if(isset($_POST['pt_type'])){
           $max = $n_code['pt_code'];
           // echo $max;
           // $max_no = substr($max, 9);
-          $max_no = explode('-', $max);
+          $max_no = gw_explode('-', $max);
           if(isset($max_no[1]) && $max_no[1]) {
             $m_no = $max_no[1];
           } else {
@@ -71,9 +71,9 @@ if(isset($_POST['pt_type'])){
           }
 
           if(isset($max_no['0']) && $max_no['0']) {
-            $max_yr = explode('/', $max_no['0']);
+            $max_yr = gw_explode('/', $max_no['0']);
 
-            if(isset($max_yr[1]) && $year == $max_yr[1]) {
+            if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
               $increment = (int)$m_no + 1;
               $pt_code = $max_st.sprintf("%06d", $increment);
             } else {
@@ -98,7 +98,7 @@ if(isset($_POST['pt_type'])){
               $max = $n_code['pt_code'];
               // echo $max;
               if(($max_rid) && $max) {
-                  $max_no = explode('-', $max);
+                  $max_no = gw_explode('-', $max);
                   if(isset($max_no[1]) && $max_no[1]) {
                     $m_no = $max_no[1];
                   } else {
@@ -106,9 +106,9 @@ if(isset($_POST['pt_type'])){
                   }
 
                   if(isset($max_no['0']) && $max_no['0']) {
-                    $max_yr = explode('/', $max_no['0']);
+                    $max_yr = gw_explode('/', $max_no['0']);
 
-                    if(isset($max_yr[1]) && $year == $max_yr[1]) {
+                    if(isset($max_yr[1]) && gw_eq($year , $max_yr[1])) {
                       $increment = (int)$max_rid + 1;
                       $pt_code = $max_st.sprintf("%06d", $increment);
                     } else {
@@ -134,12 +134,12 @@ if(isset($_POST['pt_type'])){
 
         redirectTo( WEB_URL . 'concierge/parking_type_list.php?m=add');
     } else{
-      if($_SESSION['login_type'] != 5) {
+      if(gw_num($_SESSION['login_type']) != 5) {
         $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parking Types'",$link);
 
         if($accs_row = mysql_fetch_array($accs_qry)){
           // print_r($accs_row);die();
-          if($accs_row['edit'] == 1) {      
+          if(gw_num($accs_row['edit']) == 1) {      
           } else {
               redirectTo( WEB_URL . "dashboard.php?ad=acd");
           }
@@ -215,7 +215,7 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
           </div>
           <div class="form-group inline-group table-form-inp w_100">
     <label for="is_allocatable">Allocatable :</label>
-    <input style="margin-top:-5px; width:15px; height:15px;" type="checkbox" name="is_allocatable" id="is_allocatable" value="1" <?php echo $is_active == 1 ? 'checked' : ''; ?> />
+    <input style="margin-top:-5px; width:15px; height:15px;" type="checkbox" name="is_allocatable" id="is_allocatable" value="1" <?php echo gw_num($is_active) == 1 ? 'checked' : ''; ?> />
 </div>
 
           <div class="form-group fars pull-right" style="margin:0;">
@@ -232,13 +232,13 @@ if(isset($_GET['spid']) && $_GET['spid'] != ''){
 $delinfo = 'none';
 $addinfo = 'none';
 $msg = "";
- if(isset($_GET['delid']) && $_GET['delid'] != '' && $_GET['delid'] > 0){
-    if($_SESSION['login_type'] != 5) {
+ if(isset($_GET['delid']) && $_GET['delid'] != '' && gw_num($_GET['delid']) > 0){
+    if(gw_num($_SESSION['login_type']) != 5) {
       $accs_qry = mysql_query("SELECT * FROM privileges p join modules m on m.module_id = p.module where p.user_type= '" . (int)$_SESSION['login_type'] . "' AND m.module_name = 'Parking Types'",$link);
 
       if($accs_row = mysql_fetch_array($accs_qry)){
         // print_r($accs_row);die();
-        if($accs_row['delete'] == 1) {      
+        if(gw_num($accs_row['delete']) == 1) {      
         } else {
           header("Location: " . WEB_URL . "dashboard.php?ad=acd");
         }
@@ -290,7 +290,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                 </thead>
                 <tbody>
                   <?php
-        if($role_qu['role_id'] == 15){           
+        if(gw_num($role_qu['role_id']) == 15){           
         $result = mysql_query("SELECT * FROM parking_types where user_id='$user_id' order by pt_id ASC ",$link);
         }else{
          $result = mysql_query("SELECT * FROM parking_types order by pt_id ASC ",$link);   
@@ -299,7 +299,7 @@ if(isset($_GET['m']) && $_GET['m'] == 'up'){
                   <tr>
                     <td><?php echo $row['pt_code']; ?></td>
                     <td><?php echo $row['pt_type']; ?></td>
-                    <td><?php echo $row['is_allocatable'] == 1 ? 'Yes' : 'No'; ?></td>
+                    <td><?php echo gw_num($row['is_allocatable']) == 1 ? 'Yes' : 'No'; ?></td>
                     <td> 
                       <a class="btn btn-primary" data-toggle="tooltip" href="<?php echo WEB_URL;?>concierge/parking_type_list.php?spid=<?php echo $row['pt_id']; ?>" data-original-title="<?php echo $_data['edit_text'];?>"><i class="fa fa-pencil"></i></a> 
                       <a class="btn btn-danger" data-toggle="tooltip" onclick="deleteType(<?php echo $row['pt_id']; ?>);" href="javascript:;" data-original-title="<?php echo $_data['delete_text'];?>"><i class="fa fa-trash-o"></i></a>

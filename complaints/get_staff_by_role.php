@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 include('../config.php');
 
 $response = ['success' => false];
@@ -8,7 +8,7 @@ if (isset($_GET['assigned_to']) && !empty($_GET['assigned_to'])) {
     $assigned_to = $_GET['assigned_to'];
     $query = "";
 
-    if (in_array($assigned_to, ['House Keeping', 'Security Desk', 'Maintenance','Staff','Laundry'])) {
+    if (gw_in_array($assigned_to, ['House Keeping', 'Security Desk', 'Maintenance','Staff','Laundry'])) {
         $role_map = [
             'House Keeping' => 10,
             'Security Desk' => 13,

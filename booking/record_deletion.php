@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../php_compat.php';
 function gateway_delete_query($sql,$link) {
     $q=mysql_query($sql,$link);if($q===false)throw new RuntimeException('The delete operation could not be completed.');return $q;
 }
@@ -14,8 +14,8 @@ function gateway_delete_permission($module,$session,$link) {
 function gateway_delete_button($type,$id,$session,$link,$label='') {
     $module=$type==='lead'?'Leads':'Sub Division Settings';
     if(!gateway_delete_permission($module,$session,$link))return '';
-    $token=htmlspecialchars($session['gateway_record_delete_token'],ENT_QUOTES,'UTF-8');
-    $e=function($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');};
+    $token=gw_htmlspecialchars($session['gateway_record_delete_token'],ENT_QUOTES,'UTF-8');
+    $e=function($v){return gw_htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');};
     $linked=$type==='lead'?'Reservations|Deals|Contracts|Invoices and auto-invoice schedules|Receipts':'Deals|Contracts|Invoices|Receipts|Deposits';
     $plain='Delete this '.$type.($type==='lead'?' and all linked reservations, deals, contracts, invoices and receipts':' and its linked deals, contracts, invoices, receipts and deposits').'?';
     // data-gw-confirm* is rendered as the styled dialog by dist/js/gw-app-shell.js; the inline confirm() is only a fallback.
@@ -40,24 +40,24 @@ function gateway_delete_engine($table,$link) {
 }
 function gateway_contract_family($rows,$root) {
     $ids=array((int)$root);$changed=true;
-    while($changed){$changed=false;foreach($rows as $row)if(in_array((int)$row['master_contract_id'],$ids,true) && !in_array((int)$row['contract_id'],$ids,true)){$ids[]=(int)$row['contract_id'];$changed=true;}}
+    while($changed){$changed=false;foreach($rows as $row)if(gw_in_array((int)$row['master_contract_id'],$ids,true) && !gw_in_array((int)$row['contract_id'],$ids,true)){$ids[]=(int)$row['contract_id'];$changed=true;}}
     return $ids;
 }
 function gateway_delete_plan_apply($plan,$session,$batch,$link) {
     $counts=array();
-    foreach($plan as $table=>$entry){$where='`'.$entry['key'].'` IN ('.gateway_lead_delete_ids($plan,$table).')';gateway_delete_archive($table,$where,$session,$batch,$link);$counts[$table]=count($entry['rows']);}
+    foreach($plan as $table=>$entry){$where='`'.$entry['key'].'` IN ('.gateway_lead_delete_ids($plan,$table).')';gateway_delete_archive($table,$where,$session,$batch,$link);$counts[$table]=gw_count($entry['rows']);}
     $last=array('receipt_adjustment','receipt_details','invoice_details','invoice_user_stamp','tbl_variable_utility_data','receipt','invoice','cron_invoice_details','cron_invoice','contract_invoice_items','contract_invoice','tbl_bill_details','tbl_bills','concierge_pm_msg_attachments','concierge_private_messages','tbl_contract','tbl_checklist_history','reservation','tbl_call_checklist');
-    foreach(array_merge(array_diff(array_keys($plan),$last),$last) as $table){if(!isset($plan[$table]))continue;$where='`'.$plan[$table]['key'].'` IN ('.gateway_lead_delete_ids($plan,$table).')';gateway_delete_query('DELETE FROM `'.$table.'` WHERE '.$where,$link);if(mysql_affected_rows($link)!==$counts[$table] || gateway_delete_rows('SELECT `'.$plan[$table]['key'].'` FROM `'.$table.'` WHERE '.$where,$link))throw new RuntimeException('Deletion verification failed. Nothing was deleted.');}
+    foreach(gw_array_merge(gw_array_diff(gw_array_keys($plan),$last),$last) as $table){if(!isset($plan[$table]))continue;$where='`'.$plan[$table]['key'].'` IN ('.gateway_lead_delete_ids($plan,$table).')';gateway_delete_query('DELETE FROM `'.$table.'` WHERE '.$where,$link);if(mysql_affected_rows($link)!==$counts[$table] || gateway_delete_rows('SELECT `'.$plan[$table]['key'].'` FROM `'.$table.'` WHERE '.$where,$link))throw new RuntimeException('Deletion verification failed. Nothing was deleted.');}
     return $counts;
 }
 function gateway_contract_delete_records(&$plan,$in,$bs,$session,$link) {
     gateway_lead_delete_add($plan,'tbl_contract','contract_id IN ('.$in.')',$link);
     $invoices=gateway_delete_rows("SELECT i.invoice_id FROM invoice i LEFT JOIN tbl_checklist_history cur ON cur.checlist_his_id=i.lead_id AND (i.deal_id=cur.checklist_forin_id OR i.deal_id=cur.checlist_his_id OR COALESCE(i.deal_id,0)=0) LEFT JOIN tbl_checklist_history old ON old.checlist_his_id=i.deal_id AND (i.lead_id=old.checklist_forin_id OR COALESCE(i.lead_id,0)=0) WHERE COALESCE(cur.checlist_his_id,old.checlist_his_id) IN ($bs) FOR UPDATE",$link);
-    $ii=array();foreach($invoices as $i)$ii[]=(int)$i['invoice_id'];$ii=$ii?implode(',',$ii):'0';
+    $ii=array();foreach($invoices as $i)$ii[]=(int)$i['invoice_id'];$ii=$ii?gw_implode(',',$ii):'0';
     gateway_lead_delete_add($plan,'invoice','invoice_id IN ('.$ii.')',$link);
     gateway_lead_delete_add($plan,'receipt_details','invoice_id IN ('.$ii.')',$link);
     $ri=array();foreach(isset($plan['receipt_details'])?$plan['receipt_details']['rows']:array() as $r)$ri[]=(int)$r['receipt_id'];
-    gateway_lead_delete_add($plan,'receipt','deal_id IN ('.$bs.') OR receipt_id IN ('.($ri?implode(',',$ri):'0').')',$link);
+    gateway_lead_delete_add($plan,'receipt','deal_id IN ('.$bs.') OR receipt_id IN ('.($ri?gw_implode(',',$ri):'0').')',$link);
     $rs=gateway_lead_delete_ids($plan,'receipt');
     if(gateway_delete_rows("SELECT receipt_detail_id FROM receipt_details WHERE receipt_id IN ($rs) AND invoice_id NOT IN ($ii) LIMIT 1",$link))throw new RuntimeException('A receipt also pays another contract. Separate its allocations before deleting. Nothing was deleted.');
     gateway_lead_delete_add($plan,'receipt_details','receipt_id IN ('.$rs.')',$link);
@@ -79,18 +79,18 @@ function gateway_delete_contract_tree($id,$session,$scope,$link) {
     if((int)$lock[0]!==1)throw new RuntimeException('Invoices are being processed. Please try again shortly.');
     gateway_delete_query('START TRANSACTION',$link);
     try{
-        $all=gateway_delete_rows('SELECT contract_id,master_contract_id FROM tbl_contract FOR UPDATE',$link);$ids=gateway_contract_family($all,$id);$in=implode(',',$ids);
+        $all=gateway_delete_rows('SELECT contract_id,master_contract_id FROM tbl_contract FOR UPDATE',$link);$ids=gateway_contract_family($all,$id);$in=gw_implode(',',$ids);
         $rows=gateway_delete_rows("SELECT t.*,h.checklist_forin_id FROM tbl_contract t JOIN tbl_checklist_history h ON h.checlist_his_id=t.contract_booking_id LEFT JOIN contract_unit_history cuh ON cuh.cuh_id=(SELECT MAX(ch.cuh_id) FROM contract_unit_history ch WHERE ch.contract_id=t.contract_id) LEFT JOIN tbl_add_unit u ON u.uid=COALESCE(NULLIF(cuh.unit,0),NULLIF(t.contract_entity_id,0),h.history_unit) LEFT JOIN tbl_add_building_info b ON b.bldid=COALESCE(u.building_id,NULLIF(cuh.complex,0),h.histor_building) WHERE t.contract_id IN ($in) AND ($scope) FOR UPDATE",$link);
-        if(count($rows)!==count($ids))throw new RuntimeException('A contract in this family is unavailable in your assigned property.');
+        if(gw_count($rows)!==gw_count($ids))throw new RuntimeException('A contract in this family is unavailable in your assigned property.');
         $bookings=array();$root=null;foreach($rows as $r){$bookings[]=(int)$r['contract_booking_id'];if((int)$r['contract_id']===(int)$id)$root=$r;}
-        $bs=implode(',',array_unique($bookings));
+        $bs=gw_implode(',',gw_array_unique($bookings));
         foreach($rows as $r)if((int)$r['checklist_forin_id']!==(int)$root['checklist_forin_id'])throw new RuntimeException('The contract family crosses client accounts. Nothing was deleted.');
         if(gateway_delete_rows("SELECT contract_id FROM tbl_contract WHERE contract_booking_id IN ($bs) AND contract_id NOT IN ($in) LIMIT 1",$link))throw new RuntimeException('A booking is shared outside this contract family.');
         $plan=array();gateway_contract_delete_records($plan,$in,$bs,$session,$link);$batch=bin2hex(openssl_random_pseudo_bytes(16));$counts=gateway_delete_plan_apply($plan,$session,$batch,$link);
         gateway_delete_archive('tbl_checklist_history','checlist_his_id IN ('.$bs.')',$session,$batch,$link);
         gateway_delete_query('UPDATE tbl_checklist_history SET contract_generated_status=0 WHERE checlist_his_id IN ('.$bs.')',$link);
         foreach($rows as $r)if($r['contract_type']==='rental' && (int)$r['inhouse_status']===1 && (int)$r['contract_entity_id']>0){$unit=(int)$r['contract_entity_id'];if(!gateway_delete_rows("SELECT contract_id FROM tbl_contract WHERE contract_entity_id=$unit AND contract_type='rental' AND inhouse_status=1 LIMIT 1",$link)){gateway_delete_engine('tbl_add_unit',$link);gateway_delete_archive('tbl_add_unit','uid='.$unit,$session,$batch,$link);gateway_delete_query('UPDATE tbl_add_unit SET rent_status=0 WHERE uid='.$unit,$link);}}
-        gateway_delete_query('COMMIT',$link);$out=array('batch'=>$batch,'counts'=>$counts,'message'=>count($ids).' contract(s) and their linked invoices, receipts and deposits deleted. The lead and bookings are retained.','type'=>$root['contract_type'],'deal_id'=>(int)$root['checklist_forin_id']);
+        gateway_delete_query('COMMIT',$link);$out=array('batch'=>$batch,'counts'=>$counts,'message'=>gw_count($ids).' contract(s) and their linked invoices, receipts and deposits deleted. The lead and bookings are retained.','type'=>$root['contract_type'],'deal_id'=>(int)$root['checklist_forin_id']);
     }catch(Exception $e){mysql_query('ROLLBACK',$link);mysql_query("SELECT RELEASE_LOCK('gateway-auto-invoice:".mysql_real_escape_string(DB_DATABASE,$link)."')",$link);throw $e;}
     gateway_delete_query("SELECT RELEASE_LOCK('gateway-auto-invoice:".mysql_real_escape_string(DB_DATABASE,$link)."')",$link);return $out;
 }
@@ -100,23 +100,23 @@ function gateway_lead_delete_add(&$plan,$table,$where,$link) {
     $rows=gateway_delete_rows('SELECT * FROM `'.$table.'` WHERE '.$where.' FOR UPDATE',$link);
     if(!$rows)return;
     $keys=gateway_delete_rows('SHOW KEYS FROM `'.$table."` WHERE Key_name='PRIMARY'",$link);
-    if(count($keys)!==1 && $table!=='tbl_monthly_bills')throw new RuntimeException('Unsupported related record: '.$table);
-    $pk=count($keys)===1?$keys[0]['Column_name']:'contract_id';
+    if(gw_count($keys)!==1 && $table!=='tbl_monthly_bills')throw new RuntimeException('Unsupported related record: '.$table);
+    $pk=gw_count($keys)===1?$keys[0]['Column_name']:'contract_id';
     gateway_delete_engine($table,$link);
     if(!isset($plan[$table]))$plan[$table]=array('key'=>$pk,'rows'=>array());
     foreach($rows as $row){if($table==='tbl_monthly_bills')$plan[$table]['rows'][]=$row;else $plan[$table]['rows'][(int)$row[$pk]]=$row;}
 }
 function gateway_lead_delete_ids($plan,$table) {
-    if(!isset($plan[$table]))return '0';$ids=array();foreach($plan[$table]['rows'] as $row)$ids[]=(int)$row[$plan[$table]['key']];return implode(',',array_unique($ids));
+    if(!isset($plan[$table]))return '0';$ids=array();foreach($plan[$table]['rows'] as $row)$ids[]=(int)$row[$plan[$table]['key']];return gw_implode(',',gw_array_unique($ids));
 }
 function gateway_lead_delete_plan($id,$session,$link,$allowDeal=false) {
     if(!$allowDeal && !gateway_delete_permission('Leads',$session,$link))throw new RuntimeException('You do not have permission to delete leads.');
     $root=gateway_delete_rows('SELECT * FROM tbl_call_checklist WHERE call_checklist_id='.(int)$id.' FOR UPDATE',$link);
-    if(count($root)!==1 || (!$allowDeal && (int)$root[0]['direct_lead']===1))throw new RuntimeException('This lead is unavailable. Reload the lead list.');
+    if(gw_count($root)!==1 || (!$allowDeal && (int)$root[0]['direct_lead']===1))throw new RuntimeException('This lead is unavailable. Reload the lead list.');
     $owner=(int)$root[0]['user_id'];
     if((int)$session['login_type']!==5 && $owner!==(int)$session['objLogin']['user_id'])throw new RuntimeException('This lead is unavailable in your account.');
     $plan=array();gateway_lead_delete_add($plan,'tbl_call_checklist','call_checklist_id='.(int)$id,$link);
-    do{$before=count($plan['tbl_call_checklist']['rows']);gateway_lead_delete_add($plan,'tbl_call_checklist','lead_id IN ('.gateway_lead_delete_ids($plan,'tbl_call_checklist').')',$link);}while($before!==count($plan['tbl_call_checklist']['rows']));
+    do{$before=gw_count($plan['tbl_call_checklist']['rows']);gateway_lead_delete_add($plan,'tbl_call_checklist','lead_id IN ('.gateway_lead_delete_ids($plan,'tbl_call_checklist').')',$link);}while($before!==gw_count($plan['tbl_call_checklist']['rows']));
     foreach($plan['tbl_call_checklist']['rows'] as $row)if((int)$row['user_id']!==$owner)throw new RuntimeException('A linked deal belongs to another account. Nothing was deleted.');
     $party=gateway_lead_delete_ids($plan,'tbl_call_checklist');
     gateway_lead_delete_add($plan,'reservation','lead_id IN ('.$party.')',$link);
@@ -141,7 +141,7 @@ function gateway_lead_delete_plan($id,$session,$link,$allowDeal=false) {
     $invoices=gateway_lead_delete_ids($plan,'invoice');
     gateway_lead_delete_add($plan,'receipt_details','invoice_id IN ('.$invoices.')',$link);
     $receiptIds=array();foreach(isset($plan['receipt_details'])?$plan['receipt_details']['rows']:array() as $row)$receiptIds[]=(int)$row['receipt_id'];
-    $receiptWhere='lead_id IN ('.$party.') OR (deal_id IN ('.$history.') AND COALESCE(lead_id,0)=0) OR receipt_id IN ('.($receiptIds?implode(',',$receiptIds):'0').')';
+    $receiptWhere='lead_id IN ('.$party.') OR (deal_id IN ('.$history.') AND COALESCE(lead_id,0)=0) OR receipt_id IN ('.($receiptIds?gw_implode(',',$receiptIds):'0').')';
     gateway_lead_delete_add($plan,'receipt',$receiptWhere,$link);
     $receipts=gateway_lead_delete_ids($plan,'receipt');
     if(gateway_delete_rows("SELECT receipt_detail_id FROM receipt_details WHERE receipt_id IN ($receipts) AND invoice_id NOT IN ($invoices) LIMIT 1",$link))throw new RuntimeException('A receipt pays invoices outside this lead. Nothing was deleted.');
@@ -172,10 +172,10 @@ function gateway_delete_lead_tree($id,$session,$link) {
     try{
         gateway_delete_engine('gateway_record_archive',$link);$plan=gateway_lead_delete_plan($id,$session,$link);
         $batch=bin2hex(openssl_random_pseudo_bytes(16));$counts=array();
-        foreach($plan as $table=>$entry){$where='`'.$entry['key'].'` IN ('.gateway_lead_delete_ids($plan,$table).')';gateway_delete_archive($table,$where,$session,$batch,$link);$counts[$table]=count($entry['rows']);}
+        foreach($plan as $table=>$entry){$where='`'.$entry['key'].'` IN ('.gateway_lead_delete_ids($plan,$table).')';gateway_delete_archive($table,$where,$session,$batch,$link);$counts[$table]=gw_count($entry['rows']);}
         // Child tables must be removed before their financial and CRM headers.
         $last=array('receipt_adjustment','receipt_details','invoice_details','invoice_user_stamp','tbl_variable_utility_data','receipt','invoice','cron_invoice_details','cron_invoice','contract_invoice_items','contract_invoice','tbl_bill_details','tbl_bills','concierge_pm_msg_attachments','concierge_private_messages','tbl_contract','tbl_checklist_history','reservation','tbl_call_checklist');
-        $order=array_merge(array_diff(array_keys($plan),$last),$last);
+        $order=gw_array_merge(gw_array_diff(gw_array_keys($plan),$last),$last);
         foreach($order as $table){if(!isset($plan[$table]))continue;$where='`'.$plan[$table]['key'].'` IN ('.gateway_lead_delete_ids($plan,$table).')';gateway_delete_query('DELETE FROM `'.$table.'` WHERE '.$where,$link);if(mysql_affected_rows($link)!==$counts[$table] || gateway_delete_rows('SELECT `'.$plan[$table]['key'].'` FROM `'.$table.'` WHERE '.$where,$link))throw new RuntimeException('Deletion verification failed. Nothing was deleted.');}
         gateway_delete_query('COMMIT',$link);
     }catch(Exception $e){mysql_query('ROLLBACK',$link);mysql_query("SELECT RELEASE_LOCK('gateway-auto-invoice:".mysql_real_escape_string(DB_DATABASE,$link)."')",$link);throw $e;}
@@ -191,7 +191,7 @@ function gateway_delete_lead_or_reservation($type,$id,$session,$link) {
     gateway_delete_query('START TRANSACTION',$link);
     try{
         $scope=(int)$session['login_type']===5?'1=1':'user_id='.(int)$session['objLogin']['user_id'];
-        $rows=gateway_delete_rows('SELECT * FROM reservation WHERE reserve_id='.(int)$id.' AND '.$scope.' FOR UPDATE',$link);if(count($rows)!==1)throw new RuntimeException('This reservation is unavailable in your account.');
+        $rows=gateway_delete_rows('SELECT * FROM reservation WHERE reserve_id='.(int)$id.' AND '.$scope.' FOR UPDATE',$link);if(gw_count($rows)!==1)throw new RuntimeException('This reservation is unavailable in your account.');
         $deals=gateway_delete_rows('SELECT * FROM tbl_call_checklist WHERE reservation_id='.(int)$id.' FOR UPDATE',$link);$plan=array();
         foreach($deals as $deal){if((int)$deal['direct_lead']!==1)throw new RuntimeException('A primary lead is linked to this reservation. Nothing was deleted.');$part=gateway_lead_delete_plan((int)$deal['call_checklist_id'],$session,$link,true);foreach($part as $table=>$entry){if(!isset($plan[$table]))$plan[$table]=$entry;else foreach($entry['rows'] as $key=>$value)$plan[$table]['rows'][$key]=$value;}}
         gateway_lead_delete_add($plan,'reservation','reserve_id='.(int)$id,$link);
@@ -202,7 +202,7 @@ function gateway_delete_lead_or_reservation($type,$id,$session,$link) {
 if(PHP_SAPI!=='cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME'])===realpath(__FILE__)){
     require '../header.php';$type=isset($_POST['record_type'])?$_POST['record_type']:'';$back=$type==='lead'?'booking/checklist.php':'booking/reservation_list.php';
     try{
-        if($_SERVER['REQUEST_METHOD']!=='POST' || !in_array($type,array('lead','reservation'),true) || empty($_SESSION['gateway_record_delete_token']) || empty($_POST['token']) || !hash_equals($_SESSION['gateway_record_delete_token'],(string)$_POST['token']))throw new RuntimeException('Reload the listing and use its Delete button.');
+        if($_SERVER['REQUEST_METHOD']!=='POST' || !gw_in_array($type,array('lead','reservation'),true) || empty($_SESSION['gateway_record_delete_token']) || empty($_POST['token']) || !hash_equals($_SESSION['gateway_record_delete_token'],(string)$_POST['token']))throw new RuntimeException('Reload the listing and use its Delete button.');
         $result=gateway_delete_lead_or_reservation($type,isset($_POST['record_id'])?(int)$_POST['record_id']:0,$_SESSION,$link);$_SESSION['gateway_record_delete_message']=$result['message'];$_SESSION['gateway_record_delete_status']='success';
     }catch(Exception $e){error_log('Gateway record deletion failed: type='.$type.' id='.(isset($_POST['record_id'])?(int)$_POST['record_id']:0).' user='.(int)$_SESSION['objLogin']['user_id'].' reason='.$e->getMessage());$_SESSION['gateway_record_delete_message']=$e->getMessage();$_SESSION['gateway_record_delete_status']='danger';}
     redirectTo(WEB_URL.$back);exit;

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../php_compat.php';
 // required headers
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
@@ -61,7 +61,7 @@ if(($userid == "") && ($authenticationcode == "")) {
     
     $stmt = $admin->get_all_leads($customername,$customermobile,$agentname);
     $num = $stmt->rowCount();
-    if($num>0) {
+    if(gw_num($num)>0) {
 
          $lead_arr=array();
 
@@ -80,7 +80,7 @@ if(($userid == "") && ($authenticationcode == "")) {
             
                     );
              
-                    array_push($lead_arr, $lead_item);
+                    gw_array_push($lead_arr, $lead_item);
             
                  }
                   http_response_code(201);
