@@ -235,7 +235,7 @@ function make_safe($variable)
                 <p class="gw-auth-title">Choose how you want to sign in</p>
 
                 <div class="login-btn-groups-cs">
-                    <a href="<?php echo WEB_URL; ?>login.php?type=Developer">Developer</a>
+                    <a href="<?php echo WEB_URL; ?>login.php?type=Developer">Developerdk</a>
                     <a href="<?php echo WEB_URL; ?>login.php?type=Staff">Staff</a>
 
 
