@@ -400,8 +400,7 @@ background: transparent !important;
             <tr>
               <th>#</th>
               <th><?php echo $_data['add_new_form_field_text_2'];?></th>
-              <th>Floor</th>
-              <th>Sub Divisions</th>
+              <th>Sub Division</th>
               <th>Units</th>
               <th>Square Meter</th>
               <th><?php echo $_data['action_text'];?></th>
@@ -468,6 +467,20 @@ if (!function_exists('gw_fl_e')) {
     }
 }
 
+if (!function_exists('gw_fl_prefix')) {
+    // Short code shown for each building; '' = keep the prefix of the stored name.
+    function gw_fl_prefix($building) {
+        $prefixes = array(
+            'GATEWAYSHAREDSPACES' => 'RET',
+            'GATEWAYOFFICE' => 'OFF',
+            'GATEWAYRESIDENT' => 'RES',
+            'PREMIERFACILITYMANAGEMENT' => 'PFM',
+        );
+        $name = strtoupper(preg_replace('/[^A-Za-z]/', '', (string)$building));
+        return isset($prefixes[$name]) ? $prefixes[$name] : '';
+    }
+}
+
 // Units per sub division (unit.building_floor_id is stored as text).
 $gw_fl_units = array();
 $gw_fl_unit_q = mysql_query("SELECT u.uid, u.unit_no, u.rent_status, u.availability_status, CAST(TRIM(u.building_floor_id) AS UNSIGNED) AS fid
@@ -477,16 +490,25 @@ if ($gw_fl_unit_q) {
     while ($u = mysql_fetch_assoc($gw_fl_unit_q)) $gw_fl_units[(int)$u['fid']][] = $u;
 }
 
-// Group sub divisions by floor: RETAIL-01-05 => floor "RETAIL-01".
+// Group sub divisions by floor: RET-01-05 => "RET-01". The old names (RETAIL-01-05,
+// "OFF-3 FLOOR") still group correctly until install/20270101_unit_codes_by_building.sql is run.
 $gw_fl_groups = array();
 while ($row = mysql_fetch_assoc($result)) {
     $sub = gw_trim($row['floor_no']);
-    if (preg_match('/^(.+-([^-]+))-[^-]+$/', $sub, $m)) { $code = $m[1]; $label = gw_fl_label($m[2]); }
-    else { $code = 'Other'; $label = 'Other Sub Divisions'; }
+    $floor = '';
+    if (preg_match('/^(.+)-([^-]+)-[^-]+$/', $sub, $m)) { $prefix = $m[1]; $floor = $m[2]; }
+    elseif (preg_match('/^([A-Z]+)-(\d+[A-Z]*)\s+FLOOR$/i', $sub, $m)) { $prefix = $m[1]; $floor = $m[2]; }
+    if ($floor !== '') {
+        if (preg_match('/^\d$/', $floor)) $floor = '0' . $floor;
+        if (gw_fl_prefix($row['name']) !== '') $prefix = gw_fl_prefix($row['name']);
+        $code = $prefix . '-' . $floor;
+        $label = gw_fl_label($floor);
+    } else { $code = 'Other'; $label = 'Other Sub Divisions'; }
     $key = $row['building_id'] . '|' . $code;
-    if (!isset($gw_fl_groups[$key])) $gw_fl_groups[$key] = array('building' => $row['name'], 'code' => $code, 'label' => $label, 'subs' => array(), 'units' => 0, 'sqm' => 0, 'has_sqm' => false);
+    if (!isset($gw_fl_groups[$key])) $gw_fl_groups[$key] = array('building' => $row['name'], 'code' => $code, 'label' => $label, 'names' => '', 'subs' => array(), 'units' => 0, 'sqm' => 0, 'has_sqm' => false);
     $row['_units'] = isset($gw_fl_units[(int)$row['building_floor_id']]) ? $gw_fl_units[(int)$row['building_floor_id']] : array();
     $gw_fl_groups[$key]['subs'][] = $row;
+    $gw_fl_groups[$key]['names'] .= ' ' . $sub; // stored names stay searchable
     $gw_fl_groups[$key]['units'] = gw_num($gw_fl_groups[$key]['units']) + gw_num( gw_count($row['_units']));
     if (gw_is_numeric($row['sqft'])) { $gw_fl_groups[$key]['sqm'] = gw_num($gw_fl_groups[$key]['sqm']) + gw_num( (float)$row['sqft']); $gw_fl_groups[$key]['has_sqm'] = true; }
 }
@@ -505,34 +527,34 @@ foreach ($gw_fl_groups as $g) {
     usort($g['subs'], function ($a, $b) { return strnatcasecmp($a['floor_no'], $b['floor_no']); });
     ob_start();
 ?>
-<div class="gw-fl-detail" id="gwFl<?php echo $gw_fl_seq; ?>" data-title="<?php echo gw_fl_e($g['code'] . ' · ' . $g['label']); ?>" data-sub="<?php echo gw_fl_e($g['building'] . ' — ' . gw_count($g['subs']) . ' sub divisions, ' . $g['units'] . ' units'); ?>">
+<div class="gw-fl-detail" id="gwFl<?php echo $gw_fl_seq; ?>" data-title="<?php echo gw_fl_e($g['building'] . ' — ' . $g['code']); ?>" data-sub="<?php echo gw_fl_e($g['label'] . ' · ' . $g['units'] . ((int)$g['units'] === 1 ? ' unit' : ' units')); ?>">
   <div class="gw-fl-scroll">
   <table class="gw-fl-subtable">
-    <thead><tr><th>Image</th><th>Sub Division</th><th>Price</th><th>Square Meter</th><th>Units</th><th>Action</th></tr></thead>
+    <thead><tr><th>Image</th><th>Unit</th><th>Price</th><th>Square Meter</th><th>Action</th></tr></thead>
     <tbody>
 <?php foreach ($g['subs'] as $row) {
     $image = WEB_URL . 'img/no_image.jpg';
     if ($row['floor_image'] != '' && file_exists(ROOT_PATH . '/img/upload/' . $row['floor_image'])) $image = WEB_URL . 'img/upload/' . $row['floor_image'];
-    $fid = (int)$row['building_floor_id']; ?>
+    $fid = (int)$row['building_floor_id'];
+    // One row per unit; a sub division without units keeps one row so it can still be edited or deleted.
+    foreach ($row['_units'] ? $row['_units'] : array(null) as $u) { ?>
       <tr>
         <td><img class="photo_img_round" style="width:42px;height:42px;" src="<?php echo gw_fl_e($image); ?>" alt=""></td>
-        <td><strong><?php echo gw_fl_e($row['floor_no']); ?></strong></td>
-        <td><?php echo $row['price'] !== null && $row['price'] !== '' ? gw_fl_e($row['price']) : '-'; ?></td>
-        <td><?php echo $row['sqft'] !== null && $row['sqft'] !== '' ? gw_fl_e($row['sqft']) : '-'; ?></td>
         <td>
-          <?php if ($row['_units']) { foreach ($row['_units'] as $u) {
+          <?php if ($u) {
               $st = gw_in_array((int)$u['rent_status'], array(1, 2, 3), true) ? (int)$u['rent_status'] : (int)$u['availability_status']; ?>
             <a class="gw-fl-unit <?php echo $st === 1 ? 'is-avail' : 'is-busy'; ?>" href="<?php echo WEB_URL; ?>unit/viewunit.php?id=<?php echo (int)$u['uid']; ?>" title="<?php echo $st === 1 ? 'Available' : 'Not available'; ?>"><?php echo gw_fl_e($u['unit_no']); ?></a>
-          <?php } } else { ?><span class="gw-fl-muted">No units</span><?php } ?>
-          <a class="gw-fl-all" href="<?php echo WEB_URL; ?>unit/unitlist.php?id=<?php echo $fid; ?>">View Units &rsaquo;</a>
+          <?php } else { ?><span class="gw-fl-muted">No unit added (<?php echo gw_fl_e($row['floor_no']); ?>)</span><?php } ?>
         </td>
+        <td><?php echo $row['price'] !== null && $row['price'] !== '' ? gw_fl_e($row['price']) : '-'; ?></td>
+        <td><?php echo $row['sqft'] !== null && $row['sqft'] !== '' ? gw_fl_e($row['sqft']) : '-'; ?></td>
         <td class="gw-fl-actions">
           <a class="btn btn-success" title="<?php echo gw_fl_e($_data['view_text']); ?>" href="<?php echo WEB_URL; ?>building/viewbuilding_floor.php?id=<?php echo $fid; ?>"><i class="fa fa-eye"></i></a>
           <a class="btn btn-primary" style="background:#5d7fd2 !important;" title="<?php echo gw_fl_e($_data['edit_text']); ?>" href="<?php echo WEB_URL; ?>building/edit_building_floor.php?id=<?php echo $fid; ?>"><i class="fa fa-pencil"></i></a>
           <a class="btn btn-danger" title="<?php echo gw_fl_e($_data['delete_text']); ?>" onclick="deletefloor(<?php echo $fid; ?>);" href="javascript:;"><i class="fa fa-trash-o"></i></a>
         </td>
       </tr>
-<?php } ?>
+<?php } } ?>
     </tbody>
   </table>
   </div>
@@ -543,8 +565,7 @@ foreach ($gw_fl_groups as $g) {
             <tr>
               <td data-order="<?php echo 100000 - gw_num($gw_fl_seq); ?>"><?php echo $gw_fl_seq; ?></td>
               <td><?php echo gw_fl_e($g['building']); ?></td>
-              <td><span class="gw-fl-code"><?php echo gw_fl_e($g['code']); ?></span><br><small class="gw-fl-muted"><?php echo gw_fl_e($g['label']); ?></small></td>
-              <td><?php echo gw_count($g['subs']); ?></td>
+              <td data-search="<?php echo gw_fl_e($g['code'] . ' ' . $g['label'] . $g['names']); ?>"><span class="gw-fl-code"><?php echo gw_fl_e($g['code']); ?></span><br><small class="gw-fl-muted"><?php echo gw_fl_e($g['label']); ?></small></td>
               <td><?php echo (int)$g['units']; ?></td>
               <td><?php echo $g['has_sqm'] ? gw_fl_e(rtrim(rtrim(gw_number_format($g['sqm'], 2, '.', ''), '0'), '.')) : '-'; ?></td>
               <td><a href="javascript:;" class="gw-fl-open" data-target="gwFl<?php echo $gw_fl_seq; ?>"><i class="fa fa-eye"></i> View</a></td>
@@ -583,7 +604,6 @@ foreach ($gw_fl_groups as $g) {
         .gw-fl-unit{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;text-decoration:none!important}
         .gw-fl-unit.is-avail{background:#e7f7ee;color:#15803d;border:1px solid #bfe8cf}
         .gw-fl-unit.is-busy{background:#fdecec;color:#b42318;border:1px solid #f6c9c9}
-        .gw-fl-all{display:inline-block;margin-left:4px;font-size:12px;font-weight:600;white-space:nowrap}
         .gw-fl-actions{white-space:nowrap}
         .gw-fl-actions .btn{padding:4px 9px!important;height:auto!important;line-height:1.4!important}
         </style>
